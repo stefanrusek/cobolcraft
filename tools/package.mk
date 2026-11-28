@@ -43,9 +43,9 @@ COBFLAGS := -free $(DEBUGFLAG) -std=default -fstatic-call -I $(REPO)/contract/co
 # arithmetic on FLOAT-LONG and FLOAT-SHORT fields in IEEE double, every other case passed on to libcob). FPFAST=0 compiles the same sources without the defines: libcob alone. The two
 # settings share build/, so a change of the setting recompiles every COBOL object ($(FPFAST_STAMP)).
 FPFAST   ?= 1
-FPFAST_NAMES := set_field get_field add sub mul div pow cmp align
+FPFAST_NAMES := set_field set_llint set_ullint get_field add sub mul div pow cmp align
 FPFAST_INTRINSICS := sin cos sqrt mod binop tan atan integer integer_part abs pi
-FPFAST_PLAIN := cmp_llint cmp numeric_cmp get_int get_llint move
+FPFAST_PLAIN := cmp_llint cmp numeric_cmp get_int get_llint move div_quotient div_remainder
 ifeq ($(FPFAST),1)
 COBFLAGS += -A "$(foreach n,$(FPFAST_NAMES),-Dcob_decimal_$(n)=ccfp_decimal_$(n)) $(foreach n,$(FPFAST_INTRINSICS),-Dcob_intr_$(n)=ccfp_intr_$(n)) $(foreach n,$(FPFAST_PLAIN),-Dcob_$(n)=ccfp_$(n))"
 endif

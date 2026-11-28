@@ -40,6 +40,7 @@
 #pragma STDC FP_CONTRACT OFF
 
 #define FP_TAG (-32766) /* libcob uses -32768 (not a number) and -32767 (infinity) */
+#define QUOTIENT_TAG (-32765) /* the scale of a quotient of two integers that is kept as its operands */
 
 _Static_assert(sizeof(mp_limb_t) == sizeof(double), "a limb holds a double");
 
@@ -75,13 +76,19 @@ HOT void tag(cob_decimal *d, double v) {
     d->scale = FP_TAG;
 }
 
-/* A tagged decimal becomes libcob's decimal of its double. */
+static void settle_quotient(cob_decimal *d);
+
+/* A tagged decimal becomes libcob's decimal of its double, a quotient of integers (see "integers" below) libcob's
+ * quotient. */
 static void untag(cob_decimal *d) {
     if (tagged(d)) {
         double v = tag_value(d);
         cob_field f = {sizeof v, (unsigned char *)&v, &DOUBLE_ATTR};
         d->scale = 0;
         cob_decimal_set_field(d, &f);
+    }
+    if (d->scale == QUOTIENT_TAG) {
+        settle_quotient(d);
     }
 }
 
@@ -131,6 +138,27 @@ static const int64_t POWER_OF_TEN_INT[19] = {1LL,
                                              10000000000000000LL,
                                              100000000000000000LL,
                                              1000000000000000000LL};
+
+static const uint64_t TEN_TO[20] = {1ULL,
+                                    10ULL,
+                                    100ULL,
+                                    1000ULL,
+                                    10000ULL,
+                                    100000ULL,
+                                    1000000ULL,
+                                    10000000ULL,
+                                    100000000ULL,
+                                    1000000000ULL,
+                                    10000000000ULL,
+                                    100000000000ULL,
+                                    1000000000000ULL,
+                                    10000000000000ULL,
+                                    100000000000000ULL,
+                                    1000000000000000ULL,
+                                    10000000000000000ULL,
+                                    100000000000000000ULL,
+                                    1000000000000000000ULL,
+                                    10000000000000000000ULL};
 
 static int integer_of(const cob_field *f, int64_t *v);
 static double cut_quotient(uint64_t v, int scale);
@@ -182,8 +210,177 @@ HOT int store_integer(double v, cob_field *f, const int opt) {
     return 1;
 }
 
+/* ---- integers ---- */
+
+/* An integer decimal is libcob's own decimal of the integer: scale 0 and one limb (what cob_decimal_set_llint,
+ * cob_decimal_set_ullint and the load of a binary field give), so every function of libcob takes it as it is. */
+HOT int plain(const cob_decimal *d) { return d->scale == 0 && d->value->_mp_size >= -1 && d->value->_mp_size <= 1; }
+
+HOT uint64_t plain_magnitude(const cob_decimal *d) { return d->value->_mp_size == 0 ? 0 : d->value->_mp_d[0]; }
+
+HOT int plain_negative(const cob_decimal *d) { return d->value->_mp_size < 0; }
+
+/* limbs for a decimal that has fewer (libcob's cob_decimal_init gives a decimal 16) */
+static void grow(cob_decimal *d, int limbs) { mpz_realloc2(d->value, (mp_bitcnt_t)limbs * 64); }
+
+HOT void set_plain(cob_decimal *d, uint64_t magnitude, int negative) {
+    if (d->value->_mp_alloc < 1) {
+        grow(d, 1);
+    }
+    d->value->_mp_d[0] = (mp_limb_t)magnitude;
+    d->value->_mp_size = magnitude == 0 ? 0 : negative ? -1 : 1;
+    d->scale = 0;
+}
+
+HOT uint64_t magnitude_of(int64_t n) { return n < 0 ? (uint64_t)0 - (uint64_t)n : (uint64_t)n; }
+
+void ccfp_decimal_set_llint(cob_decimal *d, const cob_s64_t n) { set_plain(d, magnitude_of(n), n < 0); }
+
+void ccfp_decimal_set_ullint(cob_decimal *d, const cob_u64_t n) { set_plain(d, n, 0); }
+
+/* libcob's load of a binary field of up to 8 bytes (cob_decimal_set_binary): its integer, with the scale of the field. */
+HOT void load_binary(cob_decimal *d, const cob_field *f) {
+    uint64_t u = 0;
+    int shift = 64 - 8 * (int)f->size;
+    memcpy(&u, f->data, f->size);
+    if (COB_FIELD_BINARY_SWAP(f)) {
+        u = __builtin_bswap64(u) >> shift;
+    }
+    if (COB_FIELD_HAVE_SIGN(f)) {
+        int64_t n = (int64_t)(u << shift) >> shift;
+        set_plain(d, magnitude_of(n), n < 0);
+    } else {
+        set_plain(d, u, 0);
+    }
+    d->scale = COB_FIELD_SCALE(f);
+}
+
+/* d1 = d1 + d2 (d1 - d2 when `subtract`) for two integer decimals; 0 when the magnitude of the result has more than 64
+ * bits (nothing is changed then). */
+HOT int add_plain(cob_decimal *d1, const cob_decimal *d2, int subtract) {
+    uint64_t a = plain_magnitude(d1), b = plain_magnitude(d2), sum;
+    int a_negative = plain_negative(d1), b_negative = plain_negative(d2) != subtract;
+    if (a_negative == b_negative) {
+        if (__builtin_add_overflow(a, b, &sum)) {
+            return 0;
+        }
+        set_plain(d1, sum, a_negative);
+    } else if (a >= b) {
+        set_plain(d1, a - b, a_negative);
+    } else {
+        set_plain(d1, b - a, b_negative);
+    }
+    return 1;
+}
+
+HOT int mul_plain(cob_decimal *d1, const cob_decimal *d2) {
+    uint64_t product;
+    if (__builtin_mul_overflow(plain_magnitude(d1), plain_magnitude(d2), &product)) {
+        return 0;
+    }
+    set_plain(d1, product, plain_negative(d1) != plain_negative(d2));
+    return 1;
+}
+
+/* The order of two integer decimals: -1, 0 or 1. */
+HOT int cmp_plain(const cob_decimal *d1, const cob_decimal *d2) {
+    int s1 = d1->value->_mp_size, s2 = d2->value->_mp_size;
+    uint64_t a = plain_magnitude(d1), b = plain_magnitude(d2);
+    if (s1 != s2) {
+        return s1 < s2 ? -1 : 1;
+    }
+    if (a == b) {
+        return 0;
+    }
+    return (a < b) != (s1 < 0) ? -1 : 1;
+}
+
+/* A quotient of two integers. libcob's quotient is the decimal of dividend * 10^38 / divisor cut toward zero, with 38
+ * decimals, and the rest of the expression computes with that decimal (X / 4 * 4 is X). Here the quotient is kept as its
+ * two operands, each below 2^63 in magnitude, in two limbs under the scale QUOTIENT_TAG. Stored into a binary integer
+ * field without ROUNDED it is the C quotient (cut toward zero, as the decimal is when its 38 decimals are cut); every
+ * other use makes libcob's decimal of it first (settle_quotient, through untag). 1 when the division is done here; 0 for
+ * libcob's: a divisor of zero (it raises the size error) or an operand of 2^63 or more. */
+HOT int div_plain(cob_decimal *d1, const cob_decimal *d2) {
+    uint64_t a = plain_magnitude(d1), b = plain_magnitude(d2);
+    if (b == 0 || a > (uint64_t)INT64_MAX || b > (uint64_t)INT64_MAX) {
+        return 0;
+    }
+    if (a == 0) {
+        return 1; /* libcob's quotient of a zero is the zero of scale 0 */
+    }
+    if (d1->value->_mp_alloc < 2) {
+        grow(d1, 2);
+    }
+    d1->value->_mp_d[0] = (mp_limb_t)(plain_negative(d1) ? (uint64_t)0 - a : a);
+    d1->value->_mp_d[1] = (mp_limb_t)(plain_negative(d2) ? (uint64_t)0 - b : b);
+    d1->value->_mp_size = 2;
+    d1->scale = QUOTIENT_TAG;
+    return 1;
+}
+
+HOT int64_t quotient_dividend(const cob_decimal *d) { return (int64_t)d->value->_mp_d[0]; }
+
+HOT int64_t quotient_divisor(const cob_decimal *d) { return (int64_t)d->value->_mp_d[1]; }
+
+/* A kept quotient becomes libcob's decimal of it: libcob's own division of the two integers. */
+static void settle_quotient(cob_decimal *d) {
+    int64_t a = quotient_dividend(d), b = quotient_divisor(d);
+    mp_limb_t limb = (mp_limb_t)magnitude_of(b);
+    cob_decimal divisor;
+    mpz_roinit_n(divisor.value, &limb, b < 0 ? -1 : 1);
+    divisor.scale = 0;
+    set_plain(d, magnitude_of(a), a < 0);
+    cob_decimal_div(d, &divisor);
+}
+
+/* 1 when the field is a binary field an integer is stored into here: 1, 2, 4 or 8 bytes, no decimals. */
+HOT int binary_target(const cob_field *f) {
+    unsigned type = COB_FIELD_TYPE(f);
+    return (type == COB_TYPE_NUMERIC_BINARY || type == COB_TYPE_NUMERIC_COMP5) && COB_FIELD_SCALE(f) == 0 &&
+           (f->size == 1 || f->size == 2 || f->size == 4 || f->size == 8);
+}
+
+/* libcob's store of an integer into such a field (cob_decimal_get_binary) when the integer fits: an unsigned field takes
+ * the magnitude; the magnitude must fit the bits of the field (one less for a signed field) and, for a PIC binary item
+ * (COB_FLAG_BINARY_TRUNC) stored with any option, be below 10^digits. 1 when stored; an integer that does not fit is
+ * libcob's to store (it cuts or keeps the field and raises the size error). */
+HOT int store_plain(uint64_t magnitude, int negative, cob_field *f, const int opt) {
+    int has_sign = COB_FIELD_HAVE_SIGN(f);
+    int bits = magnitude == 0 ? 0 : 64 - __builtin_clzll(magnitude);
+    if (bits > 8 * (int)f->size - has_sign) {
+        return 0;
+    }
+    if (opt && COB_FIELD_BINARY_TRUNC(f)) {
+        int digits = COB_FIELD_DIGITS(f);
+        if (digits < 20 && magnitude >= TEN_TO[digits]) {
+            return 0;
+        }
+    }
+    store_binary(f, has_sign && negative ? -(int64_t)magnitude : (int64_t)magnitude);
+    return 1;
+}
+
+/* A decimal stored into a binary integer field here: an integer decimal, or a kept quotient without ROUNDED (the quotient
+ * cut toward zero). 1 when stored. */
+HOT int store_decimal(const cob_decimal *d, cob_field *f, const int opt) {
+    if (plain(d)) {
+        return store_plain(plain_magnitude(d), plain_negative(d), f, opt);
+    }
+    if (d->scale == QUOTIENT_TAG && !(opt & COB_STORE_ROUND)) {
+        int64_t q = quotient_dividend(d) / quotient_divisor(d);
+        return store_plain(magnitude_of(q), q < 0, f, opt);
+    }
+    return 0;
+}
+
 void ccfp_decimal_set_field(cob_decimal *d, cob_field *f) {
     double v = NAN;
+    unsigned type = COB_FIELD_TYPE(f);
+    if ((type == COB_TYPE_NUMERIC_BINARY || type == COB_TYPE_NUMERIC_COMP5) && f->size >= 1 && f->size <= 8) {
+        load_binary(d, f);
+        return;
+    }
     if (COB_FIELD_TYPE(f) == COB_TYPE_NUMERIC_DOUBLE) {
         memcpy(&v, f->data, sizeof v);
     }
@@ -200,6 +397,9 @@ void ccfp_decimal_set_field(cob_decimal *d, cob_field *f) {
 }
 
 int ccfp_decimal_get_field(cob_decimal *d, cob_field *f, const int opt) {
+    if (binary_target(f) && store_decimal(d, f, opt)) {
+        return 0;
+    }
     if (tagged(d)) {
         double v = tag_value(d);
         if (COB_FIELD_TYPE(f) == COB_TYPE_NUMERIC_DOUBLE) {
@@ -237,6 +437,9 @@ int ccfp_decimal_get_field(cob_decimal *d, cob_field *f, const int opt) {
 
 void ccfp_decimal_add(cob_decimal *d1, cob_decimal *d2) {
     double a, b;
+    if (plain(d1) && plain(d2) && add_plain(d1, d2, 0)) {
+        return;
+    }
     if (both_double(d1, d2, &a, &b) && isfinite(a + b)) {
         tag(d1, a + b);
         return;
@@ -248,6 +451,9 @@ void ccfp_decimal_add(cob_decimal *d1, cob_decimal *d2) {
 
 void ccfp_decimal_sub(cob_decimal *d1, cob_decimal *d2) {
     double a, b;
+    if (plain(d1) && plain(d2) && add_plain(d1, d2, 1)) {
+        return;
+    }
     if (both_double(d1, d2, &a, &b) && isfinite(a - b)) {
         tag(d1, a - b);
         return;
@@ -259,6 +465,9 @@ void ccfp_decimal_sub(cob_decimal *d1, cob_decimal *d2) {
 
 void ccfp_decimal_mul(cob_decimal *d1, cob_decimal *d2) {
     double a, b;
+    if (plain(d1) && plain(d2) && mul_plain(d1, d2)) {
+        return;
+    }
     if (both_double(d1, d2, &a, &b) && isfinite(a * b)) {
         tag(d1, a * b);
         return;
@@ -270,6 +479,9 @@ void ccfp_decimal_mul(cob_decimal *d1, cob_decimal *d2) {
 
 void ccfp_decimal_div(cob_decimal *d1, cob_decimal *d2) {
     double a, b;
+    if (plain(d1) && plain(d2) && div_plain(d1, d2)) {
+        return;
+    }
     if (both_double(d1, d2, &a, &b) && b != 0.0 && isfinite(a / b)) {
         tag(d1, a / b);
         return;
@@ -286,6 +498,9 @@ void ccfp_decimal_pow(cob_decimal *d1, cob_decimal *d2) {
 }
 
 int ccfp_decimal_cmp(cob_decimal *d1, cob_decimal *d2) {
+    if (plain(d1) && plain(d2)) {
+        return cmp_plain(d1, d2);
+    }
     if (tagged(d1) && tagged(d2)) {
         double a = tag_value(d1), b = tag_value(d2);
         return a < b ? -1 : a > b;
@@ -532,26 +747,6 @@ static int double_binop(double x, int op, double y, double *z) {
 
 typedef unsigned __int128 u128;
 
-static const uint64_t TEN_TO[20] = {1ULL,
-                                    10ULL,
-                                    100ULL,
-                                    1000ULL,
-                                    10000ULL,
-                                    100000ULL,
-                                    1000000ULL,
-                                    10000000ULL,
-                                    100000000ULL,
-                                    1000000000ULL,
-                                    10000000000ULL,
-                                    100000000000ULL,
-                                    1000000000000ULL,
-                                    10000000000000ULL,
-                                    100000000000000ULL,
-                                    1000000000000000ULL,
-                                    10000000000000000ULL,
-                                    100000000000000000ULL,
-                                    1000000000000000000ULL,
-                                    10000000000000000000ULL};
 
 /* 10^n for n up to 38 */
 static u128 pow10_wide(int n) {
@@ -1027,4 +1222,45 @@ cob_field *ccfp_intr_abs(cob_field *f) {
         return r;
     }
     return cob_intr_abs(f);
+}
+
+/* ---- DIVIDE ... GIVING ... REMAINDER ---- */
+
+/* cobc compiles the statement to cob_div_quotient (dividend, divisor, quotient field, store options) followed by
+ * cob_div_remainder (remainder field, store options); libcob keeps the remainder between the two: the dividend less the
+ * product of the divisor and the quotient cut to the decimals of the quotient field. For two integers (integer_of) and a
+ * binary integer quotient field the quotient fits, without ROUNDED, that is the C quotient and remainder; the remainder
+ * is kept here for the second call. Every other statement is libcob's, both calls. */
+static int64_t kept_remainder;
+static int remainder_kept;
+
+void ccfp_div_quotient(cob_field *dividend, cob_field *divisor, cob_field *quotient, const int opt) {
+    int64_t a, b;
+    remainder_kept = 0;
+    if (!(opt & COB_STORE_ROUND) && binary_target(quotient) && integer_of(dividend, &a) && integer_of(divisor, &b) && b != 0 && a != INT64_MIN) {
+        int64_t q = a / b;
+        if (store_plain(magnitude_of(q), q < 0, quotient, opt)) {
+            kept_remainder = a % b;
+            remainder_kept = 1;
+            return;
+        }
+    }
+    cob_div_quotient(dividend, divisor, quotient, opt);
+}
+
+void ccfp_div_remainder(cob_field *f, const int opt) {
+    if (!remainder_kept) {
+        cob_div_remainder(f, opt);
+        return;
+    }
+    uint64_t magnitude = magnitude_of(kept_remainder);
+    if (binary_target(f) && store_plain(magnitude, kept_remainder < 0, f, opt)) {
+        return;
+    }
+    /* a field that is not a binary integer, or one the remainder does not fit: libcob's store of the integer */
+    mp_limb_t limb = (mp_limb_t)magnitude;
+    cob_decimal remainder;
+    mpz_roinit_n(remainder.value, &limb, kept_remainder < 0 ? -1 : kept_remainder > 0);
+    remainder.scale = 0;
+    (void)cob_decimal_get_field(&remainder, f, opt);
 }
