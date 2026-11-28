@@ -32,7 +32,7 @@ libraries they depend on. It is an intermediate check: it never satisfies a gate
 and runs N test programs at a time. Results are reported in the same order whatever N is. With N > 1 every
 running test program has a sandbox of its own as working directory: `<build>/sandbox/<n>`, a stand-in for
 the repository root. The package, contract, tools and tests folders (COPIED_ENTRIES) are copies in it
-(`cp -c`: copy-on-write clones, which take no room until a file is changed), so a program may `cd` into one,
+(`cp -cR` on macOS: copy-on-write clones, which take no room until a file is changed; `cp -R` elsewhere), so a program may `cd` into one,
 come back out with `..`, copy a fixture folder and change the copy, and never reach the repository's own
 files. Every other folder is a real folder with a link for each of its entries, and every file a link.
 Two entries are left out: `.git` (git commands then find the real repository) and `build`. The sandbox's `build` is a real folder that links only the build
@@ -45,6 +45,20 @@ A test program with a failing case in that parallel pass is run once more when t
 the repository root, and only that second run counts for it (a `RERUN <test source>` line names it): a case
 that measures time, or shares something outside `build/` with another program, is judged as `--jobs 1`
 judges it.
+
+World templates (CC-0074, specs/007-test-world-templates): the core test helper TEST-OPEN-WORLD-IN (core/tests/CORETEST.cpy,
+so also TEST-OPEN-WORLD, PT-OPEN and PT-OPEN-IN) saves every world it creates in the store `<build>/world-templates/` and opens
+a copy of the saved world, through the game's normal load of an existing world, when a template of the same key exists
+(about 3 s instead of minutes of chunk generation). tools/testlib/worldtpl.sh does the file work. The key is the SHA-256 of
+the settings record, GQ-SP-PIN, GQ-WORKERS, ND-PLACEHOLDER and the flat generator settings record, the size and modification time of the
+build's package libraries, and the generated packs' manifest.txt. A template appears only complete (renamed into place); two programs
+that want the same missing key take its lock (`<key>.lock`): one generates, the other waits (up to CC_WORLD_TEMPLATE_WAIT seconds, default
+900, and not for a dead generator) and then copies. The store is one per build root, shared by the sandboxes. It is kept between
+runs, so a rerun with `--only` opens from it, and a rebuilt library or changed packs make a new key. `make gate`, `make coverage`
+and `make gate-<package>` remove it before the first test program, so a gate generates every world once in its own instrumented run.
+A test program whose subject is world creation does `COPY WORLDTPL.` and `MOVE 1 TO WT-FRESH` before it opens (neither use nor save);
+the environment variable CC_WORLD_TEMPLATES=0 does the same for a whole run; a world with a random seed (empty seed text) never uses
+a template. Any failure of the store falls back to creating the world.
 
 `--times FILE` writes one line `<seconds> <test source>` per test program, slowest first. The same lines are
 kept in `<build>/test-times.txt` from run to run (a program that did not run keeps its line), and the programs
@@ -243,7 +257,9 @@ def make_sandbox(repo, root, index):
         if name in ("build", ".git"):
             continue
         if name in COPIED_ENTRIES and os.path.isdir(source) and not os.path.islink(source):
-            subprocess.run(["cp", "-cR", source, os.path.join(sandbox, name)], check=True)
+            # -c (copy-on-write clones) exists on macOS only; elsewhere a plain recursive copy
+            flags = "-cR" if sys.platform == "darwin" else "-R"
+            subprocess.run(["cp", flags, source, os.path.join(sandbox, name)], check=True)
         elif os.path.isdir(source):
             os.mkdir(os.path.join(sandbox, name))
             for entry in os.listdir(source):

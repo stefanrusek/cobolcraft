@@ -4,15 +4,32 @@ Spec: [spec.md](spec.md). Plan: [plan.md](plan.md). Test infrastructure only: no
 
 ## Phase 1: the mechanism (US1, US2, US4)
 
-- [ ] T001 [US1] `tools/testlib/worldtpl.sh` with `fetch` and `store` per plan D2 (portable macOS/Linux).
-- [ ] T002 [US1] `core/tests/WORLDTPL.cpy` (plan D3) and the template path in `TEST-OPEN-WORLD-IN`
+- [x] T001 [US1] `tools/testlib/worldtpl.sh` with `fetch` and `store` per plan D2 (portable macOS/Linux).
+- [x] T002 [US1] `core/tests/WORLDTPL.cpy` (plan D3) and the template path in `TEST-OPEN-WORLD-IN`
   (`core/tests/CORETEST.cpy`) per plan D1, with the fallback of FR-011 and the conditions of FR-008 and FR-010.
-- [ ] T003 [US2] `Makefile`: clear `$(COVBUILD)/world-templates` in `coverage` and `GATE_RULE` (plan D5).
+- [x] T003 [US2] `Makefile`: clear `$(COVBUILD)/world-templates` in `coverage` and `GATE_RULE` (plan D5).
 - [x] T004 [US4] Audit (plan D4, FR-002, FR-009): globals set before a templated open → key; seam programs and
   programs whose subject is world creation → `MOVE 1 TO WT-FRESH`. List every program changed and why in this file.
-- [ ] T005 [US1] `tools/runtests.py`: portable sandbox copy and the module text; the harness contract delta section
+- [x] T005 [US1] `tools/runtests.py`: portable sandbox copy and the module text; the harness contract delta section
   (plan D6, FR-014).
-- [ ] T006 Verify in the Linux container per plan Verification (all but `make gate-core`), record results here.
+- [x] T006 Verify in the Linux container per plan Verification (all but `make gate-core`), record results here.
+  Coverage build, JOBS=4, generated packs in /tmp/cc-test/generated. The helper displays `WORLD-TEMPLATE <hit|stored|miss-unstored|fallback> <n>s`
+  for a templated open (runtests hides it; run a program from the repo root to see it). Key digest of the standard seed-"1" world: 056fda36...
+  - (a) empty store, `test_game_event` (runtests, includes the library rebuild): passed 40, 4 m 24 s in all; generated, stored a 100 KB template.
+  - (b) again, run from the repo root: `WORLD-TEMPLATE hit 4s`, 40/40 PASS, 38.7 s in all (was about 240 s).
+  - (c) `acc_f2us12_redstone_note` and `acc_f2us12_redstone_openers` (same key, no WT-FRESH) started together on an empty store, in two
+    working directories: the first `stored 231s` (235 s in all, 6 cases pass), the second waited on the lock and `hit 235s` (295 s in all, 28 cases
+    pass); one template, world generated once.
+  - (d) `touch build/coverage/core/libcore.dylib`, `test_game_event`: `stored 230s`, 40 PASS (new key, now 4 entries in the store). The cheap
+    superflat probe did the same in 4 s.
+  - (e) `CC_WORLD_TEMPLATES=0` (probe with a template present): no WORLD-TEMPLATE line, store unchanged.
+  - (f) probe with `WT-FRESH` 1: no line, store unchanged. The probe (a superflat world, seed "7": first run `stored 4s`, second `hit 3s`) was a
+    throwaway `core/tests/test_wt_probe.cob`, deleted.
+  - (g) `make -n coverage` and `make -n gate-core` show `rm -rf .../build/coverage/world-templates` before runtests. `make -n gate` and
+    `make -n gate-server` stop on missing non-coverage build artifacts (a dry run builds nothing), unrelated to this change; `gate` reaches the
+    clearing through `$(MAKE) coverage`.
+  - runtests with `--jobs 4` (sandboxes, `cp -R` on Linux): `--only test_wt_probe --only acc_f2us12_redstone_note` passed 7; `tools/tests/test_runtests.py`
+    46 OK; `make -C core lint` passes.
 
 ### T004 result (audit of 2026-11-28)
 
