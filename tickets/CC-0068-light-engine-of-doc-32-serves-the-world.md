@@ -38,6 +38,7 @@ The light the server computes follows `docs/protocol/32-light-engine.md` for eve
 - FR-003: every caller of the stand-in is served by the engine; the stand-in programs are removed.
 - FR-004: the client sky stopgap is removed and the client applies light as §8.2 describes.
 - FR-005: chunk and Light Update packets carry the engine's levels.
+- FR-006 (operator, 2026-11-28): under a roof, the open cells one step inside from open sky have sky light 14: 15 outside, minus 1 for each step inward.
 
 ## Notes
 > [!NOTE]
