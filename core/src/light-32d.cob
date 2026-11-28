@@ -596,12 +596,13 @@
 *> section ever initialised: a section without a layer is passed over; for each of its 256 columns with a lowest source ls at or below the section top, the
 *> cells from the top down to max(section bottom, ls) are set to 15 and an increaseSkySourceInDirections entry is queued where Y = ls (down) or Y is below a
 *> neighbour column's lowest source (that direction); the next section down is processed only while some column's source continues below this one.
+*> The levels of a section are written into its working layer directly and the section's marks are made once: what one L32-SET-STORED call per cell would give
+*> (6.4 a: a column written from the section top down marks the sections across its x and z faces, each with the section above, and with the section below when it reaches the section bottom).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
  01 WS-COL                 BINARY-LONG.
  01 WS-LAYER               BINARY-LONG VALUE 2.
- 01 WS-FIFTEEN             BINARY-LONG VALUE 15.
  01 WS-SEC                 BINARY-LONG.
  01 WS-BOTTOM              BINARY-LONG.
  01 WS-SB                  BINARY-LONG.
@@ -636,7 +637,28 @@
  01 WS-DX                  BINARY-LONG.
  01 WS-DZ                  BINARY-LONG.
  01 WS-NCOL                BINARY-LONG.
- 01 WS-ENTRY               BINARY-LONG.
+ 01 WS-ENTRY                BINARY-LONG.
+ 01 WS-WRITTEN.
+    05 WS-WROTE            BINARY-LONG.
+    05 WS-MTOP             BINARY-LONG OCCURS 9 TIMES.
+    05 WS-MBOT             BINARY-LONG OCCURS 9 TIMES.
+ 01 WS-XLO                 BINARY-LONG.
+ 01 WS-XHI                 BINARY-LONG.
+ 01 WS-ZLO                 BINARY-LONG.
+ 01 WS-ZHI                 BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-B                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-ROWB                BINARY-LONG.
+ 01 WS-ODD                 BINARY-LONG.
+ 01 WS-BYTE                BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-HI                  BINARY-LONG.
+ 01 WS-SX                  BINARY-LONG.
+ 01 WS-SY                  BINARY-LONG.
+ 01 WS-SZ                  BINARY-LONG.
+ 01 WS-NSID                BINARY-LONG.
+ 01 WS-NC                  BINARY-LONG.
  LINKAGE SECTION.
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
@@ -684,6 +706,7 @@
                  CALL "L32-SKY-FILL-OPEN" USING WS-LAYER L-CX L-CZ WS-SEC
                  MOVE 1 TO WS-MARK
              ELSE
+                 INITIALIZE WS-WRITTEN
                  PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
                      MOVE EN-LS(WS-COL, WS-I + 1) TO WS-LS
                      IF WS-LS <= WS-ST
@@ -713,8 +736,18 @@
                          IF WS-LS > WS-LOW
                              MOVE WS-LS TO WS-LOW
                          END-IF
+                         COMPUTE WS-ROWB = WS-I / 2 + 1
+                         COMPUTE WS-ODD = WS-I - (WS-ROWB - 1) * 2
                          PERFORM VARYING WS-Y FROM WS-ST BY -1 UNTIL WS-Y < WS-LOW
-                             CALL "L32-SET-STORED" USING WS-LAYER WS-X WS-Y WS-Z WS-FIFTEEN
+                             COMPUTE WS-BYTE = (WS-Y - WS-SB) * 128 + WS-ROWB
+                             MOVE LY-WB(WS-LAYER, WS-SID, WS-BYTE) TO WS-V
+                             COMPUTE WS-HI = WS-V / 16
+                             IF WS-ODD = 0
+                                 COMPUTE WS-V = WS-HI * 16 + 15
+                             ELSE
+                                 COMPUTE WS-V = WS-V - WS-HI * 16 + 240
+                             END-IF
+                             MOVE WS-V TO LY-WB(WS-LAYER, WS-SID, WS-BYTE)
                              IF WS-Y = WS-LS OR WS-Y < WS-MAXN
                                  MOVE 0 TO WS-DOWN WS-NORTH WS-SOUTH WS-WEST WS-EAST
                                  IF WS-Y = WS-LS
@@ -736,11 +769,63 @@
                                  CALL "L32-PUSH-INC" USING WS-LAYER WS-X WS-Y WS-Z WS-ENTRY
                              END-IF
                          END-PERFORM
+                         MOVE 1 TO WS-WROTE
+                         MOVE 0 TO WS-XLO WS-XHI WS-ZLO WS-ZHI
+                         IF WS-LX = 0
+                             MOVE -1 TO WS-XLO
+                         END-IF
+                         IF WS-LX = 15
+                             MOVE 1 TO WS-XHI
+                         END-IF
+                         IF WS-LZ = 0
+                             MOVE -1 TO WS-ZLO
+                         END-IF
+                         IF WS-LZ = 15
+                             MOVE 1 TO WS-ZHI
+                         END-IF
+                         PERFORM VARYING WS-A FROM WS-XLO BY 1 UNTIL WS-A > WS-XHI
+                             PERFORM VARYING WS-B FROM WS-ZLO BY 1 UNTIL WS-B > WS-ZHI
+                                 COMPUTE WS-K = (WS-A + 1) * 3 + WS-B + 2
+                                 MOVE 1 TO WS-MTOP(WS-K)
+                                 IF WS-LOW = WS-SB
+                                     MOVE 1 TO WS-MBOT(WS-K)
+                                 END-IF
+                             END-PERFORM
+                         END-PERFORM
                          IF WS-LS < WS-SB
                              MOVE 1 TO WS-MARK
                          END-IF
                      END-IF
                  END-PERFORM
+                 IF WS-WROTE = 1
+                     MOVE 1 TO LY-CH(WS-LAYER, WS-SID)
+                     PERFORM VARYING WS-A FROM -1 BY 1 UNTIL WS-A > 1
+                         PERFORM VARYING WS-B FROM -1 BY 1 UNTIL WS-B > 1
+                             COMPUTE WS-K = (WS-A + 1) * 3 + WS-B + 2
+                             COMPUTE WS-SX = L-CX + WS-A
+                             COMPUTE WS-SZ = L-CZ + WS-B
+                             IF WS-MTOP(WS-K) = 1
+                                 MOVE WS-SEC TO WS-SY
+                                 CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
+                                 IF WS-NSID > 0
+                                     MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                 END-IF
+                                 COMPUTE WS-SY = WS-SEC + 1
+                                 CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
+                                 IF WS-NSID > 0
+                                     MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                 END-IF
+                             END-IF
+                             IF WS-MBOT(WS-K) = 1
+                                 COMPUTE WS-SY = WS-SEC - 1
+                                 CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
+                                 IF WS-NSID > 0
+                                     MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                 END-IF
+                             END-IF
+                         END-PERFORM
+                     END-PERFORM
+                 END-IF
              END-IF
              IF WS-MARK = 0
                  MOVE 1 TO WS-STOP
