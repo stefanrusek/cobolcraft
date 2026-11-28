@@ -1,5 +1,5 @@
-*> Test of the sliding window of the light engine (core/src/light-32.cob L32-SET-DIMENSION, L32-CLAIM-CHUNK; T0697): chunks anywhere (a chunk takes the slot
-*> ((z + 1) mod 6) * 6 + (x + 1) mod 6 + 1 of the 6 x 6 window and a slot taken by another chunk is cleared), the dimension's section count and lowest section,
+*> Test of the light engine's columns over the chunk cache (core/src/light-32.cob L32-SET-DIMENSION, L32-CLAIM-CHUNK, L32-COLUMN; CC-0068): chunks anywhere (a chunk's column is
+*> its cache row; a chunk without a cache row has none and reads as unloaded), the dimension's section count and lowest section,
 *> block states beyond the first 64, and sky light under an overhang (32 section 5.2: sky light spreads sideways one level less per cell).
 *> Expected levels come from the rules of docs/protocol/32-light-engine.md: block light loses one level per cell and by the opacity of the cell entered; an
 *> open column holds sky light 15, a neighbouring cell 14, and so on.
@@ -54,7 +54,7 @@
  PROCEDURE DIVISION.
      MOVE "T" TO TL-MODE
 
-*>   Case 1: a column far outside the old window (chunk 100, -50): one emitter of 14 lights its neighbours 13, 12, ... and stops at 0.
+*>   Case 1: a column far from the origin (chunk 100, -50): one emitter of 14 lights its neighbours 13, 12, ... and stops at 0.
      MOVE 0 TO WS-SKY
      PERFORM START-ENGINE
      MOVE 100 TO WS-CX
@@ -76,17 +76,30 @@
      MOVE 1 TO WS-PTR
      MOVE 1 TO WS-LAYER
      PERFORM SHOW-FAR-LEVELS
-     MOVE "acceptance US12 32§5 chunk (100, -50) outside the old window: emitter 14 gives 14/13/12/8/0 along x" TO TL-CASE
+     MOVE "acceptance US12 32§5 chunk (100, -50) far from the origin: emitter 14 gives 14/13/12/8/0 along x" TO TL-CASE
      MOVE "14/13/12/8/0 " TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   Case 2: the window slides: chunk (5, 0) takes the slot of chunk (-1, 0), whose cells then read as outside (bedrock, level 0) and chunk (5, 0) reads its own.
+*>   Case 2: chunk (5, 0) is not in the cache: it gets no column (claim 0, column 0) and its cells read as unloaded (bedrock, 2.2). With a cache row it gets its column once (1 then 0)
+*>   and reads its own stone, and chunk (-1, 0) keeps its column and its air.
      MOVE 0 TO WS-SKY
      PERFORM START-ENGINE
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-PTR
      MOVE 5 TO WS-CX
      MOVE 0 TO WS-CZ
+     MOVE 80 TO WS-X
+     MOVE 0 TO WS-Y WS-Z
+     CALL "L32-CLAIM-CHUNK" USING WS-CX WS-CZ WS-CHANGED
+     MOVE WS-CHANGED TO WS-SHOW
+     STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
+     CALL "L32-COLUMN" USING WS-CX WS-CZ WS-C
+     MOVE WS-C TO WS-SHOW
+     STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
+     CALL "L32-STATE-AT" USING WS-X WS-Y WS-Z WS-STATE
+     MOVE WS-STATE TO WS-SHOW
+     STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
+     CALL "WORLD-ROW-NEW" USING WS-ONE WS-CX WS-CZ WS-D
      CALL "L32-CLAIM-CHUNK" USING WS-CX WS-CZ WS-CHANGED
      MOVE WS-CHANGED TO WS-SHOW
      STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
@@ -95,19 +108,19 @@
      STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
      MOVE 1 TO WS-C
      CALL "L32-AVAIL-CHUNK" USING WS-CX WS-CZ WS-C
-     MOVE 80 TO WS-X
-     MOVE 0 TO WS-Y WS-Z
      MOVE 2 TO WS-C
      CALL "L32-SET-CELL" USING WS-X WS-Y WS-Z WS-C
      CALL "L32-STATE-AT" USING WS-X WS-Y WS-Z WS-STATE
      MOVE WS-STATE TO WS-SHOW
      STRING FUNCTION TRIM(WS-SHOW) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
+     MOVE -1 TO WS-CX
+     CALL "L32-AVAIL-CHUNK" USING WS-CX WS-CZ WS-ONE
      MOVE -16 TO WS-X
      CALL "L32-STATE-AT" USING WS-X WS-Y WS-Z WS-STATE
      MOVE WS-STATE TO WS-SHOW
      STRING FUNCTION TRIM(WS-SHOW) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
-     MOVE "acceptance US12 32§2.2 a claimed slot: the chunk takes it once (1 then 0), reads its stone (2) and the chunk it replaced reads bedrock (1)" TO TL-CASE
-     MOVE "1/0/2/1 " TO TL-EXPECTED
+     MOVE "acceptance US12 32§2.2 a chunk without a cache row has no column (0, 0, bedrock 1); with a row it is claimed once (1, 0), reads its stone (2), chunk (-1, 0) its air (0)" TO TL-CASE
+     MOVE "0/0/1/1/0/2/0 " TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   Case 3: a tall dimension (16 block sections, 0 to 255): an emitter at Y 200 lights 14, 13, 4 and nothing 30 cells up.
@@ -317,7 +330,7 @@
      STOP RUN.
 
  START-ENGINE.
-     CALL "L32-INIT" USING WS-SKY
+     CALL "TEST-L32-INIT" USING WS-SKY
      MOVE 2 TO WS-D1
      MOVE 0 TO WS-D2
      MOVE 15 TO WS-D3
@@ -343,12 +356,16 @@
      CALL "L32-DEFINE-STATE" USING WS-D1 WS-D2 WS-D3 WS-D4 WS-D5 WS-D6 WS-D7 WS-D8 WS-D9 WS-D10 WS-D11
      .
 
-*> Claims the nine chunks around (WS-CX, WS-CZ) and makes them available.
+*> Gives the nine chunks around (WS-CX, WS-CZ) a cache row when they have none, claims their columns and makes them available.
  CLAIM-NINE.
      PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
          PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
              COMPUTE WS-X = WS-CX + WS-DX
              COMPUTE WS-Z = WS-CZ + WS-DZ
+             CALL "WORLD-FIND" USING WS-ONE WS-X WS-Z WS-D
+             IF WS-D = 0
+                 CALL "WORLD-ROW-NEW" USING WS-ONE WS-X WS-Z WS-D
+             END-IF
              CALL "L32-CLAIM-CHUNK" USING WS-X WS-Z WS-CHANGED
              CALL "L32-AVAIL-CHUNK" USING WS-X WS-Z WS-ONE
          END-PERFORM
@@ -389,7 +406,7 @@
      CALL "L32-SERVER-RUN" USING WS-A WS-B
      .
 
-*> The default window (chunks -1 to 2) lit chunk by chunk.
+*> The sixteen chunks -1 to 2 lit chunk by chunk.
  LIGHT-SIXTEEN.
      PERFORM VARYING WS-Z FROM -1 BY 1 UNTIL WS-Z > 2
          PERFORM VARYING WS-X FROM -1 BY 1 UNTIL WS-X > 2
@@ -448,3 +465,5 @@
      STRING FUNCTION TRIM(WS-SHOW) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
      .
  END PROGRAM TEST-LIGHT-32-WINDOW.
+
+ COPY L32TEST.

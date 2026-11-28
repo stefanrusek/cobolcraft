@@ -24,8 +24,8 @@
      COMPUTE WS-LZ = FUNCTION MOD(L-Z, 16)
      COMPUTE WS-CX = (L-X - WS-LX) / 16
      COMPUTE WS-CZ = (L-Z - WS-LZ) / 16
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(WS-CZ + 1, 6) * 6 + FUNCTION MOD(WS-CX + 1, 6) + 1)
-     IF EN-OWN-X(WS-COL) = WS-CX AND EN-OWN-Z(WS-COL) = WS-CZ
+     CALL "L32-COLUMN" USING WS-CX WS-CZ WS-COL
+     IF WS-COL > 0
          IF EN-AVAIL(WS-COL) = 1
              MOVE EN-LS(WS-COL, WS-LX + 16 * WS-LZ + 1) TO L-RESULT
          END-IF
@@ -71,6 +71,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ COPY CELLS.
  01 WS-COL                 BINARY-LONG.
  01 WS-MINV                BINARY-LONG VALUE -2147483648.
  01 WS-TOP                 BINARY-LONG.
@@ -86,14 +87,14 @@
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ.
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
-     COMPUTE WS-BASE = (WS-COL - 1) * EN-NS * 4096
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
      MOVE -1 TO WS-TOP
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
          MOVE WS-MINV TO EN-LS(WS-COL, WS-I)
      END-PERFORM
      PERFORM VARYING WS-S FROM 0 BY 1 UNTIL WS-S >= EN-NS
-         IF EN-NONAIR((WS-COL - 1) * EN-NS + WS-S + 1) > 0
+         IF EN-NONAIR((WS-COL - 1) * 24 + WS-S + 1) > 0
              MOVE WS-S TO WS-TOP
          END-IF
      END-PERFORM
@@ -102,7 +103,12 @@
              MOVE 0 TO WS-ABOVE WS-FOUND
              COMPUTE WS-Y = WS-TOP * 16 + 15
              PERFORM UNTIL WS-Y < 0 OR WS-FOUND = 1
-                 MOVE EN-BLK(WS-BASE + WS-Y * 256 + WS-I + 1) TO WS-HERE
+                 MOVE CE-STATE(WS-Y * 256 + WS-I + 1) TO WS-HERE
+                 IF EN-ISAIR(WS-HERE + 1) = 1
+                     MOVE 0 TO WS-HERE
+                 ELSE
+                     ADD EN-STBASE TO WS-HERE
+                 END-IF
                  CALL "L32-SKY-EDGE-OCC" USING WS-ABOVE WS-HERE WS-OCCLUDED
                  IF WS-OCCLUDED = 1
                      MOVE 1 TO WS-FOUND
@@ -214,7 +220,7 @@
      COMPUTE WS-LZ = FUNCTION MOD(L-Z, 16)
      COMPUTE WS-CX = (L-X - WS-LX) / 16
      COMPUTE WS-CZ = (L-Z - WS-LZ) / 16
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(WS-CZ + 1, 6) * 6 + FUNCTION MOD(WS-CX + 1, 6) + 1)
+     CALL "L32-COLUMN" USING WS-CX WS-CZ WS-COL
      COMPUTE WS-INDEX = WS-LX + 16 * WS-LZ + 1
      IF L-Y + 1 >= EN-LS(WS-COL, WS-INDEX)
          CALL "L32-SKY-STEP" USING L-X L-Y L-Z WS-COL WS-INDEX L-CHANGED
@@ -440,7 +446,7 @@
              IF WS-SEC < LY-LOWEST(2)
                  MOVE 1 TO WS-DONE
              ELSE
-                 COMPUTE WS-SID = (WS-COL - 1) * EN-NL + WS-SEC - EN-LOWL + 1
+                 COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-SEC - EN-LOWL + 1
                  IF LY-WP(2, WS-SID) = 1
                      MOVE 1 TO WS-DONE
                  ELSE
@@ -522,7 +528,7 @@
              COMPUTE WS-S = WS-NSEC - 1
              CALL "L32-LOCATE" USING L-NX L-NY L-NZ WS-COL WS-SID WS-INDEX
              PERFORM UNTIL WS-S < WS-LAST
-                 COMPUTE WS-SID = (WS-COL - 1) * EN-NL + WS-S - EN-LOWL + 1
+                 COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-S - EN-LOWL + 1
                  IF WS-S >= EN-LOWL AND LY-WP(2, WS-SID) = 1
                      COMPUTE WS-Y = WS-S * 16 + 15
                      PERFORM 16 TIMES
@@ -572,7 +578,8 @@
  01 L-SEC                  BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-CX L-CZ L-SEC.
      CALL "L32-SECTION-ID" USING L-CX L-SEC L-CZ WS-SID WS-COL
-     MOVE ALL X"FF" TO LY-WD(L-K, WS-SID)
+     SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
+     MOVE ALL X"FF" TO LW-D
      MOVE 1 TO LY-CH(L-K, WS-SID)
      PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
          PERFORM VARYING WS-DY FROM -1 BY 1 UNTIL WS-DY > 1
@@ -663,7 +670,7 @@
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ.
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
      MOVE 1 TO LY-ON(2, WS-COL)
      MOVE WS-MINV TO WS-MAXC
      PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J > 4
@@ -680,8 +687,8 @@
          END-EVALUATE
          COMPUTE WS-NX = L-CX + WS-DX
          COMPUTE WS-NZ = L-CZ + WS-DZ
-         COMPUTE WS-NCOL = EN-SLOTMAP(FUNCTION MOD(WS-NZ + 1, 6) * 6 + FUNCTION MOD(WS-NX + 1, 6) + 1)
-         IF EN-OWN-X(WS-NCOL) = WS-NX AND EN-OWN-Z(WS-NCOL) = WS-NZ AND EN-AVAIL(WS-NCOL) = 1
+         CALL "L32-COLUMN" USING WS-NX WS-NZ WS-NCOL
+         IF WS-NCOL > 0 AND EN-AVAIL(WS-NCOL) = 1
              PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
                  IF EN-LS(WS-NCOL, WS-I) > WS-MAXC
                      MOVE EN-LS(WS-NCOL, WS-I) TO WS-MAXC
@@ -697,7 +704,7 @@
      SUBTRACT 1 FROM WS-SEC
      MOVE 0 TO WS-STOP
      PERFORM UNTIL WS-SEC < WS-BOTTOM OR WS-STOP = 1
-         COMPUTE WS-SID = (WS-COL - 1) * EN-NL + WS-SEC - EN-LOWL + 1
+         COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-SEC - EN-LOWL + 1
          IF LY-WP(2, WS-SID) = 1
              COMPUTE WS-SB = WS-SEC * 16
              COMPUTE WS-ST = WS-SB + 15
@@ -740,14 +747,16 @@
                          COMPUTE WS-ODD = WS-I - (WS-ROWB - 1) * 2
                          PERFORM VARYING WS-Y FROM WS-ST BY -1 UNTIL WS-Y < WS-LOW
                              COMPUTE WS-BYTE = (WS-Y - WS-SB) * 128 + WS-ROWB
-                             MOVE LY-WB(WS-LAYER, WS-SID, WS-BYTE) TO WS-V
+                             SET ADDRESS OF LW-LAYER TO LY-WA(WS-LAYER, WS-SID)
+                             MOVE LW-B(WS-BYTE) TO WS-V
                              COMPUTE WS-HI = WS-V / 16
                              IF WS-ODD = 0
                                  COMPUTE WS-V = WS-HI * 16 + 15
                              ELSE
                                  COMPUTE WS-V = WS-V - WS-HI * 16 + 240
                              END-IF
-                             MOVE WS-V TO LY-WB(WS-LAYER, WS-SID, WS-BYTE)
+                             SET ADDRESS OF LW-LAYER TO LY-WA(WS-LAYER, WS-SID)
+                             MOVE WS-V TO LW-B(WS-BYTE)
                              IF WS-Y = WS-LS OR WS-Y < WS-MAXN
                                  MOVE 0 TO WS-DOWN WS-NORTH WS-SOUTH WS-WEST WS-EAST
                                  IF WS-Y = WS-LS
@@ -860,7 +869,7 @@
  01 L-CZ                   BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-FLAG.
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
      MOVE L-FLAG TO LY-ON(1, WS-COL)
      IF EN-SKY-ON = 1
          MOVE L-FLAG TO LY-ON(2, WS-COL)
@@ -888,9 +897,11 @@
              END-IF
              COMPUTE WS-SEC = WS-TOP - 1
              PERFORM UNTIL WS-SEC < WS-LO
-                 COMPUTE WS-SID = (WS-COL - 1) * EN-NL + WS-SEC - EN-LOWL + 1
-                 IF LY-WP(2, WS-SID) = 1 AND LY-WD(2, WS-SID) = LOW-VALUES
-                     MOVE ALL X"FF" TO LY-WD(2, WS-SID)
+                 COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-SEC - EN-LOWL + 1
+                 SET ADDRESS OF LW-LAYER TO LY-WA(2, WS-SID)
+                 IF LY-WP(2, WS-SID) = 1 AND LW-D = LOW-VALUES
+                     SET ADDRESS OF LW-LAYER TO LY-WA(2, WS-SID)
+                     MOVE ALL X"FF" TO LW-D
                      MOVE 1 TO LY-CH(2, WS-SID)
                  END-IF
                  SUBTRACT 1 FROM WS-SEC

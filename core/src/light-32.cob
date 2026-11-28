@@ -520,8 +520,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-INIT.
-*> USING sky engine present (1.1): resets the whole engine (nothing stores light, no chunk is available; 4 block sections from section Y 0; the window
-*> owns chunks -1 to 2, the other slots no chunk), defines the preset states 0
+*> USING sky engine present (1.1): resets the whole engine (nothing stores light, no cached chunk has a column; 4 block sections from section Y 0; the columns
+*> are the chunk cache rows of dimension row 1 until L32-SET-DIMENSION-ROW names another), defines the preset states 0
 *> (air: no emission, dampening 0, no occlusion) and 1 (bedrock: dampening 15, full faces, the state of an unloaded cell, 2.2), and
 *> starts the sky storage's lowest light section at Integer.MAX_VALUE (6.8).
  DATA DIVISION.
@@ -534,7 +534,14 @@
  LINKAGE SECTION.
  01 L-SKY                  BINARY-LONG.
  PROCEDURE DIVISION USING L-SKY.
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > EN-MAXCOL
+         IF EN-OWN-U(WS-R) = 1
+             CALL "L32-DROP-COLUMN" USING WS-R
+         END-IF
+     END-PERFORM
      MOVE LOW-VALUES TO L32-ENGINE
+     MOVE 1 TO EN-DIM
+     MOVE 1 TO EN-ISAIR(1)
      MOVE L-SKY TO EN-SKY-ON
      MOVE 2147483647 TO LY-LOWEST(2)
      MOVE 1 TO QU-INC-HEAD(1) QU-INC-HEAD(2) QU-DEC-HEAD(1) QU-DEC-HEAD(2)
@@ -554,28 +561,6 @@
      MOVE 96 TO EN-NLY
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 96
          COMPUTE EN-SYTAB(WS-R) = (WS-R - 1) / 16
-     END-PERFORM
-     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 36
-         MOVE 1073741823 TO EN-OWN-X(WS-R) EN-OWN-Z(WS-R)
-     END-PERFORM
-     PERFORM VARYING WS-R FROM 0 BY 1 UNTIL WS-R > 5
-         PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 5
-             COMPUTE WS-N = WS-R * 6 + WS-C
-             EVALUATE TRUE
-                 WHEN WS-R < 4 AND WS-C < 4
-                     COMPUTE EN-SLOTMAP(WS-N + 1) = WS-R * 4 + WS-C + 1
-                 WHEN WS-R < 4
-                     COMPUTE EN-SLOTMAP(WS-N + 1) = 16 + WS-N - (WS-R * 4 + 4) + 1
-                 WHEN OTHER
-                     COMPUTE EN-SLOTMAP(WS-N + 1) = 16 + WS-N - 16 + 1
-             END-EVALUATE
-         END-PERFORM
-     END-PERFORM
-     PERFORM VARYING WS-R FROM 0 BY 1 UNTIL WS-R > 3
-         PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 3
-             COMPUTE EN-OWN-Z(WS-R * 4 + WS-C + 1) = WS-R - 1
-             COMPUTE EN-OWN-X(WS-R * 4 + WS-C + 1) = WS-C - 1
-         END-PERFORM
      END-PERFORM
      PERFORM VARYING WS-F FROM 1 BY 1 UNTIL WS-F > 6
          MOVE 15 TO EN-FACE(2, WS-F)
@@ -611,61 +596,140 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-CLAIM-CHUNK.
-*> USING chunk x, chunk z, previous owner changed (out, 1 when the slot was another chunk's): gives the chunk its slot (EN-SLOTMAP of ((z + 1) mod 6) * 6 + (x + 1) mod 6 + 1) of the
-*> sliding window. A slot owned by another chunk is cleared first: its blocks, availability, sky sources, section counts and every light storage of
-*> both layers, so the caller saves what it needs of the old chunk and has run the queued updates beforehand.
+*> USING chunk x, chunk z, column made (out, 1 when the chunk had no column yet): gives a chunk of the cache (dimension row EN-DIM; nothing happens when it is not
+*> cached) its engine column, which is its cache row. A new column starts empty (L32-DROP-COLUMN), points its working layers at the row's light arrays
+*> (CELLS.cpy: CE-SKYS layer 2, CE-BLOCK-LIGHTS layer 1, light section i at byte i * 2048 + 1), counts the non-air cells of its block sections and takes the neighbour counts
+*> its light sections have among the columns already held (L32-STORAGE-ADOPT).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ COPY CELLS.
  01 WS-COL                 BINARY-LONG.
- 01 WS-K                   BINARY-LONG.
  01 WS-I                   BINARY-LONG.
- 01 WS-SID                 BINARY-LONG.
- 01 WS-FIRST               BINARY-LONG.
- 01 WS-LAST                BINARY-LONG.
- 01 WS-BASE                BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
  01 WS-N                   BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-BASE                BINARY-LONG.
+ 01 WS-ADDR                USAGE POINTER.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
  LINKAGE SECTION.
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
  01 L-CHANGED              BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-CHANGED.
      MOVE 0 TO L-CHANGED
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
-     IF EN-OWN-X(WS-COL) NOT = L-CX OR EN-OWN-Z(WS-COL) NOT = L-CZ
-         MOVE 1 TO L-CHANGED
-         MOVE 0 TO EN-M-VALID
-         MOVE L-CX TO EN-OWN-X(WS-COL)
-         MOVE L-CZ TO EN-OWN-Z(WS-COL)
-         MOVE 0 TO EN-AVAIL(WS-COL) EN-PAST-INIT(WS-COL) EN-LIGHT-CORRECT(WS-COL)
-         COMPUTE WS-FIRST = (WS-COL - 1) * EN-NL + 1
-         COMPUTE WS-LAST = WS-COL * EN-NL
-         PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
-             MOVE 0 TO EN-EMPTYNOTE(WS-SID) EN-DIRTY(WS-SID)
-             PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
-                 MOVE 0 TO LY-STATE(WS-K, WS-SID) LY-WP(WS-K, WS-SID) LY-VP(WS-K, WS-SID) LY-QP(WS-K, WS-SID)
-                 MOVE 0 TO LY-PR(WS-K, WS-SID) LY-CH(WS-K, WS-SID) LY-AF(WS-K, WS-SID) LY-NOTIFY(WS-K, WS-SID)
-                 MOVE LOW-VALUES TO LY-WD(WS-K, WS-SID) LY-VD(WS-K, WS-SID) LY-QD(WS-K, WS-SID)
+     CALL "WORLD-FIND" USING EN-DIM L-CX L-CZ WS-COL
+     IF WS-COL > 0
+         CALL "L32-ROW-ADDR" USING WS-COL WS-ADDR
+         IF EN-OWN-U(WS-COL) = 0 OR EN-OWN-X(WS-COL) NOT = L-CX OR EN-OWN-Z(WS-COL) NOT = L-CZ OR EN-OWN-D(WS-COL) NOT = EN-DIM
+                 OR EN-CADDR(WS-COL) NOT = WS-ADDR
+             MOVE 1 TO L-CHANGED
+             CALL "L32-DROP-COLUMN" USING WS-COL
+             MOVE 1 TO EN-OWN-U(WS-COL)
+             MOVE EN-DIM TO EN-OWN-D(WS-COL)
+             MOVE L-CX TO EN-OWN-X(WS-COL)
+             MOVE L-CZ TO EN-OWN-Z(WS-COL)
+             SET EN-CADDR(WS-COL) TO WS-ADDR
+             IF WS-COL > EN-MAXCOL
+                 MOVE WS-COL TO EN-MAXCOL
+             END-IF
+             SET ADDRESS OF CE-CHUNK TO WS-ADDR
+             PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 25
+                 COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-I + 1
+                 COMPUTE WS-BASE = WS-I * 2048 + 1
+                 SET LY-WA(1, WS-SID) TO ADDRESS OF CE-BLOCK-LIGHT(WS-BASE)
+                 SET LY-WA(2, WS-SID) TO ADDRESS OF CE-SKY(WS-BASE)
              END-PERFORM
-         END-PERFORM
-         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
-             MOVE 0 TO LY-ON(WS-K, WS-COL) LY-RETAIN(WS-K, WS-COL) LY-TOP(WS-K, WS-COL) LY-TOPSET(WS-K, WS-COL)
-             MOVE 0 TO LY-VTOP(WS-K, WS-COL) LY-VTOPSET(WS-K, WS-COL)
-         END-PERFORM
-         COMPUTE WS-FIRST = (WS-COL - 1) * EN-NS + 1
-         COMPUTE WS-LAST = WS-COL * EN-NS
-         PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
-             MOVE 0 TO EN-NONAIR(WS-SID)
-         END-PERFORM
-         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
-             MOVE 0 TO EN-LS(WS-COL, WS-I)
-         END-PERFORM
-         COMPUTE WS-BASE = (WS-COL - 1) * EN-NS * 8192 + 1
-         COMPUTE WS-N = EN-NS * 8192
-         MOVE LOW-VALUES TO EN-BLK-X(WS-BASE:WS-N)
+             PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I >= EN-NS
+                 MOVE 0 TO WS-N
+                 COMPUTE WS-BASE = WS-I * 4096
+                 PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 4096
+                     IF EN-ISAIR(CE-STATE(WS-BASE + WS-J) + 1) = 0
+                         ADD 1 TO WS-N
+                     END-IF
+                 END-PERFORM
+                 MOVE WS-N TO EN-NONAIR((WS-COL - 1) * 24 + WS-I + 1)
+             END-PERFORM
+             CALL "L32-STORAGE-ADOPT" USING WS-ONE L-CX L-CZ
+             IF EN-SKY-ON = 1
+                 CALL "L32-STORAGE-ADOPT" USING WS-TWO L-CX L-CZ
+             END-IF
+         END-IF
      END-IF
      GOBACK.
  END PROGRAM L32-CLAIM-CHUNK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-DROP-COLUMN.
+*> USING column (a cache row): the engine forgets the column: availability, sky sources, section counts, flags and every light storage of both layers; its published and
+*> queued layers are freed. The chunk's own bytes are not touched. Called for a new column, by L32-INIT, and when the cache releases the row (WORLD-CHUNK-RELEASE).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-FIRST               BINARY-LONG.
+ 01 WS-LAST                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-COL                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-COL.
+     MOVE 0 TO EN-M-VALID
+     MOVE 0 TO EN-OWN-U(L-COL) EN-AVAIL(L-COL) EN-PAST-INIT(L-COL) EN-LIGHT-CORRECT(L-COL)
+     SET EN-CADDR(L-COL) TO NULL
+     COMPUTE WS-FIRST = (L-COL - 1) * 26 + 1
+     COMPUTE WS-LAST = L-COL * 26
+     PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
+         MOVE 0 TO EN-EMPTYNOTE(WS-SID) EN-DIRTY(WS-SID)
+         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
+             MOVE 0 TO LY-STATE(WS-K, WS-SID) LY-WP(WS-K, WS-SID) LY-VP(WS-K, WS-SID) LY-QP(WS-K, WS-SID)
+             MOVE 0 TO LY-PR(WS-K, WS-SID) LY-CH(WS-K, WS-SID) LY-AF(WS-K, WS-SID) LY-NOTIFY(WS-K, WS-SID)
+             SET LY-WA(WS-K, WS-SID) TO NULL
+             IF LY-VA(WS-K, WS-SID) NOT = NULL
+                 FREE LY-VA(WS-K, WS-SID)
+             END-IF
+             IF LY-QA(WS-K, WS-SID) NOT = NULL
+                 FREE LY-QA(WS-K, WS-SID)
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
+         MOVE 0 TO LY-ON(WS-K, L-COL) LY-RETAIN(WS-K, L-COL) LY-TOP(WS-K, L-COL) LY-TOPSET(WS-K, L-COL)
+         MOVE 0 TO LY-VTOP(WS-K, L-COL) LY-VTOPSET(WS-K, L-COL)
+     END-PERFORM
+     COMPUTE WS-FIRST = (L-COL - 1) * 24 + 1
+     COMPUTE WS-LAST = L-COL * 24
+     PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
+         MOVE 0 TO EN-NONAIR(WS-SID)
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
+         MOVE 0 TO EN-LS(L-COL, WS-I)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM L32-DROP-COLUMN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-COLUMN.
+*> USING chunk x, chunk z; gives the engine column of the chunk: its cache row in dimension row EN-DIM when the engine has made a column of it (L32-CLAIM-CHUNK), else 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-ROW                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-COL                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-CX L-CZ L-COL.
+     MOVE 0 TO L-COL
+     CALL "WORLD-FIND" USING EN-DIM L-CX L-CZ WS-ROW
+     IF WS-ROW > 0
+         IF EN-OWN-U(WS-ROW) = 1 AND EN-OWN-X(WS-ROW) = L-CX AND EN-OWN-Z(WS-ROW) = L-CZ AND EN-OWN-D(WS-ROW) = EN-DIM
+             MOVE WS-ROW TO L-COL
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM L32-COLUMN.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-DEFINE-STATE.
@@ -852,10 +916,10 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LOCATE.
-*> USING world x, y, z; gives the column 1 to 36 (0 when the chunk does not own its slot of the window), the section id (0 outside the light
+*> USING world x, y, z; gives the column (the chunk's cache row, 0 when the chunk has no column), the section id (0 outside the light
 *> sections EN-LOWL to EN-LOWL + EN-NL - 1) and the nibble index of the cell in its section (1). The local coordinate of each axis is read from the low
 *> byte of the coordinate (a binary integer's low four bits are its value mod 16, also for a negative one) through EN-TL16; the column of the chunk last found is kept (EN-M-*) so
-*> that the cells of one chunk need no division; the section comes from EN-SYTAB. No FUNCTION MOD or division on the common path (they are the slow operations of the arithmetic).
+*> that the cells of one chunk need no search; the section comes from EN-SYTAB. No FUNCTION MOD or division on the common path (they are the slow operations of the arithmetic).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -893,8 +957,8 @@
      ELSE
          COMPUTE WS-CX = WS-OX / 16
          COMPUTE WS-CZ = WS-OZ / 16
-         COMPUTE WS-SLOT = EN-SLOTMAP(FUNCTION MOD(WS-CZ + 1, 6) * 6 + FUNCTION MOD(WS-CX + 1, 6) + 1)
-         IF EN-OWN-X(WS-SLOT) = WS-CX AND EN-OWN-Z(WS-SLOT) = WS-CZ
+         CALL "L32-COLUMN" USING WS-CX WS-CZ WS-SLOT
+         IF WS-SLOT > 0
              MOVE WS-SLOT TO L-COL
          END-IF
          MOVE 1 TO EN-M-VALID
@@ -905,7 +969,7 @@
      IF L-COL > 0
          COMPUTE WS-K = L-Y - WS-LY - EN-LOWY + 1
          IF WS-K >= 1 AND WS-K <= EN-NLY
-             COMPUTE L-SID = (L-COL - 1) * EN-NL + EN-SYTAB(WS-K) + 1
+             COMPUTE L-SID = (L-COL - 1) * 26 + EN-SYTAB(WS-K) + 1
              COMPUTE L-INDEX = EN-T256(WS-LY + 1) + EN-T16(WS-LZ + 1) + WS-LX
          END-IF
      END-IF
@@ -914,7 +978,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-AVAIL-CHUNK.
-*> USING chunk x, chunk z (a chunk that owns its slot), flag: makes the chunk available to the engine's chunk getter (1) or not (0), with its sky-source table
+*> USING chunk x, chunk z (a chunk that has a column), flag: makes the chunk available to the engine's chunk getter (1) or not (0), with its sky-source table
 *> filled from the chunk's cells when it becomes available (5.3).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -927,7 +991,7 @@
  01 L-CZ                   BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-FLAG.
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
      MOVE L-FLAG TO EN-AVAIL(WS-COL)
      IF L-FLAG = 1
          PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
@@ -939,11 +1003,12 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-SET-CELL.
-*> USING x, y, z (y inside the build height), state id: stores a block state in an available chunk without any light work (the plain store of a chunk
-*> that is being built), keeping the count of non-air cells of its block section.
+*> USING x, y, z (y inside the build height), engine state id: stores a block state in the cells of a chunk that has a column (CE-STATE of its cache row: the air state for
+*> id 0, else id - EN-STBASE) without any light work (the plain store of a chunk that is being built), keeping the count of non-air cells of its block section.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ COPY CELLS.
  01 WS-COL                 BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
@@ -957,22 +1022,25 @@
  01 L-STATE                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-STATE.
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
-     COMPUTE WS-CELL = (WS-COL - 1) * EN-NS * 4096 + (L-Y - EN-MINY) * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16) + 1
-     COMPUTE WS-SEC = (WS-COL - 1) * EN-NS + (L-Y - EN-MINY) / 16 + 1
-     MOVE EN-BLK(WS-CELL) TO WS-OLD
-     IF WS-OLD NOT = 0
+     COMPUTE WS-CELL = (L-Y - EN-MINY) * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16) + 1
+     COMPUTE WS-SEC = (WS-COL - 1) * 24 + (L-Y - EN-MINY) / 16 + 1
+     SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
+     MOVE CE-STATE(WS-CELL) TO WS-OLD
+     IF EN-ISAIR(WS-OLD + 1) = 0
          SUBTRACT 1 FROM EN-NONAIR(WS-SEC)
      END-IF
-     IF L-STATE NOT = 0
+     IF L-STATE = 0
+         MOVE EN-AIRSTATE TO CE-STATE(WS-CELL)
+     ELSE
          ADD 1 TO EN-NONAIR(WS-SEC)
+         COMPUTE CE-STATE(WS-CELL) = L-STATE - EN-STBASE
      END-IF
-     MOVE L-STATE TO EN-BLK(WS-CELL)
      GOBACK.
  END PROGRAM L32-SET-CELL.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-STATE-AT.
-*> USING x, y, z; gives the state id at the cell (getState, 2.2): bedrock for a chunk that is not available (or outside the window), air for a
+*> USING x, y, z; gives the state id at the cell (getState, 2.2): bedrock for a chunk that is not available (or has no column), air for a
 *> Y outside the block sections of an available chunk, else the stored state.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -981,6 +1049,8 @@
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
  01 WS-REL                 BINARY-LONG.
+ 01 WS-S                   BINARY-LONG.
+ COPY CELLS.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
@@ -992,9 +1062,13 @@
      IF WS-COL > 0
          IF EN-AVAIL(WS-COL) = 1
              MOVE 0 TO L-STATE
-             COMPUTE WS-REL = WS-SID - (WS-COL - 1) * EN-NL - 1
+             COMPUTE WS-REL = WS-SID - (WS-COL - 1) * 26 - 1
              IF WS-SID > 0 AND WS-REL >= 1 AND WS-REL <= EN-NS
-                 MOVE EN-BLK((WS-COL - 1) * EN-NS * 4096 + (WS-REL - 1) * 4096 + WS-INDEX + 1) TO L-STATE
+                 SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
+                 MOVE CE-STATE((WS-REL - 1) * 4096 + WS-INDEX + 1) TO WS-S
+                 IF EN-ISAIR(WS-S + 1) = 0
+                     COMPUTE L-STATE = WS-S + EN-STBASE
+                 END-IF
              END-IF
          END-IF
      END-IF

@@ -524,6 +524,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ COPY CELLS.
  01 WS-COL                 BINARY-LONG.
  01 WS-BASE                BINARY-LONG.
  01 WS-I                   BINARY-LONG.
@@ -545,15 +546,20 @@
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ.
-     COMPUTE WS-COL = EN-SLOTMAP(FUNCTION MOD(L-CZ + 1, 6) * 6 + FUNCTION MOD(L-CX + 1, 6) + 1)
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
      MOVE 1 TO LY-ON(1, WS-COL)
-     COMPUTE WS-BASE = (WS-COL - 1) * EN-NS * 4096
+     SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
      PERFORM VARYING WS-S FROM 0 BY 1 UNTIL WS-S >= EN-NS
-         COMPUTE WS-SEC = (WS-COL - 1) * EN-NS + WS-S + 1
+         COMPUTE WS-SEC = (WS-COL - 1) * 24 + WS-S + 1
          IF EN-NONAIR(WS-SEC) > 0
              PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 4096
                  COMPUTE WS-I = WS-S * 4096 + WS-J
-                 COMPUTE WS-ID = EN-BLK(WS-BASE + WS-I)
+                 MOVE CE-STATE(WS-I) TO WS-ID
+                 IF EN-ISAIR(WS-ID + 1) = 1
+                     MOVE 0 TO WS-ID
+                 ELSE
+                     ADD EN-STBASE TO WS-ID
+                 END-IF
                  MOVE EN-EMIT(WS-ID + 1) TO WS-E
                  IF WS-E NOT = 0
                      COMPUTE WS-Y = (WS-I - 1) / 256

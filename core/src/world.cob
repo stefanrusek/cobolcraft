@@ -66,28 +66,14 @@
  END PROGRAM WORLD-FIND.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. WORLD-CHUNK-LOAD.
-*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
-*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
-*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ PROGRAM-ID. WORLD-ROW-NEW.
+*> USING dim, chunk x, chunk z (a chunk that is not cached), row out (BINARY-LONG): a new cache row for the chunk with zeroed chunk bytes, in its hash chain. The row is the one above the
+*> high-water mark CK-COUNT, else the first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- COPY DIMENSIONS.
- COPY CELLS.
- COPY GENOVER.
- COPY GENBE.
- COPY GENENT.
  01 WS-HASH                BINARY-DOUBLE.
  01 WS-BYTES               BINARY-LONG VALUE 304640.
- 01 WS-MARKER-Y            BINARY-LONG.
- 01 WS-FOUND               BINARY-LONG.
- 01 WS-EDIT-X              PIC -(9)9.
- 01 WS-EDIT-Z              PIC -(9)9.
- 01 WS-LINE                PIC X(160).
- 01 WS-LINE-LENGTH         BINARY-LONG.
- 01 WS-KEY-LENGTH          BINARY-LONG.
- 01 WS-TICKS               BINARY-LONG.
  01 WS-FATAL               PIC X(40) VALUE Z"chunk cache: 4096 chunks loaded".
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
@@ -95,10 +81,6 @@
  01 L-CZ                   BINARY-LONG.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
-     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
-     IF L-ROW > 0
-         GOBACK
-     END-IF
      IF CK-COUNT < CORE-MAX-CHUNKS
          ADD 1 TO CK-COUNT
          MOVE CK-COUNT TO L-ROW
@@ -120,6 +102,41 @@
      MOVE CK-BUCKET(WS-HASH) TO CK-NEXT(L-ROW)
      MOVE L-ROW TO CK-BUCKET(WS-HASH)
      ALLOCATE WS-BYTES CHARACTERS INITIALIZED RETURNING CK-ADDR(L-ROW)
+     GOBACK.
+ END PROGRAM WORLD-ROW-NEW.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. WORLD-CHUNK-LOAD.
+*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
+*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
+*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY DIMENSIONS.
+ COPY CELLS.
+ COPY GENOVER.
+ COPY GENBE.
+ COPY GENENT.
+ 01 WS-MARKER-Y            BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-EDIT-X              PIC -(9)9.
+ 01 WS-EDIT-Z              PIC -(9)9.
+ 01 WS-LINE                PIC X(160).
+ 01 WS-LINE-LENGTH         BINARY-LONG.
+ 01 WS-KEY-LENGTH          BINARY-LONG.
+ 01 WS-TICKS               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
+     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
+     IF L-ROW > 0
+         GOBACK
+     END-IF
+     CALL "WORLD-ROW-NEW" USING L-DIM L-CX L-CZ L-ROW
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
      MOVE DM-KEY-LENGTH(L-DIM) TO WS-KEY-LENGTH
      MOVE 0 TO GO-COUNT GO-LOST GB-COUNT GB-LOST GE-COUNT GE-LOST GE-BOX-COUNT GE-BOX-LOST
