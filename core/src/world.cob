@@ -5,13 +5,14 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-RESET.
-*> No parameters: frees the memory of every cached chunk (called by CORE-WORLD-OPEN when a world was
+*> No parameters: the light engine forgets its columns (L32-CACHE-RESET) and the memory of every cached chunk is freed (called by CORE-WORLD-OPEN when a world was
 *> already open; CORE-WORLD-OPEN then empties CORE-CHUNKS).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  01 WS-ROW                 BINARY-LONG.
  PROCEDURE DIVISION.
+     CALL "L32-CACHE-RESET"
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CK-COUNT
          IF CK-USED(WS-ROW) = 1
              FREE CK-ADDR(WS-ROW)
@@ -210,7 +211,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-CHUNK-RELEASE.
-*> USING row (BINARY-LONG) of a loaded chunk: the row leaves its hash chain, its memory is freed and
+*> USING row (BINARY-LONG) of a loaded chunk: the light engine forgets its column (L32-ROW-RELEASED), the row leaves its hash chain, its memory is freed and
 *> it is unused again (CHUNKS-UNLOAD; a later WORLD-CHUNK-LOAD may reuse it).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -222,6 +223,7 @@
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      MOVE L-ROW TO WS-ROW
+     CALL "L32-ROW-RELEASED" USING WS-ROW
      COMPUTE WS-HASH = FUNCTION MOD(73 * CK-X(WS-ROW) + 1031 * CK-Z(WS-ROW) + 7 * CK-DIM(WS-ROW),
          CORE-MAX-CHUNKS) + 1
      IF CK-BUCKET(WS-HASH) = WS-ROW

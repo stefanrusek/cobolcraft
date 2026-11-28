@@ -315,3 +315,55 @@
      END-IF
      GOBACK.
  END PROGRAM L32-BLOCK-CHANGED.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-ROW-RELEASED.
+*> USING row (BINARY-LONG) of a cached chunk that the cache is about to free (WORLD-CHUNK-RELEASE): when the engine holds a column for the row, the chunk leaves the light
+*> (updateChunkStatus, 8.3: retainData false, light disabled, null data queued for every light section, every block section reported empty, so the sections of the chunks
+*> around it lose its neighbour counts), the queued work runs, the chunks around it get the levels of the sections that now store no layer (L32-STORE-AROUND) and the column is
+*> forgotten (L32-DROP-COLUMN), so that no engine pointer stays in the freed bytes. A column of another dimension than the one the engine is started for is only forgotten.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
+ COPY L32WIN.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-ZERO                BINARY-LONG VALUE 0.
+ 01 WS-A                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     MOVE L-ROW TO WS-ROW
+     IF EL-OWN-U(WS-ROW) = 1
+         IF WN-VALID = 1 AND WN-DIM = EL-OWN-D(WS-ROW) AND EL-DIM = EL-OWN-D(WS-ROW)
+             MOVE EL-OWN-X(WS-ROW) TO WS-CX
+             MOVE EL-OWN-Z(WS-ROW) TO WS-CZ
+             CALL "L32-RETAIN-BOTH" USING WS-CX WS-CZ WS-ZERO
+             CALL "L32-FORGET-CHUNK" USING WS-CX WS-CZ
+             CALL "L32-RUN-BOTH" USING WS-A
+             CALL "L32-STORE-AROUND" USING WS-ROW
+         END-IF
+         CALL "L32-DROP-COLUMN" USING WS-ROW
+     END-IF
+     GOBACK.
+ END PROGRAM L32-ROW-RELEASED.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-CACHE-RESET.
+*> No parameters: the chunk cache is being emptied (WORLD-RESET): the engine forgets every column (L32-DROP-COLUMN) and is started again by the next L32-LIGHT-ROW (WN-VALID 0).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
+ COPY L32WIN.
+ 01 WS-ROW                 BINARY-LONG.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > EL-MAXCOL
+         IF EL-OWN-U(WS-ROW) = 1
+             CALL "L32-DROP-COLUMN" USING WS-ROW
+         END-IF
+     END-PERFORM
+     MOVE 0 TO WN-VALID
+     GOBACK.
+ END PROGRAM L32-CACHE-RESET.
