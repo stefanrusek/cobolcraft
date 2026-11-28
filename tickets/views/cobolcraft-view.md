@@ -76,6 +76,12 @@ project: CobolCraft
 | [CC-0072](../CC-0072-readme-screenshots-and-own-title-panorama.md) | README screenshots and an own title-screen panorama | feature | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
 
+### implementing
+
+| ID | Title | Type | Owner | Blocked | PR |
+|---|---|---|---|---|---|
+| [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+
 ### unverified
 
 | ID | Title | Type | Owner | Blocked | PR |
