@@ -2,7 +2,7 @@
 spile: project
 project: CobolCraft
 prefix: CC
-counter: 73
+counter: 74
 ---
 
 # CobolCraft tickets
