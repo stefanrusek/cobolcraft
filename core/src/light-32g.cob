@@ -208,9 +208,42 @@
  END PROGRAM L32-BORDER-OFFER.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-DIM-SWITCH.
+*> USING dimension row: the started engine serves that dimension from now on. The columns of every dimension stay (a column is a cache row and names its dimension, EN-OWN-D); what
+*> belongs to one dimension at a time is the geometry (L32-SET-DIMENSION), whether there is a sky engine, and the lowest light section of each storage (6.8), which is kept
+*> per dimension row in WN-D. Nothing happens when the engine already serves the dimension. Call it between runs only (no queued work).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY DIMENSIONS.
+ COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
+ COPY L32WIN.
+ 01 WS-NS                  BINARY-LONG.
+ 01 WS-MIN                 BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM.
+     IF EL-DIM NOT = L-DIM
+         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
+             MOVE LY-LOWEST(WS-K) TO WN-D-LOWEST(EL-DIM, WS-K)
+             MOVE LY-VLOWEST(WS-K) TO WN-D-VLOWEST(EL-DIM, WS-K)
+             MOVE WN-D-LOWEST(L-DIM, WS-K) TO LY-LOWEST(WS-K)
+             MOVE WN-D-VLOWEST(L-DIM, WS-K) TO LY-VLOWEST(WS-K)
+         END-PERFORM
+         MOVE DM-SKYLIGHT(L-DIM) TO EL-SKY-ON
+         COMPUTE WS-NS = DM-HEIGHT(L-DIM) / 16
+         COMPUTE WS-MIN = DM-MIN-Y(L-DIM) / 16
+         CALL "L32-SET-DIMENSION" USING WS-NS WS-MIN
+         MOVE L-DIM TO EL-DIM
+     END-IF
+     GOBACK.
+ END PROGRAM L32-DIM-SWITCH.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LIGHT-ROW.
-*> USING row (BINARY-LONG) of a cached chunk: lights the chunk. The engine is started for the chunk's dimension when it is not (L32-DIM-RESET; the registry is read when the content set changed,
-*> L32-LOAD-REGISTRY), the chunk gets its engine column (L32-CLAIM-CHUNK: the column is the cache row and stays until the row is released) and, when the column is new, it is made available to the engine (L32-AVAIL-CHUNK) and gets its light
+*> USING row (BINARY-LONG) of a cached chunk: lights the chunk. The engine is started when it is not or when the content set changed (L32-DIM-RESET, L32-LOAD-REGISTRY; every column is
+*> dropped) and serves the chunk's dimension (L32-DIM-SWITCH; the columns of the other dimensions stay), the chunk gets its engine column (L32-CLAIM-CHUNK: the column is the cache row
+*> and stays until the row is released) and, when the column is new, it is made available to the engine (L32-AVAIL-CHUNK) and gets its light
 *> (L32-INIT-LIGHT, the light of the lit chunks beside it L32-BORDER-OFFER, L32-LIGHT-STAGE, 8.3) with the queued work run; the levels are then in the row's light arrays (L32-STORE-AROUND for the sections without a layer) and the chunk is lit (CK-LIT 1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -226,31 +259,31 @@
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
  01 WS-NEW                 BINARY-LONG.
+ 01 WS-D                   BINARY-LONG.
  01 WS-A                   BINARY-LONG.
  01 WS-B                   BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-NONE                BINARY-LONG VALUE 2147483647.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      MOVE CK-DIM(L-ROW) TO WS-DIM
-     MOVE DM-SKYLIGHT(WS-DIM) TO WS-SKY
-     COMPUTE WS-NS = DM-HEIGHT(WS-DIM) / 16
-     COMPUTE WS-MIN = DM-MIN-Y(WS-DIM) / 16
-     IF WN-VALID = 0 OR WN-DIM NOT = WS-DIM OR WN-SKY NOT = WS-SKY OR WN-NS NOT = WS-NS
-             OR WN-MIN NOT = WS-MIN OR WN-EPOCH NOT = CB-EPOCH
+     IF WN-VALID = 0 OR WN-EPOCH NOT = CB-EPOCH
+         MOVE DM-SKYLIGHT(WS-DIM) TO WS-SKY
+         COMPUTE WS-NS = DM-HEIGHT(WS-DIM) / 16
+         COMPUTE WS-MIN = DM-MIN-Y(WS-DIM) / 16
          CALL "L32-DIM-RESET" USING WS-SKY WS-NS WS-MIN
-         IF WN-VALID = 0 OR WN-EPOCH NOT = CB-EPOCH
-             CALL "L32-LOAD-REGISTRY"
-         END-IF
+         CALL "L32-LOAD-REGISTRY"
          MOVE WS-DIM TO EL-DIM
+         PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 5
+             MOVE 0 TO WN-D-LOWEST(WS-D, 1) WN-D-VLOWEST(WS-D, 1) WN-D-VLOWEST(WS-D, 2)
+             MOVE WS-NONE TO WN-D-LOWEST(WS-D, 2)
+         END-PERFORM
          MOVE 1 TO WN-VALID
-         MOVE WS-DIM TO WN-DIM
-         MOVE WS-SKY TO WN-SKY
-         MOVE WS-NS TO WN-NS
-         MOVE WS-MIN TO WN-MIN
          MOVE CB-EPOCH TO WN-EPOCH
      END-IF
+     CALL "L32-DIM-SWITCH" USING WS-DIM
      MOVE CK-X(L-ROW) TO WS-CX
      MOVE CK-Z(L-ROW) TO WS-CZ
      CALL "L32-CLAIM-CHUNK" USING WS-CX WS-CZ WS-NEW
@@ -270,8 +303,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-BLOCK-CHANGED.
 *> USING row (BINARY-LONG) of the chunk in which a block changed, world x, cell y (world y minus the dimension's lowest Y), world z and the registry state the cell held before: when the chunk has an
-*> engine column in the engine's dimension, the change goes through L32-SET-BLOCK (8.1) as a change from the old state to the one the cell holds now, the queued work runs and the levels of the
-*> sections without a layer follow (L32-STORE-AROUND).
+*> engine column, the engine serves its dimension (L32-DIM-SWITCH), the change goes through L32-SET-BLOCK (8.1) as a change from the old state to the one the cell holds now, the queued
+*> work runs and the levels of the sections without a layer follow (L32-STORE-AROUND). A chunk without a column (not lit by the engine) is left alone.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -280,6 +313,7 @@
  COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
  COPY L32WIN.
  01 WS-COL                 BINARY-LONG.
+ 01 WS-DIM                 BINARY-LONG.
  01 WS-CELL                BINARY-LONG.
  01 WS-LX                  BINARY-LONG.
  01 WS-LZ                  BINARY-LONG.
@@ -291,18 +325,26 @@
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-X                    BINARY-LONG.
+ 01 L-X-R REDEFINES L-X.
+    05 L-XB                BINARY-CHAR UNSIGNED.
  01 L-Y                    BINARY-LONG.
  01 L-Z                    BINARY-LONG.
+ 01 L-Z-R REDEFINES L-Z.
+    05 L-ZB                BINARY-CHAR UNSIGNED.
  01 L-OLD                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-OLD.
      MOVE 0 TO WS-COL
-     IF WN-VALID = 1 AND WN-DIM = CK-DIM(L-ROW)
-         CALL "L32-COLUMN" USING CK-X(L-ROW) CK-Z(L-ROW) WS-COL
+     IF WN-VALID = 1
+         IF EL-OWN-U(L-ROW) = 1 AND EL-OWN-D(L-ROW) = CK-DIM(L-ROW)
+             MOVE CK-DIM(L-ROW) TO WS-DIM
+             CALL "L32-DIM-SWITCH" USING WS-DIM
+             CALL "L32-COLUMN" USING CK-X(L-ROW) CK-Z(L-ROW) WS-COL
+         END-IF
      END-IF
      IF WS-COL > 0
          SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
-         COMPUTE WS-LX = FUNCTION MOD(L-X, 16)
-         COMPUTE WS-LZ = FUNCTION MOD(L-Z, 16)
+         MOVE EL-TL16(L-XB + 1) TO WS-LX
+         MOVE EL-TL16(L-ZB + 1) TO WS-LZ
          COMPUTE WS-CELL = L-Y * 256 + WS-LZ * 16 + WS-LX + 1
          MOVE CE-STATE(WS-CELL) TO WS-STATE
          MOVE L-OLD TO CE-STATE(WS-CELL)
@@ -321,7 +363,8 @@
 *> USING row (BINARY-LONG) of a cached chunk that the cache is about to free (WORLD-CHUNK-RELEASE): when the engine holds a column for the row, the chunk leaves the light
 *> (updateChunkStatus, 8.3: retainData false, light disabled, null data queued for every light section, every block section reported empty, so the sections of the chunks
 *> around it lose its neighbour counts), the queued work runs, the chunks around it get the levels of the sections that now store no layer (L32-STORE-AROUND) and the column is
-*> forgotten (L32-DROP-COLUMN), so that no engine pointer stays in the freed bytes. A column of another dimension than the one the engine is started for is only forgotten.
+*> forgotten (L32-DROP-COLUMN), so that no engine pointer stays in the freed bytes. The engine serves the column's dimension for this (L32-DIM-SWITCH). When the engine is not started
+*> (WN-VALID 0) the column is only forgotten.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -329,6 +372,7 @@
  COPY L32WIN.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
+ 01 WS-DIM                 BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-A                   BINARY-LONG.
@@ -337,7 +381,9 @@
  PROCEDURE DIVISION USING L-ROW.
      MOVE L-ROW TO WS-ROW
      IF EL-OWN-U(WS-ROW) = 1
-         IF WN-VALID = 1 AND WN-DIM = EL-OWN-D(WS-ROW) AND EL-DIM = EL-OWN-D(WS-ROW)
+         IF WN-VALID = 1
+             MOVE EL-OWN-D(WS-ROW) TO WS-DIM
+             CALL "L32-DIM-SWITCH" USING WS-DIM
              MOVE EL-OWN-X(WS-ROW) TO WS-CX
              MOVE EL-OWN-Z(WS-ROW) TO WS-CZ
              CALL "L32-RETAIN-BOTH" USING WS-CX WS-CZ WS-ZERO

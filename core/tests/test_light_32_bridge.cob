@@ -148,8 +148,9 @@
      MOVE "0 untouched" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   Case 7: the dimension without sky light (cobolcraft:subroutine, extra dimensions on): its chunk has no sky light at all, block light of its marker;
-*>   back in cobolcraft:main the two chunks are lit again, and a new content set (CB-EPOCH) starts the engine once more.
+*>   Case 7: the dimension without sky light (cobolcraft:subroutine, extra dimensions on): its chunk has no sky light at all, block light of its marker.
+*>   The dimensions coexist: the chunks of cobolcraft:main keep their columns while the other dimension is lit, so a block change there is still followed (the light equals
+*>   a relight), and a block change in the subroutine chunk made afterwards is followed too. A new content set (CB-EPOCH) starts the engine once more.
      MOVE 2 TO WS-DIM2
      MOVE 0 TO WS-CX WS-CZ
      CALL "WORLD-CHUNK-LOAD" USING WS-DIM2 WS-CX WS-CZ WS-ROW2
@@ -170,10 +171,40 @@
      END-IF
      MOVE "dark block light" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 6 TO WS-X
+     MOVE 72 TO WS-Y
+     MOVE 9 TO WS-Z
+     MOVE CR-GLOWTUBE-LIT TO WS-STATE
+     PERFORM PUT-BLOCK
+     MOVE "acceptance US12 32§8.1 a block change in the first dimension after the second was lit: the light equals a relight after a reset" TO TL-CASE
+     PERFORM CHECK-BOTH
+     CALL "L32-LIGHT-ROW" USING WS-ROW2
+     CALL "L32-LIGHT-ROW" USING WS-ROW0
+     MOVE 8 TO WS-X WS-Z
+     SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-ROW2)
+     MOVE 120 TO WS-Y
+     COMPUTE WS-CELL = WS-Y * 256 + 8 * 16 + 8 + 1
+     MOVE CE-STATE(WS-CELL) TO WS-OLD
+     MOVE CR-GLOWTUBE-LIT TO CE-STATE(WS-CELL)
+     CALL "L32-BLOCK-CHANGED" USING WS-ROW2 WS-X WS-Y WS-Z WS-OLD
+     MOVE CE-SKYS TO WS-SAVED-SKY
+     MOVE CE-BLOCK-LIGHTS TO WS-SAVED-BLK
+     MOVE 0 TO WN-VALID
+     CALL "L32-LIGHT-ROW" USING WS-ROW2
+     MOVE 0 TO WS-BAD
+     IF CE-SKYS NOT = WS-SAVED-SKY
+         ADD 1 TO WS-BAD
+     END-IF
+     IF CE-BLOCK-LIGHTS NOT = WS-SAVED-BLK
+         ADD 2 TO WS-BAD
+     END-IF
+     MOVE "acceptance US12 32§8.1 a block change in the second dimension after the first was served again: its light equals a relight after a reset" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-BAD TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "L32-LIGHT-ROW" USING WS-ROW0
      CALL "L32-LIGHT-ROW" USING WS-ROW1
-     MOVE "acceptance US12 32§8.1 back in the dimension with sky light: the light equals a relight after a reset" TO TL-CASE
-     PERFORM CHECK-BOTH
      ADD 1 TO CB-EPOCH
      CALL "L32-LIGHT-ROW" USING WS-ROW0
      CALL "L32-LIGHT-ROW" USING WS-ROW1
