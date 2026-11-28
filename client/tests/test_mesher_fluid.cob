@@ -330,6 +330,9 @@
      MOVE 12.5 TO WS-Z
      CALL "TEST-MESH-VERTEX" USING WR-OP-ADDR(WS-ROW, 1) WR-OP-COUNT(WS-ROW, 1) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
+*>   The block light term alone (what the brightness field held before CC-0066): the drawn brightness without daylight.
+     MOVE 0 TO SK-U
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      COMPUTE WS-E ROUNDED = WS-B
      MOVE WS-E TO TL-OBSERVED
      MOVE 2.5 TO WS-X
@@ -337,6 +340,9 @@
      MOVE 12.001 TO WS-Z
      CALL "TEST-MESH-VERTEX" USING WR-OP-ADDR(WS-ROW, 1) WR-OP-COUNT(WS-ROW, 1) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
+*>   The block light term alone (what the brightness field held before CC-0066): the drawn brightness without daylight.
+     MOVE 0 TO SK-U
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      COMPUTE WS-E ROUNDED = WS-B
      STRING FUNCTION TRIM(TL-OBSERVED) " " WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

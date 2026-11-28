@@ -56,6 +56,7 @@
     05 CL-FOV-DEG            FLOAT-SHORT.     *> the vertical field of view in degrees (fov option; 70 by default)
     05 CL-FOV-EFFECT         FLOAT-LONG.      *> the fovEffectScale option squared (53 section 8.1): 1 by default, 0 no effect
     05 CL-LEAVES-CULL        BINARY-LONG.     *> the cutoutLeaves option off (OPTIONS-APPLY): 1 = a leaf face against any leaves block is skipped (13 section 7.5); 0 = every leaf face is drawn (the default, Fancy)
+    05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); goes to the world shaders as float 1 of the parameter block
     05 CL-TURN               FLOAT-SHORT.     *> degrees of turn per mouse pixel (mouseSensitivity; 0.15 by default)
     05 CL-KEYS.                                *> the GLFW key code of each key binding, KB-* of CLCONST.cpy (OPTIONS-APPLY)
        10 KB-CODE            BINARY-LONG OCCURS 25 TIMES.
@@ -92,6 +93,14 @@
     05 CL-SHOT-PENDING       PIC 9.           *> 1 = a screenshot waits for its frame (cc_vk_screenshot)
     05 CL-SHOT-NAME          PIC X(40).       *> its file name (YYYY-MM-DD_HH.MM.SS.png, _1, _2 ... after a clash)
     05 CL-SHOT-NAME-LENGTH   BINARY-LONG.
+*>  ---- one picture per lighting mode (light-shots.cob; --light-shots <folder>, --light-shots-time <ticks>; CC-0066 FR-006) ----
+    05 CL-CMP-DIR            PIC X(256).      *> the output folder (CL-CMP-DIR-LENGTH 0 = none; cleared when the pictures are written)
+    05 CL-CMP-DIR-LENGTH     BINARY-LONG.
+    05 CL-CMP-TIME           BINARY-LONG.     *> the time of day of the pictures, 0 to 23999
+    05 CL-CMP-STEP           BINARY-LONG.     *> 0 = not running, 1 to 3 = the mode CL-CMP-STEP - 1 is being drawn
+    05 CL-CMP-PENDING        PIC 9.           *> 1 = the step's screenshot waits for its frame
+    05 CL-CMP-SAVED-MODE     BINARY-LONG.     *> the player's own lighting mode, put back at the end
+    05 CL-CMP-QUIET-FROM     BINARY-DOUBLE.   *> the clock (CL-NOW-MS) since which no section waited for meshing
 *>  ---- input state (shim-abi §8 events) ----
     05 IN-STATE.
        10 IN-KEY-DOWN        PIC 9 OCCURS 400 TIMES.   *> GLFW key code + 1
@@ -1199,7 +1208,7 @@
           15 OP-ID-LENGTH    BINARY-LONG.
 *>     options.txt (options.cob; 13 §7): the options of the table CLOPTS.cpy by row, each in its stored form (OP-OPT-LEN 0 = the
 *>     empty string); the confirmed incompatible pack ids as the file's JSON list text; the optional fullscreen video mode line.
-       10 OP-OPT OCCURS 160 TIMES.
+       10 OP-OPT OCCURS 161 TIMES.
           15 OP-OPT-VALUE    PIC X(64).
           15 OP-OPT-LEN      BINARY-LONG.
        10 OP-PAGE            BINARY-LONG.     *> the options screen: the page shown, from 0

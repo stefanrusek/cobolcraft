@@ -161,3 +161,4 @@ allowServerListing:true
 inGameNotification:false
 telemetryOptInExtra:false
 forceUnicodeFont:false
+lightingMode:"vanilla"

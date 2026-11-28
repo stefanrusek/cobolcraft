@@ -5,7 +5,8 @@
 *> environment variable CC_WORLD; the option wins): the single-player save opened right after start-up
 *> (WORLD-OPEN-ARG, world-list.cob), --camera <x,y,z,yaw,pitch> (or CC_CAMERA; ARGS-CAMERA, camera.cob): the view of every frame is that eye position
 *> and look direction, --screenshot-after-frames <N> (one screenshot at frame N,
-*> screenshot.cob) and --screenshot-then-exit (the run ends once it is saved). Other words are ignored. A missing or invalid name
+*> screenshot.cob) and --screenshot-then-exit (the run ends once it is saved), --light-shots <folder> and --light-shots-time <ticks, default 6000>
+*> (one picture per lighting mode of the world shown, light-shots.cob; with --screenshot-then-exit the run ends after the last). Other words are ignored. A missing or invalid name
 *> is fatal: "FATAL arguments: ...", exit status 1.
 
  IDENTIFICATION DIVISION.
@@ -62,6 +63,9 @@
      IF WS-HOME(1:1) = "1"
          MOVE 1 TO CL-SHOT-EXIT
      END-IF
+     MOVE SPACES TO CL-CMP-DIR
+     MOVE 0 TO CL-CMP-DIR-LENGTH
+     MOVE 6000 TO CL-CMP-TIME
      MOVE SPACES TO WS-CAMERA
      ACCEPT WS-CAMERA FROM ENVIRONMENT "CC_CAMERA"
      CALL "ARGS-CAMERA" USING CLIENT-STATE WS-CAMERA
@@ -103,6 +107,13 @@
                  COMPUTE CL-SHOT-AT = FUNCTION NUMVAL(AR-TEXT(WS-I)(1:AR-LENGTH(WS-I)))
              WHEN AR-TEXT(WS-I) = "--screenshot-then-exit"
                  MOVE 1 TO CL-SHOT-EXIT
+             WHEN AR-TEXT(WS-I) = "--light-shots"
+                 ADD 1 TO WS-I
+                 MOVE AR-TEXT(WS-I)(1:256) TO CL-CMP-DIR
+                 MOVE FUNCTION MIN(AR-LENGTH(WS-I), 256) TO CL-CMP-DIR-LENGTH
+             WHEN AR-TEXT(WS-I) = "--light-shots-time"
+                 ADD 1 TO WS-I
+                 COMPUTE CL-CMP-TIME = FUNCTION NUMVAL(AR-TEXT(WS-I)(1:AR-LENGTH(WS-I)))
              WHEN AR-TEXT(WS-I) = "--generated-dir"
                  ADD 1 TO WS-I
                  MOVE AR-TEXT(WS-I) TO CL-GENERATED-DIR

@@ -35,6 +35,7 @@
  01 WS-NB-OF               PIC X(4) VALUE "1243".     *> the neighbour (1 north, 2 south, 3 east, 4 west) of the faces 3 to 6
  01 WS-NB-MAP REDEFINES WS-NB-OF.
     05 WS-NBV              PIC 9 OCCURS 4 TIMES.
+ 01 WS-SHADE255            BINARY-LONG.
  01 WS-FACTORS.
     05 FILLER PIC 9V9 VALUE 1.0.
     05 FILLER PIC 9V9 VALUE 0.5.
@@ -494,8 +495,10 @@
              PERFORM VARYING WS-FPASS FROM 1 BY 1 UNTIL WS-FPASS > WS-FNPASS
                  ADD 1 TO FO-COUNT
                  MOVE AT-TRANSLUCENT(WS-SPR) TO FO-TRANSLUCENT(FO-COUNT)
-                 COMPUTE FO-BRIGHT(FO-COUNT) = FUNCTION MAX(WS-FACTOR(WS-F) * WS-BLOCK / 15, 0.1)
-                 COMPUTE FO-SKY(FO-COUNT) = WS-FACTOR(WS-F) * WS-SKY / 15
+*>               A lit vertex (CC-0066; shim-abi section 9): the light levels, the face shade and no occlusion.
+                 COMPUTE FO-BRIGHT(FO-COUNT) = WS-BLOCK * 16 + WS-SKY * 4096
+                 COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-F) * 255
+                 COMPUTE FO-SKY(FO-COUNT) = 0 - 65281 - WS-SHADE255
                  MOVE WS-TR TO FO-R(FO-COUNT)
                  MOVE WS-TG TO FO-G(FO-COUNT)
                  MOVE WS-TB TO FO-B(FO-COUNT)

@@ -21,6 +21,10 @@
  01 WS-GU                  FLOAT-LONG.
  01 WS-GV                  FLOAT-LONG.
  01 WS-GLINT-UV            FLOAT-SHORT OCCURS 2 TIMES.
+ 01 WS-PARAMS.
+    05 WS-PARAM            FLOAT-SHORT OCCURS CC-VK-PARAMS TIMES VALUE 0.
+ 01 WS-MAP                 PIC X(1024).
+ 01 WS-MAP-U               BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-PRESENTED            BINARY-LONG.
@@ -103,6 +107,15 @@
              BY VALUE RL-U-COUNT(WS-I) RETURNING WS-RC
      END-PERFORM
      MOVE 0 TO RL-UPLOAD-COUNT L-PRESENTED
+*>   The shared light pipeline (CC-0066): the lighting mode is the first float of the parameter block; the light map is made again when
+*>   the daylight changed. Both are read by the shim at cc_vk_frame_begin.
+     MOVE CL-LIGHT-MODE TO WS-PARAM(1)
+     CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
+     IF SK-U NOT = WS-MAP-U
+         MOVE SK-U TO WS-MAP-U
+         CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+         CALL STATIC "cc_vk_lightmap" USING BY REFERENCE WS-MAP RETURNING WS-RC
+     END-IF
      CALL STATIC "cc_vk_frame_begin" USING BY REFERENCE RL-CLEAR(1) RETURNING WS-RC
      IF WS-RC = 0
 *>       The daylight factor scales the sky term of the vertices at draw time (shim-abi section 9).
