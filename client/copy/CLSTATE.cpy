@@ -93,6 +93,14 @@
     05 CL-SHOT-PENDING       PIC 9.           *> 1 = a screenshot waits for its frame (cc_vk_screenshot)
     05 CL-SHOT-NAME          PIC X(40).       *> its file name (YYYY-MM-DD_HH.MM.SS.png, _1, _2 ... after a clash)
     05 CL-SHOT-NAME-LENGTH   BINARY-LONG.
+*>  ---- one picture per lighting mode (light-shots.cob; --light-shots <folder>, --light-shots-time <ticks>; CC-0066 FR-006) ----
+    05 CL-CMP-DIR            PIC X(256).      *> the output folder (CL-CMP-DIR-LENGTH 0 = none; cleared when the pictures are written)
+    05 CL-CMP-DIR-LENGTH     BINARY-LONG.
+    05 CL-CMP-TIME           BINARY-LONG.     *> the time of day of the pictures, 0 to 23999
+    05 CL-CMP-STEP           BINARY-LONG.     *> 0 = not running, 1 to 3 = the mode CL-CMP-STEP - 1 is being drawn
+    05 CL-CMP-PENDING        PIC 9.           *> 1 = the step's screenshot waits for its frame
+    05 CL-CMP-SAVED-MODE     BINARY-LONG.     *> the player's own lighting mode, put back at the end
+    05 CL-CMP-QUIET-FROM     BINARY-DOUBLE.   *> the clock (CL-NOW-MS) since which no section waited for meshing
 *>  ---- input state (shim-abi §8 events) ----
     05 IN-STATE.
        10 IN-KEY-DOWN        PIC 9 OCCURS 400 TIMES.   *> GLFW key code + 1
