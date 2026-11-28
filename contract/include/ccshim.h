@@ -234,6 +234,22 @@ void cc_vk_glint_offset(const float *uv);
 /* §9 addition: clears the depth attachment between the world pass and the hand pass (US20). */
 void cc_vk_clear_depth(void);
 
+/* §9 addition (CC-0066, the shared light pipeline). A vertex whose `sky` float is negative is a lit vertex: its `brightness` float holds
+ * block light + 256 x sky light (each 0 to 240: the level times 16, the smooth units of 12 section 1.4) and its `sky` float
+ * -(1 + shade + 256 x occlusion), the face shade and the occlusion value each 0 to 255 (255 = 1.0). The world shaders compute the colour of
+ * a lit vertex by the lighting mode, the first float of the parameter block: CC_LIGHT_BETA draws max(max(shade x block / 240, 0.1),
+ * shade x sky / 240 x daylight); CC_LIGHT_VANILLA and CC_LIGHT_VIBRANT draw shade x occlusion x the light map sampled linearly at
+ * clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16) (12 section 1.8). Other vertices are drawn as before in every mode.
+ * cc_vk_lightmap gives the 16 x 16 RGBA light map (texel (x, y) is block level x, sky level y; row 0 first; white until one is given)
+ * and returns 0. cc_vk_params gives the CC_VK_PARAMS floats of the parameter block (a uniform buffer of the world shaders; all 0 after
+ * cc_vk_init; floats 1 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
+#define CC_VK_PARAMS     64
+#define CC_LIGHT_BETA    0
+#define CC_LIGHT_VANILLA 1
+#define CC_LIGHT_VIBRANT 2
+int32_t cc_vk_lightmap(const uint8_t *rgba);
+void cc_vk_params(const float *values);
+
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in
  * each phase. cc_stat_phase(p) ends the phase that was running (charging it the time since its own call) and starts phase p (CC_PHASE_*);
