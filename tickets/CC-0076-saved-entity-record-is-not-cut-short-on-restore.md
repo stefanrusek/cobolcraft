@@ -1,6 +1,6 @@
 ---
 spile: ticket
-id: CC-0074
+id: CC-0076
 type: bug
 status: draft
 owner: stefanrusek
@@ -16,7 +16,7 @@ implementation:
   pr:
 ---
 
-# CC-0074: A saved and restored entity record keeps all of its data
+# CC-0076: A saved and restored entity record keeps all of its data
 
 ## Summary
 The client saves an entity record into a working buffer and restores it afterwards (the preview, the local figure and the entity render path). The buffer is shorter than the record, so a restore returns a record with its tail cut off. Every save and restore pair keeps the whole record, whatever the record's size is.

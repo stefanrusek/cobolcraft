@@ -1,6 +1,6 @@
 ---
 spile: ticket
-id: CC-0075
+id: CC-0077
 type: feature
 status: draft
 owner: stefanrusek
@@ -16,7 +16,7 @@ implementation:
   pr:
 ---
 
-# CC-0075: The first-person fire overlay follows the player's sleeping state
+# CC-0077: The first-person fire overlay follows the player's sleeping state
 
 ## Summary
 The client now keeps a sleeping state for the player (`PL-SLEEP`, from the sleeping work merged on 2026-11-28), but the fire overlay still behaves as if the client had none. The overlay follows the sleeping rule of 57-client-closures-1 §1.2.
