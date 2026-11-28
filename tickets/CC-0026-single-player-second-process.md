@@ -223,3 +223,14 @@ child and the generation workers all gone. Scripts and logs: `gatefast-logs/perf
   `/tmp/cc-test/generated` had lost its files): client package and convergence 91950 passed, 1 failed
   (acc_f2us1_real_data: "packs check status 0001 for build/extract-real/generated"). Coverage of the production lines changed
   since be11d4d1 (lane tests and the tests of the changed modules, instrumented): 0 uncovered.
+- Terminal gate 2026-11-28 after the merge of origin/main (cae49f75; merge d1f10700), debug, FPFAST=1, JOBS=6, scoped by the
+  operator to what the branch changes (shim, client, server, contract/include, tools/runtests.py, tests/convergence): lint 0 failed;
+  `make gate-shim` 1749 passed, 0 failed, 0 uncovered lines of 14 objects; `make gate-contract` passes (probe 106 passed, 0 failed);
+  the tools tests pass; the instrumented tests of shim, client, server and convergence: 93866 passed, 0 failed (the runner ran
+  acc_f2us12_dimensions and acc_f2us2_world_type a second time alone, as it does after a failing case in the parallel pass);
+  coverage of the production lines changed since origin/main: 0 uncovered of 308 objects. core, content, formats, proto and
+  extract were not rerun: the branch changes no source of theirs. A first run of the same test step, while another session's gate
+  ran 14 jobs on the machine (load average 26 to 37), had 93856 passed, 10 failed, all in acc_f2us12_dimensions (its wait for the
+  join ran out; 5, 10 and 9 failing cases in three runs alone under that load) and one crash of CC-0048 in acc_bugmesh_distance
+  that passed when run again. `CC_GENERATED_DIR` and `COBOLCRAFT_GENERATED` named the generated folder of the home directory;
+  acc_spproc_failure SPF-1 to SPF-11 all ran and passed. Logs: `gatefast-logs/perfround/final/`.
