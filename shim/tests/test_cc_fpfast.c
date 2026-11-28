@@ -1523,6 +1523,17 @@ static void integer_decimals(void) {
     ccfp_decimal_set_ullint(&bare_unsigned, 18446744073709551615ULL);
     tl_int("intfast set_ullint of 2^64 - 1 into a decimal without a limb: the value", 1, mpz_cmp_ui(bare_unsigned.value, 18446744073709551615UL) == 0);
     tl_int("intfast set_ullint: the scale", 0, bare_unsigned.scale);
+    /* a zero that has no limb yet, plus an integer */
+    cob_decimal bare_zero, nine;
+    mpz_init(bare_zero.value);
+    bare_zero.scale = 0;
+    cob_decimal_init(&nine);
+    ccfp_decimal_set_llint(&nine, -9);
+    ccfp_decimal_add(&bare_zero, &nine);
+    tl_int("intfast a zero without a limb plus -9: the value", -9, mpz_get_si(bare_zero.value));
+    tl_int("intfast a zero without a limb plus -9: the scale", 0, bare_zero.scale);
+    mpz_clear(bare_zero.value);
+    cob_decimal_clear(&nine);
     /* a quotient needs two limbs */
     cob_decimal bare_divisor;
     mpz_init(bare_divisor.value);

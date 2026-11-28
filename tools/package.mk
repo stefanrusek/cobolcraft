@@ -38,9 +38,10 @@ PKG_CONFIG := PKG_CONFIG_PATH=$(shell brew --prefix)/opt/openssl@3/lib/pkgconfig
 TESTLIB  := $(REPO)/tools/testlib
 COBFLAGS := -free $(DEBUGFLAG) -std=default -fstatic-call -I $(REPO)/contract/copy $(INCLUDES)
 # FPFAST=1 (the default): the C that cobc generates for a COBOL program calls the shim's ccfp_decimal_* in place of
-# libcob's cob_decimal_*, and ccfp_intr_* in place of cob_intr_sin, cos, sqrt, mod, binop, tan, atan, integer, integer_part, abs and pi, and ccfp_* in place of
-# cob_cmp_llint, cob_cmp, cob_numeric_cmp, cob_get_int, cob_get_llint and cob_move (shim/src/cc_fpfast.c:
-# arithmetic on FLOAT-LONG and FLOAT-SHORT fields in IEEE double, every other case passed on to libcob). FPFAST=0 compiles the same sources without the defines: libcob alone. The two
+# libcob's cob_decimal_* (set_field, set_llint, set_ullint, get_field, add, sub, mul, div, pow, cmp, align), and ccfp_intr_* in place of cob_intr_sin, cos, sqrt, mod, binop, tan, atan, integer, integer_part, abs and pi, and ccfp_* in place of
+# cob_cmp_llint, cob_cmp, cob_numeric_cmp, cob_get_int, cob_get_llint, cob_move, cob_div_quotient and cob_div_remainder (shim/src/cc_fpfast.c:
+# arithmetic on FLOAT-LONG and FLOAT-SHORT fields in IEEE double, and expressions of binary integers (COMPUTE, the GIVING forms, conditions, DIVIDE ... REMAINDER) in 64-bit
+# integers stored directly into a binary integer field, every other case passed on to libcob). FPFAST=0 compiles the same sources without the defines: libcob alone. The two
 # settings share build/, so a change of the setting recompiles every COBOL object ($(FPFAST_STAMP)).
 FPFAST   ?= 1
 FPFAST_NAMES := set_field set_llint set_ullint get_field add sub mul div pow cmp align
@@ -52,7 +53,7 @@ endif
 # The shim's cc_fpfast.c calls GMP itself (every COBOL program links libcob, which links GMP).
 LDLIBS   += -L$(shell brew --prefix gmp)/lib -lgmp
 CFLAGS   := -std=c11 -Wall -Wextra -I $(REPO)/contract/include $(INCLUDES)
-# The C of the shim (the FPFAST overlay runs for every float operation of every COBOL program) is optimised in the release build like the COBOL is.
+# The C of the shim (the FPFAST overlay runs for every float and integer expression of every COBOL program) is optimised in the release build like the COBOL is.
 ifeq ($(RELEASE)$(COVERAGE),10)
 CFLAGS   += -O2
 endif
