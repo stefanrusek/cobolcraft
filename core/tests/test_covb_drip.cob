@@ -18,7 +18,10 @@
  COPY SPELWS.
  01 WS-PLACED              BINARY-LONG.
  01 WS-TOTAL-BASE          BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE "core/tests/fixtures/covb-drip" TO WS-DIR
      CALL "TEST-SETTINGS" USING CORE-SETTINGS

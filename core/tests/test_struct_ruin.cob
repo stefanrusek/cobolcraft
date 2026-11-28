@@ -316,7 +316,10 @@
  01 WS-Z6                  BINARY-LONG VALUE 0.
  01 WS-PROP                PIC X(24).
  01 WS-TEXT                PIC X(32).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

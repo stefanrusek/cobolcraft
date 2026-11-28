@@ -44,7 +44,10 @@
     05 WS-ID               BINARY-LONG OCCURS 4 TIMES.
  01 WS-COUNT               BINARY-LONG.
  01 WS-STATUS              BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
 *>   the gate: one family per prefix, unsupported features stay off
      MOVE 1 TO FI-GATE

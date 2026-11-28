@@ -34,7 +34,10 @@
  01 WS-KSEED               BINARY-DOUBLE.
  01 WS-I                   BINARY-LONG.
  01 WS-STEM                PIC X(16).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
 *>   The cobolcraft type: the flat layout.

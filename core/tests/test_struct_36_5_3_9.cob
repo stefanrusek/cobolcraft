@@ -102,7 +102,10 @@
  01 WS-J                   BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-LOOT                PIC X(48) VALUE "minecraft:chests/stronghold_corridor".
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      CALL "TEST-SETTINGS" USING CORE-SETTINGS

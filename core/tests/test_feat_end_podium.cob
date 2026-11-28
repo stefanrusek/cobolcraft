@@ -72,7 +72,10 @@
  01 WS-NUMS.
     05 WS-NUM              PIC S9(9) SIGN LEADING SEPARATE OCCURS 3 TIMES.
  01 WS-CASETXT             PIC 9.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE "standard" TO CS-WORLD-TYPE

@@ -22,7 +22,10 @@
  01 WS-LEN                 BINARY-LONG.
  01 WS-IDX                 BINARY-LONG.
  01 WS-DIR                 PIC X(1100) VALUE "core/tests/fixtures/deco2".
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE "standard" TO CS-WORLD-TYPE
