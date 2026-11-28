@@ -8,7 +8,10 @@
 *> east and west 0.6, down 0.5) and the light of the cell it looks into, carried apart as a lit vertex
 *> (CC-0066; shim-abi section 9): the brightness float is 16 x block light + 4096 x sky light, the sky float
 *> -(1 + shade + 256 x occlusion) with the shade in 255ths and the occlusion 255 (none); the shader combines them by the
-*> lighting mode, so a change of daylight or of the mode needs no new mesh. The vertex tint is white,
+*> lighting mode, so a change of daylight needs no new mesh. In the vanilla and vibrant modes (CL-LIGHT-MODE not 0; CC-0067) a block that
+*> gives off no light is lit corner by corner instead: light and occlusion blended from the cells around each corner (MESH-SMOOTH,
+*> mesher-smooth.cob; 12 sections 1.3 to 1.7), and a block that gives off light has its emission as its least block light (1.4); the
+*> beta mode keeps one light for the face. A change of the mode meshes every section again (OPTIONS-APPLY). The vertex tint is white,
 *> except for a face with a tintindex whose block has a tint source (43 section 2: TINT-BLOCK-COLOR with
 *> the block's name, ST-BLOCK-NAME, at the cell's position in the world; the biome blend of 43 section
 *> 4): its colour as RGB multipliers. Faces whose sprite has partial alpha go to the translucent list.
@@ -329,7 +332,20 @@
  01 WS-HEIGHT              BINARY-LONG.
  01 WS-BYTES               BINARY-LONG.
  01 WS-CORNERS.
-    05 WS-CORNER           BINARY-LONG OCCURS 6 TIMES.
+    05 WS-CORNER-SET OCCURS 2 TIMES.                      *> 1 the diagonal of corners 1 and 3, 2 that of corners 2 and 4
+       10 WS-CORNER        BINARY-LONG OCCURS 6 TIMES.
+ 01 WS-ORDER               BINARY-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+*> The smooth lighting of the vanilla and vibrant modes (CC-0067; mesher-smooth.cob): the nine rows around the row, and what MESH-SMOOTH gives a quad.
+ 01 WS-SMOOTH-ON           BINARY-LONG.
+ 01 WS-CUBIC               BINARY-LONG.
+ 01 WS-ROWS9.
+    05 WS-R9               BINARY-LONG OCCURS 9 TIMES.
+ 01 WS-LIT.
+    05 WS-LIT-VERTEX OCCURS 4 TIMES.
+       10 WS-VB            FLOAT-SHORT.
+       10 WS-VS            FLOAT-SHORT.
+    05 WS-ALT              BINARY-LONG.
  01 WS-QUV.
     05 WS-QUV-C OCCURS 4 TIMES.
        10 WS-QU            FLOAT-SHORT.
@@ -382,10 +398,14 @@
          END-PERFORM
          MOVE 1 TO WS-READY
      END-IF
-     MOVE 1 TO WS-CORNER(1) WS-CORNER(4)
-     MOVE 2 TO WS-CORNER(2)
-     MOVE 3 TO WS-CORNER(3) WS-CORNER(5)
-     MOVE 4 TO WS-CORNER(6)
+     MOVE 1 TO WS-CORNER(1, 1) WS-CORNER(1, 4) WS-CORNER(2, 6)
+     MOVE 2 TO WS-CORNER(1, 2) WS-CORNER(2, 1) WS-CORNER(2, 4)
+     MOVE 3 TO WS-CORNER(1, 3) WS-CORNER(1, 5) WS-CORNER(2, 2)
+     MOVE 4 TO WS-CORNER(1, 6) WS-CORNER(2, 3) WS-CORNER(2, 5)
+     MOVE 0 TO WS-SMOOTH-ON
+     IF CL-LIGHT-MODE NOT = 0
+         MOVE 1 TO WS-SMOOTH-ON
+     END-IF
      MOVE 0 TO WS-OCOUNT WS-TCOUNT
      CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
      CALL "MODEL-SLOT-OF" USING CLIENT-STATE WS-NO-STATE WS-BM
@@ -408,6 +428,23 @@
          CALL "WORLD-ROW" USING CLIENT-STATE WR-CX(L-ROW) WS-CZ WS-NROW(3)
          COMPUTE WS-CZ = WR-CZ(L-ROW) + 1
          CALL "WORLD-ROW" USING CLIENT-STATE WR-CX(L-ROW) WS-CZ WS-NROW(4)
+*>       The smooth lighting reads the cells diagonally beside the row too.
+         IF WS-SMOOTH-ON = 1
+             MOVE WS-NROW(3) TO WS-R9(2)
+             MOVE WS-NROW(1) TO WS-R9(4)
+             MOVE L-ROW TO WS-R9(5)
+             MOVE WS-NROW(2) TO WS-R9(6)
+             MOVE WS-NROW(4) TO WS-R9(8)
+             COMPUTE WS-CX = WR-CX(L-ROW) - 1
+             COMPUTE WS-CZ = WR-CZ(L-ROW) - 1
+             CALL "WORLD-ROW" USING CLIENT-STATE WS-CX WS-CZ WS-R9(1)
+             COMPUTE WS-CZ = WR-CZ(L-ROW) + 1
+             CALL "WORLD-ROW" USING CLIENT-STATE WS-CX WS-CZ WS-R9(7)
+             COMPUTE WS-CX = WR-CX(L-ROW) + 1
+             CALL "WORLD-ROW" USING CLIENT-STATE WS-CX WS-CZ WS-R9(9)
+             COMPUTE WS-CZ = WR-CZ(L-ROW) - 1
+             CALL "WORLD-ROW" USING CLIENT-STATE WS-CX WS-CZ WS-R9(3)
+         END-IF
      END-IF
      MOVE 0 TO WS-CELL
      PERFORM VARYING WS-LY FROM 0 BY 1 UNTIL WS-LY > WS-LAST
@@ -438,7 +475,7 @@
                  CALL "MESH-FLUID" USING CLIENT-STATE L-ROW WS-X WS-Y WS-Z WS-LY WS-HEIGHT WS-STATE FLUID-OUT
                  PERFORM VARYING WS-Q FROM 1 BY 1 UNTIL WS-Q > FO-COUNT
                      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 6
-                         MOVE WS-CORNER(WS-K) TO WS-C
+                         MOVE WS-CORNER(1, WS-K) TO WS-C
                          IF FO-TRANSLUCENT(WS-Q) = 1
                              ADD 1 TO WS-TCOUNT
                              MOVE FO-X(WS-Q, WS-C) TO WS-TV-X(WS-TCOUNT)
@@ -522,8 +559,25 @@
                              CALL "MESH-CELL" USING CLIENT-STATE L-ROW WS-NEIGHBOURS WS-HEIGHT WS-X
                                  WS-Y WS-Z WS-LIGHT-D WS-NSTATE WS-NSKY WS-NBLOCK
                          END-IF
-                         COMPUTE WS-BRIGHT = WS-LB(WS-D, WS-NBLOCK + 1) + WS-LS(WS-D, WS-NSKY + 1)
-                         MOVE WS-LSHADE(WS-D) TO WS-SKYTERM
+*>                       The vanilla and vibrant modes (CC-0067): a block that gives off no light is lit corner by corner (12 section 1.2 and
+*>                       1.3, MESH-SMOOTH); one that gives off light takes the flat path of 1.6 with its emission as the least block light (1.4).
+                         MOVE WS-ONE TO WS-ORDER
+                         IF WS-SMOOTH-ON = 1 AND ST-EMIT(WS-ROW-STATE) = 0
+                             MOVE WS-ONE TO WS-CUBIC
+                             IF WS-LIGHT-D = DIR-NONE
+                                 SUBTRACT 1 FROM WS-CUBIC
+                             END-IF
+                             CALL "MESH-SMOOTH" USING CLIENT-STATE WS-ROWS9 WS-HEIGHT WS-X WS-Y WS-Z WS-D WS-CUBIC WS-BM WS-Q WS-LIT
+                             ADD WS-ALT TO WS-ORDER
+                         ELSE
+                             IF WS-SMOOTH-ON = 1 AND ST-EMIT(WS-ROW-STATE) > WS-NBLOCK
+                                 MOVE ST-EMIT(WS-ROW-STATE) TO WS-NBLOCK
+                             END-IF
+                             COMPUTE WS-BRIGHT = WS-LB(WS-D, WS-NBLOCK + 1) + WS-LS(WS-D, WS-NSKY + 1)
+                             MOVE WS-LSHADE(WS-D) TO WS-SKYTERM
+                             MOVE WS-BRIGHT TO WS-VB(1) WS-VB(2) WS-VB(3) WS-VB(4)
+                             MOVE WS-SKYTERM TO WS-VS(1) WS-VS(2) WS-VS(3) WS-VS(4)
+                         END-IF
                          MOVE BM-SPRITE(WS-BM, WS-Q) TO WS-SPRITE
 *>                       The four corners: atlas coordinates baked, positions from the table of sixteenths
 *>                       (a corner that is not on a sixteenth is added up).
@@ -594,7 +648,7 @@
                              MOVE WS-TC-B(WS-TINT-INDEX + 1) TO WS-TB
                          END-IF
                          PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 6
-                             MOVE WS-CORNER(WS-K) TO WS-C
+                             MOVE WS-CORNER(WS-ORDER, WS-K) TO WS-C
                              IF AT-TRANSLUCENT(WS-SPRITE) = 1
                                  ADD 1 TO WS-TCOUNT
                                  MOVE WS-QX(WS-C) TO WS-TV-X(WS-TCOUNT)
@@ -602,9 +656,9 @@
                                  MOVE WS-QZ(WS-C) TO WS-TV-Z(WS-TCOUNT)
                                  MOVE WS-QU(WS-C) TO WS-TV-U(WS-TCOUNT)
                                  MOVE WS-QV(WS-C) TO WS-TV-V(WS-TCOUNT)
-                                 MOVE WS-BRIGHT TO WS-TV-B(WS-TCOUNT)
+                                 MOVE WS-VB(WS-C) TO WS-TV-B(WS-TCOUNT)
                                  MOVE WS-FONE TO WS-TV-A(WS-TCOUNT)
-                                 MOVE WS-SKYTERM TO WS-TV-S(WS-TCOUNT)
+                                 MOVE WS-VS(WS-C) TO WS-TV-S(WS-TCOUNT)
                                  MOVE WS-TR TO WS-TV-R(WS-TCOUNT)
                                  MOVE WS-TG TO WS-TV-G(WS-TCOUNT)
                                  MOVE WS-TB TO WS-TV-BL(WS-TCOUNT)
@@ -615,9 +669,9 @@
                                  MOVE WS-QZ(WS-C) TO WS-OV-Z(WS-OCOUNT)
                                  MOVE WS-QU(WS-C) TO WS-OV-U(WS-OCOUNT)
                                  MOVE WS-QV(WS-C) TO WS-OV-V(WS-OCOUNT)
-                                 MOVE WS-BRIGHT TO WS-OV-B(WS-OCOUNT)
+                                 MOVE WS-VB(WS-C) TO WS-OV-B(WS-OCOUNT)
                                  MOVE WS-FONE TO WS-OV-A(WS-OCOUNT)
-                                 MOVE WS-SKYTERM TO WS-OV-S(WS-OCOUNT)
+                                 MOVE WS-VS(WS-C) TO WS-OV-S(WS-OCOUNT)
                                  MOVE WS-TR TO WS-OV-R(WS-OCOUNT)
                                  MOVE WS-TG TO WS-OV-G(WS-OCOUNT)
                                  MOVE WS-TB TO WS-OV-BL(WS-OCOUNT)

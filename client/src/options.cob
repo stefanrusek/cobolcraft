@@ -690,6 +690,10 @@
          MOVE WS-CULL TO CL-LEAVES-CULL
          CALL "WORLD-DIRTY-ALL" USING CLIENT-STATE
      END-IF
+*>   gamma (the brightness option; 12 section 1.8 step 9): 0 to 1, kept in thousandths for the light map (CC-0067).
+     MOVE "gamma" TO WS-KEY
+     CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
+     COMPUTE CL-GAMMA ROUNDED = FUNCTION MAX(0, FUNCTION MIN(1, FUNCTION NUMVAL(WS-VALUE(1:WS-LENGTH)))) * 1000
 *>   lightingMode (CC-0066): beta, vanilla or vibrant; a change meshes every loaded section again (the old meshes draw until then).
      MOVE "lightingMode" TO WS-KEY
      CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND

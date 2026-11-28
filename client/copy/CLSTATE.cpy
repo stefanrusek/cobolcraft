@@ -57,6 +57,7 @@
     05 CL-FOV-EFFECT         FLOAT-LONG.      *> the fovEffectScale option squared (53 section 8.1): 1 by default, 0 no effect
     05 CL-LEAVES-CULL        BINARY-LONG.     *> the cutoutLeaves option off (OPTIONS-APPLY): 1 = a leaf face against any leaves block is skipped (13 section 7.5); 0 = every leaf face is drawn (the default, Fancy)
     05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); goes to the world shaders as float 1 of the parameter block
+    05 CL-GAMMA              BINARY-LONG.     *> the gamma (brightness) option in thousandths (OPTIONS-APPLY; CC-0067; 12 section 1.8 step 9: 0 raw, 1000 fully lifted; 500 by default)
     05 CL-TURN               FLOAT-SHORT.     *> degrees of turn per mouse pixel (mouseSensitivity; 0.15 by default)
     05 CL-KEYS.                                *> the GLFW key code of each key binding, KB-* of CLCONST.cpy (OPTIONS-APPLY)
        10 KB-CODE            BINARY-LONG OCCURS 25 TIMES.
@@ -1416,6 +1417,8 @@
        10 ST-SHAPED          PIC 9 OCCURS 65536 TIMES.
        10 ST-LIKE            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = no occluder with a full cube outline (glass, leaves, ice): its faces are hidden by the same block
        10 ST-LEAF            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = a leaves block (LeavesBlock.skipRendering: hidden by any leaves block while CL-LEAVES-CULL is 1; hides nothing otherwise)
+       10 ST-EMIT            BINARY-CHAR UNSIGNED OCCURS 65536 TIMES.  *> state id + 1: the light the state gives off, 0 to 15 (12 section 1.4: the floor of its block light; 1.2: above 0 it takes the flat path)
+       10 ST-DARK            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = its shade brightness is 0.2 (12 section 1.7: a full collision shape, mud, soul sand; not the transparent classes), else 1.0
        10 ST-OWN             BINARY-SHORT UNSIGNED OCCURS 393222 TIMES.
        10 ST-NB              BINARY-SHORT UNSIGNED OCCURS 393222 TIMES.
        10 ST-COVER           PIC 9 OCCURS 90000 TIMES.

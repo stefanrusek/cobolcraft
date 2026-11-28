@@ -30,6 +30,7 @@
  01 WS-EDIT                PIC Z(9)9.
  01 WS-QUADS               BINARY-LONG.
  01 WS-MESHED              BINARY-LONG.
+ 01 WS-MODE-TEXT            PIC X(8).
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
@@ -37,6 +38,13 @@
      CALL "MODELS-BAKE" USING CLIENT-STATE
      MOVE 256 TO PL-HEIGHT
      MOVE 1000 TO SK-U
+*>   The lighting mode measured: the default (vanilla), or the beta mode with CC_PERF_LIGHT_MODE=beta in the environment (CC-0067).
+     MOVE SPACES TO WS-MODE-TEXT
+     ACCEPT WS-MODE-TEXT FROM ENVIRONMENT "CC_PERF_LIGHT_MODE"
+     IF WS-MODE-TEXT = "beta"
+         MOVE 0 TO CL-LIGHT-MODE
+     END-IF
+     DISPLAY "PERF lighting mode (0 beta, 1 vanilla): " CL-LIGHT-MODE
 *>   Four rows: terrain (a solid floor of 6 to 10 blocks with relief) in section 1, solid in section 2
 *>   of row 1 only, the sections above air under full sky light.
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
