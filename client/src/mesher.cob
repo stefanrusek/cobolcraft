@@ -356,6 +356,29 @@
        10 WS-QZ            FLOAT-SHORT.
  01 WS-KP                  BINARY-LONG.
  01 WS-FONE                FLOAT-SHORT VALUE 1.
+*> What the path of every quad reads in place of arithmetic (a COMPUTE, a literal moved to a binary item and a move between items of
+*> different types each call the run-time library in this build; a table read and an ADD of plain items do not).
+ 01 WS-NIL                 BINARY-LONG VALUE 0.
+ 01 WS-FAST.
+    05 WS-M16              BINARY-LONG OCCURS 16 TIMES.      *> k x 16 + 1 (index k + 1)
+    05 WS-S6               BINARY-LONG OCCURS 65536 TIMES.   *> state x 6 (index state + 1)
+    05 WS-CM               BINARY-LONG OCCURS 300 TIMES.     *> (class - 1) x ST-CMAX, for the ST-CMAX of WS-CM-FOR
+    05 WS-CM-FOR           BINARY-LONG VALUE -1.
+    05 FILLER OCCURS 6 TIMES.
+       10 WS-LBS           FLOAT-SHORT OCCURS 256 TIMES.     *> the brightness float of one light for the face: block x 16 + sky + 1
+ 01 WS-XB                  BINARY-LONG.
+ 01 WS-YB                  BINARY-LONG.
+ 01 WS-ZB                  BINARY-LONG.
+ 01 WS-OWN-BASE            BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-QN                  BINARY-LONG.
+ 01 WS-TRANS               BINARY-LONG.
+ 01 WS-NB16                BINARY-SHORT UNSIGNED.
+ 01 WS-OWN16               BINARY-SHORT UNSIGNED.
+ 01 WS-FCL.                                                  *> one BM-FCORNER
+    05 WS-FI               BINARY-LONG OCCURS 3 TIMES.
+    05 WS-FAU              FLOAT-SHORT.
+    05 WS-FAV              FLOAT-SHORT.
  01 WS-READY               BINARY-LONG VALUE 0.
  01 WS-POSITIONS.
     05 WS-POS              FLOAT-SHORT OCCURS 273 TIMES.   *> k / 16, k = 0 to 272 (index k + 1)
@@ -396,6 +419,17 @@
              END-PERFORM
              COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-D) * 255
              COMPUTE WS-LSHADE(WS-D) = 0 - 65281 - WS-SHADE255
+             PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 15
+                 PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K > 15
+                     COMPUTE WS-LBS(WS-D, WS-C * 16 + WS-K + 1) = WS-LB(WS-D, WS-C + 1) + WS-LS(WS-D, WS-K + 1)
+                 END-PERFORM
+             END-PERFORM
+         END-PERFORM
+         PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K > 15
+             COMPUTE WS-M16(WS-K + 1) = WS-K * 16 + 1
+         END-PERFORM
+         PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K > 65535
+             COMPUTE WS-S6(WS-K + 1) = WS-K * 6
          END-PERFORM
          MOVE 1 TO WS-READY
      END-IF
@@ -409,6 +443,12 @@
      END-IF
      MOVE 0 TO WS-OCOUNT WS-TCOUNT
      CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
+     IF WS-CM-FOR NOT = ST-CMAX
+         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 300
+             COMPUTE WS-CM(WS-K) = (WS-K - 1) * ST-CMAX
+         END-PERFORM
+         MOVE ST-CMAX TO WS-CM-FOR
+     END-IF
      CALL "MODEL-SLOT-OF" USING CLIENT-STATE WS-NO-STATE WS-BM
      MOVE PL-HEIGHT TO WS-HEIGHT
      SET ADDRESS OF CE-CHUNK TO WR-ADDR(L-ROW)
@@ -451,12 +491,12 @@
      MOVE 0 TO WS-CELL
      PERFORM VARYING WS-LY FROM 0 BY 1 UNTIL WS-LY > WS-LAST
       PERFORM VARYING WS-Z FROM 0 BY 1 UNTIL WS-Z > WS-LAST
-       PERFORM VARYING WS-X FROM 0 BY 1 UNTIL WS-X > WS-LAST
+       PERFORM VARYING WS-X FROM WS-NIL BY 1 UNTIL WS-X > WS-LAST
          ADD 1 TO WS-CELL
          MOVE CE-STATE(WS-BASE + WS-CELL) TO WS-STATE
 *>       The row of the state's baked quads: its own in the stand-in table, the one taken for it on first
 *>       use in a standard world (MODEL-SLOT-OF); 0 when there is none (the cell draws nothing).
-         MOVE 0 TO WS-BM
+         MOVE WS-NIL TO WS-BM
          IF WS-STATE > 0
              IF BM-MODE = 1 AND WS-STATE < CL-MAX-BAKED
                  MOVE WS-STATE TO WS-BM
@@ -517,34 +557,48 @@
              ADD WS-LY TO WS-Y
              MOVE WS-STATE TO WS-ROW-STATE
              ADD 1 TO WS-ROW-STATE
-             MOVE 0 TO WS-HIDDEN
+             MOVE WS-NIL TO WS-HIDDEN
              IF ST-OPAQUE(WS-ROW-STATE) = 1
                  CALL "MESH-HIDDEN" USING CLIENT-STATE L-ROW WS-NEIGHBOURS WS-HEIGHT WS-X WS-Y WS-Z
                      WS-HIDDEN
              END-IF
              IF WS-HIDDEN = 0
-                 MOVE 0 TO WS-TC-DONE(1) WS-TC-DONE(2) WS-TC-DONE(3)
-                 PERFORM VARYING WS-Q FROM 1 BY 1 UNTIL WS-Q > BM-QUAD-COUNT(WS-BM)
+                 MOVE WS-NIL TO WS-TC-DONE(1)
+                 MOVE WS-NIL TO WS-TC-DONE(2)
+                 MOVE WS-NIL TO WS-TC-DONE(3)
+                 MOVE WS-S6(WS-ROW-STATE) TO WS-OWN-BASE
+                 MOVE WS-M16(WS-X + 1) TO WS-XB
+                 MOVE WS-M16(WS-LY + 1) TO WS-YB
+                 MOVE WS-M16(WS-Z + 1) TO WS-ZB
+                 MOVE BM-QUAD-COUNT(WS-BM) TO WS-QN
+                 PERFORM VARYING WS-Q FROM WS-ONE BY 1 UNTIL WS-Q > WS-QN
 *>                   The cull neighbour.
                      MOVE BM-CULL(WS-BM, WS-Q) TO WS-CULL-D
-                     MOVE 0 TO WS-CULL
+                     MOVE WS-NIL TO WS-CULL
                      IF WS-CULL-D > 0
                          CALL "MESH-CELL" USING CLIENT-STATE L-ROW WS-NEIGHBOURS WS-HEIGHT WS-X
                              WS-Y WS-Z WS-CULL-D WS-NSTATE WS-NSKY WS-NBLOCK
 *>                       The neighbour's face toward us hides ours when its class covers ours (state-faces.cob): table reads.
-                         COMPUTE WS-NB-AT = WS-NSTATE * 6 + WS-CULL-D
-                         COMPUTE WS-OWN-AT = WS-STATE * 6 + WS-CULL-D
-                         COMPUTE WS-COVER-AT = (ST-NB(WS-NB-AT) - 1) * ST-CMAX + ST-OWN(WS-OWN-AT)
+*>                       ST-COVER((the neighbour's class - 1) x ST-CMAX + our class), the places state x 6 + direction.
+                         MOVE WS-S6(WS-NSTATE + 1) TO WS-NB-AT
+                         ADD WS-CULL-D TO WS-NB-AT
+                         MOVE WS-OWN-BASE TO WS-OWN-AT
+                         ADD WS-CULL-D TO WS-OWN-AT
+                         MOVE ST-NB(WS-NB-AT) TO WS-NB16
+                         MOVE WS-CM(WS-NB16) TO WS-COVER-AT
+                         MOVE ST-OWN(WS-OWN-AT) TO WS-OWN16
+                         ADD WS-OWN16 TO WS-COVER-AT
                          IF ST-COVER(WS-COVER-AT) = 1
-                             MOVE 1 TO WS-CULL
+                             MOVE WS-ONE TO WS-CULL
                          END-IF
-                         IF ST-BLOCK(WS-NSTATE + 1) = ST-BLOCK(WS-ROW-STATE)
-                                 AND ST-LIKE(WS-ROW-STATE) = 1
-                             MOVE 1 TO WS-CULL
+                         IF ST-LIKE(WS-ROW-STATE) = 1
+                             IF ST-BLOCK(WS-NSTATE + 1) = ST-BLOCK(WS-ROW-STATE)
+                                 MOVE WS-ONE TO WS-CULL
+                             END-IF
                          END-IF
 *>                       Leaves hide a face against any leaves block only with the cutoutLeaves option off (a flag test, ST-LEAF).
                          IF CL-LEAVES-CULL = 1 AND ST-LEAF(WS-ROW-STATE) = 1 AND ST-LEAF(WS-NSTATE + 1) = 1
-                             MOVE 1 TO WS-CULL
+                             MOVE WS-ONE TO WS-CULL
                          END-IF
                      END-IF
                      IF WS-CULL = 0
@@ -575,7 +629,9 @@
                              IF WS-SMOOTH-ON = 1 AND ST-EMIT(WS-ROW-STATE) > WS-NBLOCK
                                  MOVE ST-EMIT(WS-ROW-STATE) TO WS-NBLOCK
                              END-IF
-                             COMPUTE WS-BRIGHT = WS-LB(WS-D, WS-NBLOCK + 1) + WS-LS(WS-D, WS-NSKY + 1)
+                             MOVE WS-M16(WS-NBLOCK + 1) TO WS-V
+                             ADD WS-NSKY TO WS-V
+                             MOVE WS-LBS(WS-D, WS-V) TO WS-BRIGHT
                              MOVE WS-LSHADE(WS-D) TO WS-SKYTERM
                              MOVE WS-BRIGHT TO WS-VB(1) WS-VB(2) WS-VB(3) WS-VB(4)
                              MOVE WS-SKYTERM TO WS-VS(1) WS-VS(2) WS-VS(3) WS-VS(4)
@@ -583,23 +639,27 @@
                          MOVE BM-SPRITE(WS-BM, WS-Q) TO WS-SPRITE
 *>                       The four corners: atlas coordinates baked, positions from the table of sixteenths
 *>                       (a corner that is not on a sixteenth is added up).
-                         PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > 4
-                             MOVE BM-AU(WS-BM, WS-Q, WS-C) TO WS-QU(WS-C)
-                             MOVE BM-AV(WS-BM, WS-Q, WS-C) TO WS-QV(WS-C)
-                             IF BM-IX(WS-BM, WS-Q, WS-C) >= 0
-                                 COMPUTE WS-KP = WS-X * 16 + BM-IX(WS-BM, WS-Q, WS-C) + 1
+                         PERFORM VARYING WS-C FROM WS-ONE BY 1 UNTIL WS-C > 4
+                             MOVE BM-FCORNER(WS-BM, WS-Q, WS-C) TO WS-FCL
+                             MOVE WS-FAU TO WS-QU(WS-C)
+                             MOVE WS-FAV TO WS-QV(WS-C)
+                             MOVE WS-FI(1) TO WS-KP
+                             IF WS-KP >= 0
+                                 ADD WS-XB TO WS-KP
                                  MOVE WS-POS(WS-KP) TO WS-QX(WS-C)
                              ELSE
                                  COMPUTE WS-QX(WS-C) = WS-X + BM-X(WS-BM, WS-Q, WS-C)
                              END-IF
-                             IF BM-IY(WS-BM, WS-Q, WS-C) >= 0
-                                 COMPUTE WS-KP = WS-LY * 16 + BM-IY(WS-BM, WS-Q, WS-C) + 1
+                             MOVE WS-FI(2) TO WS-KP
+                             IF WS-KP >= 0
+                                 ADD WS-YB TO WS-KP
                                  MOVE WS-POS(WS-KP) TO WS-QY(WS-C)
                              ELSE
                                  COMPUTE WS-QY(WS-C) = WS-LY + BM-Y(WS-BM, WS-Q, WS-C)
                              END-IF
-                             IF BM-IZ(WS-BM, WS-Q, WS-C) >= 0
-                                 COMPUTE WS-KP = WS-Z * 16 + BM-IZ(WS-BM, WS-Q, WS-C) + 1
+                             MOVE WS-FI(3) TO WS-KP
+                             IF WS-KP >= 0
+                                 ADD WS-ZB TO WS-KP
                                  MOVE WS-POS(WS-KP) TO WS-QZ(WS-C)
                              ELSE
                                  COMPUTE WS-QZ(WS-C) = WS-Z + BM-Z(WS-BM, WS-Q, WS-C)
@@ -649,9 +709,13 @@
                              MOVE WS-TC-G(WS-TINT-INDEX + 1) TO WS-TG
                              MOVE WS-TC-B(WS-TINT-INDEX + 1) TO WS-TB
                          END-IF
-                         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 6
+                         MOVE WS-NIL TO WS-TRANS
+                         IF AT-TRANSLUCENT(WS-SPRITE) = 1
+                             MOVE WS-ONE TO WS-TRANS
+                         END-IF
+                         PERFORM VARYING WS-K FROM WS-ONE BY 1 UNTIL WS-K > 6
                              MOVE WS-CORNER(WS-ORDER, WS-K) TO WS-C
-                             IF AT-TRANSLUCENT(WS-SPRITE) = 1
+                             IF WS-TRANS = 1
                                  ADD 1 TO WS-TCOUNT
                                  MOVE WS-QX(WS-C) TO WS-TV-X(WS-TCOUNT)
                                  MOVE WS-QY(WS-C) TO WS-TV-Y(WS-TCOUNT)
@@ -745,6 +809,20 @@
     05 WS-Y256             BINARY-LONG OCCURS 400 TIMES.
  01 WS-Z-TABLE.
     05 WS-Z16              BINARY-LONG OCCURS 16 TIMES.
+*> The six neighbours of a cell inside the row, as steps in CE-STATE.
+ 01 WS-STEPS.
+    05 FILLER BINARY-LONG VALUE -1.
+    05 FILLER BINARY-LONG VALUE 1.
+    05 FILLER BINARY-LONG VALUE -16.
+    05 FILLER BINARY-LONG VALUE 16.
+    05 FILLER BINARY-LONG VALUE -256.
+    05 FILLER BINARY-LONG VALUE 256.
+ 01 FILLER REDEFINES WS-STEPS.
+    05 WS-STEP             BINARY-LONG OCCURS 6 TIMES.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-STATE16             BINARY-SHORT UNSIGNED.
+ 01 WS-NIL                 BINARY-LONG VALUE 0.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-ROW                  BINARY-LONG.
@@ -765,21 +843,29 @@
          END-PERFORM
          MOVE 1 TO WS-TABLES-READY
      END-IF
-     MOVE 1 TO L-HIDDEN
+     MOVE WS-ONE TO L-HIDDEN
      SET ADDRESS OF CE-CHUNK TO WR-ADDR(L-ROW)
      MOVE L-HEIGHT TO WS-LIMIT
      SUBTRACT 1 FROM WS-LIMIT
+     MOVE L-X TO WS-NX
+     MOVE L-Y TO WS-NY
+     MOVE L-Z TO WS-NZ
 *>   A cell inside the row (not on a side of it, not at the bottom or top): its six neighbours are cells of the row.
-     IF L-X >= 1 AND L-X <= 14 AND L-Z >= 1 AND L-Z <= 14 AND L-Y >= 1 AND L-Y < WS-LIMIT
-         MOVE WS-Y256(L-Y + 1) TO WS-K
-         ADD WS-Z16(L-Z + 1) TO WS-K
-         ADD L-X TO WS-K
+     IF WS-NX >= 1 AND WS-NX <= 14 AND WS-NZ >= 1 AND WS-NZ <= 14 AND WS-NY >= 1 AND WS-NY < WS-LIMIT
+         MOVE WS-Y256(WS-NY + 1) TO WS-K
+         MOVE WS-Z16(WS-NZ + 1) TO WS-V
+         ADD WS-V TO WS-K
+         ADD WS-NX TO WS-K
          ADD 1 TO WS-K
-         IF ST-OPAQUE(CE-STATE(WS-K - 1) + 1) = 0 OR ST-OPAQUE(CE-STATE(WS-K + 1) + 1) = 0
-                 OR ST-OPAQUE(CE-STATE(WS-K - 16) + 1) = 0 OR ST-OPAQUE(CE-STATE(WS-K + 16) + 1) = 0
-                 OR ST-OPAQUE(CE-STATE(WS-K - 256) + 1) = 0 OR ST-OPAQUE(CE-STATE(WS-K + 256) + 1) = 0
-             MOVE 0 TO L-HIDDEN
-         END-IF
+         PERFORM VARYING WS-D FROM WS-ONE BY 1 UNTIL WS-D > 6
+             MOVE WS-STEP(WS-D) TO WS-V
+             ADD WS-K TO WS-V
+             MOVE CE-STATE(WS-V) TO WS-STATE16
+             IF ST-OPAQUE(WS-STATE16 + 1) = 0
+                 MOVE WS-NIL TO L-HIDDEN
+                 GOBACK
+             END-IF
+         END-PERFORM
          GOBACK
      END-IF
      PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6 OR L-HIDDEN = 0
@@ -825,6 +911,11 @@
  01 WS-HALF                BINARY-LONG.
  01 WS-ODD                 BINARY-LONG.
  01 WS-NIB                 BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-STATE16             BINARY-SHORT UNSIGNED.
+ 01 WS-BYTE8               BINARY-CHAR UNSIGNED.
+ 01 WS-NIL                 BINARY-LONG VALUE 0.
+ 01 WS-FULL                BINARY-LONG VALUE 15.
 *> Tables of the index arithmetic and of the nibbles (made on the first call): each decimal COMPUTE or DIVIDE costs a hundred nanoseconds, a table read and an ADD
 *> a few, and this runs for every neighbour of every visible face.
  01 WS-TABLES-READY        BINARY-LONG VALUE 0.
@@ -891,8 +982,9 @@
          WHEN DIR-EAST
              ADD 1 TO WS-NX
      END-EVALUATE
-     MOVE 0 TO L-STATE L-BLOCK
-     MOVE 15 TO L-SKY
+     MOVE WS-NIL TO L-STATE
+     MOVE WS-NIL TO L-BLOCK
+     MOVE WS-FULL TO L-SKY
      MOVE L-ROW TO WS-ROW
      EVALUATE TRUE
          WHEN WS-NX < 0
@@ -910,33 +1002,39 @@
      END-EVALUATE
      EVALUATE TRUE
          WHEN WS-NY < 0
-             MOVE 0 TO L-SKY
+             MOVE WS-NIL TO L-SKY
          WHEN WS-NY >= L-HEIGHT OR WS-ROW = 0
              CONTINUE
          WHEN OTHER
              SET ADDRESS OF CE-CHUNK TO WR-ADDR(WS-ROW)
              MOVE WS-Y256(WS-NY + 1) TO WS-K
-             ADD WS-Z16(WS-NZ + 1) TO WS-K
+             MOVE WS-Z16(WS-NZ + 1) TO WS-V
+             ADD WS-V TO WS-K
              ADD WS-NX TO WS-K
-             MOVE CE-STATE(WS-K + 1) TO L-STATE
+             MOVE CE-STATE(WS-K + 1) TO WS-STATE16
+             IF WS-STATE16 > 0
+                 MOVE WS-STATE16 TO L-STATE
+             END-IF
 *>           The light byte holds two cells, the even one in the low nibble; the first light section
 *>           (CE-LIGHT-BYTES bytes) is the one below the dimension.
              MOVE WS-Y128(WS-NY + 1) TO WS-HALF
-             ADD WS-Z8(WS-NZ + 1) TO WS-HALF
-             ADD WS-XH(WS-NX + 1) TO WS-HALF
+             MOVE WS-Z8(WS-NZ + 1) TO WS-V
+             ADD WS-V TO WS-HALF
+             MOVE WS-XH(WS-NX + 1) TO WS-V
+             ADD WS-V TO WS-HALF
              MOVE WS-XO(WS-NX + 1) TO WS-ODD
              ADD CE-LIGHT-BYTES TO WS-HALF
-             MOVE CE-SKY(WS-HALF + 1) TO WS-BYTE
+             MOVE CE-SKY(WS-HALF + 1) TO WS-BYTE8
              IF WS-ODD = 0
-                 MOVE WS-LOW(WS-BYTE + 1) TO L-SKY
+                 MOVE WS-LOW(WS-BYTE8 + 1) TO L-SKY
              ELSE
-                 MOVE WS-HIGH(WS-BYTE + 1) TO L-SKY
+                 MOVE WS-HIGH(WS-BYTE8 + 1) TO L-SKY
              END-IF
-             MOVE CE-BLOCK-LIGHT(WS-HALF + 1) TO WS-BYTE
+             MOVE CE-BLOCK-LIGHT(WS-HALF + 1) TO WS-BYTE8
              IF WS-ODD = 0
-                 MOVE WS-LOW(WS-BYTE + 1) TO L-BLOCK
+                 MOVE WS-LOW(WS-BYTE8 + 1) TO L-BLOCK
              ELSE
-                 MOVE WS-HIGH(WS-BYTE + 1) TO L-BLOCK
+                 MOVE WS-HIGH(WS-BYTE8 + 1) TO L-BLOCK
              END-IF
 *>           CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the core sent none (0); remove with it.
              IF L-SKY = 0
