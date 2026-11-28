@@ -673,8 +673,6 @@
              CALL "SUP-HAS-BIT" USING WS-BITS WS-BIT WS-FLAG
              IF WS-FLAG = 1
                  CALL "LIGHT-RAW" USING L-DIM L-X L-Y L-Z WS-SKY WS-BLOCK-LIGHT WS-LIGHT
-                 CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X L-Y L-Z WS-NEAR WS-SKY
-                 COMPUTE WS-LIGHT = FUNCTION MAX(WS-BLOCK-LIGHT, WS-SKY)
                  IF WS-LIGHT >= 8
                      MOVE 1 TO L-OK
                  END-IF

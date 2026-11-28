@@ -140,7 +140,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-RAW.
-*> USING dimension row, x, y, z (BINARY-LONG), sky out, block out, raw out (BINARY-LONG): the light of the cell as the chunk keeps it (4 bits per cell; light section i is the section below the cell's plus one)
+*> USING dimension row, x, y, z (BINARY-LONG), sky out, block out, raw out (BINARY-LONG): the light of the cell as the light engine of 32 left it in the chunk (WORLD-CHUNK lights a chunk on first use; 4 bits per cell; light section i is the section below the cell's plus one)
 *> and the raw brightness max(block light, sky light) of 32 section 1.2 with a sky darkening of 0 (rawBrightness(pos, 0)); a cell outside the dimension's height or in a chunk that cannot be loaded reads 0.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -155,11 +155,6 @@
  01 WS-CELL                BINARY-LONG.
  01 WS-BYTE                BINARY-LONG.
  01 WS-V                   BINARY-LONG.
- 01 WS-UP                  BINARY-LONG.
- 01 WS-TOP                 BINARY-LONG.
- 01 WS-STATE               BINARY-LONG.
- 01 WS-OPEN                BINARY-LONG.
- COPY CBLOCKS.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -176,7 +171,7 @@
      END-IF
      COMPUTE WS-CX = (L-X - FUNCTION MOD(L-X, 16)) / 16
      COMPUTE WS-CZ = (L-Z - FUNCTION MOD(L-Z, 16)) / 16
-     CALL "WORLD-CHUNK-LOAD" USING L-DIM WS-CX WS-CZ WS-ROW
+     CALL "WORLD-CHUNK" USING L-DIM WS-CX WS-CZ WS-ROW
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-ROW)
      COMPUTE WS-SECTION = (WS-OFFSET - FUNCTION MOD(WS-OFFSET, 16)) / 16
      COMPUTE WS-CELL = FUNCTION MOD(WS-OFFSET, 16) * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16)
@@ -186,31 +181,6 @@
          COMPUTE L-SKY = FUNCTION MOD(WS-V, 16)
      ELSE
          COMPUTE L-SKY = (WS-V - FUNCTION MOD(WS-V, 16)) / 16
-     END-IF
-*>   The stand-in policy treats the topmost non-void block of a column as at or below the sky line even when it lets light through (a plant, a layer of snow): a cell with no opaque block above it, whose own
-*>   block is not opaque, is lit by the sky at 15 here (vertical light only, as that policy has no sideways spreading).
-     IF L-SKY = 0 AND DM-SKYLIGHT(L-DIM) = 1
-         COMPUTE WS-TOP = DM-MIN-Y(L-DIM) + DM-HEIGHT(L-DIM) - 1
-         MOVE 1 TO WS-OPEN
-         CALL "WORLD-GET-BLOCK" USING L-DIM L-X L-Y L-Z WS-STATE
-         IF WS-STATE NOT = 0
-             IF CB-OPAQUE(CB-S-BLOCK(WS-STATE + 1) + 1) = 1
-                 MOVE 0 TO WS-OPEN
-             END-IF
-         END-IF
-         COMPUTE WS-UP = L-Y + 1
-         PERFORM UNTIL WS-UP > WS-TOP OR WS-OPEN = 0
-             CALL "WORLD-GET-BLOCK" USING L-DIM L-X WS-UP L-Z WS-STATE
-             IF WS-STATE NOT = 0
-                 IF CB-OPAQUE(CB-S-BLOCK(WS-STATE + 1) + 1) = 1
-                     MOVE 0 TO WS-OPEN
-                 END-IF
-             END-IF
-             ADD 1 TO WS-UP
-         END-PERFORM
-         IF WS-OPEN = 1
-             MOVE 15 TO L-SKY
-         END-IF
      END-IF
      MOVE CE-BLOCK-LIGHT(WS-BYTE) TO WS-V
      IF FUNCTION MOD(WS-CELL, 2) = 0

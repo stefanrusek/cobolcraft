@@ -129,6 +129,30 @@
      MOVE "acceptance US12 32§8.1 a batched change in a chunk without an engine column keeps nothing and leaves the chunk unlit" TO TL-CASE
      MOVE "00 00" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The content set changes while chunks are lit (CB-EPOCH): the engine starts again with the next block change, the changed chunk is lit from its blocks, and the other
+*>   lit chunks are unlit until their next use, when they get their light again (chunk (5, 5): its open cell at Y 199 is a source cell, 15).
+     ADD 1 TO CB-EPOCH
+     MOVE 4 TO WS-X
+     MOVE 13 TO WS-Z
+     MOVE 200 TO WS-Y
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-STATE
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-AT
+     MOVE 199 TO WS-Y
+     PERFORM SHOW-SKY
+     MOVE 5 TO WS-CX WS-CZ
+     CALL "WORLD-FIND" USING WS-DIM WS-CX WS-CZ WS-ROW2
+     MOVE CK-LIT(WS-ROW2) TO WS-D
+     MOVE WS-D TO TL-OBSERVED(WS-AT:2)
+     ADD 3 TO WS-AT
+     MOVE 85 TO WS-X WS-Z
+     PERFORM SHOW-SKY
+     MOVE CK-LIT(WS-ROW2) TO WS-D
+     MOVE WS-D TO TL-OBSERVED(WS-AT:2)
+     MOVE "acceptance US12 32§8.1 after the content set changed: sky light under a new roof cell 14, another lit chunk unlit (0), then read 15 and lit (1)" TO TL-CASE
+     MOVE "14 00 15 01" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
  SHOW-SKY.

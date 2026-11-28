@@ -244,7 +244,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LIGHT-ROW.
 *> USING row (BINARY-LONG) of a cached chunk: lights the chunk. The engine is started when it is not or when the content set changed (L32-DIM-RESET, L32-LOAD-REGISTRY; every column is
-*> dropped) and serves the chunk's dimension (L32-DIM-SWITCH; the columns of the other dimensions stay), the chunk gets its engine column (L32-CLAIM-CHUNK: the column is the cache row
+*> dropped and every lit row is made dark and unlit, CK-LIT 0, so that it is lit again on its next use) and serves the chunk's dimension (L32-DIM-SWITCH; the columns of the other dimensions stay), the chunk gets its engine column (L32-CLAIM-CHUNK: the column is the cache row
 *> and stays until the row is released) and, when the column is new, it is made available to the engine (L32-AVAIL-CHUNK) and gets its light
 *> (L32-INIT-LIGHT, the light of the lit chunks beside it L32-BORDER-OFFER, L32-LIGHT-STAGE, 8.3) with the queued work run; the levels are then in the row's light arrays (L32-STORE-AROUND for the sections without a layer) and the chunk is lit (CK-LIT 1).
  DATA DIVISION.
@@ -252,6 +252,7 @@
  COPY CORESTATE.
  COPY DIMENSIONS.
  COPY CBLOCKS.
+ COPY CELLS.
  COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
  COPY L32WIN.
  01 WS-DIM                 BINARY-LONG.
@@ -281,6 +282,14 @@
          PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 5
              MOVE 0 TO WN-D-LOWEST(WS-D, 1) WN-D-VLOWEST(WS-D, 1) WN-D-VLOWEST(WS-D, 2)
              MOVE WS-NONE TO WN-D-LOWEST(WS-D, 2)
+         END-PERFORM
+*>       no column is left: every row that was lit is dark and unlit again, and gets its light on its next use (WORLD-CHUNK)
+         PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > CK-COUNT
+             IF CK-USED(WS-D) = 1 AND CK-LIT(WS-D) = 1
+                 SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-D)
+                 MOVE LOW-VALUES TO CE-SKYS CE-BLOCK-LIGHTS
+                 MOVE 0 TO CK-LIT(WS-D)
+             END-IF
          END-PERFORM
          MOVE 1 TO WN-VALID
          MOVE CB-EPOCH TO WN-EPOCH
@@ -312,6 +321,7 @@
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY CELLS.
+ COPY CBLOCKS.
  COPY DIMENSIONS.
  COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
  COPY L32WIN.
@@ -337,6 +347,11 @@
  01 L-NOTED                BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-OLD L-NOTED.
      MOVE 0 TO WS-COL L-NOTED
+     IF WN-VALID = 1 AND WN-EPOCH NOT = CB-EPOCH
+*>       the content set changed: the engine starts again and lights this chunk from its blocks, the changed cell among them (L32-LIGHT-ROW)
+         CALL "L32-LIGHT-ROW" USING L-ROW
+         GOBACK
+     END-IF
      IF WN-VALID = 1
          IF EL-OWN-U(L-ROW) = 1 AND EL-OWN-D(L-ROW) = CK-DIM(L-ROW)
              MOVE CK-DIM(L-ROW) TO WS-DIM

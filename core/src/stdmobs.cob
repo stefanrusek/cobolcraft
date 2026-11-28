@@ -560,10 +560,8 @@
          COMPUTE WS-BX = FUNCTION INTEGER(EN-X(L-ROW))
          COMPUTE WS-BY = FUNCTION INTEGER(EN-Y(L-ROW)) + 1
          COMPUTE WS-BZ = FUNCTION INTEGER(EN-Z(L-ROW))
-*>       LIGHT-RAW, not STDMOB-LIGHTS: the stored sky light is 0 under a column's topmost block (leaves, glass), which would read dark by day.
+*>       the levels of the light engine (32); 13 is the threshold
          CALL "LIGHT-RAW" USING EN-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-SKY WS-BLOCK WS-RAW
-*>       13 is the threshold: the sky engine's spread (32 section 5.2) reaches it within 2 steps of open sky (under the eaves of a house), where the stored light reads 0.
-         CALL "LIGHT-SKY-SPREAD" USING EN-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-NEAR WS-SKY
          CALL "STDMOB-DARKEN" USING CW-TIME WS-DARK
          COMPUTE WS-LIGHT = FUNCTION MAX(WS-BLOCK, WS-SKY - WS-DARK)
      END-IF
@@ -2109,8 +2107,6 @@
      END-IF
      COMPUTE WS-Y = L-TOP + 1
      CALL "STDMOB-LIGHTS" USING L-DIM L-X WS-Y L-Z WS-SKY WS-BLOCK
-*>   The stored sky light has no sideways spreading (light.cob): under the eaves of a house it reads 0 where the sky engine has up to 14; LIGHT-SKY-SPREAD gives the engine's level (32 section 5.2) within 7 steps of open sky.
-     CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X WS-Y L-Z WS-NEAR WS-SKY
      IF L-MODE = 1
          COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY, WS-BLOCK)
          IF WS-LIGHT < SM-LIGHT-MIN
