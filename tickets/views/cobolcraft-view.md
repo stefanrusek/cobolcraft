@@ -25,6 +25,7 @@ project: CobolCraft
 | [CC-0021](../CC-0021-block-and-fluid-fixes-on-lanes.md) | Block placement, update and fluid fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0022](../CC-0022-container-tool-and-ui-fixes-on-lanes.md) | Furnace, brush, recipe book and F3 fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0023](../CC-0023-superflat-spawn-rates.md) | Superflat worlds spawn slimes and hostile mobs at the standard rates | bug | stefanrusek |  | --- |
+| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/8 |
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
@@ -68,12 +69,6 @@ project: CobolCraft
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
 
-### implementing
-
-| ID | Title | Type | Owner | Blocked | PR |
-|---|---|---|---|---|---|
-| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  |  |
-
 ### unverified
 
 | ID | Title | Type | Owner | Blocked | PR |
@@ -92,6 +87,7 @@ project: CobolCraft
 | [CC-0021](../CC-0021-block-and-fluid-fixes-on-lanes.md) | Block placement, update and fluid fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0022](../CC-0022-container-tool-and-ui-fixes-on-lanes.md) | Furnace, brush, recipe book and F3 fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0023](../CC-0023-superflat-spawn-rates.md) | Superflat worlds spawn slimes and hostile mobs at the standard rates | bug | stefanrusek |  | --- |
+| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/8 |
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |

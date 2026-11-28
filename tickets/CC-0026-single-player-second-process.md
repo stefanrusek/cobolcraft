@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0026
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -13,6 +13,7 @@ relations:
   supersedes: []
 implementation:
   branch: 004-perf-frame
+  pr: https://github.com/stefanrusek/cobolcraft/pull/8
 ---
 
 # CC-0026: The single-player world runs in a second process
