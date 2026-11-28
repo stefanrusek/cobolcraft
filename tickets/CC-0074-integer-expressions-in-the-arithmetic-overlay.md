@@ -44,3 +44,28 @@ The arithmetic overlay of the shim (`shim/src/cc_fpfast.c`, build switch `FPFAST
 
 > [!NOTE]
 > Lane lightengine measured (commit 6214ff9b on `006-lane-lightengine`): rewriting ten helpers from COMPUTE, DIVIDE and MOD to tables and ADD/SUBTRACT took four block changes from about 94,000 µs to about 49,000 µs.
+
+> [!NOTE]
+> What is taken over (branch `006-lane-intfast`). `FPFAST=1` now also renames `cob_decimal_set_llint`, `cob_decimal_set_ullint`, `cob_div_quotient` and `cob_div_remainder`. Done in integers: the load of a binary integer (item or field of up to 8 bytes); `+`, `-`, `*` and comparisons of integer decimals while the result has at most 64 bits of magnitude; a quotient of two integers below 2^63 stored into a binary integer field without `ROUNDED`; the store into a binary field of 1, 2, 4 or 8 bytes without decimals when the value fits; `DIVIDE ... GIVING ... REMAINDER` of integers into binary integer fields without `ROUNDED`. Left to libcob, with the decimal libcob itself would hold: a quotient used in further arithmetic or a comparison (`X / 4 * 4`), `ROUNDED` of a quotient, a result that does not fit its target (wrap, digit cut, size error), display, packed and decimal-scaled targets, a division by zero, an intermediate past 64 bits, `**`, and `MOVE` (`cob_move` uses no decimal: 9.2 ns before and 9.0 ns after for `MOVE 5 TO Z` in the release micro-bench).
+
+> [!NOTE]
+> Measurements of 2026-11-28 on the development machine, base `origin/006-lighting` (01ffd176) against d8bfe283, each pair run back to back. Micro-bench (a COBOL loop of 2,000,000 statements, ns per iteration, least of 3 runs, load average 12.8; columns: libcob alone, base overlay, new overlay), debug build (`-debug`, shim C without `-O`) then release build (`-O2`):
+> - `COMPUTE Z = X * 16 + Y`: 23.5 / 32.8 / 24.2; release 23.5 / 28.1 / 6.9
+> - `DIVIDE X BY 16 GIVING Z`: 50.0 / 60.7 / 26.2; release 50.5 / 51.8 / 5.7
+> - `COMPUTE SQ = (X + Y) * (X - Y)`: 31.3 / 45.5 / 42.4; release 31.5 / 36.4 / 14.5
+> - `IF X * 2 > Y`: 13.2 / 19.6 / 15.5; release 10.5 / 13.2 / 5.2
+> - `DIVIDE X BY Y GIVING Q REMAINDER R`: 100.7 / 101.8 / 35.7; release 103.0 / 98.8 / 14.2
+> - `COMPUTE Z = X / 4 * 4` (libcob's path): 60.6 / 69.8 / 90.8; release 59.5 / 60.4 / 62.7
+> - `COMPUTE E(J) = E(K) * 2 + 1`: 27.4 / 43.6 / 37.9; release 27.3 / 32.0 / 11.7
+> - `COMPUTE SQ = SQ * 31 + UC` wrapping past 64 bits (libcob's path): 36.5 / 51.1 / 57.4; release 37.3 / 42.2 / 48.2
+> - `COMPUTE Z = FUNCTION MOD(X, 16)`: 113.2 / 53.1 / 52.0; release 117.7 / 29.9 / 17.6
+> - `COMPUTE F = F * 0.5 + X` (float): 373.0 / 57.7 / 61.2; release 381.6 / 9.8 / 9.3
+> The checksum of the results is the same in all six programs.
+
+> [!NOTE]
+> Game benches of the same day, base then new, two rounds each (load average of each run in brackets).
+> - `client/tests/test_perf_mesh`, terrain section, µs per mesh: debug 7517 [13.0], 7783 [16.9] against 7004 [16.8], 7782 [17.8]; release 3954 [17.1], 4418 [23.5] against 2707 [21.3], 3379 [23.8]. Solid section: debug 8492, 9110 against 8405, 9106; release 4366, 4839 against 3525, 3746.
+> - `tests/convergence/acc_perfframe_bench` (view 3, 24 mobs, 100 frames), mesher total µs over 1176 sections: debug 3042591 [12.8], 3101913 [16.7] against 3236258 [16.5], 3192961 [17.1]; release 1781166 [17.1], 1735905 [23.8] against 1380592 [21.0], 1361242 [23.5]. Mean step µs: debug 9560, 10346 against 9913, 10667; release 6595, 6153 against 5910, 5408.
+> - `core/tests/test_light_fresh_digest`, user CPU seconds: debug 3.01, 3.03 against 2.76, 2.78; release 2.23, 2.47 against 1.94, 1.93. `core/tests/test_noise_caves`: debug 0.71, 0.70 against 0.70, 0.69; release 0.34, 0.39 against 0.34, 0.36.
+> - The core has no world generation perf test with a fixed workload. `core/tests/test_bench_village` with `CC_VB_WORLD=standard` warms up against a tick limit and made 55 and 42 chunks in two runs of the same seed (user CPU 136 s and 239 s on the base, 276 s and 215 s on the branch), so it measures nothing here. Its superflat run: tick mean 11696 µs [9.6] on the base, 11004 µs [6.9] on the branch.
+> - The DIGEST line of `acc_perfframe_bench` differs between two runs of the base itself (opaque 2415245042450052507 and 1788724442913986721), so it does not compare the two builds on this branch.
