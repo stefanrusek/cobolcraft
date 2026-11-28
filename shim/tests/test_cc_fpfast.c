@@ -1221,12 +1221,505 @@ static void decimal_without_space(void) {
     mpz_clear(raw.value);
 }
 
+/* ---- integer expressions ---- */
+
+typedef struct {
+    const char *name;
+    size_t size;
+    cob_field_attr attr;
+} kind;
+
+/* the fields cobc generates (-std=default): the attribute of each item as its generated C has it */
+static const kind KINDS[] = {
+    {"BINARY-CHAR", 1, {COB_TYPE_NUMERIC_BINARY, 2, 0, 0x0041, NULL}},
+    {"BINARY-CHAR UNSIGNED", 1, {COB_TYPE_NUMERIC_BINARY, 2, 0, 0x0040, NULL}},
+    {"BINARY-SHORT", 2, {COB_TYPE_NUMERIC_BINARY, 4, 0, 0x0041, NULL}},
+    {"BINARY-SHORT UNSIGNED", 2, {COB_TYPE_NUMERIC_BINARY, 4, 0, 0x0040, NULL}},
+    {"BINARY-LONG", 4, {COB_TYPE_NUMERIC_BINARY, 9, 0, 0x0041, NULL}},
+    {"BINARY-LONG UNSIGNED", 4, {COB_TYPE_NUMERIC_BINARY, 9, 0, 0x0040, NULL}},
+    {"BINARY-DOUBLE", 8, {COB_TYPE_NUMERIC_BINARY, 18, 0, 0x0041, NULL}},
+    {"BINARY-DOUBLE UNSIGNED", 8, {COB_TYPE_NUMERIC_BINARY, 18, 0, 0x0040, NULL}},
+    {"PIC 9(4) BINARY", 2, {COB_TYPE_NUMERIC_BINARY, 4, 0, 0x0820, NULL}},
+    {"PIC S9(9) COMP", 4, {COB_TYPE_NUMERIC_BINARY, 9, 0, 0x0821, NULL}},
+    {"PIC S9(18) COMP", 8, {COB_TYPE_NUMERIC_BINARY, 18, 0, 0x0821, NULL}},
+    {"PIC 9(18) COMP", 8, {COB_TYPE_NUMERIC_BINARY, 18, 0, 0x0820, NULL}},
+    {"PIC 9(5) COMP-5", 4, {COB_TYPE_NUMERIC_BINARY, 5, 0, 0x0040, NULL}},
+    {"PIC 9(2) BINARY", 1, {COB_TYPE_NUMERIC_BINARY, 2, 0, 0x0820, NULL}},
+    {"PIC S9(6) COMP", 4, {COB_TYPE_NUMERIC_BINARY, 6, 0, 0x0821, NULL}},
+    {"PIC 9(20) COMP (digits past 19)", 8, {COB_TYPE_NUMERIC_BINARY, 20, 0, 0x0820, NULL}},
+    {"PIC 9(19) COMP", 8, {COB_TYPE_NUMERIC_BINARY, 19, 0, 0x0820, NULL}},
+    {"binary of 3 bytes", 3, {COB_TYPE_NUMERIC_BINARY, 6, 0, 0x0821, NULL}},
+    {"PIC S9(3)V99 BINARY", 4, {COB_TYPE_NUMERIC_BINARY, 5, 2, 0x0821, NULL}},
+    {"PIC 9(5)", 5, {COB_TYPE_NUMERIC_DISPLAY, 5, 0, 0x0000, NULL}},
+    {"PIC S9(5)", 5, {COB_TYPE_NUMERIC_DISPLAY, 5, 0, 0x0001, NULL}},
+    {"PIC S9(7) COMP-3", 4, {COB_TYPE_NUMERIC_PACKED, 7, 0, 0x0001, NULL}},
+    {"FLOAT-LONG", 8, {COB_TYPE_NUMERIC_DOUBLE, 34, 17, 0x0201, NULL}},
+    {"FLOAT-SHORT", 4, {COB_TYPE_NUMERIC_FLOAT, 15, 8, 0x0201, NULL}},
+};
+#define KIND_COUNT ((int)(sizeof KINDS / sizeof KINDS[0]))
+#define BINARY_KINDS 19 /* the first 19 are binary fields */
+
+/* 0, 1 and the edges of every width, each also negated */
+static const uint64_t MAGNITUDES[] = {0,
+                                      1,
+                                      2,
+                                      3,
+                                      4,
+                                      7,
+                                      10,
+                                      16,
+                                      99,
+                                      100,
+                                      127,
+                                      128,
+                                      129,
+                                      255,
+                                      256,
+                                      9999,
+                                      10000,
+                                      32767,
+                                      32768,
+                                      65535,
+                                      65536,
+                                      99999,
+                                      100000,
+                                      999999,
+                                      1000000,
+                                      999999999,
+                                      1000000000,
+                                      2147483647,
+                                      2147483648ULL,
+                                      4294967295ULL,
+                                      4294967296ULL,
+                                      3037000499ULL, /* its square is the last below 2^63 */
+                                      3037000500ULL,
+                                      999999999999999999ULL,
+                                      1000000000000000000ULL,
+                                      4611686018427387904ULL, /* 2^62 */
+                                      9223372036854775807ULL, /* 2^63 - 1 */
+                                      9223372036854775808ULL, /* 2^63 */
+                                      9999999999999999999ULL,
+                                      10000000000000000000ULL,
+                                      18446744073709551615ULL};
+#define MAGNITUDE_COUNT ((int)(sizeof MAGNITUDES / sizeof MAGNITUDES[0]))
+#define OPERAND_COUNT (2 * MAGNITUDE_COUNT)
+
+/* The store options the generated C passes: none, ROUNDED, ON SIZE ERROR, a PIC binary target, and their sums. */
+static const int STORE_OPTIONS[] = {0, COB_STORE_ROUND, COB_STORE_KEEP_ON_OVERFLOW, COB_STORE_TRUNC_ON_OVERFLOW,
+                                    COB_STORE_ROUND | COB_STORE_TRUNC_ON_OVERFLOW, COB_STORE_KEEP_ON_OVERFLOW | COB_STORE_TRUNC_ON_OVERFLOW,
+                                    COB_STORE_ROUND | COB_STORE_KEEP_ON_OVERFLOW, COB_STORE_ROUND | COB_STORE_AWAY_FROM_ZERO,
+                                    COB_STORE_ROUND | COB_STORE_PROHIBITED};
+#define OPTION_COUNT ((int)(sizeof STORE_OPTIONS / sizeof STORE_OPTIONS[0]))
+
+typedef struct {
+    void (*set_llint)(cob_decimal *, const cob_s64_t);
+    void (*set_ullint)(cob_decimal *, const cob_u64_t);
+    const api *rest;
+} integer_api;
+
+static const integer_api INTEGER_STOCK = {cob_decimal_set_llint, cob_decimal_set_ullint, &STOCK};
+static const integer_api INTEGER_FAST = {ccfp_decimal_set_llint, ccfp_decimal_set_ullint, &FAST};
+
+static cob_decimal d3;
+static cob_global *cob_glob_ptr; /* libcob's state: its exception code */
+
+/* Operand n of the list as the generated C loads it: a magnitude up to 2^63 - 1 and its negative through set_llint, -2^63
+ * through set_llint, a larger magnitude through set_ullint (its odd index is the same number again). */
+static void load_operand(const integer_api *x, cob_decimal *d, int n) {
+    uint64_t magnitude = MAGNITUDES[n / 2];
+    if (magnitude > 9223372036854775808ULL || (magnitude == 9223372036854775808ULL && n % 2 == 0)) {
+        x->set_ullint(d, magnitude);
+    } else if (n % 2 == 1) {
+        x->set_llint(d, (cob_s64_t)(0 - magnitude));
+    } else {
+        x->set_llint(d, (cob_s64_t)magnitude);
+    }
+}
+
+typedef struct {
+    unsigned char bytes[16];
+    int status;
+    int exception;
+} outcome;
+
+static void clear_outcome(unsigned char *data, size_t size) {
+    memset(data, 0x5a, size);
+    cob_set_exception(0);
+}
+
+static void keep_outcome(outcome *o, int status, const unsigned char *data, size_t size) {
+    memset(o, 0, sizeof *o);
+    memcpy(o->bytes, data, size);
+    o->status = status;
+    o->exception = cob_glob_ptr->cob_exception_code;
+}
+
+static long differences_reported;
+
+/* 1 when the two outcomes differ; the first few are printed for the one who reads a failing run. */
+static int differs(const outcome *stock, const outcome *fast, const char *what, int a, char op, int b, const kind *k, int opt) {
+    if (memcmp(stock, fast, sizeof *stock) == 0) {
+        return 0;
+    }
+    if (differences_reported++ < 20) {
+        fprintf(stderr, "difference: %s operand %d %c operand %d into %s opt %d: status %d/%d exception %d/%d bytes ", what, a, op, b, k->name,
+                opt, stock->status, fast->status, stock->exception, fast->exception);
+        for (size_t i = 0; i < k->size; i++) {
+            fprintf(stderr, "%02x", stock->bytes[i]);
+        }
+        fprintf(stderr, "/");
+        for (size_t i = 0; i < k->size; i++) {
+            fprintf(stderr, "%02x", fast->bytes[i]);
+        }
+        fprintf(stderr, "\n");
+    }
+    return 1;
+}
+
+/* target = a <op> b for two operands of the list, with the given functions. */
+static void integer_statement(const integer_api *x, outcome *o, int a, char op, int b, const kind *k, int opt) {
+    unsigned char data[16];
+    cob_field target = {k->size, data, &k->attr};
+    clear_outcome(data, k->size);
+    load_operand(x, &d1, a);
+    load_operand(x, &d2, b);
+    x->rest->op[strchr(OPS, op) - OPS](&d1, &d2);
+    keep_outcome(o, x->rest->get(&d1, &target, opt), data, k->size);
+}
+
+/* Every pair of operands, every operation, every kind of target, every store option: the stored bytes (a target that is
+ * left alone keeps its bytes), the return value and the exception code are libcob's. */
+static void integer_statements(void) {
+    for (int t = 0; t < KIND_COUNT; t++) {
+        long done = 0, wrong = 0;
+        char label[200];
+        for (int a = 0; a < OPERAND_COUNT; a++) {
+            for (int b = 0; b < OPERAND_COUNT; b++) {
+                for (int k = 0; k < 4; k++) {
+                    for (int o = 0; o < OPTION_COUNT; o++) {
+                        outcome stock, fast;
+                        integer_statement(&INTEGER_STOCK, &stock, a, OPS[k], b, &KINDS[t], STORE_OPTIONS[o]);
+                        integer_statement(&INTEGER_FAST, &fast, a, OPS[k], b, &KINDS[t], STORE_OPTIONS[o]);
+                        done++;
+                        wrong += differs(&stock, &fast, "statement", a, OPS[k], b, &KINDS[t], STORE_OPTIONS[o]);
+                    }
+                }
+            }
+        }
+        snprintf(label, sizeof label, "intfast integer op integer into %s: statements checked", KINDS[t].name);
+        tl_int(label, (long)OPERAND_COUNT * OPERAND_COUNT * 4 * OPTION_COUNT, done);
+        snprintf(label, sizeof label, "intfast integer op integer into %s: outcomes that are not libcob's (bytes, return value, exception)", KINDS[t].name);
+        tl_int(label, 0, wrong);
+    }
+}
+
+/* a shorter list for expressions of three operands */
+static const int FEW[] = {0, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 20, 33, 52, 53, 54, 55, 62, 63, 70, 71, 72, 73, 74, 75, 80, 81};
+#define FEW_COUNT ((int)(sizeof FEW / sizeof FEW[0]))
+
+/* target = (a <op1> b) <op2> c when `left`, a <op1> (b <op2> c) otherwise: the order the generated C computes
+ * X / 4 * 4 and X - Y / 3 in. */
+static void integer_chain(const integer_api *x, outcome *o, int a, char op1, int b, char op2, int c, int left, const kind *k, int opt) {
+    unsigned char data[16];
+    cob_field target = {k->size, data, &k->attr};
+    clear_outcome(data, k->size);
+    load_operand(x, &d1, a);
+    load_operand(x, &d2, b);
+    if (left) {
+        x->rest->op[strchr(OPS, op1) - OPS](&d1, &d2);
+        load_operand(x, &d2, c);
+        x->rest->op[strchr(OPS, op2) - OPS](&d1, &d2);
+    } else {
+        load_operand(x, &d3, c);
+        x->rest->op[strchr(OPS, op2) - OPS](&d2, &d3);
+        x->rest->op[strchr(OPS, op1) - OPS](&d1, &d2);
+    }
+    keep_outcome(o, x->rest->get(&d1, &target, opt), data, k->size);
+}
+
+static void integer_chains(void) {
+    static const int targets[] = {4, 6, 7, 9, 19, 22}; /* BINARY-LONG, BINARY-DOUBLE, its unsigned, PIC S9(9) COMP, PIC 9(5), FLOAT-LONG */
+    static const int options[] = {0, COB_STORE_ROUND, COB_STORE_KEEP_ON_OVERFLOW};
+    long done = 0, wrong = 0;
+    for (int a = 0; a < FEW_COUNT; a++) {
+        for (int b = 0; b < FEW_COUNT; b++) {
+            for (int c = 0; c < FEW_COUNT; c += 2) {
+                for (int k = 0; k < 16; k++) {
+                    for (int left = 0; left < 2; left++) {
+                        int t = targets[(a + b + c + k) % 6], opt = options[(a + 2 * b + c + k / 4) % 3];
+                        outcome stock, fast;
+                        integer_chain(&INTEGER_STOCK, &stock, FEW[a], OPS[k / 4], FEW[b], OPS[k % 4], FEW[c], left, &KINDS[t], opt);
+                        integer_chain(&INTEGER_FAST, &fast, FEW[a], OPS[k / 4], FEW[b], OPS[k % 4], FEW[c], left, &KINDS[t], opt);
+                        done++;
+                        wrong += differs(&stock, &fast, left ? "chain (a op b) op c, first" : "chain a op (b op c), first", FEW[a], OPS[k / 4], FEW[b],
+                                         &KINDS[t], opt);
+                    }
+                }
+            }
+        }
+    }
+    tl_int("intfast expressions of three integers, both groupings, all sixteen pairs of operations: statements checked",
+           (long)FEW_COUNT * FEW_COUNT * ((FEW_COUNT + 1) / 2) * 32, done);
+    tl_int("intfast expressions of three integers: outcomes that are not libcob's", 0, wrong);
+
+    /* COMPUTE Z = X / 4 * 4 keeps the fraction of the quotient: 7 / 4 * 4 is 7, and 1 / 3 * 3 is 0 (38 decimals of 3s) */
+    int32_t z = -1;
+    cob_field fz = field_of(&z, sizeof z, &A_LONG);
+    ccfp_decimal_set_llint(&d1, 7);
+    ccfp_decimal_set_llint(&d2, 4);
+    ccfp_decimal_div(&d1, &d2);
+    ccfp_decimal_mul(&d1, &d2);
+    ccfp_decimal_get_field(&d1, &fz, 0);
+    tl_int("intfast 7 / 4 * 4 into a BINARY-LONG is 7: the quotient keeps its fraction", 7, z);
+    ccfp_decimal_set_llint(&d1, 1);
+    ccfp_decimal_set_llint(&d2, 3);
+    ccfp_decimal_div(&d1, &d2);
+    ccfp_decimal_mul(&d1, &d2);
+    ccfp_decimal_get_field(&d1, &fz, 0);
+    tl_int("intfast 1 / 3 * 3 into a BINARY-LONG is 0, as libcob's 38 decimals give", 0, z);
+    ccfp_decimal_set_llint(&d1, -7);
+    ccfp_decimal_set_llint(&d2, 2);
+    ccfp_decimal_div(&d1, &d2);
+    ccfp_decimal_get_field(&d1, &fz, 0);
+    tl_int("intfast -7 / 2 into a BINARY-LONG is -3: cut toward zero", -3, z);
+}
+
+/* The decimals themselves: an integer is libcob's own decimal of it (scale 0, the same limbs), also when the decimal has
+ * no limb allocated yet; a sum, difference and product too. */
+static void integer_decimals(void) {
+    long wrong = 0, done = 0;
+    cob_decimal stock, fast, other_stock, other_fast;
+    cob_decimal_init(&stock);
+    cob_decimal_init(&fast);
+    cob_decimal_init(&other_stock);
+    cob_decimal_init(&other_fast);
+    for (int a = 0; a < OPERAND_COUNT; a++) {
+        for (int b = 0; b < OPERAND_COUNT; b++) {
+            for (int k = 0; k < 3; k++) {
+                load_operand(&INTEGER_STOCK, &stock, a);
+                load_operand(&INTEGER_STOCK, &other_stock, b);
+                load_operand(&INTEGER_FAST, &fast, a);
+                load_operand(&INTEGER_FAST, &other_fast, b);
+                STOCK.op[k](&stock, &other_stock);
+                FAST.op[k](&fast, &other_fast);
+                done++;
+                wrong += stock.scale != fast.scale || mpz_cmp(stock.value, fast.value) != 0 || mpz_cmp(other_stock.value, other_fast.value) != 0 ||
+                         other_fast.scale != 0;
+            }
+        }
+    }
+    tl_int("intfast sums, differences and products of integers as decimals: checked", (long)OPERAND_COUNT * OPERAND_COUNT * 3, done);
+    tl_int("intfast sums, differences and products of integers as decimals: decimals that are not libcob's (value, scale)", 0, wrong);
+
+    /* a decimal that has no limb yet (GMP allocates on the first write) */
+    cob_decimal bare, bare_unsigned;
+    mpz_init(bare.value);
+    bare.scale = 7;
+    ccfp_decimal_set_llint(&bare, -5);
+    tl_int("intfast set_llint into a decimal without a limb: the value", -5, mpz_get_si(bare.value));
+    tl_int("intfast set_llint into a decimal without a limb: the scale", 0, bare.scale);
+    mpz_init(bare_unsigned.value);
+    bare_unsigned.scale = 7;
+    ccfp_decimal_set_ullint(&bare_unsigned, 18446744073709551615ULL);
+    tl_int("intfast set_ullint of 2^64 - 1 into a decimal without a limb: the value", 1, mpz_cmp_ui(bare_unsigned.value, 18446744073709551615UL) == 0);
+    tl_int("intfast set_ullint: the scale", 0, bare_unsigned.scale);
+    /* a quotient needs two limbs */
+    cob_decimal bare_divisor;
+    mpz_init(bare_divisor.value);
+    ccfp_decimal_set_llint(&bare_divisor, 2);
+    mpz_clear(bare.value);
+    mpz_init(bare.value);
+    mpz_set_si(bare.value, -7);
+    bare.scale = 0;
+    ccfp_decimal_div(&bare, &bare_divisor);
+    int32_t z = 0;
+    cob_field fz = field_of(&z, sizeof z, &A_LONG);
+    ccfp_decimal_get_field(&bare, &fz, 0);
+    tl_int("intfast a quotient in a decimal of one limb: -7 / 2 is -3", -3, z);
+    mpz_clear(bare.value);
+    mpz_clear(bare_unsigned.value);
+    mpz_clear(bare_divisor.value);
+
+    /* the quotient of two integers is kept as its operands until it is used (this file's own tag, a scale libcob never gives) */
+    ccfp_decimal_set_llint(&fast, 37);
+    ccfp_decimal_set_llint(&other_fast, 16);
+    ccfp_decimal_div(&fast, &other_fast);
+    tl_int("intfast 37 / 16 is kept as a quotient of integers: the tag", -32765, fast.scale);
+    cob_decimal_set_llint(&stock, 37);
+    cob_decimal_set_llint(&other_stock, 16);
+    cob_decimal_div(&stock, &other_stock);
+    /* every function that hands a decimal on to libcob gives the quotient libcob's value first */
+    ccfp_decimal_align(&fast, 2);
+    cob_decimal_align(&stock, 2);
+    tl_int("intfast a quotient aligned to 2 decimals is libcob's decimal", 1, stock.scale == fast.scale && mpz_cmp(stock.value, fast.value) == 0);
+    ccfp_decimal_set_llint(&fast, 37);
+    ccfp_decimal_div(&fast, &other_fast);
+    ccfp_decimal_pow(&fast, &other_fast);
+    cob_decimal_set_llint(&stock, 37);
+    cob_decimal_div(&stock, &other_stock);
+    cob_decimal_pow(&stock, &other_stock);
+    tl_int("intfast a quotient raised to a power is libcob's decimal", 1, stock.scale == fast.scale && mpz_cmp(stock.value, fast.value) == 0);
+    /* a zero dividend: libcob's zero of scale 0 */
+    ccfp_decimal_set_llint(&fast, 0);
+    ccfp_decimal_div(&fast, &other_fast);
+    tl_int("intfast 0 / 16 is the integer 0", 1, fast.scale == 0 && mpz_sgn(fast.value) == 0);
+    /* a division by zero: libcob's not-a-number and its exception */
+    cob_set_exception(0);
+    ccfp_decimal_set_llint(&fast, 5);
+    ccfp_decimal_set_llint(&other_fast, 0);
+    ccfp_decimal_div(&fast, &other_fast);
+    int fast_exception = cob_glob_ptr->cob_exception_code;
+    cob_set_exception(0);
+    cob_decimal_set_llint(&stock, 5);
+    cob_decimal_set_llint(&other_stock, 0);
+    cob_decimal_div(&stock, &other_stock);
+    tl_int("intfast 5 / 0: libcob's scale (not a number)", stock.scale, fast.scale);
+    tl_int("intfast 5 / 0: libcob's exception", cob_glob_ptr->cob_exception_code, fast_exception);
+    cob_set_exception(0);
+    cob_decimal_clear(&stock);
+    cob_decimal_clear(&fast);
+    cob_decimal_clear(&other_stock);
+    cob_decimal_clear(&other_fast);
+}
+
+static int integer_compare(const integer_api *x, int a, char op, int b, int c, int quotient_right) {
+    load_operand(x, &d1, a);
+    load_operand(x, &d2, b);
+    if (op != ' ') {
+        x->rest->op[strchr(OPS, op) - OPS](&d1, &d2);
+    }
+    load_operand(x, &d2, c);
+    if (quotient_right) {
+        load_operand(x, &d3, b);
+        x->rest->op[3](&d2, &d3);
+    }
+    return sign_of(x->rest->cmp(&d1, &d2));
+}
+
+/* IF X * 2 > Y and its like: the sign of the comparison is libcob's, for a plain operand, a sum, a difference, a product
+ * and a quotient on the left, and a quotient on the right. */
+static void integer_comparisons(void) {
+    static const char forms[] = " +-*/";
+    long done = 0, wrong = 0;
+    for (int a = 0; a < OPERAND_COUNT; a++) {
+        for (int c = 0; c < OPERAND_COUNT; c++) {
+            for (int k = 0; k < 5; k++) {
+                for (int right = 0; right < 2; right++) {
+                    int b = (a * 7 + c * 3 + k) % (OPERAND_COUNT - 2) + 2; /* never the zero: a division by zero has no order */
+                    cob_set_exception(0);
+                    done++;
+                    wrong += integer_compare(&INTEGER_STOCK, a, forms[k], b, c, right) != integer_compare(&INTEGER_FAST, a, forms[k], b, c, right);
+                }
+            }
+        }
+    }
+    tl_int("intfast comparisons with integer arithmetic in them: checked", (long)OPERAND_COUNT * OPERAND_COUNT * 10, done);
+    tl_int("intfast comparisons with integer arithmetic in them: signs that are not libcob's", 0, wrong);
+}
+
+/* the bytes of operand n in a binary field of the kind: its low bytes, in the byte order of the field */
+static void operand_bytes(unsigned char *data, const kind *k, int n) {
+    uint64_t v = n % 2 == 1 ? 0 - MAGNITUDES[n / 2] : MAGNITUDES[n / 2];
+    for (size_t i = 0; i < k->size; i++) {
+        unsigned char byte = (unsigned char)(v >> (8 * i));
+        data[(k->attr.flags & COB_FLAG_BINARY_SWAP) ? k->size - 1 - i : i] = byte;
+    }
+}
+
+/* An operand cobc loads as a field (a table element, a LINKAGE item, a binary item with decimals): every binary kind,
+ * with every bit pattern of the list, added to 1 and stored into a BINARY-DOUBLE and a FLOAT-LONG; and the decimal itself. */
+static void integer_fields(void) {
+    long done = 0, wrong = 0, decimals_wrong = 0;
+    cob_decimal stock, fast;
+    cob_decimal_init(&stock);
+    cob_decimal_init(&fast);
+    for (int s = 0; s < BINARY_KINDS; s++) {
+        for (int a = 0; a < OPERAND_COUNT; a++) {
+            unsigned char source[8];
+            cob_field fs = {KINDS[s].size, source, &KINDS[s].attr};
+            operand_bytes(source, &KINDS[s], a);
+            cob_decimal_set_field(&stock, &fs);
+            ccfp_decimal_set_field(&fast, &fs);
+            decimals_wrong += stock.scale != fast.scale || mpz_cmp(stock.value, fast.value) != 0;
+            for (int t = 6; t < KIND_COUNT; t += 16) { /* BINARY-DOUBLE and FLOAT-LONG */
+                outcome so, fo;
+                unsigned char data[16];
+                cob_field target = {KINDS[t].size, data, &KINDS[t].attr};
+                clear_outcome(data, target.size);
+                cob_decimal_set_field(&d1, &fs);
+                cob_decimal_set_llint(&d2, 1);
+                cob_decimal_add(&d1, &d2);
+                keep_outcome(&so, cob_decimal_get_field(&d1, &target, 0), data, target.size);
+                clear_outcome(data, target.size);
+                ccfp_decimal_set_field(&d1, &fs);
+                ccfp_decimal_set_llint(&d2, 1);
+                ccfp_decimal_add(&d1, &d2);
+                keep_outcome(&fo, ccfp_decimal_get_field(&d1, &target, 0), data, target.size);
+                done++;
+                wrong += differs(&so, &fo, KINDS[s].name, a, '+', 2, &KINDS[t], 0);
+            }
+        }
+    }
+    tl_int("intfast binary fields loaded as fields: statements checked", (long)BINARY_KINDS * OPERAND_COUNT * 2, done);
+    tl_int("intfast binary fields loaded as fields: decimals that are not libcob's", 0, decimals_wrong);
+    tl_int("intfast binary fields loaded as fields, plus 1: outcomes that are not libcob's", 0, wrong);
+    cob_decimal_clear(&stock);
+    cob_decimal_clear(&fast);
+}
+
+/* DIVIDE a BY b GIVING q REMAINDER r: cob_div_quotient, then cob_div_remainder. Every pair of operands of each binary
+ * kind, quotient and remainder fields of several kinds, with and without ROUNDED and ON SIZE ERROR. */
+static void divide_remainder(void) {
+    static const int operands[] = {0, 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 15, 19, 20, 21};
+    static const int options[] = {0, COB_STORE_ROUND, COB_STORE_KEEP_ON_OVERFLOW, COB_STORE_TRUNC_ON_OVERFLOW};
+    long done = 0, wrong = 0;
+    for (int s = 0; s < 15; s++) {
+        for (int a = 0; a < OPERAND_COUNT; a++) {
+            for (int b = 0; b < OPERAND_COUNT; b++) {
+                int ka = operands[s], kb = operands[(s + a + b) % 15], kq = (a + 3 * b + s) % KIND_COUNT, kr = (5 * a + b + s) % KIND_COUNT;
+                int opt = options[(a + b + s) % 4];
+                unsigned char dividend[8], divisor[8], quotient[16], remainder[16];
+                cob_field fa = {KINDS[ka].size, dividend, &KINDS[ka].attr}, fb = {KINDS[kb].size, divisor, &KINDS[kb].attr};
+                cob_field fq = {KINDS[kq].size, quotient, &KINDS[kq].attr}, fr = {KINDS[kr].size, remainder, &KINDS[kr].attr};
+                outcome stock_q, fast_q, stock_r, fast_r;
+                operand_bytes(dividend, &KINDS[ka], a);
+                operand_bytes(divisor, &KINDS[kb], b);
+                clear_outcome(quotient, fq.size);
+                memset(remainder, 0x5a, fr.size);
+                cob_div_quotient(&fa, &fb, &fq, opt);
+                keep_outcome(&stock_q, 0, quotient, fq.size);
+                cob_div_remainder(&fr, opt);
+                keep_outcome(&stock_r, 0, remainder, fr.size);
+                clear_outcome(quotient, fq.size);
+                memset(remainder, 0x5a, fr.size);
+                ccfp_div_quotient(&fa, &fb, &fq, opt);
+                keep_outcome(&fast_q, 0, quotient, fq.size);
+                ccfp_div_remainder(&fr, opt);
+                keep_outcome(&fast_r, 0, remainder, fr.size);
+                done++;
+                wrong += differs(&stock_q, &fast_q, "DIVIDE quotient", a, '/', b, &KINDS[kq], opt) |
+                         differs(&stock_r, &fast_r, "DIVIDE remainder", a, '/', b, &KINDS[kr], opt);
+            }
+        }
+    }
+    tl_int("intfast DIVIDE GIVING REMAINDER: statements checked", 15L * OPERAND_COUNT * OPERAND_COUNT, done);
+    tl_int("intfast DIVIDE GIVING REMAINDER: quotients or remainders that are not libcob's (bytes, exception)", 0, wrong);
+
+    int32_t a = -37, b = 16, q = 0, r = 0;
+    cob_field fa = field_of(&a, 4, &A_LONG), fb = field_of(&b, 4, &A_LONG), fq = field_of(&q, 4, &A_LONG), fr = field_of(&r, 4, &A_LONG);
+    ccfp_div_quotient(&fa, &fb, &fq, 0);
+    ccfp_div_remainder(&fr, 0);
+    tl_int("intfast DIVIDE -37 BY 16: the quotient is -2", -2, q);
+    tl_int("intfast DIVIDE -37 BY 16: the remainder is -5", -5, r);
+}
+
 int main(void) {
     static cob_module *module;
     static cob_global *global;
     cob_init(0, NULL);
     /* libcob's own intrinsic functions store signed results by the conventions of the running COBOL module */
     cob_module_global_enter(&module, &global, 0, 0, NULL);
+    cob_glob_ptr = global;
     module->decimal_point = '.';
     module->numeric_separator = ',';
     cob_decimal_init(&d1);
@@ -1253,5 +1746,12 @@ int main(void) {
     pi_field();
     decimal_into_float_exact();
     decimal_without_space();
+    cob_decimal_init(&d3);
+    integer_statements();
+    integer_chains();
+    integer_decimals();
+    integer_comparisons();
+    integer_fields();
+    divide_remainder();
     return 0;
 }
