@@ -212,6 +212,11 @@ it, or delete it after confirming. A single-player world is the same game as a s
 settings, and you may use every command in it. Escape pauses it; **Save and Leave the World** saves it and
 returns to the title screen, and it opens again as you left it.
 
+The client runs a single-player world in a second process: it starts `cobolcraft-server --hosted`, found next to the
+`cobolcraft` program (or at `$CC_SERVER_BIN`), and joins it over the loopback interface, so the world's ticks do not share
+the processor core that draws the frames. Keep the two programs in the same directory. Without the server program the
+world runs inside the client as before and the terminal says so; `CC_SP_PROCESS=0` selects that on purpose.
+
 **Open to Others** on the pause menu lets other players join your world over the network: choose the
 guest game mode and whether guests may use operator commands, then **Open the World**. The screen shows
 `Others can join at <address>:<port>`; another player adds that address to their server list and joins.

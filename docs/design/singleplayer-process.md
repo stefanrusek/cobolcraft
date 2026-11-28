@@ -1,7 +1,10 @@
 # Single-player world in a second process
 
-Status: operator request (PR #2 lane spproc). The in-process host (`client/src/sp-host.cob`) stays the default; this
-mode is chosen with `CC_SP_PROCESS=1` until measurements and the operator say otherwise.
+Status: the default for single-player worlds (operator, 2026-11-28; CC-0026 FR-003). `CC_SP_PROCESS=0` selects the in-process
+host (`client/src/sp-host.cob`); unset or `1` selects the child process. When the server program is not found the world runs in
+the in-process host and the client prints `single-player: no server program found, the world runs in this process`; when it is
+found and cannot be started it prints `ERROR single-player: cannot start the server program, the world runs in this process`
+and does the same.
 
 ## Why
 
@@ -75,7 +78,10 @@ than 50 ms (a new standard world's spawn area in a debug build) falls behind for
 
 ### The client: `client/src/sp-proc.cob`
 
-`SP-OPEN` checks `SP-PROCESS-PREF` (set from `CC_SP_PROCESS` by `SP-DEFAULTS`; tests set the field). In process mode it
+`SP-OPEN` checks `SP-PROCESS-PREF` (1 unless `CC_SP_PROCESS=0`, set by `SP-DEFAULTS`; the test runner sets `CC_SP_PROCESS=0` and the
+convergence harness sets the field to 0, so only the tests of this mode, which set the field to 1, start a child). The server
+program is `$CC_SERVER_BIN` when set, else `cobolcraft-server` in the directory of the running client, else `../bin/cobolcraft-server`
+of it (`SPP-FIND`); `make` and `make build RELEASE=1` put both programs in one `bin` directory. In process mode it
 builds the same settings, spawns, writes the handshake and shows the connecting screen (`SP-PROCESS` 1). `SP-PUMP` in this mode
 runs `SPP-PUMP` instead of ticking a core: it reads the child's lines (partial lines kept in `SP-LINE-BUF`), on `@ready`
 opens `CONN-GAME` with `NET-OPEN` to the loopback port, sends `@pause` or `@resume` when `SP-PAUSED` changes, detects a dead child

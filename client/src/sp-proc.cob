@@ -1,5 +1,5 @@
 *> The single-player host in a child process (docs/design/singleplayer-process.md): SP-OPEN, when SP-PROCESS-PREF is 1
-*> (CC_SP_PROCESS=1), starts cobolcraft-server --hosted (server/src/hosted.cob) instead of opening the core in this process, writes
+*> (the default; CC_SP_PROCESS=0 turns it off), starts cobolcraft-server --hosted (server/src/hosted.cob) instead of opening the core in this process, writes
 *> the handshake (the CORE-SETTINGS record, the world path, the superflat preset) to its standard input and joins it over loopback
 *> when its "@ready <port> <created>" line arrives (NET-OPEN, offline login as the Player). From then on SP-PUMP is SPP-PUMP: it reads
 *> the child's output lines (console lines are displayed on the terminal, the "@" lines are the child's answers), sends @pause and
@@ -60,7 +60,8 @@
 *> USING CLIENT-STATE, settings (PIC X(3829), the CORE-SETTINGS SP-OPEN built), world path (PIC X(1200), z-string), superflat preset
 *> (PIC X(40), spaces = none), started out (BINARY-LONG): starts the child and writes the handshake. started 1: hosting in a
 *> child (SP-PROCESS 1, SP-PROC-STATE 1, SP-CHILD-OWES 1 when the folder has no level.dat, the loading screen's progress at its
-*> start); 0: no program or no process, one ERROR line was printed and the caller opens the world in this process.
+*> start); 0: the caller opens the world in this process: no program was found (one plain line: a build without the server program
+*> next to the client plays as before) or it could not be started (one ERROR line).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-HANDSHAKE.
@@ -115,7 +116,11 @@
          MOVE 1 TO SP-LOAD-STATE
          MOVE 49 TO SP-LOAD-TOTAL
          MOVE LOW-VALUES TO SM-LOAD-CELLS
-     ELSE
+     END-IF
+     IF WS-FOUND = 0
+         DISPLAY "single-player: no server program found, the world runs in this process"
+     END-IF
+     IF WS-FOUND = 1 AND L-STARTED = 0
          DISPLAY "ERROR single-player: cannot start the server program, the world runs in this process"
      END-IF
      GOBACK.

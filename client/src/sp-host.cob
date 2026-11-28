@@ -1,5 +1,6 @@
 *> The single-player host (US16; research R7; contracts/core-host-api.md §2): the client runs the
-*> game core in its own process and joins it over a memory connection. SP-DEFAULTS holds the
+*> game core in its own process and joins it over a memory connection (CC_SP_PROCESS=0, and the fallback when the server program
+*> is not found; by default SP-OPEN hands the world to a child process, sp-proc.cob). SP-DEFAULTS holds the
 *> settings of a hosted world (the server defaults of operator-surface §2, the allow-list off);
 *> SP-OPEN opens a world folder under saves/ with CORE-WORLD-OPEN (host kind 1, the Player's name
 *> as host name, the chosen game mode and name for a new world, which is saved at once so the world
@@ -49,12 +50,13 @@
      MOVE "cobolcraft" TO CS-WORLD-TYPE
      MOVE CT-TYPE-COBOLCRAFT TO SP-CREATE-TYPE
      MOVE CORE-SETTINGS TO SP-SETTINGS
-*>   CC_SP_PROCESS=1 hosts the world in a child process (sp-proc.cob, docs/design/singleplayer-process.md).
+*>   The world is hosted in a child process (sp-proc.cob, docs/design/singleplayer-process.md; CC-0026 FR-003) unless CC_SP_PROCESS=0
+*>   selects the in-process host.
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_SP_PROCESS"
-     MOVE 0 TO SP-PROCESS-PREF
-     IF WS-ENV = "1"
-         MOVE 1 TO SP-PROCESS-PREF
+     MOVE 1 TO SP-PROCESS-PREF
+     IF WS-ENV = "0"
+         MOVE 0 TO SP-PROCESS-PREF
      END-IF
      GOBACK.
  END PROGRAM SP-DEFAULTS.
@@ -116,7 +118,7 @@
      MOVE LOW-VALUES TO WS-PATH
      STRING CL-GAME-DIR(1:CL-GAME-DIR-LENGTH) "/saves/" L-FOLDER(1:L-FOLDER-LENGTH)
          DELIMITED BY SIZE INTO WS-PATH
-*>   CC_SP_PROCESS=1: the world is opened and ticked by a child process (sp-proc.cob), which does the work of the next block.
+*>   The default (not CC_SP_PROCESS=0): the world is opened and ticked by a child process (sp-proc.cob), which does the work of the next block.
      MOVE 0 TO WS-STARTED
      IF SP-PROCESS-PREF = 1
          MOVE SPACES TO WS-PRESET

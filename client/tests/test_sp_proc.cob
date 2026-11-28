@@ -27,6 +27,14 @@
  01 WS-ENV-NAME            PIC X(16) VALUE Z"CC_SERVER_BIN".
  01 WS-ENV-PROCESS         PIC X(16) VALUE Z"CC_SP_PROCESS".
  01 WS-ENV-ONE             PIC X(4) VALUE Z"1".
+ 01 WS-ENV-ZERO            PIC X(4) VALUE Z"0".
+ 01 WS-ENV-NOEXEC          PIC X(16) VALUE Z"/etc/hosts".
+ 01 WS-CAPTURE             PIC X(256) VALUE "build/client-test-sp-proc-out.txt".
+ 01 WS-CAPTURED            PIC X(4096).
+ 01 WS-SETTINGS            PIC X(3829) VALUE SPACES.
+ 01 WS-WORLD               PIC X(1200) VALUE Z"build/client-test-sp-proc-world".
+ 01 WS-PRESET              PIC X(40) VALUE SPACES.
+ 01 WS-STARTED             BINARY-LONG.
  01 WS-ENV-SH              PIC X(16) VALUE Z"/bin/sh".
  01 WS-ENV-BAD             PIC X(40) VALUE Z"/nonexistent/cobolcraft-server".
  01 WS-EXE-ECHO            PIC X(16) VALUE Z"/bin/echo".
@@ -203,20 +211,55 @@
      STRING "found " FUNCTION TRIM(WS-E1) " " WS-SHORT " missing " FUNCTION TRIM(WS-E2) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   CC_SP_PROCESS=1 asks for the child process mode (SP-DEFAULTS, called by CL-INIT); without it the in-process host stays.
-     CALL "SP-DEFAULTS" USING CLIENT-STATE
-     MOVE SP-PROCESS-PREF TO WS-E1
-     CALL STATIC "setenv" USING WS-ENV-PROCESS WS-ENV-ONE BY VALUE WS-ONE
-     CALL "SP-DEFAULTS" USING CLIENT-STATE
-     MOVE SP-PROCESS-PREF TO WS-E2
+*>   No server program: with the child process mode as the default this is no failure (a build without the server next to the
+*>   client): one plain line, no ERROR, and the world runs in this process. A program that is there and cannot be started is one.
+     MOVE 1 TO SP-PROCESS-PREF
+     CALL STATIC "setenv" USING WS-ENV-NAME WS-ENV-BAD BY VALUE WS-ONE
+     CALL "TEST-CAPTURE-START" USING WS-CAPTURE
+     CALL "SPP-START" USING CLIENT-STATE WS-SETTINGS WS-WORLD WS-PRESET WS-STARTED
+     CALL "TEST-CAPTURE-STOP" USING WS-CAPTURE WS-CAPTURED
+     MOVE WS-STARTED TO WS-E1
+     MOVE SP-PROCESS TO WS-E2
+     MOVE "sp proc no server program is found: the world runs in this process and one plain line says so (no ERROR)" TO TL-CASE
+     MOVE "started 0 process 0 [single-player: no server program found, the world runs in this process]" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     STRING "started " FUNCTION TRIM(WS-E1) " process " FUNCTION TRIM(WS-E2) " [" FUNCTION TRIM(WS-CAPTURED) "]"
+         DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL STATIC "setenv" USING WS-ENV-NAME WS-ENV-NOEXEC BY VALUE WS-ONE
+     CALL "TEST-CAPTURE-START" USING WS-CAPTURE
+     CALL "SPP-START" USING CLIENT-STATE WS-SETTINGS WS-WORLD WS-PRESET WS-STARTED
+     CALL "TEST-CAPTURE-STOP" USING WS-CAPTURE WS-CAPTURED
+     CALL STATIC "unsetenv" USING WS-ENV-NAME
+     MOVE WS-STARTED TO WS-E1
+     MOVE SP-PROCESS TO WS-E2
+     MOVE "sp proc a server program that is there and cannot be started is an ERROR line; the world runs in this process" TO TL-CASE
+     MOVE "started 0 process 0 [ERROR single-player: cannot start the server program, the world runs in this process]" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     STRING "started " FUNCTION TRIM(WS-E1) " process " FUNCTION TRIM(WS-E2) " [" FUNCTION TRIM(WS-CAPTURED) "]"
+         DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The child process mode is the default (CC-0026 FR-003; SP-DEFAULTS, called by CL-INIT): CC_SP_PROCESS=0 selects the in-process
+*>   host, unset or 1 the child process.
      CALL STATIC "unsetenv" USING WS-ENV-PROCESS
      CALL "SP-DEFAULTS" USING CLIENT-STATE
+     MOVE SP-PROCESS-PREF TO WS-E1
+     CALL STATIC "setenv" USING WS-ENV-PROCESS WS-ENV-ZERO BY VALUE WS-ONE
+     CALL "SP-DEFAULTS" USING CLIENT-STATE
+     MOVE SP-PROCESS-PREF TO WS-E2
+     CALL STATIC "setenv" USING WS-ENV-PROCESS WS-ENV-ONE BY VALUE WS-ONE
+     CALL "SP-DEFAULTS" USING CLIENT-STATE
      MOVE SP-PROCESS-PREF TO WS-E3
-     MOVE "sp proc CC_SP_PROCESS=1 selects the child process mode and is off by default" TO TL-CASE
-     MOVE "unset 0 set 1 unset again 0" TO TL-EXPECTED
+     CALL STATIC "unsetenv" USING WS-ENV-PROCESS
+     CALL "SP-DEFAULTS" USING CLIENT-STATE
+     MOVE SP-PROCESS-PREF TO WS-E4
+     MOVE "sp proc the child process mode is the default: CC_SP_PROCESS=0 selects the in-process host, unset or 1 the child process" TO TL-CASE
+     MOVE "unset 1 zero 0 one 1 unset again 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
-     STRING "unset " FUNCTION TRIM(WS-E1) " set " FUNCTION TRIM(WS-E2) " unset again " FUNCTION TRIM(WS-E3)
-         DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "unset " FUNCTION TRIM(WS-E1) " zero " FUNCTION TRIM(WS-E2) " one " FUNCTION TRIM(WS-E3) " unset again "
+         FUNCTION TRIM(WS-E4) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
  END PROGRAM TEST-SP-PROC.
+ COPY CLTEST.

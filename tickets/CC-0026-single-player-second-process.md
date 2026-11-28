@@ -19,8 +19,8 @@ implementation:
 
 ## Summary
 
-With CC_SP_PROCESS=1 the client spawns cobolcraft-server --hosted as a child process and joins it over loopback, so
-the core ticks run on another processor core while the client renders. The in-process host stays the default.
+The client spawns cobolcraft-server --hosted as a child process and joins it over loopback, so the core ticks run on
+another processor core while the client renders. This is the default; CC_SP_PROCESS=0 selects the in-process host (FR-003).
 
 ## User Stories
 
@@ -52,6 +52,10 @@ the core ticks run on another processor core while the client renders. The in-pr
   scenarios run in both modes with the same expected results, by measured numbers set side by side for both modes (time
   from choosing the world to the first world frame, frame statistics while chunks load and once settled, time to quit),
   and by the operator playing it. A difference that a Player can notice is a defect of this ticket.
+
+- FR-003 (operator, 2026-11-28): the child process mode is the default for single-player worlds. `CC_SP_PROCESS=0`
+  selects the in-process host; unset or `1` selects the child process. When the server program cannot be found or
+  started the world runs in the in-process host.
 
 ## State at the end of the polish run (2026-11-23)
 

@@ -96,6 +96,8 @@
      SET ADDRESS OF CLIENT-STATE TO WS-PTR
      MOVE 0 TO CV-EVENT-COUNT(L-INDEX)
      CALL "CL-INIT" USING CLIENT-STATE
+*>   the in-process host unless the test asks for the child process (SP-PROCESS-PREF 1 after this call: the acc_spproc tests)
+     MOVE 0 TO SP-PROCESS-PREF
      MOVE L-NAME TO CL-NAME
      MOVE L-LENGTH TO CL-NAME-LENGTH
      MOVE SPACES TO CL-GAME-DIR
