@@ -76,7 +76,20 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
 
 ## Phase 2: convergence host (US5)
 
-- [ ] T007 [US5] `CV-HOST-OPEN` per plan D7, or a report of why it is deferred.
+- [ ] DEFERRED: T007 [US5] `CV-HOST-OPEN` per plan D7, or a report of why it is deferred.
+  - Deferred, no code change (plan D7 stop rule). `CV-HOST-OPEN` is one `CALL "SP-OPEN"` (client/src/sp-host.cob); create and open-existing are the
+    same `CORE-WORLD-OPEN` call inside it, after SP-OPEN has built the settings itself. A template lookup there is not a small change:
+    1. `SP-OPEN` does `MOVE SPACES TO CS-SEED-TEXT` and fills it only from the create-world screen's seed edit (`SM-EDIT-SEED`, screen
+       `SCR-CREATE-WORLD`). A harness world therefore always has a random seed, and a template is only valid for a fixed seed (FR-002).
+       The only ways to fix one are to fake the create-world screen state from the harness (changes SP-OPEN's other behaviour: superflat
+       preset, `SP-OPENED-FROM`) or to change production `SP-OPEN`; D7 allows neither.
+    2. The key must be built from the settings SP-OPEN will use (host name, mode, `CS-NEW-WORLD-NAME`, `CS-GAME-DIR` = build/<test>/<client>,
+       generated dir, world type), which only SP-OPEN computes; duplicating that code in the harness would drift from it, and the per-test
+       game dir and world name would make every key distinct unless blanked from the key, so a hit would also carry another test's level name.
+    3. A hit changes timing: `WS-CREATED` 0 skips the 500 ms `PL-CLOSE-DELAY` and the `CORE-SAVE` of a new world, and frame-counted
+       convergence tests (CV-UNTIL-PLAY limits, weather and mob timing) would see a different join; each would need a check.
+    Suggested for step 2: give SP-OPEN's caller a seed input (a harness-set `SP-SEED-PIN` read where `CS-SEED-TEXT` is blanked) and move the
+    template lookup into SP-OPEN's test seam, then verify the convergence package. Not run: nothing was built or changed.
 
 ## Phase 3: terminal verification
 
