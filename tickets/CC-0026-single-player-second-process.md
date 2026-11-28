@@ -144,3 +144,29 @@ the core ticks run on another processor core while the client renders. The in-pr
   program reads those 30 registries from the content set. `REGISTRY-READ` (the client's own reader, both modes) reads
   `minecraft:painting_variant` as NBT from the same packet, so by the code it gets no painting sizes from a standard world in either mode (read in the code, not observed in a run). No code
   was changed for this.
+
+## Measurements 2026-11-27: both modes side by side on the M1 MacBook Air (FR-002)
+Apple M1, 8 GB, macOS 26.5, release build of 7b89d74d, the operator's save "New World" (fresh copy per run, player at 9.92 67 72.91), view distance 8, three runs per cell, modes alternating, load average 1.6 to 5.0 before the runs. Definitions as in the section above. Logs on the Air: `/Users/stefanrusek/cc-bench-004/` (`table.md` has every row).
+
+| (three runs each) | in process, vsync | child process, vsync | in process, immediate | child process, immediate |
+|---|---|---|---|---|
+| first statistics second, s | 10.18 / 10.60 / 10.41 | 6.54 / 6.68 / 6.84 | 10.51 / 10.66 / 10.54 | 6.83 / 6.87 / 6.76 |
+| "joined" line, s | 25.1 / 25.4 / 25.3 | 25.9 / 25.8 / 25.9 | 28.5 / 28.7 / 28.2 | 30.1 / 30.0 / 30.4 |
+| slowest of the 3 seconds around join, fps | 41.3 / 41.3 / 39.4 | 17.9 / 11.7 / 9.8 | 205 / 220 / 242 | 131 / 88 / 196 |
+| load-in duration, s | 101.7 / 99.7 / 100.7 | 94.1 / 93.2 / 96.1 | 92.5 / 95.0 / 98.0 | 91.9 / 92.9 / 96.1 |
+| load-in fps, minimum | 15.3 / 21.4 / 19.8 | 47.5 / 45.0 / 46.0 | 25.9 / 19.9 / 21.8 | 59.8 / 56.6 / 61.0 |
+| load-in fps, median | 44.2 / 46.0 / 45.9 | 57.6 / 57.0 / 57.0 | 54.7 / 52.2 / 50.9 | 81.0 / 74.4 / 77.1 |
+| load-in seconds below 50 fps | 79 / 67 / 70 | 2 / 1 / 2 | 24 / 31 / 44 | 0 / 0 / 0 |
+| load-in app ms/frame, median | 20.50 / 19.59 / 19.05 | 12.82 / 12.93 / 12.85 | 17.45 / 18.20 / 18.82 | 11.68 / 12.83 / 12.09 |
+| settled fps, minimum | 54.1 / 54.1 / 54.1 | 59.0 / 56.1 / 51.1 | 123.5 / 94.6 / 116.7 | 104.9 / 119.7 / 104.6 |
+| settled fps, median | 60.0 / 60.0 / 60.0 | 60.0 / 60.0 / 60.0 | 135.5 / 124.2 / 136.4 | 155.6 / 145.2 / 144.4 |
+| settled app ms/frame | 10.23 / 9.89 / 9.69 | 6.52 / 6.15 / 6.15 | 6.02 / 6.80 / 6.04 | 4.88 / 5.55 / 5.57 |
+| settled coretick ms/frame | 3.30 / 3.19 / 2.93 | none | 1.24 / 1.48 / 1.34 | none |
+| settled GPU ms/frame | 7.27 / 7.50 / 7.66 | 7.65 / 7.40 / 7.38 | 4.32 / 4.46 / 4.42 | 4.55 / 4.46 / 4.50 |
+| memory by top, client | 1513M / 1524M / 1506M | 1258M / 1302M / 1281M | 1467M / 1477M / 1489M | 1269M / 1240M / 1275M |
+| memory by top, server child | none | 230M / 230M / 232M | none | 230M / 229M / 231M |
+| CPU % settled, client | 45.7 / 46.2 / 45.7 | 30.7 / 33.4 / 32.6 | 73.1 / 71.5 / 72.9 | 72.2 / 72.7 / 71.6 |
+| CPU % settled, server child | none | 11.4 / 10.6 / 12.7 | none | 11.8 / 13.3 / 12.9 |
+| quit after full load, ms | 465 / 498 / 575 | 489 / 527 / 468 | 562 / 547 / 532 | 569 / 574 / 527 |
+
+Quit at frame 2 (vsync, one run per mode, repeated once): in process 382 and 380 ms, child process 3974 and 3989 ms. Terminal: the child process mode prints the 30 registry lines of CC-0056 at join and "Stopping: saving world and disconnecting players", "Stefan left", "Stopped" at quit; in one early-quit run it printed 249 further lines `ERROR registry: loot_table <name>: loot_table: the value must be an object`. The child is not registered as an application (`lsappinfo`), so it has no Dock icon. The macOS firewall is off on that machine, so no firewall prompt could be observed.
