@@ -1,8 +1,6 @@
-*> Test of the bridge between the chunk cache and the light engine (core/src/light-32g.cob L32-LIGHT-ROW, L32-STORE-LIGHT; CC-0068): the engine lights a cached chunk of the
-*> cobolcraft world and its eight neighbours (each chunk's engine column is its cache row, the levels are written into the row's light arrays). Its block light agrees byte for byte with
-*> the stand-in's (the same rule through non-opaque cells, light across the borders of the neighbours) and so does its sky light except in the one cell where the rules differ: the
-*> stand-in is dark at and below a column's top block, lucite included, while 32 section 5.2 lets sky light pass lucite (non-opaque, dampening 0) and the cell beside the open column
-*> holds 15 minus 1.
+*> Test of the light engine over the chunk cache (core/src/light-32g.cob L32-LIGHT-ROW, L32-STORE-LIGHT; CC-0068): WORLD-CHUNK lights a cached chunk of the cobolcraft world and
+*> its eight neighbours with the engine (each chunk's engine column is its cache row, the levels are written into the row's light arrays). The chunk's block light is not dark,
+*> lighting a lit row again changes no byte, and sky light passes lucite (32 section 5.2: non-opaque, dampening 0), so the pillar's lucite top beside the open column holds 15 minus 1.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LIGHT-32-CACHE.
  DATA DIVISION.
@@ -62,6 +60,9 @@
              CALL "WORLD-CHUNK" USING WS-DIM WS-CX WS-CZ WS-NROW
          END-PERFORM
      END-PERFORM
+     SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-ROW)
+     MOVE CE-SKYS TO WS-SAVE-SKY
+     MOVE CE-BLOCK-LIGHTS TO WS-SAVE-BLK
      PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
          PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
              MOVE WS-DX TO WS-CX
@@ -71,11 +72,10 @@
          END-PERFORM
      END-PERFORM
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-ROW)
-     MOVE 0 TO WS-DIFF-SKY WS-DIFF-BLK WS-SUM-BLK WS-AT
+     MOVE 0 TO WS-DIFF-SKY WS-DIFF-BLK WS-SUM-BLK
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 53248
          IF CE-SKY(WS-I) NOT = WS-SS(WS-I)
              ADD 1 TO WS-DIFF-SKY
-             MOVE WS-I TO WS-AT
          END-IF
          IF CE-BLOCK-LIGHT(WS-I) NOT = WS-SB(WS-I)
              ADD 1 TO WS-DIFF-BLK
@@ -84,11 +84,11 @@
      END-PERFORM
 
      MOVE "N" TO TL-MODE
-     MOVE "acceptance US12 32§5.1 engine block light of the chunk equals the stand-in's in every byte (and is not all dark: sum above 100000)" TO TL-CASE
+     MOVE "acceptance US12 32§8.3 lighting the nine lit rows again changes no byte of the chunk's sky and block light" TO TL-CASE
      COMPUTE TL-EXPECTED-N = 0
-     COMPUTE TL-OBSERVED-N = WS-DIFF-BLK
+     COMPUTE TL-OBSERVED-N = WS-DIFF-BLK + WS-DIFF-SKY
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance US12 32§5.1 the stand-in's block light of the chunk is not dark" TO TL-CASE
+     MOVE "acceptance US12 32§5.1 the block light of the chunk is not dark (sum above 100000)" TO TL-CASE
      COMPUTE TL-EXPECTED-N = 1
      IF WS-SUM-BLK > 100000
          COMPUTE TL-OBSERVED-N = 1
@@ -97,28 +97,21 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-     MOVE "acceptance US12 32§5.2 the engine's sky light differs from the stand-in's in one byte only" TO TL-CASE
-     COMPUTE TL-EXPECTED-N = 1
-     COMPUTE TL-OBSERVED-N = WS-DIFF-SKY
-     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-
-*>   That byte is light section 4 (Y 48 to 63), cell (8, 58, 8): the pillar's lucite top. Engine 14 (the open column beside it, 15, less 1), stand-in 0, the neighbour cell 15 in both.
+*>   Light section 4 (Y 48 to 63), cell (8, 58, 8), byte 9541 of the sky array: the pillar's lucite top holds 14 (the open column beside it, 15, less 1) in the low nibble and its
+*>   east neighbour 15 in the high nibble: 254.
+     MOVE 9541 TO WS-AT
      CALL "WORLD-GET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-STATE
      MOVE "T" TO TL-MODE
-     MOVE "acceptance US12 32§5.2 the cell where the sky light differs is lucite at (8, 58, 8): engine 14, stand-in 0, its east neighbour 15 in both" TO TL-CASE
+     MOVE "acceptance US12 32§5.2 sky light passes the lucite at (8, 58, 8): 14, its east neighbour 15" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
-     MOVE WS-AT TO WS-SHOW1
      COMPUTE WS-SHOW2 = FUNCTION MOD(CE-SKY(WS-AT), 16)
-     COMPUTE WS-SHOW3 = FUNCTION MOD(WS-SS(WS-AT), 16)
      MOVE CE-SKY(WS-AT) TO WS-SHOW4
-     MOVE WS-SS(WS-AT) TO WS-SHOW5
      IF WS-STATE = CR-LUCITE
-         STRING FUNCTION TRIM(WS-SHOW1) " lucite " FUNCTION TRIM(WS-SHOW2) " " FUNCTION TRIM(WS-SHOW3) " "
-             FUNCTION TRIM(WS-SHOW4) " " FUNCTION TRIM(WS-SHOW5) DELIMITED BY SIZE INTO TL-OBSERVED
+         STRING "lucite " FUNCTION TRIM(WS-SHOW2) " " FUNCTION TRIM(WS-SHOW4) DELIMITED BY SIZE INTO TL-OBSERVED
      ELSE
-         STRING FUNCTION TRIM(WS-SHOW1) " not lucite" DELIMITED BY SIZE INTO TL-OBSERVED
+         STRING "not lucite" DELIMITED BY SIZE INTO TL-OBSERVED
      END-IF
-     MOVE "9541 lucite 14 0 254 240" TO TL-EXPECTED
+     MOVE "lucite 14 254" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   A sky section the engine stores no layer for, below the column's top, reads as the bottom row of the next stored section above (6.7): light section 3 of chunk (0, 0) (section id

@@ -244,7 +244,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-CHUNK.
 *> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, generated and lit
-*> on first access.
+*> on first access by the light engine of docs/protocol/32-light-engine.md (L32-LIGHT-ROW).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -256,7 +256,7 @@
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
      CALL "WORLD-CHUNK-LOAD" USING L-DIM L-CX L-CZ L-ROW
      IF CK-LIT(L-ROW) = 0
-         CALL "LIGHT-CHUNK" USING L-ROW
+         CALL "L32-LIGHT-ROW" USING L-ROW
      END-IF
      GOBACK.
  END PROGRAM WORLD-CHUNK.
@@ -413,13 +413,13 @@
 *> USING dim, x, y, z, state (BINARY-LONG; world block position): sets the block state there. Outside
 *> the dimension's height range, or when the cell already holds that state, nothing happens.
 *> Otherwise the chunk is loaded and lit first, its changed flag is set, its per-section light source
-*> counts follow, and the light of the affected chunks is recomputed (LIGHT-BLOCK-CHANGED; inside a LIGHT-BATCH-BEGIN / -END pair once at the end).
+*> counts follow, and the light engine is told the change with the state the cell held before (LIGHT-CELL-CHANGED, docs/protocol/32-light-engine.md 8.1; inside a
+*> LIGHT-BATCH-BEGIN / -END pair the change is queued and the engine runs once at the end).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY DIMENSIONS.
  COPY CBLOCKS.
- COPY LIGHTBATCH.
  COPY CELLS.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
@@ -459,11 +459,7 @@
      END-IF
      CALL "BR-ADJUST" USING WS-ROW WS-SECTION WS-OLD L-STATE
      COMPUTE WS-CELL-Y = L-Y - DM-MIN-Y(L-DIM)
-     IF LB-DEPTH > 0
-         CALL "LIGHT-BATCH-NOTE" USING WS-ROW L-X WS-CELL-Y L-Z
-     ELSE
-         CALL "LIGHT-BLOCK-CHANGED" USING WS-ROW L-X WS-CELL-Y L-Z
-     END-IF
+     CALL "LIGHT-CELL-CHANGED" USING WS-ROW L-X WS-CELL-Y L-Z WS-OLD
      CALL "BE-BLOCK-SET" USING L-DIM L-X L-Y L-Z WS-OLD L-STATE
      CALL "Q3-POI-HOOK" USING L-DIM L-X L-Y L-Z WS-OLD L-STATE
      GOBACK.

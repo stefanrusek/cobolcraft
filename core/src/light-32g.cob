@@ -211,7 +211,7 @@
  PROGRAM-ID. L32-DIM-SWITCH.
 *> USING dimension row: the started engine serves that dimension from now on. The columns of every dimension stay (a column is a cache row and names its dimension, EN-OWN-D); what
 *> belongs to one dimension at a time is the geometry (L32-SET-DIMENSION), whether there is a sky engine, and the lowest light section of each storage (6.8), which is kept
-*> per dimension row in WN-D. Nothing happens when the engine already serves the dimension. Call it between runs only (no queued work).
+*> per dimension row in WN-D. Nothing happens when the engine already serves the dimension; otherwise the work queued for the dimension served so far is run first (L32-RUN-BOTH).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY DIMENSIONS.
@@ -220,10 +220,12 @@
  01 WS-NS                  BINARY-LONG.
  01 WS-MIN                 BINARY-LONG.
  01 WS-K                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
      IF EL-DIM NOT = L-DIM
+         CALL "L32-RUN-BOTH" USING WS-A
          PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
              MOVE LY-LOWEST(WS-K) TO WN-D-LOWEST(EL-DIM, WS-K)
              MOVE LY-VLOWEST(WS-K) TO WN-D-VLOWEST(EL-DIM, WS-K)
@@ -301,10 +303,11 @@
  END PROGRAM L32-LIGHT-ROW.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. L32-BLOCK-CHANGED.
-*> USING row (BINARY-LONG) of the chunk in which a block changed, world x, cell y (world y minus the dimension's lowest Y), world z and the registry state the cell held before: when the chunk has an
-*> engine column, the engine serves its dimension (L32-DIM-SWITCH), the change goes through L32-SET-BLOCK (8.1) as a change from the old state to the one the cell holds now, the queued
-*> work runs and the levels of the sections without a layer follow (L32-STORE-AROUND). A chunk without a column (not lit by the engine) is left alone.
+ PROGRAM-ID. L32-BLOCK-NOTED.
+*> USING row (BINARY-LONG) of the chunk in which a block changed, world x, cell y (world y minus the dimension's lowest Y), world z, the registry state the cell held before, and
+*> noted (out): when the chunk has an engine column, the engine serves its dimension (L32-DIM-SWITCH) and the change goes through L32-SET-BLOCK (8.1) as a change from the old state
+*> to the one the cell holds now: the section status and the sky sources follow and the checks are queued (noted 1); nothing is run. A chunk without a column (not lit by the
+*> engine) is left alone (noted 0).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -321,7 +324,6 @@
  01 WS-ID                  BINARY-LONG.
  01 WS-WORLD-Y             BINARY-LONG.
  01 WS-MODE                BINARY-LONG VALUE 0.
- 01 WS-A                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -332,8 +334,9 @@
  01 L-Z-R REDEFINES L-Z.
     05 L-ZB                BINARY-CHAR UNSIGNED.
  01 L-OLD                  BINARY-LONG.
- PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-OLD.
-     MOVE 0 TO WS-COL
+ 01 L-NOTED                BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-OLD L-NOTED.
+     MOVE 0 TO WS-COL L-NOTED
      IF WN-VALID = 1
          IF EL-OWN-U(L-ROW) = 1 AND EL-OWN-D(L-ROW) = CK-DIM(L-ROW)
              MOVE CK-DIM(L-ROW) TO WS-DIM
@@ -342,6 +345,7 @@
          END-IF
      END-IF
      IF WS-COL > 0
+         MOVE 1 TO L-NOTED
          SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
          MOVE EL-TL16(L-XB + 1) TO WS-LX
          MOVE EL-TL16(L-ZB + 1) TO WS-LZ
@@ -352,6 +356,51 @@
          COMPUTE WS-WORLD-Y = L-Y + DM-MIN-Y(CK-DIM(L-ROW))
          CALL "L32-SET-BLOCK" USING WS-MODE L-X WS-WORLD-Y L-Z WS-ID
          MOVE WS-STATE TO CE-STATE(WS-CELL)
+     END-IF
+     GOBACK.
+ END PROGRAM L32-BLOCK-NOTED.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-ROW-STORE.
+*> USING row (BINARY-LONG) of a cached chunk, after a run of the engine: when the chunk has an engine column, the engine serves its dimension (L32-DIM-SWITCH) and the chunk
+*> and the chunks around it get the levels of their sections without a layer (L32-STORE-AROUND).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
+ COPY L32WIN.
+ 01 WS-DIM                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     IF WN-VALID = 1
+         IF EL-OWN-U(L-ROW) = 1 AND EL-OWN-D(L-ROW) = CK-DIM(L-ROW)
+             MOVE CK-DIM(L-ROW) TO WS-DIM
+             CALL "L32-DIM-SWITCH" USING WS-DIM
+             CALL "L32-STORE-AROUND" USING L-ROW
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM L32-ROW-STORE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-BLOCK-CHANGED.
+*> USING row (BINARY-LONG) of the chunk in which a block changed, world x, cell y (world y minus the dimension's lowest Y), world z and the registry state the cell held before:
+*> the change is queued (L32-BLOCK-NOTED) and, when the chunk has an engine column, the queued work runs (L32-RUN-BOTH) and the levels of the sections without a layer follow
+*> (L32-STORE-AROUND).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-NOTED               BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-OLD                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-OLD.
+     CALL "L32-BLOCK-NOTED" USING L-ROW L-X L-Y L-Z L-OLD WS-NOTED
+     IF WS-NOTED = 1
          CALL "L32-RUN-BOTH" USING WS-A
          CALL "L32-STORE-AROUND" USING L-ROW
      END-IF
