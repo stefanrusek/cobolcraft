@@ -2110,6 +2110,12 @@
      MOVE -16667 TO WS-EXP-Z
      MOVE "T4506 offset of dandelion at (1, 0)" TO WS-CASE
      PERFORM CHECK-OFS
+*>   A block without an offset family has no model offset either (51 section 1.4: offset kind none).
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-P1 WS-P2 WS-P3
+     MOVE 0 TO WS-EXP-X WS-EXP-Y WS-EXP-Z
+     MOVE "R4 model offset of stone: none" TO WS-CASE
+     PERFORM CHECK-MOFS
      MOVE "short_grass" TO WS-KEY
      MOVE SPACES TO WS-P1 WS-P2 WS-P3
      MOVE 2 TO WS-OCX

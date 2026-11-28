@@ -295,11 +295,6 @@
          COMPUTE WS-LAST = CH-COUNT - CH-SCROLL
      END-IF
      COMPUTE WS-FIRST = FUNCTION MAX(1, WS-LAST - CL-CHAT-SHOWN + 1)
-*>   Closed: messages 10 seconds old or older are hidden (they arrived in clock order).
-     PERFORM UNTIL L-OPEN = 1 OR WS-FIRST > WS-LAST
-             OR CL-NOW-MS - CH-TIME(WS-FIRST) < CL-CHAT-MS
-         ADD 1 TO WS-FIRST
-     END-PERFORM
      PERFORM VARYING WS-I FROM WS-FIRST BY 1 UNTIL WS-I > WS-LAST
          COMPUTE WS-Y = WS-BASE - (WS-LAST - WS-I) * 9
          MOVE CH-TEXT(WS-I) TO WS-TEXT
