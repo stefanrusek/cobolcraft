@@ -40,7 +40,14 @@ The light the server computes follows `docs/protocol/32-light-engine.md` for eve
 - FR-005: chunk and Light Update packets carry the engine's levels.
 - FR-006 (operator, 2026-11-28): under a roof, the open cells one step inside from open sky have sky light 14: 15 outside, minus 1 for each step inward.
 
+## Operator statements (2026-11-28)
+- "Two adjacent spots can never differ by more than 1 light level." A property test on real worlds follows once the engine is connected: over lit chunks (a generated cobolcraft region, a standard region and the roofed shelter of FR-006), for every pair of face-adjacent cells, the difference of sky light and of block light. Which pairs the rule covers is to be taken from `docs/protocol/32-light-engine.md` and stated here with the sections; not yet done.
+- On cost: "Unless a block state changes, it doesn't change. Changes propagate out until the lit level of block under consideration is already the same or higher than its previous calculated value." The work of a block change is to be bounded by the cells whose level changes; a chunk lit once is not lit again unless a block state in reach changes.
+
 ## Notes
+> [!NOTE]
+> Measured on 2026-11-28 (`core/tests/test_light_32_shelter.cob`, cobolcraft world, shelter built with `WORLD-SET-BLOCK`, levels read with `LIGHT-RAW`, stand-in deciding light): sky light of the cells (8, 151, 3), (8, 151, 4), (8, 151, 5) is 15, 0, 0. FR-006 asks 15, 14, 13.
+
 > [!NOTE]
 > Current state (survey of 2026-11-28, and CC-0007 "State at the end of the polish run"). `core/src/light.cob` serves every caller: `LIGHT-SKY` (769) works column by column without sideways spreading; `LIGHT-ADD` (83), `LIGHT-REMOVE` (216), `LIGHT-FRESH` (341), `LIGHT-BLOCK-CHANGED` (584), `LIGHT-UPDATE-BUILD` (1138). `core/src/light-spread.cob` approximates sideways sky light for mob and growth rules only. The doc-32 engine is `core/src/light-32.cob` to `light-32e.cob` with `core/copy/L32.cpy`: a fixed window of 4 by 4 chunks, 4 sections, 64 block-state ids, not connected; only `L32-EFFECTIVE-SKY`, `L32-PATH-COST` and `L32-BLOCK-RULES` are called. T0697 (`specs/002-client-polish/tasks/core/phase-42c.md:61`) is ticked with the note NOT DONE: the callers use the chunk cache of `CELLS.cpy`. T19506 (`tasks/lanes/p46c.md:11`): the block is the engine itself. Branch `002-lane-p46d`: fd9fde0d (engine with a persistent 6 by 6 window over the chunk cache, not connected), 27049faa (locate and bit tables), 1a9f576d (the finding that it stays unconnected). Cut task lines: T33604 (bugblack: no sideways sky spreading, no face-shape occlusion of the sky column), T62504 (bugstairlight: stairs and slabs leak block light, sky 0 under a slab or overhang, soul sand dampening unknown). `client/src/sky-stopgap.cob` is marked "REMOVE WHEN CC-0007 LANDS" and is called from `mesher.cob:880-883`, `mesher-fluid` and `world-replica.cob:490`.
 
