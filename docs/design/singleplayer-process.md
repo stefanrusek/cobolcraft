@@ -1,7 +1,10 @@
 # Single-player world in a second process
 
-Status: operator request (PR #2 lane spproc). The in-process host (`client/src/sp-host.cob`) stays the default; this
-mode is chosen with `CC_SP_PROCESS=1` until measurements and the operator say otherwise.
+Status: the default for single-player worlds (operator, 2026-11-28; CC-0026 FR-003). `CC_SP_PROCESS=0` selects the in-process
+host (`client/src/sp-host.cob`); unset or `1` selects the child process. When the server program is not found the world runs in
+the in-process host and the client prints `single-player: no server program found, the world runs in this process`; when it is
+found and cannot be started it prints `ERROR single-player: cannot start the server program, the world runs in this process`
+and does the same.
 
 ## Why
 
@@ -59,7 +62,7 @@ on the client's terminal. No game logic.
    |---|---|
    | `@pause` / `@resume` | stop / resume the tick loop (the clock is held, so resuming does not catch up), US16-4 |
    | `@open <mode> <operator>` | `CORE-OPEN-TO-OTHERS`; the loopback listener is replaced by one on every interface (port 0); reply `@opened <port>` |
-   | `@stop` | `CORE-STOP` with `cobolcraft.disconnect.host_closed`, save, disconnects, exit status 0 |
+   | `@stop` | `CORE-STOP` with `cobolcraft.disconnect.host_closed`, save, disconnects, exit status 0; prints no "Stopping" or "Stopped" line and not the host's own leave line, as the in-process host prints none when the Player quits |
    | `<command>` | console command with operator permission (the screenshot start-up commands) |
 
    End of standard input (the client ended or was killed: the OS closes the pipe) is the same as `@stop`: the child saves and
@@ -75,13 +78,20 @@ than 50 ms (a new standard world's spawn area in a debug build) falls behind for
 
 ### The client: `client/src/sp-proc.cob`
 
-`SP-OPEN` checks `SP-PROCESS-PREF` (set from `CC_SP_PROCESS` by `SP-DEFAULTS`; tests set the field). In process mode it
+`SP-OPEN` checks `SP-PROCESS-PREF` (1 unless `CC_SP_PROCESS=0`, set by `SP-DEFAULTS`; the test runner sets `CC_SP_PROCESS=0` and the
+convergence harness sets the field to 0, so only the tests of this mode, which set the field to 1, start a child). The server
+program is `$CC_SERVER_BIN` when set, else `cobolcraft-server` in the directory of the running client, else `../bin/cobolcraft-server`
+of it (`SPP-FIND`); `make` and `make build RELEASE=1` put both programs in one `bin` directory. In process mode it
 builds the same settings, spawns, writes the handshake and shows the connecting screen (`SP-PROCESS` 1). `SP-PUMP` in this mode
 runs `SPP-PUMP` instead of ticking a core: it reads the child's lines (partial lines kept in `SP-LINE-BUF`), on `@ready`
 opens `CONN-GAME` with `NET-OPEN` to the loopback port, sends `@pause` or `@resume` when `SP-PAUSED` changes, detects a dead child
 (`cc_wk_proc_wait`) and turns it into the disconnect screen (`connecting.lost` text, no orphan: the slot is reaped).
 `SP-STOP` (also the quit-world control and the window closing) sends `@stop`, closes the
 game connection, waits for the child (15 s, then kill) so the saved world is on disk before the world list reads it.
+A child that has not said `@ready` reads no control line until it has opened the world (the content load, seconds for a
+standard world). When it was started on an existing world (`SP-CHILD-OWES` 0: the folder had a `level.dat`) no player has
+joined it and nothing is to be saved, so `SP-STOP` ends it at once (`SPP-FREE`). The child of a new world owes the save that
+creates the world and is waited for as above.
 
 ## Inventory of what the client calls in the core
 
@@ -115,7 +125,7 @@ the HUD use the client's own replica built from the protocol, in both modes.
 - **Pause**: explicit `@pause` / `@resume`, never signals. The client computes `SP-PAUSED` from the screen as before
   and sends the message on each change; the child holds its clock while paused and still moves bytes, so a command or a
   disconnect is handled. Open to others turns the pause off, as before.
-- **Quit and crash**: `@stop` then wait (timeout, then kill); a child that dies shows the disconnect screen and is reaped; a
+- **Quit and crash**: `@stop` then wait (timeout, then kill; no wait for the not yet ready child of an existing world); a child that dies shows the disconnect screen and is reaped; a
   client that dies leaves the child with end of input, which saves and exits.
 - **Open to others**: the child already listens; `@open` switches the world to host kind 2 and moves the listener to all
   interfaces. The host's own connection was logged in before and stays; a guest with the host's name is refused

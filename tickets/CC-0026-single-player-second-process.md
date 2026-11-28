@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0026
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -13,14 +13,15 @@ relations:
   supersedes: []
 implementation:
   branch: 004-perf-frame
+  pr: https://github.com/stefanrusek/cobolcraft/pull/8
 ---
 
 # CC-0026: The single-player world runs in a second process
 
 ## Summary
 
-With CC_SP_PROCESS=1 the client spawns cobolcraft-server --hosted as a child process and joins it over loopback, so
-the core ticks run on another processor core while the client renders. The in-process host stays the default.
+The client spawns cobolcraft-server --hosted as a child process and joins it over loopback, so the core ticks run on
+another processor core while the client renders. This is the default; CC_SP_PROCESS=0 selects the in-process host (FR-003).
 
 ## User Stories
 
@@ -52,6 +53,10 @@ the core ticks run on another processor core while the client renders. The in-pr
   scenarios run in both modes with the same expected results, by measured numbers set side by side for both modes (time
   from choosing the world to the first world frame, frame statistics while chunks load and once settled, time to quit),
   and by the operator playing it. A difference that a Player can notice is a defect of this ticket.
+
+- FR-003 (operator, 2026-11-28): the child process mode is the default for single-player worlds. `CC_SP_PROCESS=0`
+  selects the in-process host; unset or `1` selects the child process. When the server program cannot be found or
+  started the world runs in the in-process host.
 
 ## State at the end of the polish run (2026-11-23)
 
@@ -144,3 +149,89 @@ the core ticks run on another processor core while the client renders. The in-pr
   program reads those 30 registries from the content set. `REGISTRY-READ` (the client's own reader, both modes) reads
   `minecraft:painting_variant` as NBT from the same packet, so by the code it gets no painting sizes from a standard world in either mode (read in the code, not observed in a run). No code
   was changed for this.
+
+## Measurements 2026-11-27: both modes side by side on the M1 MacBook Air (FR-002)
+Apple M1, 8 GB, macOS 26.5, release build of 7b89d74d, the operator's save "New World" (fresh copy per run, player at 9.92 67 72.91), view distance 8, three runs per cell, modes alternating, load average 1.6 to 5.0 before the runs. Definitions as in the section above. Logs on the Air: `/Users/stefanrusek/cc-bench-004/` (`table.md` has every row).
+
+| (three runs each) | in process, vsync | child process, vsync | in process, immediate | child process, immediate |
+|---|---|---|---|---|
+| first statistics second, s | 10.18 / 10.60 / 10.41 | 6.54 / 6.68 / 6.84 | 10.51 / 10.66 / 10.54 | 6.83 / 6.87 / 6.76 |
+| "joined" line, s | 25.1 / 25.4 / 25.3 | 25.9 / 25.8 / 25.9 | 28.5 / 28.7 / 28.2 | 30.1 / 30.0 / 30.4 |
+| slowest of the 3 seconds around join, fps | 41.3 / 41.3 / 39.4 | 17.9 / 11.7 / 9.8 | 205 / 220 / 242 | 131 / 88 / 196 |
+| load-in duration, s | 101.7 / 99.7 / 100.7 | 94.1 / 93.2 / 96.1 | 92.5 / 95.0 / 98.0 | 91.9 / 92.9 / 96.1 |
+| load-in fps, minimum | 15.3 / 21.4 / 19.8 | 47.5 / 45.0 / 46.0 | 25.9 / 19.9 / 21.8 | 59.8 / 56.6 / 61.0 |
+| load-in fps, median | 44.2 / 46.0 / 45.9 | 57.6 / 57.0 / 57.0 | 54.7 / 52.2 / 50.9 | 81.0 / 74.4 / 77.1 |
+| load-in seconds below 50 fps | 79 / 67 / 70 | 2 / 1 / 2 | 24 / 31 / 44 | 0 / 0 / 0 |
+| load-in app ms/frame, median | 20.50 / 19.59 / 19.05 | 12.82 / 12.93 / 12.85 | 17.45 / 18.20 / 18.82 | 11.68 / 12.83 / 12.09 |
+| settled fps, minimum | 54.1 / 54.1 / 54.1 | 59.0 / 56.1 / 51.1 | 123.5 / 94.6 / 116.7 | 104.9 / 119.7 / 104.6 |
+| settled fps, median | 60.0 / 60.0 / 60.0 | 60.0 / 60.0 / 60.0 | 135.5 / 124.2 / 136.4 | 155.6 / 145.2 / 144.4 |
+| settled app ms/frame | 10.23 / 9.89 / 9.69 | 6.52 / 6.15 / 6.15 | 6.02 / 6.80 / 6.04 | 4.88 / 5.55 / 5.57 |
+| settled coretick ms/frame | 3.30 / 3.19 / 2.93 | none | 1.24 / 1.48 / 1.34 | none |
+| settled GPU ms/frame | 7.27 / 7.50 / 7.66 | 7.65 / 7.40 / 7.38 | 4.32 / 4.46 / 4.42 | 4.55 / 4.46 / 4.50 |
+| memory by top, client | 1513M / 1524M / 1506M | 1258M / 1302M / 1281M | 1467M / 1477M / 1489M | 1269M / 1240M / 1275M |
+| memory by top, server child | none | 230M / 230M / 232M | none | 230M / 229M / 231M |
+| CPU % settled, client | 45.7 / 46.2 / 45.7 | 30.7 / 33.4 / 32.6 | 73.1 / 71.5 / 72.9 | 72.2 / 72.7 / 71.6 |
+| CPU % settled, server child | none | 11.4 / 10.6 / 12.7 | none | 11.8 / 13.3 / 12.9 |
+| quit after full load, ms | 465 / 498 / 575 | 489 / 527 / 468 | 562 / 547 / 532 | 569 / 574 / 527 |
+
+Quit at frame 2 (vsync, one run per mode, repeated once): in process 382 and 380 ms, child process 3974 and 3989 ms. Terminal: the child process mode prints the 30 registry lines of CC-0056 at join and "Stopping: saving world and disconnecting players", "Stefan left", "Stopped" at quit; in one early-quit run it printed 249 further lines `ERROR registry: loot_table <name>: loot_table: the value must be an object`. The child is not registered as an application (`lsappinfo`), so it has no Dock icon. The macOS firewall is off on that machine, so no firewall prompt could be observed.
+
+## 2026-11-28: early quit, quit lines, the join second, the default (FR-002, FR-003)
+
+Mac mini (M4 Pro), release build, the standard world of `gatefast-logs/perfround/ka-server-saves` copied fresh per run, vsync. Quit
+times count from the "screenshot: Saved" line of `--screenshot-after-frames <n> --screenshot-then-exit` to the client, the server
+child and the generation workers all gone. Scripts and logs: `gatefast-logs/perfround/t3/` (`eq.sh`). No measurement on the M1 Air.
+
+- **Early quit (7d8167dc).** Cause: `SPP-STOP` sent `@stop` and waited for the child, which is in `CORE-WORLD-OPEN` (the content
+  load; sampled: JSON and registry reading) until its `@ready` line and reads no control line before. Change: `SPP-START` records
+  whether the folder had a `level.dat` (`SP-CHILD-OWES`); `SPP-STOP` frees at once a child that has not said `@ready` and was
+  started on an existing world (no player has joined, nothing to save). The child of a new world is still waited for (it owes
+  the save that creates the world). Tests: acc_spproc_failure SPF-9 to SPF-11 (SPF-9 before the change: the quit took 3242 ms,
+  the child was ready after 3299 ms, debug build).
+  Quit at frame 2, before (be11d4d1): child process 2490 ms (load average 6.9) and 2234 ms (a sampler attached, load 8.2); in
+  process 258 ms (load 7.8). After (9a787b8f, load 9.1 to 11.0, three runs, modes alternating): child process 166 / 118 / 67 ms, in
+  process 157 / 259 / 258 ms. Quit at frame 30, after: child process 56 / 92 / 64 ms, in process 193 / 123 / 142 ms.
+- **Terminal lines at quit (9a787b8f).** Cause: `SV-STOP` printed "Stopping: saving world and disconnecting players" and "Stopped"
+  in the single-player role too, and drained the console after the host's connection was released ("<name> left"); the in-process
+  host drains its console before the host's memory connection ends and prints none of the three. Change: in the role `SV-STOP`
+  prints no stop lines, flushes the other connections, drains the console, then flushes the host's connection (`SV-HOST-SLOT`,
+  the first accepted). The dedicated server is unchanged. Test: test_sv_hosted_control (before: lines "Stopping: saving world and
+  disconnecting players | Alice left | Stopped"). Release run to frame 2400 and quit, lines other than statistics and the
+  registry lines of CC-0056, both modes: "language: 2 lang files, no problem", "Perf joined", "screenshot: Saved ...".
+- **The join second in the child process mode (not changed).** Statistics second of the "joined" line, child process: 20.0 fps,
+  25 frames, phases a frame clienttick 25.90 ms, net 4.97 ms, world 3.25 ms (a second run: 26.5 fps, 41 frames, clienttick
+  16.31 ms); in process: 18.4 fps, 19 frames, coretick 19.11 ms, clienttick 4.08 ms, net 8.75 ms, world 5.22 ms. A sample of the
+  client's main thread over the join (`sample`, 1 ms, 7 s; addresses resolved against the symbol table of the release binary):
+  510 samples in `DIMFX-PORTAL-INSIDE` > `STATE-TABLES-ENSURE` > `STATE-TABLES-BUILD`, 416 of them in `BSH-BUILD` (the block shape
+  tables of the content library, built once per process and set type); `NET-PUMP` 442 samples in the 7 s (307 in
+  `REPLICA-CHUNK-LOAD`), spread over the frames. In process the core builds the shape tables in `CORE-WORLD-OPEN` (`BLOCKS-OPEN`)
+  before the first frame, in the same process, so the client's first tick in play finds them built; with the child process
+  the client builds them itself in its first tick in play, one frame of about half a second on this machine. `WT16-FINISH`
+  resets `ST-READY` at Finish Configuration, the earliest point at which the client's set is known.
+- **The default (f9fc7fc1, FR-003).** `SP-DEFAULTS` sets `SP-PROCESS-PREF` 1 unless `CC_SP_PROCESS=0`. Without a server program
+  the client prints "single-player: no server program found, the world runs in this process" (before: "ERROR single-player:
+  cannot start the server program, the world runs in this process", which a program that is found and cannot be started
+  still prints) and plays in the in-process host. The test runner sets `CC_SP_PROCESS=0` for every test program and the
+  convergence harness sets the field to 0; the acc_spproc tests and bench_spproc_frame set it to 1. `make` and
+  `make build RELEASE=1` put `cobolcraft` and `cobolcraft-server` in one `bin` directory, where `SPP-FIND` looks; the repository
+  has no packaging rule and no app bundle; the archive of v0.2.1 holds the three programs in one folder.
+  Release runs with no variable set (load average 14.5 to 25.6, another session's tests running): the client's child is
+  `cobolcraft-server --hosted` with four workers; quit at frame 2: 128 / 126 / 145 ms against 143 / 242 / 149 ms with
+  `CC_SP_PROCESS=0`; one run to frame 2400 each: no variable: frame 2400 after 45.5 s, after the join 59.75 fps median, 25.4
+  minimum, 10.43 ms client time a frame median, no coretick phase; `CC_SP_PROCESS=0`: 53.3 s, 51.85 fps median, 1.1 minimum,
+  14.62 ms, coretick phase present. With `CC_SERVER_BIN` pointing at no file: the line above, then play in process.
+- Tests (debug, FPFAST=1, JOBS=6, `CC_GENERATED_DIR` at the generated folder of the home directory because
+  `/tmp/cc-test/generated` had lost its files): client package and convergence 91950 passed, 1 failed
+  (acc_f2us1_real_data: "packs check status 0001 for build/extract-real/generated"). Coverage of the production lines changed
+  since be11d4d1 (lane tests and the tests of the changed modules, instrumented): 0 uncovered.
+- Terminal gate 2026-11-28 after the merge of origin/main (cae49f75; merge d1f10700), debug, FPFAST=1, JOBS=6, scoped by the
+  operator to what the branch changes (shim, client, server, contract/include, tools/runtests.py, tests/convergence): lint 0 failed;
+  `make gate-shim` 1749 passed, 0 failed, 0 uncovered lines of 14 objects; `make gate-contract` passes (probe 106 passed, 0 failed);
+  the tools tests pass; the instrumented tests of shim, client, server and convergence: 93866 passed, 0 failed (the runner ran
+  acc_f2us12_dimensions and acc_f2us2_world_type a second time alone, as it does after a failing case in the parallel pass);
+  coverage of the production lines changed since origin/main: 0 uncovered of 308 objects. core, content, formats, proto and
+  extract were not rerun: the branch changes no source of theirs. A first run of the same test step, while another session's gate
+  ran 14 jobs on the machine (load average 26 to 37), had 93856 passed, 10 failed, all in acc_f2us12_dimensions (its wait for the
+  join ran out; 5, 10 and 9 failing cases in three runs alone under that load) and one crash of CC-0048 in acc_bugmesh_distance
+  that passed when run again. `CC_GENERATED_DIR` and `COBOLCRAFT_GENERATED` named the generated folder of the home directory;
+  acc_spproc_failure SPF-1 to SPF-11 all ran and passed. Logs: `gatefast-logs/perfround/final/`.

@@ -103,6 +103,10 @@
                  MOVE WS-ID TO SV-CORE-ID(WS-SLOT)
                  MOVE 0 TO SV-CLOSING(WS-SLOT) SV-OUT-PENDING(WS-SLOT)
                  MOVE 1 TO SV-OUT-START(WS-SLOT)
+*>               the single-player role: the first connection is the client's own (SV-STOP sends its Disconnect last)
+                 IF SV-HOSTED = 1 AND SV-HOST-SLOT = 0
+                     MOVE WS-SLOT TO SV-HOST-SLOT
+                 END-IF
              END-IF
          END-IF
      END-PERFORM

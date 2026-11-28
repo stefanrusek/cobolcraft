@@ -190,7 +190,9 @@ def run_program(program, source, cwd):
     stdin = open(stdin_path, "rb") if os.path.isfile(stdin_path) else subprocess.DEVNULL
     try:
         # PWD names the working directory, as it does for a program started from a shell there.
-        completed = subprocess.run([program], cwd=cwd, stdin=stdin, capture_output=True, env=dict(os.environ, PWD=cwd))
+        # CC_SP_PROCESS=0: a test's single-player world runs in the in-process host (the tests of the child process mode set
+        # SP-PROCESS-PREF themselves), so that no test starts a server program it did not ask for.
+        completed = subprocess.run([program], cwd=cwd, stdin=stdin, capture_output=True, env=dict(os.environ, PWD=cwd, CC_SP_PROCESS="0"))
     finally:
         if stdin is not subprocess.DEVNULL:
             stdin.close()

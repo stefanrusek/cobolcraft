@@ -46,6 +46,17 @@
  01 WS-E5                  PIC -(9)9.
  01 WS-E6                  PIC -(9)9.
  01 WS-E7                  PIC -(9)9.
+ 01 WS-T0                  BINARY-DOUBLE.
+ 01 WS-T1                  BINARY-DOUBLE.
+ 01 WS-READY-MS            BINARY-LONG.
+ 01 WS-QUIT-MS             BINARY-LONG.
+ 01 WS-STATE-AT-QUIT       BINARY-LONG.
+ 01 WS-QUICK               BINARY-LONG.
+ 01 WS-CHILDREN            BINARY-LONG.
+ 01 WS-SAVED               BINARY-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-LEVEL               PIC X(64) VALUE Z"build/conv-spproc-failure/Alice/saves/EarlyNew/level.dat".
+ 01 WS-PGREP               PIC X(64) VALUE Z"pgrep -P $PPID -f cobolcraft-server > /dev/null".
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION.
@@ -255,6 +266,105 @@
      STRING "ready " FUNCTION TRIM(WS-E1) " process " FUNCTION TRIM(WS-E2) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "SP-QUIT" USING CLIENT-STATE
+
+*>   An early quit (CC-0026 FR-002): the child of an existing world that has not said @ready is still opening the world (the content
+*>   load of a standard world) and owes no save, so the quit does not wait for it. The time the child takes to get ready is measured
+*>   first (the saved standard world, opened and quit once it is ready); the early quit must take less than a quarter of it.
+     MOVE CT-TYPE-STANDARD TO SP-CREATE-TYPE
+     MOVE 0 TO SM-EDIT-SEED-LENGTH
+     MOVE "Standard" TO WS-FOLDER
+     MOVE 8 TO WS-FOLDER-LENGTH
+     CALL "PS-NOW-MS" USING WS-T0
+     CALL "CV-HOST-OPEN" USING CONVH WS-ALICE WS-FOLDER WS-FOLDER-LENGTH WS-SURVIVAL
+     CALL "PS-UNTIL-READY" USING CONVH WS-ALICE WS-JOINED
+     CALL "PS-NOW-MS" USING WS-T1
+     COMPUTE WS-READY-MS = WS-T1 - WS-T0
+     SET ADDRESS OF CLIENT-STATE TO CV-ADDR(WS-ALICE)
+     CALL "SP-QUIT" USING CLIENT-STATE
+     CALL "CV-HOST-OPEN" USING CONVH WS-ALICE WS-FOLDER WS-FOLDER-LENGTH WS-SURVIVAL
+     CALL "PS-STEPS" USING CONVH WS-ONE
+     SET ADDRESS OF CLIENT-STATE TO CV-ADDR(WS-ALICE)
+     MOVE SP-PROC-STATE TO WS-STATE-AT-QUIT
+     CALL "PS-NOW-MS" USING WS-T0
+     CALL "SP-QUIT" USING CLIENT-STATE
+     CALL "PS-NOW-MS" USING WS-T1
+     COMPUTE WS-QUIT-MS = WS-T1 - WS-T0
+     CALL "SYSTEM" USING WS-PGREP
+     MOVE 1 TO WS-CHILDREN
+     IF RETURN-CODE NOT = 0
+         MOVE 0 TO WS-CHILDREN
+     END-IF
+     MOVE 0 TO WS-QUICK
+     IF WS-JOINED = 1 AND WS-QUIT-MS * 4 < WS-READY-MS
+         MOVE 1 TO WS-QUICK
+     END-IF
+     MOVE "acceptance SPF-9 given an existing world whose child is not ready yet when the Player quits then the quit "
+         & "does not wait for the child to open the world: title screen, hosting over, no child left" TO TL-CASE
+     MOVE "state at quit 1 quick 1 screen 1 hosting 0 process 0 child 0 children 0" TO TL-EXPECTED
+     MOVE WS-STATE-AT-QUIT TO WS-E1
+     MOVE WS-QUICK TO WS-E2
+     MOVE SM-SCREEN TO WS-E3
+     MOVE SP-ACTIVE TO WS-E4
+     MOVE SP-PROCESS TO WS-E5
+     MOVE SP-CHILD TO WS-E6
+     MOVE WS-CHILDREN TO WS-E7
+     MOVE SPACES TO TL-OBSERVED
+     STRING "state at quit " FUNCTION TRIM(WS-E1) " quick " FUNCTION TRIM(WS-E2) " screen " FUNCTION TRIM(WS-E3)
+         " hosting " FUNCTION TRIM(WS-E4) " process " FUNCTION TRIM(WS-E5) " child " FUNCTION TRIM(WS-E6)
+         " children " FUNCTION TRIM(WS-E7) DELIMITED BY SIZE INTO TL-OBSERVED
+     IF WS-QUICK = 0
+         MOVE WS-QUIT-MS TO WS-E1
+         MOVE WS-READY-MS TO WS-E2
+         STRING FUNCTION TRIM(TL-OBSERVED) " (the quit took " FUNCTION TRIM(WS-E1) " ms, the child was ready after "
+             FUNCTION TRIM(WS-E2) " ms)" DELIMITED BY SIZE INTO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "CV-HOST-OPEN" USING CONVH WS-ALICE WS-FOLDER WS-FOLDER-LENGTH WS-SURVIVAL
+     CALL "PS-UNTIL-READY" USING CONVH WS-ALICE WS-JOINED
+     SET ADDRESS OF CLIENT-STATE TO CV-ADDR(WS-ALICE)
+     MOVE "acceptance SPF-10 given the early quit ended the child of an existing world when the world is opened again "
+         & "then a new child opens it as it was saved and the client joins its port" TO TL-CASE
+     MOVE "ready 1 process 1" TO TL-EXPECTED
+     MOVE WS-JOINED TO WS-E1
+     MOVE SP-PROCESS TO WS-E2
+     MOVE SPACES TO TL-OBSERVED
+     STRING "ready " FUNCTION TRIM(WS-E1) " process " FUNCTION TRIM(WS-E2) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "SP-QUIT" USING CLIENT-STATE
+
+*>   A new world quit before its child is ready: the child owes the save that creates it, so the quit waits and the world exists.
+     CALL "SCREEN-OPEN" USING CLIENT-STATE WS-SCREEN
+     MOVE "12345" TO SM-EDIT-SEED
+     MOVE 5 TO SM-EDIT-SEED-LENGTH
+     MOVE "EarlyNew" TO WS-FOLDER
+     MOVE 8 TO WS-FOLDER-LENGTH
+     CALL "CV-HOST-OPEN" USING CONVH WS-ALICE WS-FOLDER WS-FOLDER-LENGTH WS-SURVIVAL
+     CALL "PS-STEPS" USING CONVH WS-ONE
+     SET ADDRESS OF CLIENT-STATE TO CV-ADDR(WS-ALICE)
+     MOVE SP-PROC-STATE TO WS-STATE-AT-QUIT
+     CALL "SP-QUIT" USING CLIENT-STATE
+     CALL "SYSTEM" USING WS-PGREP
+     MOVE 1 TO WS-CHILDREN
+     IF RETURN-CODE NOT = 0
+         MOVE 0 TO WS-CHILDREN
+     END-IF
+     CALL "CBL_CHECK_FILE_EXIST" USING WS-LEVEL WS-FILE-INFO
+     MOVE 0 TO WS-SAVED
+     IF RETURN-CODE = 0
+         MOVE 1 TO WS-SAVED
+     END-IF
+     MOVE "acceptance SPF-11 given a new world whose child is not ready yet when the Player quits then the child "
+         & "still saves the new world before it ends: the world exists and no child is left" TO TL-CASE
+     MOVE "state at quit 1 saved 1 hosting 0 child 0 children 0" TO TL-EXPECTED
+     MOVE WS-STATE-AT-QUIT TO WS-E1
+     MOVE WS-SAVED TO WS-E2
+     MOVE SP-ACTIVE TO WS-E3
+     MOVE SP-CHILD TO WS-E4
+     MOVE WS-CHILDREN TO WS-E5
+     MOVE SPACES TO TL-OBSERVED
+     STRING "state at quit " FUNCTION TRIM(WS-E1) " saved " FUNCTION TRIM(WS-E2) " hosting " FUNCTION TRIM(WS-E3)
+         " child " FUNCTION TRIM(WS-E4) " children " FUNCTION TRIM(WS-E5) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
  END PROGRAM ACC-SPPROC-FAILURE.
 
@@ -352,6 +462,24 @@
      CALL "SYSTEM" USING WS-COMMAND
      GOBACK.
  END PROGRAM PS-NO-HANDSHAKE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PS-NOW-MS.
+*> USING milliseconds out (BINARY-DOUBLE): the wall clock (gettimeofday) in milliseconds.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-TV.
+    05 TV-SEC              BINARY-DOUBLE.
+    05 TV-USEC             BINARY-LONG.
+    05 FILLER              BINARY-LONG.
+ 01 WS-RC                  BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-MS                   BINARY-DOUBLE.
+ PROCEDURE DIVISION USING L-MS.
+     CALL STATIC "gettimeofday" USING BY REFERENCE WS-TV BY REFERENCE NULL RETURNING WS-RC
+     COMPUTE L-MS = TV-SEC * 1000 + TV-USEC / 1000
+     GOBACK.
+ END PROGRAM PS-NOW-MS.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PS-UNTIL-READY.
