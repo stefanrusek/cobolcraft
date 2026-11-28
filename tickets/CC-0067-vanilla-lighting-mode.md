@@ -46,6 +46,7 @@ In the vanilla lighting mode the world is lit as `docs/protocol/12-client-render
 - FR-005: the `gamma` option is read, shown on the options screen and applied.
 - FR-006: entities, ground items, block entities, signs, paintings, the hand and particles are lit through the light map with their documented light coordinates; emissive layers and emissive particles stay at full light.
 - FR-007: the look of the result is reviewed by the operator from the screenshots of CC-0066.
+- FR-008 (operator, 2026-11-28, from the foundation screenshot of the test scene): where the ground steps up against a block wall, the ground blocks are shaded on the side close to the wall.
 
 ## Notes
 > [!NOTE]
