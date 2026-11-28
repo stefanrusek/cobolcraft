@@ -341,6 +341,7 @@
  01 WS-CUBIC               BINARY-LONG.
  01 WS-ROWS9.
     05 WS-R9               BINARY-LONG OCCURS 9 TIMES.
+    05 WS-MESHING          BINARY-LONG VALUE 0.          *> the number of this meshing (MESH-SMOOTH keeps the cells it read for one)
  01 WS-LIT.
     05 WS-LIT-VERTEX OCCURS 4 TIMES.
        10 WS-VB            FLOAT-SHORT.
@@ -430,6 +431,7 @@
          CALL "WORLD-ROW" USING CLIENT-STATE WR-CX(L-ROW) WS-CZ WS-NROW(4)
 *>       The smooth lighting reads the cells diagonally beside the row too.
          IF WS-SMOOTH-ON = 1
+             ADD 1 TO WS-MESHING
              MOVE WS-NROW(3) TO WS-R9(2)
              MOVE WS-NROW(1) TO WS-R9(4)
              MOVE L-ROW TO WS-R9(5)

@@ -31,6 +31,8 @@
  01 WS-QUADS               BINARY-LONG.
  01 WS-MESHED              BINARY-LONG.
  01 WS-MODE-TEXT            PIC X(8).
+ 01 WS-REPEAT-TEXT          PIC X(8).
+ 01 WS-REPEAT               BINARY-LONG VALUE 20.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
@@ -45,6 +47,12 @@
          MOVE 0 TO CL-LIGHT-MODE
      END-IF
      DISPLAY "PERF lighting mode (0 beta, 1 vanilla): " CL-LIGHT-MODE
+*>   The meshes per measurement: 20, or CC_PERF_MESH_REPEAT (a longer run for a profiler to sample).
+     MOVE SPACES TO WS-REPEAT-TEXT
+     ACCEPT WS-REPEAT-TEXT FROM ENVIRONMENT "CC_PERF_MESH_REPEAT"
+     IF WS-REPEAT-TEXT NOT = SPACES
+         COMPUTE WS-REPEAT = FUNCTION NUMVAL(WS-REPEAT-TEXT)
+     END-IF
 *>   Four rows: terrain (a solid floor of 6 to 10 blocks with relief) in section 1, solid in section 2
 *>   of row 1 only, the sections above air under full sky light.
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
@@ -75,11 +83,11 @@
 *>   Terrain section: 20 meshes.
      MOVE 1 TO WS-S
      CALL "PERF-CLOCK" USING WS-T0
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-REPEAT
          CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW(2) WS-S
      END-PERFORM
      CALL "PERF-CLOCK" USING WS-T1
-     COMPUTE WS-US = (WS-T1 - WS-T0) / 20
+     COMPUTE WS-US = (WS-T1 - WS-T0) / WS-REPEAT
      MOVE WS-US TO WS-EDIT
      DISPLAY "PERF mesh-section terrain section, microseconds per mesh: " WS-EDIT
      COMPUTE WS-QUADS = WR-OP-COUNT(WS-ROW(2), 1) / 6
@@ -89,22 +97,22 @@
 *>   Air section (section 5 of row 2): 20 meshes.
      MOVE 5 TO WS-S
      CALL "PERF-CLOCK" USING WS-T0
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-REPEAT
          CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW(2) WS-S
      END-PERFORM
      CALL "PERF-CLOCK" USING WS-T1
-     COMPUTE WS-US = (WS-T1 - WS-T0) / 20
+     COMPUTE WS-US = (WS-T1 - WS-T0) / WS-REPEAT
      MOVE WS-US TO WS-EDIT
      DISPLAY "PERF mesh-section all-air section, microseconds per mesh: " WS-EDIT
 
 *>   Solid underground section (section 2 of row 1, solid from y 16 to 31, air above): 20 meshes.
      MOVE 2 TO WS-S
      CALL "PERF-CLOCK" USING WS-T0
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-REPEAT
          CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW(1) WS-S
      END-PERFORM
      CALL "PERF-CLOCK" USING WS-T1
-     COMPUTE WS-US = (WS-T1 - WS-T0) / 20
+     COMPUTE WS-US = (WS-T1 - WS-T0) / WS-REPEAT
      MOVE WS-US TO WS-EDIT
      DISPLAY "PERF mesh-section solid section, microseconds per mesh: " WS-EDIT
 
