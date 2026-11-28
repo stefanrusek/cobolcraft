@@ -237,7 +237,7 @@
 *>               of CL-MODELS that draws it (0 = none); a cobolcraft world's EN-TYPE is a stand-in type.
                  MOVE 0 TO EN-BOX-ATTACK(WS-ROW)
                  MOVE 0 TO EN-VANILLA(WS-ROW) EN-MODEL(WS-ROW) EN-VALUE(WS-ROW) EN-SWELL-BASE(WS-ROW) EN-SWELL-MS(WS-ROW)
-                 MOVE 0 TO EN-FLAGS(WS-ROW) EN-POSE(WS-ROW) EN-LIVING(WS-ROW) EN-PARTS(WS-ROW)
+                 MOVE 0 TO EN-FLAGS(WS-ROW) EN-POSE(WS-ROW) EN-LIVING(WS-ROW) EN-PARTS(WS-ROW) EN-BED-SET(WS-ROW)
                  MOVE 0 TO EN-USE-ACTIVE(WS-ROW) EN-USE-ITEM(WS-ROW) EN-USE-LEFT(WS-ROW)
 *>               The walk animation and the swing start at rest (54 section 1.1); the position of the previous tick is this one.
                  MOVE 0 TO EN-WALK-SPEED-OLD(WS-ROW) EN-WALK-SPEED(WS-ROW) EN-WALK-POS(WS-ROW)
@@ -273,10 +273,12 @@
                  MOVE -2147483648 TO EN-ARMA-OUT(WS-ROW) EN-ARMA-UP(WS-ROW) EN-ARMA-PEEK(WS-ROW)
                  MOVE -1 TO EN-VAR(WS-ROW) EN-VAR2(WS-ROW) EN-VAR3(WS-ROW)
                  MOVE 0 TO EN-X1(WS-ROW) EN-OVL(WS-ROW) EN-OVN(WS-ROW)
+                 MOVE 0 TO EN-PG-CHARGING(WS-ROW) EN-PG-DANCING(WS-ROW) EN-PG-USE(WS-ROW)
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
                      MOVE 0 TO EN-EQ(WS-ROW, WS-I)
                      MOVE -1 TO EN-EQ-DYE(WS-ROW, WS-I)
                      MOVE 0 TO EN-EQ-TRIM-MAT(WS-ROW, WS-I) EN-EQ-TRIM-PAT(WS-ROW, WS-I) EN-EQ-FOIL(WS-ROW, WS-I) EN-EQ-NOINST(WS-ROW, WS-I)
+                     MOVE 0 TO EN-EQ-CHARGED(WS-ROW, WS-I)
                  END-PERFORM
                  MOVE -1 TO EN-HB-BASE(WS-ROW, 1) EN-HB-BASE(WS-ROW, 2)
                  MOVE 0 TO EN-HB-COUNT(WS-ROW, 1) EN-HB-COUNT(WS-ROW, 2)
@@ -352,6 +354,11 @@
                  END-IF
 *>               The orb's value (entry 8) and the creeper's swell direction (entry 16), both INT: the swell counter is kept as it was when
 *>               the direction changes (CREEPER-SWELL), then runs from there.
+*>               The pose (entry 6) of the own entity and the sleeping position (entry 14) of any entity (sleeping.cob).
+                 IF PB-ERROR = 0 AND MD-MD-INDEX NOT = PB-MD-END
+                     CALL "SLEEP-DATA-SET" USING CLIENT-STATE WS-ID WS-ROW MD-MX-INDEX MD-MX-SERIALIZER MD-MX-INT MD-MX-PRESENT
+                         MD-MX-POS-X MD-MX-POS-Y MD-MX-POS-Z
+                 END-IF
 *>               The shared flags byte (entry 0) and the pose (entry 6) of a player (53 section 10).
                  IF WS-ROW > 0 AND MD-MD-INDEX = 0 AND MD-MD-SERIALIZER = PB-MDS-BYTE
                      MOVE MD-MD-INT TO EN-FLAGS(WS-ROW)
@@ -367,6 +374,15 @@
 *>               The skin parts byte of a player (entry 16, BYTE, 47 section 5.3): the overlay layers the model shows.
                  IF WS-ROW > 0 AND MD-MD-INDEX = 16 AND MD-MD-SERIALIZER = PB-MDS-BYTE AND EN-KEY(WS-ROW) = "player"
                      MOVE MD-MD-INT TO EN-PARTS(WS-ROW)
+                 END-IF
+*>               The piglin's charging-crossbow flag (entry 18) and dancing flag (entry 19), BOOLEAN (57-1 section 3.4, 21 App A).
+                 IF WS-ROW > 0 AND MD-MD-SERIALIZER = PB-MDS-BOOLEAN AND EN-KEY(WS-ROW) = "piglin"
+                     IF MD-MD-INDEX = 18
+                         MOVE MD-MD-INT TO EN-PG-CHARGING(WS-ROW)
+                     END-IF
+                     IF MD-MD-INDEX = 19
+                         MOVE MD-MD-INT TO EN-PG-DANCING(WS-ROW)
+                     END-IF
                  END-IF
 *>               A mob's flags byte (entry 15: bit 4 aggressive, 54 section 2.3) and an ageable mob's baby flag (entry 16, BOOLEAN).
                  IF WS-ROW > 0 AND MD-MD-INDEX = 15 AND MD-MD-SERIALIZER = PB-MDS-BYTE
@@ -637,6 +653,7 @@
  PROCEDURE DIVISION USING CLIENT-STATE L-ROW L-SLOT PB-ITEMSTACK-X.
      MOVE -1 TO EN-EQ-DYE(L-ROW, L-SLOT + 1)
      MOVE 0 TO EN-EQ-TRIM-MAT(L-ROW, L-SLOT + 1) EN-EQ-TRIM-PAT(L-ROW, L-SLOT + 1) EN-EQ-FOIL(L-ROW, L-SLOT + 1) EN-EQ-NOINST(L-ROW, L-SLOT + 1)
+     MOVE 0 TO EN-EQ-CHARGED(L-ROW, L-SLOT + 1)
      IF L-SLOT < 2
          MOVE -1 TO EN-HB-BASE(L-ROW, L-SLOT + 1)
          MOVE 0 TO EN-HB-COUNT(L-ROW, L-SLOT + 1)
@@ -756,6 +773,11 @@
                              END-IF
                          END-PERFORM
                      END-IF
+                 END-IF
+*>           charged_projectiles (type 51, 25 section 9.7): a list of item templates, so a first byte (its length) above 0 is a loaded crossbow (57-1 section 3.4).
+             WHEN 51
+                 IF WS-LEN > 0 AND WS-B1 > 0
+                     MOVE 1 TO EN-EQ-CHARGED(L-ROW, L-SLOT + 1)
                  END-IF
              WHEN OTHER
                  CONTINUE
