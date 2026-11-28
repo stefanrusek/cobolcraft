@@ -82,6 +82,10 @@ opens `CONN-GAME` with `NET-OPEN` to the loopback port, sends `@pause` or `@resu
 (`cc_wk_proc_wait`) and turns it into the disconnect screen (`connecting.lost` text, no orphan: the slot is reaped).
 `SP-STOP` (also the quit-world control and the window closing) sends `@stop`, closes the
 game connection, waits for the child (15 s, then kill) so the saved world is on disk before the world list reads it.
+A child that has not said `@ready` reads no control line until it has opened the world (the content load, seconds for a
+standard world). When it was started on an existing world (`SP-CHILD-OWES` 0: the folder had a `level.dat`) no player has
+joined it and nothing is to be saved, so `SP-STOP` ends it at once (`SPP-FREE`). The child of a new world owes the save that
+creates the world and is waited for as above.
 
 ## Inventory of what the client calls in the core
 
@@ -115,7 +119,7 @@ the HUD use the client's own replica built from the protocol, in both modes.
 - **Pause**: explicit `@pause` / `@resume`, never signals. The client computes `SP-PAUSED` from the screen as before
   and sends the message on each change; the child holds its clock while paused and still moves bytes, so a command or a
   disconnect is handled. Open to others turns the pause off, as before.
-- **Quit and crash**: `@stop` then wait (timeout, then kill); a child that dies shows the disconnect screen and is reaped; a
+- **Quit and crash**: `@stop` then wait (timeout, then kill; no wait for the not yet ready child of an existing world); a child that dies shows the disconnect screen and is reaped; a
   client that dies leaves the child with end of input, which saves and exits.
 - **Open to others**: the child already listens; `@open` switches the world to host kind 2 and moves the listener to all
   interfaces. The host's own connection was logged in before and stays; a guest with the host's name is refused

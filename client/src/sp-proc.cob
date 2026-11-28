@@ -4,8 +4,9 @@
 *> when its "@ready <port> <created>" line arrives (NET-OPEN, offline login as the Player). From then on SP-PUMP is SPP-PUMP: it reads
 *> the child's output lines (console lines are displayed on the terminal, the "@" lines are the child's answers), sends @pause and
 *> @resume when the pause of the screen changes, and ends hosting when the child ends. SP-STOP is SPP-STOP: "@stop" (the child saves the
-*> world and ends; the client waits for it, then kills it after SPP-WAIT-MS), and a client that ends any other way leaves the child
-*> with end of input, which saves and ends. When the program cannot be found or started the world opens in this process as before.
+*> world and ends; the client waits for it, then kills it after SPP-WAIT-MS); the child of an existing world that has not said @ready
+*> is still opening the world, has had no player and owes no save, so it is ended at once. A client that ends any other way leaves the
+*> child with end of input, which saves and ends. When the program cannot be found or started the world opens in this process as before.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SPP-FIND.
@@ -58,8 +59,8 @@
  PROGRAM-ID. SPP-START.
 *> USING CLIENT-STATE, settings (PIC X(3829), the CORE-SETTINGS SP-OPEN built), world path (PIC X(1200), z-string), superflat preset
 *> (PIC X(40), spaces = none), started out (BINARY-LONG): starts the child and writes the handshake. started 1: hosting in a
-*> child (SP-PROCESS 1, SP-PROC-STATE 1, the loading screen's progress at its start); 0: no program or no process, one ERROR line
-*> was printed and the caller opens the world in this process.
+*> child (SP-PROCESS 1, SP-PROC-STATE 1, SP-CHILD-OWES 1 when the folder has no level.dat, the loading screen's progress at its
+*> start); 0: no program or no process, one ERROR line was printed and the caller opens the world in this process.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-HANDSHAKE.
@@ -72,6 +73,9 @@
  01 WS-RC                  BINARY-LONG.
  01 WS-N                   BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
+ 01 WS-LEVEL               PIC X(1216).
+ 01 WS-LENGTH              BINARY-LONG.
+ 01 WS-INFO                PIC X(16).
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-SETTINGS             PIC X(3829).
@@ -97,6 +101,16 @@
      END-IF
      IF L-STARTED = 1
          MOVE 1 TO SP-PROCESS SP-PROC-STATE
+*>       a folder without level.dat is a new world: its child owes the save that creates it (SPP-STOP waits for that one)
+         MOVE 0 TO WS-LENGTH
+         INSPECT L-PATH TALLYING WS-LENGTH FOR CHARACTERS BEFORE INITIAL X"00"
+         MOVE LOW-VALUES TO WS-LEVEL
+         STRING L-PATH(1:WS-LENGTH) "/level.dat" DELIMITED BY SIZE INTO WS-LEVEL
+         CALL "CBL_CHECK_FILE_EXIST" USING WS-LEVEL WS-INFO RETURNING WS-RC
+         MOVE 0 TO SP-CHILD-OWES
+         IF WS-RC NOT = 0
+             MOVE 1 TO SP-CHILD-OWES
+         END-IF
          MOVE 0 TO SP-CHILD-PID SP-PAUSE-SENT SP-LINE-LENGTH SP-LOAD-READY SP-LOAD-PERMILLE SP-LOAD-FX SP-LOAD-FZ SP-PORT
          MOVE 1 TO SP-LOAD-STATE
          MOVE 49 TO SP-LOAD-TOTAL
@@ -300,7 +314,7 @@
      IF SP-CHILD > 0
          CALL STATIC "cc_wk_proc_stop" USING BY VALUE SP-CHILD RETURNING WS-RC
      END-IF
-     MOVE 0 TO SP-CHILD SP-PROCESS SP-PROC-STATE SP-PAUSE-SENT SP-PORT SP-ADDR-COUNT SP-ACTIVE SP-PAUSED
+     MOVE 0 TO SP-CHILD SP-PROCESS SP-PROC-STATE SP-CHILD-OWES SP-PAUSE-SENT SP-PORT SP-ADDR-COUNT SP-ACTIVE SP-PAUSED
      GOBACK.
  END PROGRAM SPP-FREE.
 
@@ -367,7 +381,9 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SPP-STOP.
 *> USING CLIENT-STATE (hosting in a child): "@stop", then the child's output is displayed until it ends (the world is saved
-*> by then), at most SPP-WAIT-MS (15 s); one that still runs is killed. The child's slot is freed.
+*> by then), at most SPP-WAIT-MS (15 s); one that still runs is killed. The child's slot is freed. A child that has not said @ready
+*> (SP-PROC-STATE 1) reads no control line before it has opened the world (seconds of content load): when it was started on an
+*> existing world (SP-CHILD-OWES 0) no player has joined it and nothing is to be saved, so it is freed at once.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-STOP                PIC X(1100) VALUE "@stop".
@@ -378,6 +394,10 @@
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
+     IF SP-PROC-STATE = 1 AND SP-CHILD-OWES = 0
+         CALL "SPP-FREE" USING CLIENT-STATE
+         GOBACK
+     END-IF
      MOVE 3 TO SP-PROC-STATE
      CALL "SPP-SEND" USING CLIENT-STATE WS-STOP WS-LENGTH
      MOVE 1 TO WS-RC
