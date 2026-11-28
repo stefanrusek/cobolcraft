@@ -106,3 +106,10 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
     distinct keys are the limit now: each first open per key still generates (about 230 s in the coverage build). Fewer keys is step 2
     (seed audit and consolidation).
 - [ ] T009 Full `make gate` on the operator's Mac; wall and per-phase times into CC-0074 (SC-003, SC-004). Operator.
+
+- [x] T010 Per-program world template log, for the Mac measurement run (test infrastructure only).
+  - `worldtpl.sh store` copies the key input to `<key>.tplkey` beside the entry (seed text readable with `strings`); new subcommand `show` prints the
+    helper's line `WORLD-TEMPLATE <outcome> <n>s <key>` (key `-` if none) and `TEST-OPEN-WORLD-IN` calls it instead of DISPLAY.
+  - `tools/runtests.py` writes `<build>/world-template-log.txt` (`<test source> <outcome> <seconds> <key>`, sorted, rewritten each run);
+    `tools/worldtpl_report.py [build]` prints per key the generating program, hits, users' test time and seed text. Unit tests in `test_runtests.py`.
+  - Checked in the Linux container (two programs on one key: one `stored 220`, one `hit 223`); `make -C core lint`, `make -C tools lint` pass.

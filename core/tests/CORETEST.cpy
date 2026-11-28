@@ -202,7 +202,7 @@
 *> program set WT-FRESH (WORLDTPL.cpy) or COBOLCRAFT_BUILD is unset, the store <build>/world-templates is asked first for a world saved by an earlier open with the same key (the settings
 *> record, GQ-SP-PIN, GQ-WORKERS, ND-PLACEHOLDER, FLAT-SETTINGS, the libraries and the generated packs). On a hit the folder becomes a copy of that template and CORE-WORLD-OPEN loads it as any existing world
 *> (created flag 0). On a miss the world is created as before, then saved and stored as the template. Any failure of the mechanism creates the world as before. One line
-*> "WORLD-TEMPLATE <what> <seconds>s" is displayed for a templated open.
+*> "WORLD-TEMPLATE <what> <seconds>s <key>" (key digest, - if none) is displayed for a templated open, by worldtpl.sh show.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-PATH                PIC X(64).
@@ -328,7 +328,10 @@
              ADD 86400 TO WS-T1
          END-IF
          COMPUTE WS-SECONDS = WS-T1 - WS-T0
-         DISPLAY "WORLD-TEMPLATE " FUNCTION TRIM(WS-WHAT) " " FUNCTION TRIM(WS-SECONDS) "s"
+         MOVE SPACES TO WS-COMMAND
+         STRING "sh tools/testlib/worldtpl.sh show '" FUNCTION TRIM(L-FOLDER) ".tplkey' '" FUNCTION TRIM(WS-WHAT) "' '"
+             FUNCTION TRIM(WS-SECONDS) "'" X"00" DELIMITED BY SIZE INTO WS-COMMAND
+         CALL "SYSTEM" USING WS-COMMAND
      END-IF
      GOBACK.
  END PROGRAM TEST-OPEN-WORLD-IN.

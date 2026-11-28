@@ -4,6 +4,7 @@
 #
 #   worldtpl.sh fetch <keyfile> <folder> <generated dir> <pid>
 #   worldtpl.sh store <keyfile> <folder>
+#   worldtpl.sh show <keyfile> <outcome> <seconds>
 #
 # The store is $COBOLCRAFT_BUILD/world-templates/. An entry <key>/ is a complete saved world folder; it appears
 # in one step (copied to <key>.tmp.<pid>, then renamed). <key> is the SHA-256 of the key file's bytes (the
@@ -18,8 +19,11 @@
 #   3   waited more than CC_WORLD_TEMPLATE_WAIT seconds (default 900) for another generator: create, do not store
 #   4   unusable (bad arguments, no COBOLCRAFT_BUILD, store not writable, no digest tool): create, do not store
 # Exit status of store: 0 the template was published; 1 it was not (the lock is released either way).
-# Every other status the caller treats like 4. The key file and its .digest companion are removed by the
-# command that ends the use of the key (fetch on a hit or a failure, store).
+# Every other status the caller treats like 4. The key file is removed by the command that ends the use of the key
+# (fetch on a hit or a failure, store); its .digest companion (the key) stays until `show`.
+# `store` also copies the key file to <key>.tplkey beside the entry, so the settings (seed text...) can be read with
+# `strings`. `show` prints the helper's line `WORLD-TEMPLATE <outcome> <seconds>s <key>` (key `-` when none was computed)
+# and removes the .digest companion; tools/runtests.py collects these lines into <build>/world-template-log.txt.
 
 mode=$1
 keyfile=$2
@@ -69,7 +73,7 @@ compute_key() {
 }
 
 cleanup_key() {
-    rm -f "$keyfile" "$keyfile.digest"
+    rm -f "$keyfile"
 }
 
 case "$mode" in
@@ -143,11 +147,19 @@ store)
         cp -R "$folder" "$store/$key.tmp.$$" 2>/dev/null &&
         mv "$store/$key.tmp.$$" "$store/$key" 2>/dev/null; then
         status=0
+        cp "$keyfile" "$store/$key.tplkey" 2>/dev/null
     fi
     rm -rf "$store/$key.tmp.$$"
     [ -n "$key" ] && rm -f "$store/$key.lock"
     cleanup_key
     exit $status
+    ;;
+show)
+    key=-
+    [ -f "$keyfile.digest" ] && key=$(cat "$keyfile.digest")
+    [ -n "$key" ] || key=-
+    printf 'WORLD-TEMPLATE %s %ss %s\n' "$folder" "$4" "$key"
+    rm -f "$keyfile.digest"
     ;;
 *)
     exit 4

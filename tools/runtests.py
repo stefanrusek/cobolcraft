@@ -59,6 +59,10 @@ and `make gate-<package>` remove it before the first test program, so a gate gen
 A test program whose subject is world creation does `COPY WORLDTPL.` and `MOVE 1 TO WT-FRESH` before it opens (neither use nor save);
 the environment variable CC_WORLD_TEMPLATES=0 does the same for a whole run; a world with a random seed (empty seed text) never uses
 a template. Any failure of the store falls back to creating the world.
+Each templated open displays one line `WORLD-TEMPLATE <outcome> <seconds>s <key>` (outcome hit, stored, miss-unstored or fallback; key the
+store entry's digest, `-` if none). After the run `<build>/world-template-log.txt` holds one line `<test source> <outcome> <seconds> <key>`
+per such line of the programs that ran this time, sorted by test source, rewritten each run; tools/worldtpl_report.py summarises it per key.
+The store keeps the key input beside each entry as `<key>.tplkey` (the settings: read the seed text with `strings`).
 
 `--times FILE` writes one line `<seconds> <test source>` per test program, slowest first. The same lines are
 kept in `<build>/test-times.txt` from run to run (a program that did not run keeps its line), and the programs
@@ -194,6 +198,25 @@ def read_expect(path):
     return int(lines[0]), lines[1] if len(lines) > 1 else ""
 
 
+TEMPLATE_LINES = {}    # {test source: [(outcome, seconds, key)]} of the programs run (the last run of a program counts)
+
+
+def parse_template_line(line):
+    """(outcome, seconds, key) of a `WORLD-TEMPLATE <outcome> <n>s <key>` line, else None."""
+    words = line.split()
+    if len(words) != 4 or words[0] != "WORLD-TEMPLATE" or not words[2].endswith("s") or not words[2][:-1].isdigit():
+        return None
+    return words[1], words[2][:-1], words[3]
+
+
+def write_template_log(path, found):
+    """One line `<test source> <outcome> <seconds> <key>` per open, sorted by test source (stable within a program)."""
+    with open(path, "w", encoding="utf-8") as handle:
+        for source in sorted(found):
+            for outcome, seconds, key in found[source]:
+                handle.write("%s %s %s %s\n" % (source, outcome, seconds, key))
+
+
 def run_program(program, source, cwd):
     """Run one test program from `cwd`; return its Results."""
     name = os.path.splitext(source)[0]
@@ -213,6 +236,7 @@ def run_program(program, source, cwd):
     stdout = completed.stdout.decode("utf-8", "replace")
     stderr = completed.stderr.decode("utf-8", "replace")
     results = [r for r in (parse_line(line) for line in stdout.splitlines()) if r is not None]
+    TEMPLATE_LINES[source] = [t for t in (parse_template_line(line) for line in stdout.splitlines()) if t is not None]
     status = describe_status(completed.returncode)
     if os.path.isfile(expect_path):
         expected_status, expected_stderr = read_expect(expect_path)
@@ -411,9 +435,11 @@ def main(argv):
     programs = [pair for package in selected for pair in chosen[package]]
     kept = os.path.join(build, "test-times.txt")
     known = read_times(kept)
+    TEMPLATE_LINES.clear()
     results, times = run_all(programs, REPO, os.path.join(build, "sandbox"), jobs, known=known)
     known.update({source: seconds for seconds, source in times})
     write_times(kept, [(seconds, source) for source, seconds in known.items()])
+    write_template_log(os.path.join(build, "world-template-log.txt"), {k: v for k, v in TEMPLATE_LINES.items() if v})
     if arguments.times:
         write_times(arguments.times, times)
     for line in report(results):
