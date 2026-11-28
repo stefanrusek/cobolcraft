@@ -6,7 +6,13 @@
 // the focal terms of the projection (from which the camera-relative position is recovered out of the clip coordinates), the world up
 // direction in view space and the render-distance start and end (12 section 3.3), then the texture coordinate offset (cc_vk_glint_offset:
 // non-zero only in the glint draws, 54 section 19.4).
+// A vertex whose sky term is negative is a lit vertex (CC-0066): its brightness float holds block light + 256 x sky light (0 to 240 each, the
+// smooth units of 12 section 1.4) and its sky float -(1 + shade + 256 x occlusion) (0 to 255 each). The lighting mode (the first float of the
+// parameter block) chooses how they are combined: mode 0 (beta) max(max(shade x block, 0.1), shade x sky x daylight); modes 1 (vanilla) and 2
+// (vibrant) shade x occlusion x the light map at clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16) (12 section 1.8).
 layout(push_constant) uniform Push { mat4 matrix; float daylight; float fog_r; float fog_g; float fog_b; float fog_a; float fog_start; float fog_end; float p00; float p11; float up_x; float up_y; float up_z; float rd_start; float rd_end; float uv_x; float uv_y; } push;
+layout(set = 1, binding = 0) uniform sampler2D lightmap;
+layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
 layout(location = 0) in vec3 in_position;
 layout(location = 1) in vec2 in_uv;
 layout(location = 2) in float in_brightness;
@@ -14,7 +20,7 @@ layout(location = 3) in float in_alpha;
 layout(location = 4) in float in_sky;
 layout(location = 5) in vec3 in_tint;
 layout(location = 0) out vec2 out_uv;
-layout(location = 1) out float out_brightness;
+layout(location = 1) out vec3 out_light;
 layout(location = 2) out float out_alpha;
 layout(location = 3) out vec3 out_tint;
 layout(location = 4) out vec3 out_view;
@@ -27,7 +33,22 @@ void main() {
     float vy = gl_Position.y / push.p11;
     out_view = vec3(vx, vy, gl_Position.w);
     out_uv = in_uv + vec2(push.uv_x, push.uv_y);
-    out_brightness = max(in_brightness, in_sky * push.daylight);
+    if (in_sky < 0.0) {
+        float packed_shade = -in_sky - 1.0;
+        float occlusion = floor(packed_shade / 256.0);
+        float shade = (packed_shade - occlusion * 256.0) / 255.0;
+        occlusion /= 255.0;
+        float sky = floor(in_brightness / 256.0);
+        float block = in_brightness - sky * 256.0;
+        if (params.p[0].x < 0.5) {
+            out_light = vec3(max(max(shade * block / 240.0, 0.1), shade * sky / 240.0 * push.daylight));
+        } else {
+            vec2 uv = clamp(vec2(block, sky) / 256.0 + 0.5 / 16.0, 0.5 / 16.0, 15.5 / 16.0);
+            out_light = shade * occlusion * textureLod(lightmap, uv, 0.0).rgb;
+        }
+    } else {
+        out_light = vec3(max(in_brightness, in_sky * push.daylight));
+    }
     out_alpha = in_alpha;
     out_tint = in_tint;
 }

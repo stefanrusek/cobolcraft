@@ -29,6 +29,7 @@ project: CobolCraft
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
+| [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -67,13 +68,14 @@ project: CobolCraft
 | [CC-0054](../CC-0054-steady-client-frame-rate.md) | The client holds a steady frame rate at the agreed target in a standard world | bug | stefanrusek |  |  |
 | [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
-| [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
 | [CC-0071](../CC-0071-vibrant-lighting-mode.md) | Vibrant lighting mode | feature | stefanrusek |  | --- |
 | [CC-0072](../CC-0072-readme-screenshots-and-own-title-panorama.md) | README screenshots and an own title-screen panorama | feature | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
+| [CC-0076](../CC-0076-saved-entity-record-is-not-cut-short-on-restore.md) | A saved and restored entity record keeps all of its data | bug | stefanrusek |  | --- |
+| [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
 
 ### implementing
 
@@ -103,6 +105,7 @@ project: CobolCraft
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
+| [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

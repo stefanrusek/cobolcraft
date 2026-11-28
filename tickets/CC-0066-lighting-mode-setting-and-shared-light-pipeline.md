@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0066
 type: feature
-status: draft
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -12,7 +12,7 @@ relations:
   relates_to: [CC-0007]
   supersedes: []
 implementation:
-  branch:
+  branch: 006-lane-lightfound
   pr:
 ---
 
@@ -43,3 +43,9 @@ The client gets a lighting mode with three values, beta, vanilla and vibrant, ch
 ## Notes
 > [!NOTE]
 > Current state (survey of 2026-11-28, branch 004-perf-frame be11d4d1). The mesher computes one brightness per face (`client/src/mesher.cob` header 1-18, factors `WS-FACTORS` 287-295, tables `WS-LB`/`WS-LS` 372-377). The vertex is 44 bytes: x y z u v brightness alpha sky r g b (shim-abi §9, `contract/include/ccshim.h:85-98`). `shim/shaders/world.vert` draws `max(in_brightness, in_sky * push.daylight)`. The descriptor set layout is one combined image sampler (`shim/src/cc_vk.c:511-523`); the push-constant block is 32 floats, 128 bytes, all used (`cc_vk.c:520`, 1146-1152); there are no uniform buffers. Options live in `client/copy/CLOPTS.cpy` and `client/src/options.cob`; `OPTIONS-APPLY` (613-693) applies cutoutLeaves through `WORLD-DIRTY-ALL` (`client/src/world-replica.cob:497-516`). `gamma` and `ao` are stored and read by no program. Screenshots: `--screenshot-after-frames`, `--screenshot-then-exit`, `--camera`, `--world`, `CC_COMMANDS_AT_FRAME` (`client/src/args.cob`). No golden-image comparison exists; shim pixel tests read back through `shim/tests/vk_readback.h`.
+
+> [!NOTE]
+> State of the implementation (2026-11-28, branch 006-lane-lightfound). The option is `lightingMode` (`beta`, `vanilla`, `vibrant`; default `vanilla`), row 161 of `client/copy/CLOPTS.cpy`, state `CL-LIGHT-MODE`. The vertex stays 44 bytes: a negative sky float marks a lit vertex, brightness = block + 256 x sky (0 to 240 each), sky = -(1 + shade + 256 x occlusion) (0 to 255 each); only block and fluid meshes are lit vertices, occlusion is always 255. The shim has `cc_vk_lightmap` (16 x 16, linear) and `cc_vk_params` (64 floats, float 0 the mode) (shim-abi section 9). The comparison facility is `client/src/light-shots.cob`: `--light-shots <folder>`, `--light-shots-time <ticks>` (default 6000), with `--world`, `--camera`, `--screenshot-then-exit`; it writes `beta.png`, `vanilla.png`, `vibrant.png`. Held still for equal pictures: time of day, day count, game time (cloud scroll), rain and thunder, animated sprites; drawn: terrain, sun, moon, stars, clouds only. `client/tests/acc_cc0066_light_shots.cob` compares two runs byte for byte.
+
+> [!NOTE]
+> Where the modes differ with the foundation alone (2026-11-28). Beta draws max(shade x L, 0.1); vanilla and vibrant draw shade x max(L, 0.1) through the light map, with L = max(block / 15, sky / 15 x daylight). They differ where shade x L < 0.1: beta is 0.1 there, the other two between 0.1 x shade and 0.1 (bottom faces, shade 0.5: down to 0.05; shade 0.6: 0.06; shade 0.8: 0.08; top faces not at all). Vanilla and vibrant are the same path. The shade is stored in 255ths, so 0.5 is 128 / 255 in every mode. Measured on the test scene (1708 x 960): beta against vanilla 40 pixels differ, each by 1 of 255 in a channel, by day and by night; vanilla against vibrant 0 pixels.

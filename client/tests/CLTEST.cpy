@@ -761,9 +761,18 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MESH-FACE.
-*> As TEST-MESH-VERTEX, but only brightness out: the drawn brightness at full daylight, max(brightness, sky).
+*> As TEST-MESH-VERTEX, but only brightness out: the drawn brightness at full daylight, max(brightness, sky). A lit vertex (CC-0066, shim-abi
+*> section 9: a negative sky float; brightness = block + 256 x sky in 0 to 240, sky = -(1 + shade + 256 x occlusion) in 0 to 255) is decoded
+*> the way the world shader draws it in the beta mode: max(max(shade x block, 0.1), shade x sky).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-PACKED              BINARY-LONG.
+ 01 WS-OCCLUSION           BINARY-LONG.
+ 01 WS-SHADE               FLOAT-LONG.
+ 01 WS-LIGHT               BINARY-LONG.
+ 01 WS-SKY-LEVEL           BINARY-LONG.
+ 01 WS-BLOCK-LEVEL         BINARY-LONG.
+ 01 WS-DRAWN               FLOAT-LONG.
  01 WS-SKY                 FLOAT-SHORT.
  01 WS-R                   FLOAT-SHORT.
  01 WS-G                   FLOAT-SHORT.
@@ -781,11 +790,59 @@
  PROCEDURE DIVISION USING L-ADDR L-COUNT L-X L-Y L-Z L-FOUND L-BRIGHTNESS L-U L-V.
      CALL "TEST-MESH-VERTEX" USING L-ADDR L-COUNT L-X L-Y L-Z L-FOUND L-BRIGHTNESS L-U L-V WS-SKY
          WS-R WS-G WS-BLUE
+     IF WS-SKY < 0
+         COMPUTE WS-PACKED = 0 - WS-SKY - 1
+         DIVIDE WS-PACKED BY 256 GIVING WS-OCCLUSION
+         COMPUTE WS-SHADE = (WS-PACKED - WS-OCCLUSION * 256) / 255
+         MOVE L-BRIGHTNESS TO WS-LIGHT
+         DIVIDE WS-LIGHT BY 256 GIVING WS-SKY-LEVEL
+         COMPUTE WS-BLOCK-LEVEL = WS-LIGHT - WS-SKY-LEVEL * 256
+         COMPUTE WS-DRAWN = FUNCTION MAX(WS-SHADE * WS-BLOCK-LEVEL / 240, 0.1)
+         COMPUTE WS-DRAWN = FUNCTION MAX(WS-DRAWN, WS-SHADE * WS-SKY-LEVEL / 240)
+         MOVE WS-DRAWN TO L-BRIGHTNESS
+         GOBACK
+     END-IF
      IF WS-SKY > L-BRIGHTNESS
          MOVE WS-SKY TO L-BRIGHTNESS
      END-IF
      GOBACK.
  END PROGRAM TEST-MESH-FACE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-DRAWN.
+*> USING CLIENT-STATE, brightness in and out, sky (FLOAT-SHORT, the raw fields of a vertex from TEST-MESH-VERTEX): the brightness becomes the
+*> drawn one at the state's daylight (SK-U). A vertex that is not lit: max(brightness, sky x daylight). A lit vertex (CC-0066, shim-abi
+*> section 9: a negative sky float; brightness = block + 256 x sky in 0 to 240, sky = -(1 + shade + 256 x occlusion) in 0 to 255), the way the
+*> world shader draws it in the beta mode: max(max(shade x block, 0.1), shade x sky x daylight).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-PACKED              BINARY-LONG.
+ 01 WS-OCCLUSION           BINARY-LONG.
+ 01 WS-SHADE               FLOAT-LONG.
+ 01 WS-LIGHT               BINARY-LONG.
+ 01 WS-SKY-LEVEL           BINARY-LONG.
+ 01 WS-BLOCK-LEVEL         BINARY-LONG.
+ 01 WS-DRAWN               FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-BRIGHTNESS           FLOAT-SHORT.
+ 01 L-SKY                  FLOAT-SHORT.
+ PROCEDURE DIVISION USING CLIENT-STATE L-BRIGHTNESS L-SKY.
+     IF L-SKY < 0
+         COMPUTE WS-PACKED = 0 - L-SKY - 1
+         DIVIDE WS-PACKED BY 256 GIVING WS-OCCLUSION
+         COMPUTE WS-SHADE = (WS-PACKED - WS-OCCLUSION * 256) / 255
+         MOVE L-BRIGHTNESS TO WS-LIGHT
+         DIVIDE WS-LIGHT BY 256 GIVING WS-SKY-LEVEL
+         COMPUTE WS-BLOCK-LEVEL = WS-LIGHT - WS-SKY-LEVEL * 256
+         COMPUTE WS-DRAWN = FUNCTION MAX(WS-SHADE * WS-BLOCK-LEVEL / 240, 0.1)
+         COMPUTE WS-DRAWN = FUNCTION MAX(WS-DRAWN, WS-SHADE * WS-SKY-LEVEL / 240 * SK-U / 1000)
+     ELSE
+         COMPUTE WS-DRAWN = FUNCTION MAX(L-BRIGHTNESS, L-SKY * SK-U / 1000)
+     END-IF
+     MOVE WS-DRAWN TO L-BRIGHTNESS
+     GOBACK.
+ END PROGRAM TEST-DRAWN.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-STEP.

@@ -5,9 +5,10 @@
 *> neighbour. A neighbour hides a face when its face toward it covers the whole face of the quad's state
 *> (state-faces.cob: a full block covers every face, a bottom slab the lower half of a side only), or when it is the same block that fills the cube without occluding (ST-LIKE: lucite against lucite; leaves hide against any leaves block only while the cutoutLeaves option is off, CL-LEAVES-CULL and ST-LEAF; a door, a trapdoor or a fence
 *> beside its like hides nothing). The face's light is its direction's factor (up 1.0, north and south 0.8,
-*> east and west 0.6, down 0.5) times the light of the cell it looks into: the vertex's brightness is
-*> factor x block light / 15, at least 0.1, and its sky term factor x sky light / 15; the shader draws
-*> max(brightness, sky x daylight), so a change of daylight needs no new mesh. The vertex tint is white,
+*> east and west 0.6, down 0.5) and the light of the cell it looks into, carried apart as a lit vertex
+*> (CC-0066; shim-abi section 9): the brightness float is 16 x block light + 4096 x sky light, the sky float
+*> -(1 + shade + 256 x occlusion) with the shade in 255ths and the occlusion 255 (none); the shader combines them by the
+*> lighting mode, so a change of daylight or of the mode needs no new mesh. The vertex tint is white,
 *> except for a face with a tintindex whose block has a tint source (43 section 2: TINT-BLOCK-COLOR with
 *> the block's name, ST-BLOCK-NAME, at the cell's position in the world; the biome blend of 43 section
 *> 4): its colour as RGB multipliers. Faces whose sprite has partial alpha go to the translucent list.
@@ -321,6 +322,7 @@
  01 WS-HIDDEN              BINARY-LONG.
  01 WS-SPRITE              BINARY-LONG.
  01 WS-BRIGHT              FLOAT-SHORT.
+ 01 WS-SHADE255            BINARY-LONG.
  01 WS-SKYTERM             FLOAT-SHORT.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
@@ -342,8 +344,9 @@
     05 WS-POS              FLOAT-SHORT OCCURS 273 TIMES.   *> k / 16, k = 0 to 272 (index k + 1)
  01 WS-LIGHTS.
     05 WS-LIGHT-DIR OCCURS 6 TIMES.
-       10 WS-LB            FLOAT-SHORT OCCURS 16 TIMES.     *> max(factor x block light / 15, 0.1)
-       10 WS-LS            FLOAT-SHORT OCCURS 16 TIMES.     *> factor x sky light / 15
+       10 WS-LB            FLOAT-SHORT OCCURS 16 TIMES.     *> 16 x block light (the smooth units of 12 section 1.4)
+       10 WS-LS            FLOAT-SHORT OCCURS 16 TIMES.     *> 4096 x sky light
+       10 WS-LSHADE        FLOAT-SHORT.                     *> -(1 + the face shade in 255ths + 256 x 255): no occlusion yet
  01 WS-BLOCK-ID            BINARY-LONG.
  01 WS-NAME                PIC X(32).
  01 WS-TINT-INDEX          BINARY-LONG.
@@ -371,9 +374,11 @@
          END-PERFORM
          PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
              PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 15
-                 COMPUTE WS-LB(WS-D, WS-C + 1) = FUNCTION MAX(WS-FACTOR(WS-D) * WS-C / 15, 0.1)
-                 COMPUTE WS-LS(WS-D, WS-C + 1) = WS-FACTOR(WS-D) * WS-C / 15
+                 COMPUTE WS-LB(WS-D, WS-C + 1) = WS-C * 16
+                 COMPUTE WS-LS(WS-D, WS-C + 1) = WS-C * 4096
              END-PERFORM
+             COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-D) * 255
+             COMPUTE WS-LSHADE(WS-D) = 0 - 65281 - WS-SHADE255
          END-PERFORM
          MOVE 1 TO WS-READY
      END-IF
@@ -517,8 +522,8 @@
                              CALL "MESH-CELL" USING CLIENT-STATE L-ROW WS-NEIGHBOURS WS-HEIGHT WS-X
                                  WS-Y WS-Z WS-LIGHT-D WS-NSTATE WS-NSKY WS-NBLOCK
                          END-IF
-                         MOVE WS-LB(WS-D, WS-NBLOCK + 1) TO WS-BRIGHT
-                         MOVE WS-LS(WS-D, WS-NSKY + 1) TO WS-SKYTERM
+                         COMPUTE WS-BRIGHT = WS-LB(WS-D, WS-NBLOCK + 1) + WS-LS(WS-D, WS-NSKY + 1)
+                         MOVE WS-LSHADE(WS-D) TO WS-SKYTERM
                          MOVE BM-SPRITE(WS-BM, WS-Q) TO WS-SPRITE
 *>                       The four corners: atlas coordinates baked, positions from the table of sixteenths
 *>                       (a corner that is not on a sixteenth is added up).
