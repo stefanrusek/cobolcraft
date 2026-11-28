@@ -36,6 +36,10 @@
  01 WS-COL                 BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -43,7 +47,7 @@
  01 L-Z                    BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-FLAG.
-     MOVE 0 TO L-FLAG
+     MOVE WS-C0 TO L-FLAG
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-SID > 0
          MOVE LY-WP(L-K, WS-SID) TO L-FLAG
@@ -60,6 +64,10 @@
  01 WS-COL                 BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -67,7 +75,7 @@
  01 L-Z                    BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-LEVEL.
-     MOVE 0 TO L-LEVEL
+     MOVE WS-C0 TO L-LEVEL
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-SID > 0
          IF LY-WP(L-K, WS-SID) = 1
@@ -82,7 +90,8 @@
  PROGRAM-ID. L32-SET-STORED.
 *> USING layer, x, y, z, level: writes a level into the working layer of the cell's section (setStoredLevel, which the caller has checked
 *> stores light), marks the section changed and adds to the affected set the section of the cell and those of the cells at offsets
-*> -1 and +1 on each axis (6.4 a).
+*> -1 and +1 on each axis (6.4 a). A cell that is on no face of its section affects its own section only and needs no second search; the local coordinates come from the
+*> low byte of each coordinate (EN-TL16, as in L32-LOCATE).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -102,48 +111,65 @@
  01 WS-YHI                 BINARY-LONG.
  01 WS-ZLO                 BINARY-LONG.
  01 WS-ZHI                 BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-X                    BINARY-LONG.
+ 01 L-X-R REDEFINES L-X.
+    05 L-XB                BINARY-CHAR UNSIGNED.
  01 L-Y                    BINARY-LONG.
+ 01 L-Y-R REDEFINES L-Y.
+    05 L-YB                BINARY-CHAR UNSIGNED.
  01 L-Z                    BINARY-LONG.
+ 01 L-Z-R REDEFINES L-Z.
+    05 L-ZB                BINARY-CHAR UNSIGNED.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-LEVEL.
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
      CALL "L32-NIBBLE-SET" USING LW-D WS-INDEX L-LEVEL
-     MOVE 1 TO LY-CH(L-K, WS-SID)
-     MOVE 0 TO WS-XLO WS-XHI WS-YLO WS-YHI WS-ZLO WS-ZHI
-     COMPUTE WS-LC = FUNCTION MOD(L-X, 16)
+     MOVE WS-C1 TO LY-CH(L-K, WS-SID)
+     MOVE WS-C1 TO LY-AF(L-K, WS-SID)
+     MOVE WS-C0 TO WS-XLO WS-XHI WS-YLO WS-YHI WS-ZLO WS-ZHI
+     MOVE EN-TL16(L-XB + 1) TO WS-LC
      IF WS-LC = 0
-         MOVE -1 TO WS-XLO
+         MOVE WS-CM1 TO WS-XLO
      END-IF
      IF WS-LC = 15
-         MOVE 1 TO WS-XHI
+         MOVE WS-C1 TO WS-XHI
      END-IF
-     COMPUTE WS-LC = FUNCTION MOD(L-Y, 16)
+     MOVE EN-TL16(L-YB + 1) TO WS-LC
      IF WS-LC = 0
-         MOVE -1 TO WS-YLO
+         MOVE WS-CM1 TO WS-YLO
      END-IF
      IF WS-LC = 15
-         MOVE 1 TO WS-YHI
+         MOVE WS-C1 TO WS-YHI
      END-IF
-     COMPUTE WS-LC = FUNCTION MOD(L-Z, 16)
+     MOVE EN-TL16(L-ZB + 1) TO WS-LC
      IF WS-LC = 0
-         MOVE -1 TO WS-ZLO
+         MOVE WS-CM1 TO WS-ZLO
      END-IF
      IF WS-LC = 15
-         MOVE 1 TO WS-ZHI
+         MOVE WS-C1 TO WS-ZHI
+     END-IF
+     IF WS-XLO = 0 AND WS-XHI = 0 AND WS-YLO = 0 AND WS-YHI = 0 AND WS-ZLO = 0 AND WS-ZHI = 0
+         GOBACK
      END-IF
      PERFORM VARYING WS-DX FROM WS-XLO BY 1 UNTIL WS-DX > WS-XHI
          PERFORM VARYING WS-DY FROM WS-YLO BY 1 UNTIL WS-DY > WS-YHI
              PERFORM VARYING WS-DZ FROM WS-ZLO BY 1 UNTIL WS-DZ > WS-ZHI
-                 COMPUTE WS-X = L-X + WS-DX
-                 COMPUTE WS-Y = L-Y + WS-DY
-                 COMPUTE WS-Z = L-Z + WS-DZ
+                 MOVE L-X TO WS-X
+                 ADD WS-DX TO WS-X
+                 MOVE L-Y TO WS-Y
+                 ADD WS-DY TO WS-Y
+                 MOVE L-Z TO WS-Z
+                 ADD WS-DZ TO WS-Z
                  CALL "L32-LOCATE" USING WS-X WS-Y WS-Z WS-COL WS-SID WS-INDEX
                  IF WS-SID > 0
-                     MOVE 1 TO LY-AF(L-K, WS-SID)
+                     MOVE WS-C1 TO LY-AF(L-K, WS-SID)
                  END-IF
              END-PERFORM
          END-PERFORM

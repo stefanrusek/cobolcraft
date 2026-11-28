@@ -22,7 +22,7 @@
     05 EN-CADDR                USAGE POINTER OCCURS 4096 TIMES.
 *>  L32-LOCATE's tables and memo: EN-TL16 the low four bits of a byte (the local coordinate of a coordinate's low byte), EN-T256 and EN-T16 the multiples of 256 and 16,
 *>  EN-SYTAB the section index (from the lowest light section) of a Y offset from the bottom of it, EN-LOWY / EN-NLY the Y of the bottom of the light sections and their height,
-*>  EN-M-* the last chunk column found (valid until a column is made or dropped).
+*>  EN-M-* the last chunk column found (valid until a column is made or dropped), EN-M-BASE the section id of its lowest light section.
     05 EN-TL16                 BINARY-LONG OCCURS 256 TIMES.
     05 EN-T256                 BINARY-LONG OCCURS 16 TIMES.
     05 EN-T16                  BINARY-LONG OCCURS 16 TIMES.
@@ -33,6 +33,7 @@
     05 EN-M-OX                 BINARY-LONG.
     05 EN-M-OZ                 BINARY-LONG.
     05 EN-M-COL                BINARY-LONG.
+    05 EN-M-BASE               BINARY-LONG.
     05 EN-OWN-U                BINARY-LONG OCCURS 4096 TIMES.
     05 EN-OWN-D                BINARY-LONG OCCURS 4096 TIMES.
     05 EN-OWN-X                BINARY-LONG OCCURS 4096 TIMES.

@@ -40,49 +40,106 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-NIBBLE-GET.
 *> USING a 2048-byte layer, cell index 0 to 4095; gives the level 0 to 15 (the low nibble of byte index >> 1 for an even index).
+*> The byte number, the half of the byte and the two nibbles of a byte value are read from tables filled on the first call, so a read is table lookups only (a COMPUTE or a
+*> DIVIDE goes through the decimal arithmetic of the run time, the slow part of a per-cell program).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
+ 01 WS-CELLS.
+    05 WS-CELL             OCCURS 4096 TIMES.
+       10 WS-BYTE          BINARY-LONG.
+       10 WS-ODD           BINARY-LONG.
+ 01 WS-VALUES.
+    05 WS-VALUE            OCCURS 256 TIMES.
+       10 WS-LOW           BINARY-LONG.
+       10 WS-HIGH          BINARY-LONG.
  LINKAGE SECTION.
  01 L-AREA.
     05 L-B                 BINARY-CHAR UNSIGNED OCCURS 2048 TIMES.
  01 L-INDEX                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-AREA L-INDEX L-LEVEL.
-     DIVIDE L-INDEX BY 2 GIVING WS-Q REMAINDER WS-R
-     IF WS-R = 0
-         COMPUTE L-LEVEL = FUNCTION MOD(L-B(WS-Q + 1), 16)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             DIVIDE WS-I BY 2 GIVING WS-Q REMAINDER WS-R
+             COMPUTE WS-BYTE(WS-I + 1) = WS-Q + 1
+             MOVE WS-R TO WS-ODD(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
+             DIVIDE WS-I BY 16 GIVING WS-HIGH(WS-I + 1) REMAINDER WS-LOW(WS-I + 1)
+         END-PERFORM
+     END-IF
+     IF WS-ODD(L-INDEX + 1) = 0
+         MOVE WS-LOW(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
      ELSE
-         COMPUTE L-LEVEL = L-B(WS-Q + 1) / 16
+         MOVE WS-HIGH(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
      END-IF
      GOBACK.
  END PROGRAM L32-NIBBLE-GET.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-NIBBLE-SET.
-*> USING a 2048-byte layer, cell index, level 0 to 15; stores the level and keeps the other nibble of the byte.
+*> USING a 2048-byte layer, cell index, level 0 to 15; stores the level and keeps the other nibble of the byte. Table lookups only, as in L32-NIBBLE-GET: WS-KEEP-HIGH and
+*> WS-KEEP-LOW are a byte value with one nibble cleared, WS-SHIFT a level times 16 and WS-CHAR the byte of a value.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
  01 WS-V                   BINARY-LONG.
- 01 WS-HI                  BINARY-LONG.
+ 01 WS-ONE.
+    05 WS-ONE-B            BINARY-CHAR UNSIGNED.
+ 01 WS-CELLS.
+    05 WS-CELL             OCCURS 4096 TIMES.
+       10 WS-BYTE          BINARY-LONG.
+       10 WS-ODD           BINARY-LONG.
+ 01 WS-VALUES.
+    05 WS-VALUE            OCCURS 256 TIMES.
+       10 WS-KEEP-LOW      BINARY-LONG.
+       10 WS-KEEP-HIGH     BINARY-LONG.
+       10 WS-CHAR          PIC X.
+ 01 WS-SHIFTS.
+    05 WS-SHIFT            BINARY-LONG OCCURS 16 TIMES.
  LINKAGE SECTION.
  01 L-AREA.
     05 L-B                 BINARY-CHAR UNSIGNED OCCURS 2048 TIMES.
+ 01 L-AREA-X REDEFINES L-AREA.
+    05 L-C                 PIC X OCCURS 2048 TIMES.
  01 L-INDEX                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-AREA L-INDEX L-LEVEL.
-     DIVIDE L-INDEX BY 2 GIVING WS-Q REMAINDER WS-R
-     ADD 1 TO WS-Q
-     MOVE L-B(WS-Q) TO WS-V
-     IF WS-R = 0
-         COMPUTE WS-HI = WS-V / 16
-         COMPUTE L-B(WS-Q) = WS-HI * 16 + L-LEVEL
-     ELSE
-         COMPUTE L-B(WS-Q) = L-LEVEL * 16 + FUNCTION MOD(WS-V, 16)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             DIVIDE WS-I BY 2 GIVING WS-Q REMAINDER WS-R
+             COMPUTE WS-BYTE(WS-I + 1) = WS-Q + 1
+             MOVE WS-R TO WS-ODD(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
+             DIVIDE WS-I BY 16 GIVING WS-Q REMAINDER WS-R
+             MOVE WS-R TO WS-KEEP-LOW(WS-I + 1)
+             COMPUTE WS-KEEP-HIGH(WS-I + 1) = WS-Q * 16
+             MOVE WS-I TO WS-ONE-B
+             MOVE WS-ONE TO WS-CHAR(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 15
+             COMPUTE WS-SHIFT(WS-I + 1) = WS-I * 16
+         END-PERFORM
      END-IF
+     MOVE WS-BYTE(L-INDEX + 1) TO WS-Q
+     IF WS-ODD(L-INDEX + 1) = 0
+         MOVE WS-KEEP-HIGH(L-B(WS-Q) + 1) TO WS-V
+         ADD L-LEVEL TO WS-V
+     ELSE
+         MOVE WS-KEEP-LOW(L-B(WS-Q) + 1) TO WS-V
+         ADD WS-SHIFT(L-LEVEL + 1) TO WS-V
+     END-IF
+     MOVE WS-CHAR(WS-V + 1) TO L-C(WS-Q)
      GOBACK.
  END PROGRAM L32-NIBBLE-SET.
 
@@ -119,9 +176,8 @@
        10 WS-DX            BINARY-LONG.
        10 WS-DY            BINARY-LONG.
        10 WS-DZ            BINARY-LONG.
- 01 WS-INIT                PIC 9 VALUE 0.
- 01 WS-Q                   BINARY-LONG.
- 01 WS-R                   BINARY-LONG.
+       10 WS-OPP           BINARY-LONG.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
  LINKAGE SECTION.
  01 L-ORD                  BINARY-LONG.
  01 L-DX                   BINARY-LONG.
@@ -140,12 +196,17 @@
          MOVE 0 TO WS-DX(5) WS-DY(5) WS-DZ(5) WS-DX(6) WS-DY(6) WS-DZ(6)
          MOVE -1 TO WS-DX(5)
          MOVE 1 TO WS-DX(6)
+         MOVE 1 TO WS-OPP(1)
+         MOVE 0 TO WS-OPP(2)
+         MOVE 3 TO WS-OPP(3)
+         MOVE 2 TO WS-OPP(4)
+         MOVE 5 TO WS-OPP(5)
+         MOVE 4 TO WS-OPP(6)
      END-IF
      MOVE WS-DX(L-ORD + 1) TO L-DX
      MOVE WS-DY(L-ORD + 1) TO L-DY
      MOVE WS-DZ(L-ORD + 1) TO L-DZ
-     DIVIDE L-ORD BY 2 GIVING WS-Q REMAINDER WS-R
-     COMPUTE L-OPP = WS-Q * 2 + 1 - WS-R
+     MOVE WS-OPP(L-ORD + 1) TO L-OPP
      GOBACK.
  END PROGRAM L32-DIRECTION.
 
@@ -919,7 +980,8 @@
 *> USING world x, y, z; gives the column (the chunk's cache row, 0 when the chunk has no column), the section id (0 outside the light
 *> sections EN-LOWL to EN-LOWL + EN-NL - 1) and the nibble index of the cell in its section (1). The local coordinate of each axis is read from the low
 *> byte of the coordinate (a binary integer's low four bits are its value mod 16, also for a negative one) through EN-TL16; the column of the chunk last found is kept (EN-M-*) so
-*> that the cells of one chunk need no search; the section comes from EN-SYTAB. No FUNCTION MOD or division on the common path (they are the slow operations of the arithmetic).
+*> that the cells of one chunk need no search (EN-M-BASE is the section id of its lowest light section); the section comes from EN-SYTAB. The common path is MOVE, ADD and
+*> SUBTRACT of binary items and table lookups only: a COMPUTE, a GIVING or a FUNCTION goes through the decimal arithmetic of the run time.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -932,6 +994,10 @@
  01 WS-CZ                  BINARY-LONG.
  01 WS-K                   BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
  01 L-X-R REDEFINES L-X.
@@ -946,12 +1012,14 @@
  01 L-SID                  BINARY-LONG.
  01 L-INDEX                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-COL L-SID L-INDEX.
-     MOVE 0 TO L-COL L-SID L-INDEX
+     MOVE WS-C0 TO L-COL L-SID L-INDEX
      MOVE EN-TL16(L-XB + 1) TO WS-LX
      MOVE EN-TL16(L-YB + 1) TO WS-LY
      MOVE EN-TL16(L-ZB + 1) TO WS-LZ
-     SUBTRACT WS-LX FROM L-X GIVING WS-OX
-     SUBTRACT WS-LZ FROM L-Z GIVING WS-OZ
+     MOVE L-X TO WS-OX
+     SUBTRACT WS-LX FROM WS-OX
+     MOVE L-Z TO WS-OZ
+     SUBTRACT WS-LZ FROM WS-OZ
      IF EN-M-VALID = 1 AND WS-OX = EN-M-OX AND WS-OZ = EN-M-OZ
          MOVE EN-M-COL TO L-COL
      ELSE
@@ -961,16 +1029,23 @@
          IF WS-SLOT > 0
              MOVE WS-SLOT TO L-COL
          END-IF
-         MOVE 1 TO EN-M-VALID
+         MOVE WS-C1 TO EN-M-VALID
          MOVE WS-OX TO EN-M-OX
          MOVE WS-OZ TO EN-M-OZ
          MOVE L-COL TO EN-M-COL
+         COMPUTE EN-M-BASE = (L-COL - 1) * 26 + 1
      END-IF
      IF L-COL > 0
-         COMPUTE WS-K = L-Y - WS-LY - EN-LOWY + 1
+         MOVE L-Y TO WS-K
+         SUBTRACT WS-LY FROM WS-K
+         SUBTRACT EN-LOWY FROM WS-K
+         ADD 1 TO WS-K
          IF WS-K >= 1 AND WS-K <= EN-NLY
-             COMPUTE L-SID = (L-COL - 1) * 26 + EN-SYTAB(WS-K) + 1
-             COMPUTE L-INDEX = EN-T256(WS-LY + 1) + EN-T16(WS-LZ + 1) + WS-LX
+             MOVE EN-M-BASE TO L-SID
+             ADD EN-SYTAB(WS-K) TO L-SID
+             MOVE EN-T256(WS-LY + 1) TO L-INDEX
+             ADD EN-T16(WS-LZ + 1) TO L-INDEX
+             ADD WS-LX TO L-INDEX
          END-IF
      END-IF
      GOBACK.
@@ -1051,23 +1126,29 @@
  01 WS-REL                 BINARY-LONG.
  01 WS-S                   BINARY-LONG.
  COPY CELLS.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
  01 L-Z                    BINARY-LONG.
  01 L-STATE                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-STATE.
-     MOVE 1 TO L-STATE
+     MOVE WS-C1 TO L-STATE
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-COL > 0
          IF EN-AVAIL(WS-COL) = 1
-             MOVE 0 TO L-STATE
-             COMPUTE WS-REL = WS-SID - (WS-COL - 1) * 26 - 1
+             MOVE WS-C0 TO L-STATE
+             MOVE WS-SID TO WS-REL
+             SUBTRACT EN-M-BASE FROM WS-REL
              IF WS-SID > 0 AND WS-REL >= 1 AND WS-REL <= EN-NS
                  SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
                  MOVE CE-STATE((WS-REL - 1) * 4096 + WS-INDEX + 1) TO WS-S
                  IF EN-ISAIR(WS-S + 1) = 0
-                     COMPUTE L-STATE = WS-S + EN-STBASE
+                     MOVE WS-S TO L-STATE
+                     ADD EN-STBASE TO L-STATE
                  END-IF
              END-IF
          END-IF
@@ -1082,7 +1163,15 @@
 *> Bits 0-3 level, bit 4 + ordinal one direction, 1024 from empty shape, 2048 increase from emission.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- 01 WS-BIT                 BINARY-LONG.
+ 01 WS-BITS.
+    05 FILLER              BINARY-LONG VALUE 16.
+    05 FILLER              BINARY-LONG VALUE 32.
+    05 FILLER              BINARY-LONG VALUE 64.
+    05 FILLER              BINARY-LONG VALUE 128.
+    05 FILLER              BINARY-LONG VALUE 256.
+    05 FILLER              BINARY-LONG VALUE 512.
+ 01 WS-BIT-T REDEFINES WS-BITS.
+    05 WS-BIT              BINARY-LONG OCCURS 6 TIMES.
  LINKAGE SECTION.
  01 L-KIND                 BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
@@ -1090,18 +1179,20 @@
  01 L-DIR                  BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  PROCEDURE DIVISION USING L-KIND L-LEVEL L-EMPTY L-DIR L-ENTRY.
-     COMPUTE WS-BIT = 16 * 2 ** L-DIR
+     MOVE L-LEVEL TO L-ENTRY
      EVALUATE L-KIND
          WHEN 1
-             COMPUTE L-ENTRY = L-LEVEL + 1008
+             ADD 1008 TO L-ENTRY
          WHEN 2
-             COMPUTE L-ENTRY = L-LEVEL + 1008 - WS-BIT
+             ADD 1008 TO L-ENTRY
+             SUBTRACT WS-BIT(L-DIR + 1) FROM L-ENTRY
          WHEN 3
-             COMPUTE L-ENTRY = L-LEVEL + 1008 + 2048
+             ADD 3056 TO L-ENTRY
          WHEN 4
-             COMPUTE L-ENTRY = L-LEVEL + 1008 - WS-BIT
+             ADD 1008 TO L-ENTRY
+             SUBTRACT WS-BIT(L-DIR + 1) FROM L-ENTRY
          WHEN 5
-             COMPUTE L-ENTRY = L-LEVEL + WS-BIT
+             ADD WS-BIT(L-DIR + 1) TO L-ENTRY
      END-EVALUATE
      IF L-EMPTY = 1 AND L-KIND >= 3
          ADD 1024 TO L-ENTRY
@@ -1128,9 +1219,18 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-ENTRY-DECODE.
 *> USING entry; gives the from level, the direction bits (0 to 63, bit = ordinal), the from-empty-shape flag and the from-emission flag (3).
+*> An entry is 0 to 4095: the four parts of each are in a table filled on the first call.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-REST                BINARY-LONG.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-PARTS.
+    05 WS-PART             OCCURS 4096 TIMES.
+       10 WS-P-LEVEL       BINARY-LONG.
+       10 WS-P-BITS        BINARY-LONG.
+       10 WS-P-EMPTY       BINARY-LONG.
+       10 WS-P-EMISSION    BINARY-LONG.
  LINKAGE SECTION.
  01 L-ENTRY                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
@@ -1138,13 +1238,22 @@
  01 L-EMPTY                BINARY-LONG.
  01 L-EMISSION             BINARY-LONG.
  PROCEDURE DIVISION USING L-ENTRY L-LEVEL L-BITS L-EMPTY L-EMISSION.
-     COMPUTE L-LEVEL = FUNCTION MOD(L-ENTRY, 16)
-     COMPUTE WS-REST = L-ENTRY / 16
-     COMPUTE L-BITS = FUNCTION MOD(WS-REST, 64)
-     COMPUTE WS-REST = L-ENTRY / 1024
-     COMPUTE L-EMPTY = FUNCTION MOD(WS-REST, 2)
-     COMPUTE WS-REST = L-ENTRY / 2048
-     COMPUTE L-EMISSION = FUNCTION MOD(WS-REST, 2)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             COMPUTE WS-P-LEVEL(WS-I + 1) = FUNCTION MOD(WS-I, 16)
+             COMPUTE WS-REST = WS-I / 16
+             COMPUTE WS-P-BITS(WS-I + 1) = FUNCTION MOD(WS-REST, 64)
+             COMPUTE WS-REST = WS-I / 1024
+             COMPUTE WS-P-EMPTY(WS-I + 1) = FUNCTION MOD(WS-REST, 2)
+             COMPUTE WS-REST = WS-I / 2048
+             COMPUTE WS-P-EMISSION(WS-I + 1) = FUNCTION MOD(WS-REST, 2)
+         END-PERFORM
+     END-IF
+     MOVE WS-P-LEVEL(L-ENTRY + 1) TO L-LEVEL
+     MOVE WS-P-BITS(L-ENTRY + 1) TO L-BITS
+     MOVE WS-P-EMPTY(L-ENTRY + 1) TO L-EMPTY
+     MOVE WS-P-EMISSION(L-ENTRY + 1) TO L-EMISSION
      GOBACK.
  END PROGRAM L32-ENTRY-DECODE.
 
