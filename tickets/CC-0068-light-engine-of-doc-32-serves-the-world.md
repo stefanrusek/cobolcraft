@@ -1,0 +1,47 @@
+---
+spile: ticket
+id: CC-0068
+type: feature
+status: draft
+owner: stefanrusek
+resolution:
+blocked_by: []
+created: 2026-11-28
+relations:
+  depends_on: []
+  relates_to: [CC-0007]
+  supersedes: []
+implementation:
+  branch:
+  pr:
+---
+
+# CC-0068: The light engine of doc 32 serves the world
+
+## Summary
+The light the server computes follows `docs/protocol/32-light-engine.md` for every caller: sky light spreads sideways and both kinds of light respect the face shapes of blocks such as slabs and stairs. The column stand-in and the client's sky stopgap are removed.
+
+## User Stories
+
+### As a Player, I want places under overhangs and beside openings lit by the sky
+- Given a cell below an overhang next to open sky, when the chunk is lit, then its sky light is the level the spreading rules of §5.2 give, not 0.
+- Given a slab or a stair, when light meets it, then it passes or is stopped by the face shapes as §2.1 describes.
+- Given I place or break a block, when the light changes, then the changed sections reach the client with the levels of the doc-32 engine.
+
+### As a Contributor, I want one light engine
+- Given any program that reads light (mobs, growth, redstone, portals), when it asks for a level, then the answer comes from the doc-32 engine, and `core/src/light.cob` and `core/src/light-spread.cob` are gone.
+- Given the client receives chunk light, when it meshes, then it uses the stored levels and `client/src/sky-stopgap.cob` is gone.
+
+## Functional Requirements
+- FR-001: block light per §5.1 and sky light per §5.2 and §5.3 with occlusion per §2 and the overrides of §7, over all loaded chunks and all sections of a dimension, for every block state.
+- FR-002: the validation cases of §10 and the worked examples of §5.4 hold.
+- FR-003: every caller of the stand-in is served by the engine; the stand-in programs are removed.
+- FR-004: the client sky stopgap is removed and the client applies light as §8.2 describes.
+- FR-005: chunk and Light Update packets carry the engine's levels.
+
+## Notes
+> [!NOTE]
+> Current state (survey of 2026-11-28, and CC-0007 "State at the end of the polish run"). `core/src/light.cob` serves every caller: `LIGHT-SKY` (769) works column by column without sideways spreading; `LIGHT-ADD` (83), `LIGHT-REMOVE` (216), `LIGHT-FRESH` (341), `LIGHT-BLOCK-CHANGED` (584), `LIGHT-UPDATE-BUILD` (1138). `core/src/light-spread.cob` approximates sideways sky light for mob and growth rules only. The doc-32 engine is `core/src/light-32.cob` to `light-32e.cob` with `core/copy/L32.cpy`: a fixed window of 4 by 4 chunks, 4 sections, 64 block-state ids, not connected; only `L32-EFFECTIVE-SKY`, `L32-PATH-COST` and `L32-BLOCK-RULES` are called. T0697 (`specs/002-client-polish/tasks/core/phase-42c.md:61`) is ticked with the note NOT DONE: the callers use the chunk cache of `CELLS.cpy`. T19506 (`tasks/lanes/p46c.md:11`): the block is the engine itself. Branch `002-lane-p46d`: fd9fde0d (engine with a persistent 6 by 6 window over the chunk cache, not connected), 27049faa (locate and bit tables), 1a9f576d (the finding that it stays unconnected). Cut task lines: T33604 (bugblack: no sideways sky spreading, no face-shape occlusion of the sky column), T62504 (bugstairlight: stairs and slabs leak block light, sky 0 under a slab or overhang, soul sand dampening unknown). `client/src/sky-stopgap.cob` is marked "REMOVE WHEN CC-0007 LANDS" and is called from `mesher.cob:880-883`, `mesher-fluid` and `world-replica.cob:490`.
+
+> [!NOTE]
+> The second SDD run kept this out of scope (FR-043 of `specs/002-client-polish/spec.md`, plan decision D-light). The operator named lighting the biggest visible issue on 2026-11-28.

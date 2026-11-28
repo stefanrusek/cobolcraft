@@ -1,0 +1,55 @@
+---
+spile: ticket
+id: CC-0067
+type: feature
+status: draft
+owner: stefanrusek
+resolution:
+blocked_by: []
+created: 2026-11-28
+relations:
+  depends_on: [CC-0066]
+  relates_to: [CC-0007]
+  supersedes: []
+implementation:
+  branch:
+  pr:
+---
+
+# CC-0067: Vanilla lighting mode
+
+## Summary
+In the vanilla lighting mode the world is lit as `docs/protocol/12-client-rendering.md` §1 describes: directional face brightness, smooth lighting with ambient occlusion, the emission floor, and the 16 by 16 light map with its curve, tint, day timeline inputs and brightness option. Entities, block entities, the hand and particles are lit through the same light map. This covers the lighting stories of CC-0007.
+
+## User Stories
+
+### As a Player, I want block faces lit as in the rendering reference
+- Given the vanilla mode, when I look at terrain, then each face has the directional brightness of §1.1, with the nether table in a nether-type dimension and no shading for quads with `shade:false`.
+- Given the vanilla mode and smooth lighting on, when I look at a corner or an edge between blocks, then the vertices are lit and darkened by the algorithm of §1.3 to §1.5 and §1.7.
+- Given smooth lighting is off or a block is excluded by §1.2, when it is drawn, then it uses the flat path of §1.6.
+- Given a block that emits light, when it is drawn, then its block light is at least its emission (§1.4).
+
+### As a Player, I want light levels to turn into colours as in the rendering reference
+- Given block light and sky light at a place, when it is drawn, then its colour comes from the light map of §1.8.
+- Given the day passes, when night falls, then sky-lit places take the sky light factor and colour of the day timeline (§1.8b, §3.2).
+- Given the brightness option, when I change it, then dark places are lifted as step 8 and 9 of §1.8 describe.
+- Given the Night Vision or the Darkness effect, when it is active, then the light map follows §1.8b.
+
+### As a Player, I want everything in the world lit the same way
+- Given an entity, a block entity, a particle or my hand, when it is drawn, then it takes its light coordinates through the light map (§1.9, §6.9-6.10, 42-particles, 52-1, 34-9).
+
+## Functional Requirements
+- FR-001: face brightness per §1.1, including the `cardinal_light` nether table and `shade:false`.
+- FR-002: smooth lighting and ambient occlusion per §1.2 to §1.5 and §1.7, including the `ambientocclusion` model key and the `ao` option; the worked examples of §9 hold.
+- FR-003: the emission floor of §1.4 with a per-state emission table on the client.
+- FR-004: the light map of §1.8 with every input of §1.8b (block factor and flicker, block light tint, sky factor and colour, ambient colour per dimension, night vision, darkness, boss darkening, brightness option); the worked values of §9 V6 hold.
+- FR-005: the `gamma` option is read, shown on the options screen and applied.
+- FR-006: entities, ground items, block entities, signs, paintings, the hand and particles are lit through the light map with their documented light coordinates; emissive layers and emissive particles stay at full light.
+- FR-007: the look of the result is reviewed by the operator from the screenshots of CC-0066.
+
+## Notes
+> [!NOTE]
+> Current state (survey of 2026-11-28). Terrain is flat per face with factors down 0.5, up 1.0, north/south 0.8, east/west 0.6 and a 0.1 floor on block light only (`client/src/mesher.cob:287-295`, 372-377); no nether table, no `shade:false` (`BM-SHADE`, `client/copy/CLSTATE.cpy:1397`), no emission table (T42004). Daylight is the stand-in `SK-U`, 1000 by day and 200 at night (`client/src/sky.cob:88-183`), passed by `cc_vk_daylight` (`client/src/submit.cob:108-110`). Entities use `max(sky × daylight, block)/15` with a 0.1 floor (`client/src/entities-render.cob:12-28`), paintings likewise (`entities-painting.cob:99`), the hand uses the two-light formula times the light at the eye (`hand.cob:294-422`, 1067-1071; T32907), particles are full bright (`particles-live.cob:19`, 362). `L32-BRIGHTNESS-CURVE` (`core/src/light-32.cob:312`) holds the curve of §1.8.
+
+> [!NOTE]
+> Open in the docs: the light map sampler filtering is inferred as bilinear (§1.8); the UiLightmap values (§10 question 11); the weather `sky_light_color` blend (§3.5 question 3). CC-0007 stays as it is; its sky, fog and cloud stories are not part of this ticket.
