@@ -296,6 +296,13 @@
              END-IF
              MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S)
              COMPUTE ST-LIKE(WS-S) = 1 - CL-BS-OPAQUE(WS-S)
+*>           The light a stand-in state gives off (standin-content section 1.1: the lit glowtube 15, the goto_pad 6, every other state 0).
+             EVALUATE CL-BS-TEXT(WS-S)
+                 WHEN "glowtube lit=true"
+                     MOVE 15 TO ST-EMIT(WS-S)
+                 WHEN "goto_pad"
+                     MOVE 6 TO ST-EMIT(WS-S)
+             END-EVALUATE
 *>           An opaque stand-in state is a whole face for its neighbours.
              IF CL-BS-OPAQUE(WS-S) = 1
                  PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
