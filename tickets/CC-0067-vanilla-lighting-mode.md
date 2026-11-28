@@ -54,3 +54,14 @@ In the vanilla lighting mode the world is lit as `docs/protocol/12-client-render
 
 > [!NOTE]
 > Open in the docs: the light map sampler filtering is inferred as bilinear (§1.8); the UiLightmap values (§10 question 11); the weather `sky_light_color` blend (§3.5 question 3). CC-0007 stays as it is; its sky, fog and cloud stories are not part of this ticket.
+
+> [!NOTE]
+> State on 006-lane-lightvanilla (2026-11-28). Done for terrain: smooth lighting and ambient occlusion of block quads (`client/src/mesher-smooth.cob`), the per-state emission and shade tables (`ST-EMIT`, `ST-DARK`, stand-in states included), the light map of §1.8 with the overworld day timeline and the `gamma` option read into `CL-GAMMA` (`client/src/lightmap.cob`). Not done: FR-006 (entities, ground items, block entities, the hand, particles); in FR-001 the nether table and `shade:false`; in FR-002 the `ambientocclusion` model key, the `ao` option and fluids (fluid faces keep one light for the face); in FR-004 the nether and end inputs, flicker, night vision, darkness and boss darkening; in FR-005 the options screen.
+
+> [!NOTE]
+> Gaps in `docs/protocol/12-client-rendering.md` found while implementing, and what the code does in each:
+> - §1.4 and §1.6 do not say which block state's emission is the floor when the light of the cell P+F is read for a face of the block at P. The code: on the flat path the emission of the block being drawn is the least block light of its faces; a cell sampled by the smooth path takes the emission of the state in that cell.
+> - §1.4 names `emissiveRendering` states (full bright) but no document lists which states have it. The code treats no state as such.
+> - §1.7 says `TransparentBlock` and its subclasses have shade 1.0 and names three subclasses "among them"; the full set of subclasses is not listed. The code takes shade 1.0 for a block whose class name in the block registry (24 part 1) contains `Transparent` but not `HalfTransparent`, or is `StainedGlassBlock`, `TintedGlassBlock`, `LightBlock`, `BarrierBlock` or `StructureVoidBlock`; 0.2 for `MudBlock` and `SoulSandBlock`; every other block by its collision shape (0.2 for a full block).
+> - §1.8b gives the sky factor and the sky light colour by the day timeline; how rain and thunder change them (§3.5) is not given as numbers for the light map. The code ignores the weather in the light map.
+
