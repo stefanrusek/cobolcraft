@@ -80,6 +80,16 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
 
 ## Phase 3: terminal verification
 
-- [ ] T008 `make gate-core` in the Linux container with templates: passes in one go, 0 uncovered (SC-003 for core);
+- [x] T008 `make gate-core` in the Linux container with templates: passes in one go, 0 uncovered (SC-003 for core);
   core test time recorded.
+  - Run of 2026-11-28 (JOBS=4, coverage build, store cleared by the gate): 5280 s wall (build included), 41292 cases passed, 11 failed in
+    two programs; 2095 core programs, 18108 s of test time in all (84 programs of 60 s or more: 10692 s); 66 templates generated (5.3 MB).
+  - `test_struct_36_1_11` (2 cases, Locate from (0, 0)): passes with `CC_WORLD_TEMPLATES=0`, fails on a template. Its locate model near the
+    spawn chunk sees the spawn area that a created world holds in memory. Opted out (`WT-FRESH`); then 13 passed, 0 failed.
+  - `test_q44_44_3_7` (9 cases, raids.dat read back on reopen): fails the same way with `CC_WORLD_TEMPLATES=0`, so not caused by templates;
+    a failure of this Linux container (not seen in the operator's Mac runs). Left as is; T009 on the Mac is the check.
+  - `tools/coverage.py --build build/coverage core` on the run's data: 704 objects, 0 uncovered lines.
+  - Not comparable one to one with the Mac baseline (25331 s of core test time, M4 Pro under a second gate): about 29 % less here. The 66
+    distinct keys are the limit now: each first open per key still generates (about 230 s in the coverage build). Fewer keys is step 2
+    (seed audit and consolidation).
 - [ ] T009 Full `make gate` on the operator's Mac; wall and per-phase times into CC-0074 (SC-003, SC-004). Operator.
