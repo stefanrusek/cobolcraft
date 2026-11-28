@@ -1,7 +1,7 @@
 *> Acceptance test US16-1, US16-2 (spec 002 FR-022, SC-009; 13 §7.2, §7.6): Options opens from the title screen and from the pause menu
 *> and returns there; an option's button shows "<name>: <value>" and changes the value at once (a flag, a named value, a number; view
 *> distance, sensitivity, FOV and GUI scale among them) and applies it (FOV degrees, turn per pixel, GUI scale limit); every option of
-*> the table (160) changed once is the same after a restart; a key option waits for a key and rebinds it.
+*> the table (161) changed once is the same after a restart; a key option waits for a key and rebinds it.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-F2US16-OPTIONS-SCREEN.
  DATA DIVISION.
@@ -25,7 +25,7 @@
  01 WS-ARG                 BINARY-LONG.
  01 WS-D1                  PIC 9(5).
  01 WS-BEFORE.
-    05 WS-B-VALUE          PIC X(64) OCCURS 160 TIMES.
+    05 WS-B-VALUE          PIC X(64) OCCURS 161 TIMES.
  01 WS-FILE-TEXT           PIC X(16384).
  01 WS-CAPACITY            BINARY-LONG VALUE 16384.
  01 WS-LENGTH              BINARY-LONG.
