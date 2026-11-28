@@ -234,6 +234,7 @@ HOT int store_integer(double v, cob_field *f, const int opt) {
  * below is written for a compiler that does not optimise (few named values, no helper inside a helper): it runs for
  * every integer statement of every COBOL program. */
 #define ONE_LIMB(size) ((unsigned)((size) + 1) <= 2u) /* a size of -1, 0 or 1 */
+#define INTEGER(d) ((d)->scale == 0 && ONE_LIMB((d)->value->_mp_size))
 
 /* limbs for a decimal that has fewer (libcob's cob_decimal_init gives a decimal 16) */
 static void grow(cob_decimal *d, int limbs) { mpz_realloc2(d->value, (mp_bitcnt_t)limbs * 64); }
@@ -261,22 +262,16 @@ void ccfp_decimal_set_ullint(cob_decimal *d, const cob_u64_t n) {
 /* libcob's load of a binary field of up to 8 bytes (cob_decimal_set_binary): its integer, with the scale of the field. */
 HOT void load_binary(cob_decimal *d, const cob_field *f) {
     unsigned flags = f->attr->flags;
-    if (f->size == 4 && (flags & (COB_FLAG_BINARY_SWAP | COB_FLAG_HAVE_SIGN)) == COB_FLAG_HAVE_SIGN) {
-        int32_t n; /* a BINARY-LONG: most of them */
-        memcpy(&n, f->data, 4);
-        ccfp_decimal_set_llint(d, n);
+    uint64_t u = 0;
+    int shift = 64 - 8 * (int)f->size;
+    memcpy(&u, f->data, f->size);
+    if (flags & COB_FLAG_BINARY_SWAP) {
+        u = __builtin_bswap64(u) >> shift;
+    }
+    if (flags & COB_FLAG_HAVE_SIGN) {
+        ccfp_decimal_set_llint(d, (int64_t)(u << shift) >> shift);
     } else {
-        uint64_t u = 0;
-        int shift = 64 - 8 * (int)f->size;
-        memcpy(&u, f->data, f->size);
-        if (flags & COB_FLAG_BINARY_SWAP) {
-            u = __builtin_bswap64(u) >> shift;
-        }
-        if (flags & COB_FLAG_HAVE_SIGN) {
-            ccfp_decimal_set_llint(d, (int64_t)(u << shift) >> shift);
-        } else {
-            ccfp_decimal_set_ullint(d, u);
-        }
+        ccfp_decimal_set_ullint(d, u);
     }
     d->scale = f->attr->scale;
 }
@@ -284,59 +279,52 @@ HOT void load_binary(cob_decimal *d, const cob_field *f) {
 /* d1 = d1 + d2 (d1 - d2 when `subtract`) for two integer decimals; 0 when it is libcob's: an operand that is not an
  * integer decimal, or a sum whose magnitude has more than 64 bits (nothing is changed then). */
 HOT int add_plain(cob_decimal *d1, const cob_decimal *d2, int subtract) {
-    if (d1->scale != 0 || d2->scale != 0) {
+    if (d1->scale != 0 || d2->scale != 0 || !ONE_LIMB(d1->value->_mp_size) || !ONE_LIMB(d2->value->_mp_size)) {
         return 0;
     }
-    __mpz_struct *x = d1->value;
-    const __mpz_struct *y = d2->value;
-    int sx = x->_mp_size, sy = subtract ? -y->_mp_size : y->_mp_size;
-    if (!ONE_LIMB(sx) || !ONE_LIMB(sy)) {
-        return 0;
-    }
+    int sy = subtract ? -d2->value->_mp_size : d2->value->_mp_size;
     if (sy == 0) {
         return 1;
     }
-    if (sx == 0) {
-        if (x->_mp_alloc < 1) {
-            grow(d1, 1);
+    if (d1->value->_mp_size == sy) {
+        uint64_t sum;
+        if (__builtin_add_overflow(d1->value->_mp_d[0], d2->value->_mp_d[0], &sum)) {
+            return 0;
         }
-        x->_mp_d[0] = y->_mp_d[0];
-        x->_mp_size = sy;
+        d1->value->_mp_d[0] = sum;
         return 1;
     }
-    uint64_t a = x->_mp_d[0], b = y->_mp_d[0];
-    if (sx == sy) {
-        return !__builtin_add_overflow(a, b, &x->_mp_d[0]) || (x->_mp_d[0] = a, 0);
+    if (d1->value->_mp_size == 0) {
+        if (d1->value->_mp_alloc < 1) {
+            grow(d1, 1);
+        }
+        d1->value->_mp_d[0] = d2->value->_mp_d[0];
+        d1->value->_mp_size = sy;
+        return 1;
     }
-    if (a > b) {
-        x->_mp_d[0] = a - b;
+    if (d1->value->_mp_d[0] > d2->value->_mp_d[0]) {
+        d1->value->_mp_d[0] -= d2->value->_mp_d[0];
     } else {
-        x->_mp_d[0] = b - a;
-        x->_mp_size = a == b ? 0 : sy;
+        d1->value->_mp_size = d1->value->_mp_d[0] == d2->value->_mp_d[0] ? 0 : sy;
+        d1->value->_mp_d[0] = d2->value->_mp_d[0] - d1->value->_mp_d[0];
     }
     return 1;
 }
 
 HOT int mul_plain(cob_decimal *d1, const cob_decimal *d2) {
-    if (d1->scale != 0 || d2->scale != 0) {
+    if (!INTEGER(d1) || !INTEGER(d2)) {
         return 0;
     }
-    __mpz_struct *x = d1->value;
-    const __mpz_struct *y = d2->value;
-    int sx = x->_mp_size, sy = y->_mp_size;
-    if (!ONE_LIMB(sx) || !ONE_LIMB(sy)) {
-        return 0;
-    }
-    if (sx == 0 || sy == 0) {
-        x->_mp_size = 0;
+    if (d1->value->_mp_size == 0 || d2->value->_mp_size == 0) {
+        d1->value->_mp_size = 0;
         return 1;
     }
     uint64_t product;
-    if (__builtin_mul_overflow(x->_mp_d[0], y->_mp_d[0], &product)) {
+    if (__builtin_mul_overflow(d1->value->_mp_d[0], d2->value->_mp_d[0], &product)) {
         return 0;
     }
-    x->_mp_d[0] = product;
-    x->_mp_size = sx * sy;
+    d1->value->_mp_d[0] = product;
+    d1->value->_mp_size *= d2->value->_mp_size;
     return 1;
 }
 
@@ -442,6 +430,18 @@ HOT int store_decimal(const cob_decimal *d, cob_field *f, const int opt) {
 }
 
 void ccfp_decimal_set_field(cob_decimal *d, cob_field *f) {
+    if (f->size == 4 && f->attr->type == COB_TYPE_NUMERIC_BINARY && f->attr->scale == 0 &&
+        (f->attr->flags & (COB_FLAG_BINARY_SWAP | COB_FLAG_HAVE_SIGN)) == COB_FLAG_HAVE_SIGN) {
+        int32_t n; /* a BINARY-LONG: most operands that are loaded as fields */
+        memcpy(&n, f->data, 4);
+        if (d->value->_mp_alloc < 1) {
+            grow(d, 1);
+        }
+        d->value->_mp_d[0] = (mp_limb_t)(n < 0 ? (uint64_t)0 - (uint64_t)n : (uint64_t)n);
+        d->value->_mp_size = (n > 0) - (n < 0);
+        d->scale = 0;
+        return;
+    }
     double v = NAN;
     unsigned type = COB_FIELD_TYPE(f);
     if ((type == COB_TYPE_NUMERIC_BINARY || type == COB_TYPE_NUMERIC_COMP5) && f->size >= 1 && f->size <= 8) {
@@ -464,6 +464,18 @@ void ccfp_decimal_set_field(cob_decimal *d, cob_field *f) {
 }
 
 int ccfp_decimal_get_field(cob_decimal *d, cob_field *f, const int opt) {
+    if (d->scale == 0 && f->size == 4 && f->attr->scale == 0 && f->attr->type == COB_TYPE_NUMERIC_BINARY &&
+        (f->attr->flags & (COB_FLAG_BINARY_SWAP | COB_FLAG_BINARY_TRUNC | COB_FLAG_HAVE_SIGN)) == COB_FLAG_HAVE_SIGN) {
+        if (d->value->_mp_size == 0) { /* a BINARY-LONG target and an integer: most stores */
+            memset(f->data, 0, 4);
+            return 0;
+        }
+        if (ONE_LIMB(d->value->_mp_size) && !(d->value->_mp_d[0] >> 31)) {
+            int32_t n = d->value->_mp_size < 0 ? -(int32_t)d->value->_mp_d[0] : (int32_t)d->value->_mp_d[0];
+            memcpy(f->data, &n, 4);
+            return 0;
+        }
+    }
     if (binary_target(f) && store_decimal(d, f, opt)) {
         return 0;
     }

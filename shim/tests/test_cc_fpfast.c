@@ -1534,6 +1534,16 @@ static void integer_decimals(void) {
     tl_int("intfast a zero without a limb plus -9: the scale", 0, bare_zero.scale);
     mpz_clear(bare_zero.value);
     cob_decimal_clear(&nine);
+    /* a BINARY-LONG loaded as a field into a decimal that has no limb yet */
+    cob_decimal bare_field;
+    int32_t minus_six = -6;
+    cob_field f6 = field_of(&minus_six, sizeof minus_six, &A_LONG);
+    mpz_init(bare_field.value);
+    bare_field.scale = 3;
+    ccfp_decimal_set_field(&bare_field, &f6);
+    tl_int("intfast a BINARY-LONG field loaded into a decimal without a limb: the value", -6, mpz_get_si(bare_field.value));
+    tl_int("intfast a BINARY-LONG field loaded into a decimal without a limb: the scale", 0, bare_field.scale);
+    mpz_clear(bare_field.value);
     /* a quotient needs two limbs */
     cob_decimal bare_divisor;
     mpz_init(bare_divisor.value);
