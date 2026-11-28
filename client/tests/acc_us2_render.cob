@@ -148,10 +148,7 @@
              WS-X WS-Y WS-Z WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
      END-IF
 *>   The drawn brightness: max(brightness, sky x daylight) at the state's daylight.
-     COMPUTE WS-SKY = WS-SKY * SK-U / 1000
-     IF WS-SKY > WS-B
-         MOVE WS-SKY TO WS-B
-     END-IF
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      IF WS-FOUND = 0
          STRING FUNCTION TRIM(L-TEXT) " none" DELIMITED BY SIZE INTO L-TEXT
      ELSE

@@ -39,7 +39,6 @@
  01 WS-EXPECT-V            FLOAT-SHORT.
  01 WS-U16                 FLOAT-SHORT VALUE 0.
  01 WS-V16                 FLOAT-SHORT VALUE 0.
- 01 WS-E6                  PIC 9(5).
  01 WS-OPT-NAME            PIC X(40).
  01 WS-OPT-VALUE           PIC X(4096).
  01 WS-OPT-LENGTH          BINARY-LONG.
@@ -235,9 +234,9 @@
      MOVE 21 TO WS-SECTION-24
      CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW2 WS-SECTION-24
      MOVE "mesher section 21 of a 24-section column: the greystone at height 3 has its six faces "
-         & "at the section's local coordinates, the top face under sky light 15 (light 61440)" TO TL-CASE
+         & "at the section's local coordinates, the top face under full sky light" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "6 61440" TO TL-EXPECTED
+     MOVE "6 1.00" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE WR-OP-COUNT(WS-ROW2, 21) TO WS-VERTICES
      DIVIDE WS-VERTICES BY 6 GIVING WS-VERTICES
@@ -246,40 +245,40 @@
      MOVE 4 TO WS-Y
      CALL "TEST-MESH-FACE" USING WR-OP-ADDR(WS-ROW2, 21) WR-OP-COUNT(WS-ROW2, 21) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V
-     MOVE WS-B TO WS-E6
-     STRING FUNCTION TRIM(WS-E1) " " WS-E6 DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE WS-B TO WS-E
+     STRING FUNCTION TRIM(WS-E1) " " WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
      MOVE 24 TO WS-SECTION-24
      CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW2 WS-SECTION-24
      MOVE "mesher the top section of the column (24): the face at the top of the world looks into "
-         & "void under sky light 15 (61440), the bottom face into the cell below (sky light 15)"
+         & "void under full sky light (1.00), the bottom face into the cell below (0.50)"
          TO TL-CASE
-     MOVE "61440 61440" TO TL-EXPECTED
+     MOVE "1.00 0.50" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 16 TO WS-Y
      CALL "TEST-MESH-FACE" USING WR-OP-ADDR(WS-ROW2, 24) WR-OP-COUNT(WS-ROW2, 24) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V
-     MOVE WS-B TO WS-E6
-     STRING WS-E6 DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE WS-B TO WS-E
+     STRING WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      MOVE 15 TO WS-Y
      CALL "TEST-MESH-FACE" USING WR-OP-ADDR(WS-ROW2, 24) WR-OP-COUNT(WS-ROW2, 24) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V
-     MOVE WS-B TO WS-E6
-     STRING FUNCTION TRIM(TL-OBSERVED) " " WS-E6 DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE WS-B TO WS-E
+     STRING FUNCTION TRIM(TL-OBSERVED) " " WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
      MOVE 1 TO WS-SECTION-24
      CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW2 WS-SECTION-24
      MOVE "mesher the lowest section (1): the bottom face at the floor of the world looks into the "
          & "dark below it (the floor 0.10)" TO TL-CASE
-     MOVE "00000" TO TL-EXPECTED
+     MOVE "0.10" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 0 TO WS-Y
      CALL "TEST-MESH-FACE" USING WR-OP-ADDR(WS-ROW2, 1) WR-OP-COUNT(WS-ROW2, 1) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V
-     MOVE WS-B TO WS-E6
-     STRING WS-E6 DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE WS-B TO WS-E
+     STRING WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
  END PROGRAM TEST-MESHER.

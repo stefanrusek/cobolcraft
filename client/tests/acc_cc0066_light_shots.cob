@@ -40,6 +40,7 @@
  01 WS-A                   PIC X(100).
  01 WS-B                   PIC X(100).
  01 WS-STATUS              BINARY-LONG.
+ 01 WS-WAITED              BINARY-LONG VALUE 0.
  01 WS-MODE-NAMES.
     05 FILLER              PIC X(8) VALUE "beta".
     05 FILLER              PIC X(8) VALUE "vanilla".
@@ -136,6 +137,10 @@
      COMPUTE TL-EXPECTED-N = CC-LIGHT-VIBRANT
      COMPUTE TL-OBSERVED-N = CL-CMP-DIR-LENGTH * 1000 + CL-CMP-STEP * 100 + CL-QUIT * 10 + CL-LIGHT-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0066 light-shots: while the frame of a picture is not presented the facility waits (3 pictures, 3 waits)" TO TL-CASE
+     MOVE 3 TO TL-EXPECTED-N
+     MOVE WS-WAITED TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
          MOVE SPACES TO TL-CASE
          STRING "acceptance CC-0066 light-shots: Then " FUNCTION TRIM(WS-MODE-NAME(WS-I)) ".png is written, a PNG file"
@@ -213,6 +218,11 @@
      MOVE WS-TIME TO CL-CMP-TIME
      PERFORM VARYING WS-N FROM 1 BY 1 UNTIL WS-N > 6000 OR CL-CMP-DIR-LENGTH = 0
          CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+*>       A frame that is not presented while a picture is asked for: the facility waits for the shim (WS-WAITED counts those frames).
+         IF CL-CMP-PENDING = 1
+             CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+             ADD CL-CMP-PENDING TO WS-WAITED
+         END-IF
          CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
      END-PERFORM.
 
