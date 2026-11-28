@@ -9,7 +9,7 @@ blocked_by: []
 created: 2026-11-28
 relations:
   depends_on: []
-  relates_to: [CC-0026, CC-0054]
+  relates_to: [CC-0026, CC-0054, CC-0066]
   supersedes: []
 implementation:
   branch:
@@ -32,6 +32,7 @@ When single-player runs the world in a child process, the client builds its bloc
 ## Functional Requirements
 - FR-001: the block shape tables of the client process are built before the first world frame without one long frame (while the loading screen shows, or spread over frames).
 - FR-002: the measurement of CC-0026 (slowest of the 3 seconds around the join, both modes, vsync) is repeated on the M1 MacBook Air and on the Mac mini and recorded here.
+- FR-003 (operator, 2026-11-28): vanilla Minecraft shows a loading screen before the title screen, which is a good place to put this loading; part of that screen is likely to be built during the lighting work (CC-0066 to CC-0072).
 
 ## Notes
 > [!NOTE]
