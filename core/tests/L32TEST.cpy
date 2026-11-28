@@ -1,5 +1,5 @@
 *> Helper of the light engine tests (test_light_32_*, test_light_covb): COPY it after the test program. The engine's columns are rows of the chunk cache, so a test of the
-*> engine alone makes real cache rows (WORLD-ROW-NEW, no world is opened and nothing is generated: the chunks are all air until the test writes cells).
+*> engine alone makes real cache rows (WORLD-CACHE-ROW-NEW, no world is opened and nothing is generated: the chunks are all air until the test writes cells).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-L32-INIT.
 *> USING sky engine present: L32-INIT, then an empty chunk cache with the sixteen chunks -1 to 2 of dimension row 1 as rows (z + 1) * 4 + x + 2, each with its engine column.
@@ -22,7 +22,7 @@
      END-PERFORM
      PERFORM VARYING WS-Z FROM -1 BY 1 UNTIL WS-Z > 2
          PERFORM VARYING WS-X FROM -1 BY 1 UNTIL WS-X > 2
-             CALL "WORLD-ROW-NEW" USING WS-DIM WS-X WS-Z WS-ROW
+             CALL "WORLD-CACHE-ROW-NEW" USING WS-DIM WS-X WS-Z WS-ROW
              CALL "L32-CLAIM-CHUNK" USING WS-X WS-Z WS-NEW
          END-PERFORM
      END-PERFORM
