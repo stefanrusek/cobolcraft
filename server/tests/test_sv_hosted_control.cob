@@ -11,6 +11,7 @@
  COPY COREAPI.
  COPY SVSTATE.
  COPY TESTLIB.
+ COPY PROTO REPLACING LEADING ==PB-== BY ==ST-==.
  01 WS-SCRATCH             PIC X(256) VALUE "build/server-test-hosted".
  01 WS-CAPTURE             PIC X(256) VALUE "stdout.txt".
  01 WS-CAPTURED            PIC X(4096).
@@ -28,6 +29,18 @@
  01 WS-OLD-PORT            BINARY-LONG.
  01 WS-HELD                PIC 9.
  01 WS-DELTA               BINARY-DOUBLE.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 65536.
+ 01 WS-ALICE               BINARY-LONG.
+ 01 WS-OTHER               BINARY-LONG.
+ 01 WS-PATH                PIC X(256).
+ 01 WS-NONE                BINARY-LONG VALUE -1.
+ 01 WS-WAIT                BINARY-LONG VALUE 10.
+ 01 WS-LONG-WAIT           BINARY-LONG VALUE 50.
+ 01 WS-CLOSED              BINARY-LONG.
+ 01 WS-QUIET               BINARY-LONG.
+ 01 WS-ROUNDS              BINARY-LONG.
+ 01 WS-BEFORE              BINARY-LONG.
+ 01 WS-ONLINE              BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "SVT-SCRATCH" USING WS-SCRATCH
      CALL "SVT-FREE-PORT" USING WS-PORT
@@ -168,6 +181,33 @@
      STRING "loopback " FUNCTION TRIM(WS-EDIT2) " line " FUNCTION TRIM(WS-CAPTURED) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
+*>   The client that started the program joins (the first connection of the role: the host's) and a second connection is open.
+     MOVE 0 TO SV-STOP-WANTED SV-PAUSED
+     CALL "PB-INIT" USING ST-BUFFER WS-CAPACITY
+     CALL "SVT-CONNECT" USING SV-BOUND-PORT WS-ALICE
+     MOVE "contract/fixtures/wire/handshake-c2s-00-intention-login.hex" TO WS-PATH
+     CALL "SVT-SEND-FIXTURE" USING WS-ALICE WS-PATH WS-NONE
+     MOVE "contract/fixtures/wire/login-c2s-00-hello.hex" TO WS-PATH
+     CALL "SVT-SEND-FIXTURE" USING WS-ALICE WS-PATH WS-NONE
+     PERFORM 5 TIMES
+         PERFORM ITERATE-AND-RECEIVE
+     END-PERFORM
+     CALL "SVT-CONFIGURE" USING WS-ALICE
+     MOVE 0 TO WS-QUIET WS-ROUNDS
+     PERFORM UNTIL WS-QUIET >= 5 OR WS-ROUNDS > 500
+         MOVE ST-LENGTH TO WS-BEFORE
+         PERFORM ITERATE-AND-RECEIVE
+         ADD 1 TO WS-ROUNDS
+         IF ST-LENGTH = WS-BEFORE
+             ADD 1 TO WS-QUIET
+         ELSE
+             MOVE 0 TO WS-QUIET
+         END-IF
+     END-PERFORM
+     CALL "SVT-CONNECT" USING SV-BOUND-PORT WS-OTHER
+     PERFORM ITERATE-AND-RECEIVE
+     CALL "CORE-STATUS-GET" USING CORE-STATUS
+     MOVE CST-PLAYERS-ONLINE TO WS-ONLINE
 *>   @stop (or the end of input): the next iteration runs the stop sequence, the run state is 2.
      MOVE 0 TO SV-STOP-WANTED
      MOVE "@stop" TO WS-LINE
@@ -184,7 +224,26 @@
      MOVE SPACES TO TL-OBSERVED
      STRING "wanted " FUNCTION TRIM(WS-EDIT) " state " FUNCTION TRIM(WS-EDIT2) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The stop of the role prints what the in-process host prints when the Player quits: nothing (no "Stopping", no leave line of the
+*>   host, no "Stopped"); the host's connection is sent its Disconnect and ends.
+     MOVE 0 TO WS-CLOSED WS-ROUNDS
+     PERFORM UNTIL WS-CLOSED = 1 OR WS-ROUNDS > 200
+         CALL "SVT-RECV" USING WS-ALICE ST-BUFFER WS-LONG-WAIT WS-CLOSED
+         ADD 1 TO WS-ROUNDS
+     END-PERFORM
+     MOVE WS-ONLINE TO WS-EDIT
+     MOVE WS-CLOSED TO WS-EDIT2
+     MOVE "test sv hosted the stop sequence of the role prints no line (as the in-process host) and the host's connection ends" TO TL-CASE
+     MOVE "online 1 lines [] closed 1" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     STRING "online " FUNCTION TRIM(WS-EDIT) " lines [" FUNCTION TRIM(WS-CAPTURED) "] closed " FUNCTION TRIM(WS-EDIT2)
+         DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "SV-SHUTDOWN"
      STOP RUN.
+
+ ITERATE-AND-RECEIVE.
+     CALL "SV-ITERATE"
+     CALL "SVT-RECV" USING WS-ALICE ST-BUFFER WS-WAIT WS-CLOSED.
  END PROGRAM TEST-SV-HOSTED-CONTROL.
  COPY SVTEST.

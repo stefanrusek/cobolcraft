@@ -32,6 +32,8 @@
     05 SV-STOP-WANTED      BINARY-LONG.
     05 SV-LOAD-STATE       BINARY-LONG.
     05 SV-LOAD-MS          BINARY-DOUBLE.
+*>  SV-HOST-SLOT: the slot of the first connection accepted in the role (the client that started the program, which joins at @ready); 0 = none yet.
+    05 SV-HOST-SLOT        BINARY-LONG.
     05 SV-CONN OCCURS 128 TIMES.
        10 SV-HANDLE        BINARY-LONG.
        10 SV-CORE-ID       BINARY-LONG.

@@ -59,7 +59,7 @@ on the client's terminal. No game logic.
    |---|---|
    | `@pause` / `@resume` | stop / resume the tick loop (the clock is held, so resuming does not catch up), US16-4 |
    | `@open <mode> <operator>` | `CORE-OPEN-TO-OTHERS`; the loopback listener is replaced by one on every interface (port 0); reply `@opened <port>` |
-   | `@stop` | `CORE-STOP` with `cobolcraft.disconnect.host_closed`, save, disconnects, exit status 0 |
+   | `@stop` | `CORE-STOP` with `cobolcraft.disconnect.host_closed`, save, disconnects, exit status 0; prints no "Stopping" or "Stopped" line and not the host's own leave line, as the in-process host prints none when the Player quits |
    | `<command>` | console command with operator permission (the screenshot start-up commands) |
 
    End of standard input (the client ended or was killed: the OS closes the pipe) is the same as `@stop`: the child saves and

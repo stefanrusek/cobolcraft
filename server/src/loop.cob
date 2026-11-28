@@ -32,7 +32,7 @@
  01 WS-I                   BINARY-LONG.
  PROCEDURE DIVISION.
      MOVE 0 TO SV-LISTENER SV-BOUND-PORT SV-TICKS SV-HOSTED SV-LOOPBACK SV-PAUSED SV-STOP-WANTED
-         SV-LOAD-STATE SV-LOAD-MS
+         SV-LOAD-STATE SV-LOAD-MS SV-HOST-SLOT
      MOVE 1 TO SV-CONSOLE-OPEN
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > SV-MAX-CONNS
          MOVE 0 TO SV-HANDLE(WS-I) SV-CORE-ID(WS-I) SV-CLOSING(WS-I) SV-OUT-PENDING(WS-I)
@@ -178,6 +178,10 @@
 *> cobolcraft.disconnect.shutdown: the world is saved, every connection is sent its Disconnect, run
 *> state 2), the Disconnects flushed (each transport closed once its close flag is handed back), the
 *> pending console lines displayed, then "Stopped". The caller exits after run state 2 (SV-RUN).
+*> The single-player role prints what the in-process host prints when the Player quits (SP-STOP of sp-host.cob; CC-0026 FR-002): no
+*> "Stopping" and no "Stopped"; the Disconnects of the other connections (guests) are flushed and the console lines up to there
+*> displayed, then the host's own Disconnect is flushed, whose leave line is not displayed (the in-process host's memory connection
+*> ends after its last console drain).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY SVSTATE.
@@ -187,15 +191,25 @@
  01 WS-STOPPED             PIC X(8) VALUE "Stopped".
  01 WS-LENGTH              BINARY-LONG.
  01 WS-PTR                 USAGE POINTER.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-SLOT                BINARY-LONG.
  PROCEDURE DIVISION.
+     IF SV-HOSTED = 1
+         CALL "CORE-STOP" USING WS-HOST-REASON
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > SV-MAX-CONNS
+             IF SV-HANDLE(WS-I) > 0 AND WS-I NOT = SV-HOST-SLOT
+                 MOVE WS-I TO WS-SLOT
+                 CALL "TCP-PUMP-OUT" USING WS-SLOT
+             END-IF
+         END-PERFORM
+         CALL "SV-DRAIN"
+         CALL "TCP-FLUSH"
+         GOBACK
+     END-IF
      SET WS-PTR TO ADDRESS OF WS-STOPPING
      MOVE 48 TO WS-LENGTH
      CALL "SV-PRINT" USING WS-PTR WS-LENGTH
-     IF SV-HOSTED = 1
-         CALL "CORE-STOP" USING WS-HOST-REASON
-     ELSE
-         CALL "CORE-STOP" USING WS-REASON
-     END-IF
+     CALL "CORE-STOP" USING WS-REASON
      CALL "TCP-FLUSH"
      CALL "SV-DRAIN"
      SET WS-PTR TO ADDRESS OF WS-STOPPED
