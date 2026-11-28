@@ -173,9 +173,6 @@
                  IF WS-M-NUMBER NOT = SPACES AND FUNCTION TEST-NUMVAL(WS-M-NUMBER) = 0
                      COMPUTE WS-M-BASE = FUNCTION NUMVAL(WS-M-NUMBER)
                  END-IF
-                 IF WS-M-BASE > 15
-                     MOVE 0 TO WS-M-BASE
-                 END-IF
                  CALL "BLOCKS-LIGHT-KIND" USING CT-BR-LIGHT WS-M-BASE WS-M-KIND
                  MOVE SPACES TO WS-M-KEY
                  MOVE FUNCTION TRIM(CT-BR-KEY) TO WS-M-KEY
