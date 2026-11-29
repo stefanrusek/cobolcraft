@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0074
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -69,3 +69,6 @@ The arithmetic overlay of the shim (`shim/src/cc_fpfast.c`, build switch `FPFAST
 > - `core/tests/test_light_fresh_digest`, user CPU seconds: debug 3.01, 3.03 against 2.76, 2.78; release 2.23, 2.47 against 1.94, 1.93. `core/tests/test_noise_caves`: debug 0.71, 0.70 against 0.70, 0.69; release 0.34, 0.39 against 0.34, 0.36.
 > - The core has no world generation perf test with a fixed workload. `core/tests/test_bench_village` with `CC_VB_WORLD=standard` warms up against a tick limit and made 55 and 42 chunks in two runs of the same seed (user CPU 136 s and 239 s on the base, 276 s and 215 s on the branch), so it measures nothing here. Its superflat run: tick mean 11696 µs [9.6] on the base, 11004 µs [6.9] on the branch.
 > - The DIGEST line of `acc_perfframe_bench` differs between two runs of the base itself (opaque 2415245042450052507 and 1788724442913986721), so it does not compare the two builds on this branch.
+
+> [!NOTE]
+> Gate of 2026-11-28 on a027135e (`make gate JOBS=6`, default `FPFAST=1`). Lint and build passed. The instrumented test run ended `passed 144595 failed 52`, exit 2, in a worktree without the folder `tmp/`: 21 test programs were run again alone (`RERUN`), 20 of them failed again and `core/tests/acc_us5_pickup` passed alone (the output of its failing parallel run is not in the log). With `tmp/minecraft-26.3-client.jar` and `tmp/Faithful 32x - 26.3.zip` present, the same 21 programs run alone in the same coverage build (`tools/runtests.py --coverage --jobs 1 --only ...`) ended `passed 274 failed 0`. The two gate steps the failed run did not reach were then run on the same build: `tools/coverage.py` over the eight packages reported `1117 objects, 0 uncovered lines`, and `make -C tools tests` exited 0.
