@@ -112,35 +112,28 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-STORE-TOUCHED.
 *> No parameters, after a run of the engine: each column that holds a section the runs changed (EN-SP-COL, noted by L32-STORAGE-FINISH) gets the levels of its changed sections
-*> without a layer (L32-STORE-COLUMN, not all) when the engine holds it in the dimension it serves; a column of another dimension stays noted until its dimension is served; the notes
-*> of a column the engine no longer holds are dropped. The work follows the sections changed, not the chunks loaded.
+*> without a layer (L32-STORE-COLUMN, not all) when it is of the dimension the engine serves; a column of another dimension stays noted until its dimension is served (a batch of
+*> block changes in two dimensions: L32-DIM-SWITCH runs the queued work of the dimension it leaves). A noted column is always one the engine holds: a column is given up only by
+*> L32-ROW-RELEASED, which serves its dimension and calls this program before L32-DROP-COLUMN, or with every other column (L32-CACHE-RESET, L32-DIM-RESET), after which L32-LIGHT-ROW
+*> clears the notes before the next run. The work follows the sections changed, not the chunks loaded.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
  01 WS-I                   BINARY-LONG.
  01 WS-COL                 BINARY-LONG.
- 01 WS-S                   BINARY-LONG.
- 01 WS-SID                 BINARY-LONG.
  01 WS-KEPT                BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  PROCEDURE DIVISION.
      MOVE 0 TO WS-KEPT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EL-SP-N
          MOVE EL-SP-COL(WS-I) TO WS-COL
-         EVALUATE TRUE
-             WHEN EL-OWN-U(WS-COL) = 1 AND EL-OWN-D(WS-COL) = EL-DIM
-                 MOVE 0 TO EL-SP-C(WS-COL)
-                 CALL "L32-STORE-COLUMN" USING WS-COL WS-ZERO
-             WHEN EL-OWN-U(WS-COL) = 1
-                 ADD 1 TO WS-KEPT
-                 MOVE WS-COL TO EL-SP-COL(WS-KEPT)
-             WHEN OTHER
-                 MOVE 0 TO EL-SP-C(WS-COL)
-                 PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > 26
-                     COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-S
-                     MOVE 0 TO EL-SP-S(1, WS-SID) EL-SP-S(2, WS-SID)
-                 END-PERFORM
-         END-EVALUATE
+         IF EL-OWN-D(WS-COL) = EL-DIM
+             MOVE 0 TO EL-SP-C(WS-COL)
+             CALL "L32-STORE-COLUMN" USING WS-COL WS-ZERO
+         ELSE
+             ADD 1 TO WS-KEPT
+             MOVE WS-COL TO EL-SP-COL(WS-KEPT)
+         END-IF
      END-PERFORM
      MOVE WS-KEPT TO EL-SP-N
      GOBACK.
