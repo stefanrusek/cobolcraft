@@ -30,7 +30,7 @@
      MOVE "acceptance US12 32§6 sky layer creation: a section below a gap of sections that store no light copies the first Y row of the next storing section above (levels at x 3 and 4)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 1 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      MOVE 2 TO W-A MOVE 6 TO W-B MOVE 1 TO W-C
      CALL "L32-STORAGE-ENABLE" USING W-A W-B W-C
      MOVE 2 TO W-A MOVE 0 TO W-B MOVE 4 TO W-C MOVE 0 TO W-D MOVE 0 TO W-E
@@ -57,7 +57,7 @@
      MOVE "acceptance US12 32§5 propagateDecrease: removing a level 14 torch next to a cell with its own emission 5 keeps that cell at 5 and the cells beyond it at 4 and 3 (levels before and after)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 0 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      MOVE 4 TO W-A MOVE 14 TO W-B
      PERFORM DEFINE-LIGHT-STATE
      MOVE 12 TO W-A MOVE 5 TO W-B
@@ -113,7 +113,7 @@
      MOVE "acceptance US12 32§5 sky check: a cell below the lowest source that holds a level other than 15 is set to 0 (levels at y 20, 21 and 19 of the column)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 1 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      MOVE 0 TO W-A MOVE 0 TO W-B MOVE 1 TO W-C
      CALL "L32-AVAIL-CHUNK" USING W-A W-B W-C
      MOVE 2 TO W-A MOVE 6 TO W-B MOVE 1 TO W-C
@@ -141,7 +141,7 @@
      MOVE "acceptance US12 32§5 propagateFromEmptySections: a level 15 cell on the east edge of a section spreads east into the sections below that store no light (mirror of the west edge worked example)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 1 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      PERFORM SETUP-WORLD
      MOVE 2 TO W-A MOVE 2 TO W-B MOVE 0 TO W-C MOVE 0 TO W-D MOVE 0 TO W-E
      CALL "L32-STORAGE-STATUS" USING W-A W-B W-C W-D W-E
@@ -182,7 +182,7 @@
      MOVE "acceptance US12 32§8.2 client update: 12 queued tasks run 10 (max(10, n / 10)) and the 2 left stay queued and run in the next frame (ran, left; ran, left)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 1 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      PERFORM SETUP-WORLD
      PERFORM 12 TIMES
          MOVE 2 TO W-A MOVE 0 TO W-B MOVE 0 TO W-C
@@ -202,7 +202,7 @@
      MOVE "acceptance US12 32§8.3 server needs an update: with no task pending the block engine's work gives 1, drained gives 0, the sky engine's work gives 1 again (needs, needs, needs)" TO TL-CASE
      PERFORM BEGIN-CASE
      MOVE 1 TO W-A
-     CALL "L32-INIT" USING W-A
+     CALL "TEST-L32-INIT" USING W-A
      PERFORM SETUP-WORLD
      MOVE 1 TO W-A MOVE 8 TO W-B MOVE 20 TO W-C MOVE 8 TO W-D
      CALL "L32-CHECK-BLOCK" USING W-A W-B W-C W-D
@@ -246,3 +246,4 @@
      END-PERFORM
      .
  END PROGRAM TEST-LIGHT-COVB.
+ COPY L32TEST.

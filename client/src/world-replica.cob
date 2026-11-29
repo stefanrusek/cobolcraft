@@ -184,7 +184,6 @@
      END-PERFORM
      MOVE 1 TO WR-USED(L-ROW)
      MOVE 0 TO WR-RELEASE(L-ROW)
-     MOVE 0 TO WR-SURF-OK(L-ROW)
      MOVE L-CX TO WR-CX(L-ROW)
      MOVE L-CZ TO WR-CZ(L-ROW)
      SET ADDRESS OF B-CELLS TO WR-ADDR(L-ROW)
@@ -487,8 +486,6 @@
              MOVE CE-STATE(WS-CELL) TO L-STATE
              CALL "LIGHT-GET" USING WR-ADDR(WS-ROW) WS-KIND-SKY WS-LY WS-LX WS-LZ L-SKY
              CALL "LIGHT-GET" USING WR-ADDR(WS-ROW) WS-KIND-BLOCK WS-LY WS-LX WS-LZ L-BLOCK
-*>           CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the section has none; remove with it.
-             CALL "SKY-STOPGAP-LIGHT" USING CLIENT-STATE WS-ROW WS-LX WS-LY WS-LZ L-SKY
      END-EVALUATE
      GOBACK.
  END PROGRAM WORLD-CELL.
@@ -620,12 +617,6 @@
 *>       A cell that becomes an end portal or end gateway gets its block entity (52 section 8.1 point 2), one that stops being one loses it.
          MOVE CE-STATE(WS-CELL) TO WS-SET
          CALL "PORTAL-BE-BLOCK" USING CLIENT-STATE L-X L-Y L-Z WS-SET
-*>       CC-0007 stopgap (sky-stopgap.cob): the column's surface again, the sections its change lights meshed again.
-         IF PL-HAS-SKY = 1
-             COMPUTE WS-LX = L-X - WS-CX * 16
-             COMPUTE WS-LZ = L-Z - WS-CZ * 16
-             CALL "SKY-STOPGAP-RESURFACE" USING CLIENT-STATE WS-ROW WS-LX WS-LZ
-         END-IF
          PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 6
              MOVE L-X TO WS-NX
              MOVE L-Y TO WS-NY

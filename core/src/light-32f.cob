@@ -153,8 +153,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LOAD-REGISTRY.
 *> No parameters: defines the engine state (L32-DEFINE-STATE) of every block state of the open content set, id + 2, after L32-INIT. Per state: emission CB-S-LIGHT; canOcclude
-*> CB-OPAQUE of the block (24 part 1 section 5.2: false for noOcclusion, noCollision, air); the occlusion shape the outline shape BSH-OUT (a box that is the full cube = solidRender); the fluid is
-*> not empty for a waterlogged state, a LiquidBlock and the always-wet plants (24 part 2 section 5.3); propagatesSkylightDown by default the outline is not a full cube and the fluid
+*> CB-OPAQUE of the block (24 part 1 section 5.2: false for noOcclusion, noCollision, air); the occlusion shape BSH-OCC (a box that is the full cube = solidRender; 32 section 7); the fluid is
+*> not empty for a waterlogged state, a LiquidBlock and the always-wet plants (24 part 2 section 5.3); propagatesSkylightDown by default the outline BSH-OUT is not a full cube and the fluid
 *> is empty; then L32-BLOCK-RULES (32 section 7) gives the dampening and useShapeForLightOcclusion; the face masks come from L32-FACE-MASKS. Air states (outline empty, flags
 *> air) are marked in EN-ISAIR.
  DATA DIVISION.
@@ -184,6 +184,7 @@
  01 WS-EXTENDED            BINARY-LONG.
  01 WS-SHAPE               BINARY-LONG.
  01 WS-FULL                BINARY-LONG.
+ 01 WS-OFULL               BINARY-LONG.
  01 WS-OCC                 BINARY-LONG.
  01 WS-SOLID               BINARY-LONG.
  01 WS-FLUID-EMPTY         BINARY-LONG.
@@ -210,6 +211,12 @@
              MOVE WS-ROW TO CT-BLOCK-ROW
              MOVE CT-BR-CLASS TO WS-CLASS
              MOVE CT-BR-KEY TO WS-KEY
+*>           the 16 stained glass rows carry no class name in the content set; their class is StainedGlassBlock (24 part 3, block 289)
+             MOVE 0 TO WS-HITS
+             INSPECT WS-KEY TALLYING WS-HITS FOR ALL "_stained_glass "
+             IF WS-CLASS = SPACES AND WS-HITS > 0
+                 MOVE "StainedGlassBlock" TO WS-CLASS
+             END-IF
              MOVE SPACES TO WS-NAMES
              STRING " " CT-BR-PROPS " " DELIMITED BY SIZE INTO WS-NAMES
              MOVE 0 TO WS-HAS-PROPS WS-HITS
@@ -231,7 +238,8 @@
              IF WS-KEY = "seagrass" OR "tall_seagrass" OR "kelp" OR "kelp_plant" OR "bubble_column"
                  MOVE 1 TO WS-ALWAYS-WET
              END-IF
-             COMPUTE WS-LAST = WS-STATE + CB-STATES(WS-ID + 1) - 1
+*>           the block's states by the content row itself (never by the core's block table, which a caller may not have reloaded for this content set): the walk always moves on
+             COMPUTE WS-LAST = WS-STATE + FUNCTION MAX(1, FUNCTION NUMVAL(CT-BR-STATE-COUNT)) - 1
              PERFORM VARYING WS-S FROM WS-STATE BY 1 UNTIL WS-S > WS-LAST
                  MOVE WS-ALWAYS-WET TO WS-WET
                  MOVE 0 TO WS-DOUBLE WS-EXTENDED
@@ -253,15 +261,17 @@
                          MOVE 1 TO WS-EXTENDED
                      END-IF
                  END-IF
-                 MOVE 1 TO WS-FULL
+                 MOVE 1 TO WS-FULL WS-OFULL
                  MOVE 1 TO WS-SHAPE
                  IF BSH-READY = 1
                      MOVE BSH-OUT(WS-S + 1) TO WS-SHAPE
                      CALL "L32-SHAPE-IS-FULL" USING WS-SHAPE WS-FULL
+                     MOVE BSH-OCC(WS-S + 1) TO WS-SHAPE
+                     CALL "L32-SHAPE-IS-FULL" USING WS-SHAPE WS-OFULL
                  END-IF
                  MOVE CB-OPAQUE(WS-ID + 1) TO WS-OCC
                  MOVE 0 TO WS-SOLID
-                 IF WS-OCC = 1 AND WS-FULL = 1
+                 IF WS-OCC = 1 AND WS-OFULL = 1
                      MOVE 1 TO WS-SOLID
                  END-IF
                  COMPUTE WS-FLUID-EMPTY = 1 - WS-WET
@@ -290,6 +300,30 @@
              COMPUTE WS-STATE = WS-LAST + 1
          END-IF
      END-PERFORM
+*>   the states the core's block table holds after the content set's (a block installed in the table only): emission and dampening as the table gives them, an opaque
+*>   block a full cube of dampening 15
+     PERFORM VARYING WS-S FROM CT-STATE-COUNT BY 1 UNTIL WS-S >= CB-STATE-COUNT OR WS-S >= 40000
+         MOVE CB-S-BLOCK(WS-S + 1) TO WS-ID
+         MOVE CB-OPAQUE(WS-ID + 1) TO WS-OCC
+         MOVE CB-S-LIGHT(WS-S + 1) TO WS-EMIT
+         MOVE CB-S-DAMP(WS-S + 1) TO WS-DAMP
+         MOVE LOW-VALUES TO WS-FACES
+         IF WS-OCC = 1
+             MOVE 15 TO WS-DAMP WS-FA1 WS-FA2 WS-FA3 WS-FA4 WS-FA5 WS-FA6
+         END-IF
+         MOVE 0 TO WS-USE
+         COMPUTE WS-ENGINE = WS-S + 2
+         CALL "L32-DEFINE-STATE" USING WS-ENGINE WS-EMIT WS-DAMP WS-OCC WS-USE
+             WS-FA1 WS-FA2 WS-FA3 WS-FA4 WS-FA5 WS-FA6
+         MOVE 0 TO EN-ISAIR(WS-S + 1)
+     END-PERFORM
+     MOVE 2 TO EN-STBASE
+     MOVE 0 TO EN-AIRSTATE
+     PERFORM VARYING WS-S FROM 39999 BY -1 UNTIL WS-S < 0
+         IF EN-ISAIR(WS-S + 1) = 1
+             MOVE WS-S TO EN-AIRSTATE
+         END-IF
+     END-PERFORM
      GOBACK.
  END PROGRAM L32-LOAD-REGISTRY.
 
@@ -302,6 +336,8 @@
  COPY L32.
  01 WS-KEEP-STATES         PIC X(1600080).
  01 WS-KEEP-AIR            PIC X(40000).
+ 01 WS-KEEP-BASE           BINARY-LONG.
+ 01 WS-KEEP-AIRSTATE       BINARY-LONG.
  LINKAGE SECTION.
  01 L-SKY                  BINARY-LONG.
  01 L-NS                   BINARY-LONG.
@@ -309,7 +345,11 @@
  PROCEDURE DIVISION USING L-SKY L-NS L-MIN.
      MOVE EN-STATES TO WS-KEEP-STATES
      MOVE EN-AIRS TO WS-KEEP-AIR
+     MOVE EN-STBASE TO WS-KEEP-BASE
+     MOVE EN-AIRSTATE TO WS-KEEP-AIRSTATE
      CALL "L32-INIT" USING L-SKY
+     MOVE WS-KEEP-BASE TO EN-STBASE
+     MOVE WS-KEEP-AIRSTATE TO EN-AIRSTATE
      MOVE WS-KEEP-STATES TO EN-STATES
      MOVE WS-KEEP-AIR TO EN-AIRS
      CALL "L32-SET-DIMENSION" USING L-NS L-MIN

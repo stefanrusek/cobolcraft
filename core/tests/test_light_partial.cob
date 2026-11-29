@@ -2,8 +2,8 @@
 *> run"). docs/protocol/32-light-engine.md section 5.1 (propagateIncrease: a cell takes level - opacity(state) from a lit neighbour, opacity = max(1, dampening)) and section 7 (a stair, a slab that is not
 *> double, a path, farmland, snow, a carpet, a fence, a chest, a bed, a cauldron, a hopper and the like have dampening 0 or 1, never 15: light enters their cells; only a state whose occlusion shape is a full
 *> block, 15, stops it). A sealed stone room of a standard world opened from the generated vanilla data pack (CC_GENERATED_DIR, default /tmp/cc-test/generated; skipped as a pass without it), built above the
-*> terrain, a torch (emission 14) in its middle and one partial block in each of 28 cells of the rings at Manhattan distance 3 and 4 from it: the cell of each reads 14 less its distance, the cell of a
-*> double slab and of stone 0; and the same 28 blocks in the open (under the sky, outside the room): the cell of each reads sky light 15, a double slab's and stone's 0. The stand-in engine treated every state with a collision shape as opaque (CB-OPAQUE), so these cells read 0, and the faces of the client that look into them (the neighbours
+*> terrain, a torch (emission 14) in its middle and one partial block in each of 28 cells of the rings at Manhattan distance 3 and 4 from it: the cell of each reads 14 less its distance, the cell of
+*> soul sand, of a double slab and of stone 0; and the same 28 blocks in the open (under the sky, outside the room): the cell of each reads sky light 15, a top slab's one less than its brightest open neighbour, soul sand's, a double slab's and stone's 0. The stand-in engine treated every state with a collision shape as opaque (CB-OPAQUE), so these cells read 0, and the faces of the client that look into them (the neighbours
 *> of a stair, the stair's own treads and risers) were drawn at the 0.1 floor: black.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LIGHT-PARTIAL.
@@ -52,6 +52,7 @@
  01 WS-LEVEL               BINARY-LONG.
  01 WS-DIST                BINARY-LONG.
  01 WS-EXPECT              BINARY-LONG.
+ 01 WS-SLAB                BINARY-LONG.
  01 WS-WRONG               BINARY-LONG VALUE 0.
  01 WS-BAD-LIST            PIC X(300) VALUE SPACES.
  01 WS-PTR                 BINARY-LONG VALUE 1.
@@ -223,7 +224,8 @@
          MOVE WS-OFF-Z(WS-I) TO WS-B
          COMPUTE WS-DIST = FUNCTION ABS(WS-A) + FUNCTION ABS(WS-B)
          COMPUTE WS-EXPECT = 14 - WS-DIST
-         IF WS-I >= 27
+*>       soul sand (block 15 of the list): its occlusion shape is its full outline, not the 14-high collision box, so its dampening is 15 (24 part 3, the light opacity table)
+         IF WS-I >= 27 OR WS-I = 15
              MOVE 0 TO WS-EXPECT
          END-IF
          PERFORM READ-CELL
@@ -240,7 +242,7 @@
          END-IF
      END-PERFORM
      MOVE SPACES TO TL-CASE
-     STRING "test light partial every partial block cell of the room reads 14 less its distance from the torch, a double slab and stone 0; wrong: "
+     STRING "test light partial every partial block cell of the room reads 14 less its distance from the torch, soul sand, a double slab and stone 0; wrong: "
          FUNCTION TRIM(WS-BAD-LIST) DELIMITED BY SIZE INTO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-WRONG TO TL-OBSERVED-N
@@ -253,7 +255,28 @@
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 28
          PERFORM READ-OPEN-SKY
          MOVE 15 TO WS-EXPECT
-         IF WS-I >= 27
+*>       the top slab (block 3): its UP face is full, so the edge from the air above is occluded (32 section 5.3 isEdgeOccluded) and the cell is no sky source. The slabs'
+*>       halves beside it close its west and east faces together with its own (32 section 2.1), the room's wall its south face; its light is one less than the brighter of
+*>       the cell below and the cell north of it (32 sections 5.1 and 5.2: level less max(1, dampening 0)), the north cell counting only when its chunk is lit (2.2).
+         IF WS-I = 3
+             MOVE WS-LEVEL TO WS-SLAB
+             SUBTRACT 1 FROM WS-WY
+             PERFORM READ-SKY-AT
+             MOVE WS-LEVEL TO WS-EXPECT
+             ADD 1 TO WS-WY
+             SUBTRACT 1 FROM WS-WZ
+             COMPUTE WS-CZ = (WS-WZ - FUNCTION MOD(WS-WZ, 16)) / 16
+             CALL "WORLD-FIND" USING WS-DIM WS-CX WS-CZ WS-ROW
+             IF WS-ROW > 0
+                 IF CK-LIT(WS-ROW) = 1
+                     PERFORM READ-SKY-AT
+                     MOVE FUNCTION MAX(WS-EXPECT, WS-LEVEL) TO WS-EXPECT
+                 END-IF
+             END-IF
+             SUBTRACT 1 FROM WS-EXPECT
+             MOVE WS-SLAB TO WS-LEVEL
+         END-IF
+         IF WS-I >= 27 OR WS-I = 15
              MOVE 0 TO WS-EXPECT
          END-IF
          DISPLAY "light-partial open sky " FUNCTION TRIM(WS-E-KEY(WS-I)) " " FUNCTION TRIM(WS-E-PROPS(WS-I)) " sky light " WS-LEVEL
@@ -266,7 +289,7 @@
          END-IF
      END-PERFORM
      MOVE SPACES TO TL-CASE
-     STRING "test light partial every partial block cell in the open reads sky light 15, a double slab and stone 0; wrong: "
+     STRING "test light partial every partial block cell in the open reads sky light 15, a top slab one less than its lit neighbour, soul sand, a double slab and stone 0; wrong: "
          FUNCTION TRIM(WS-BAD-LIST) DELIMITED BY SIZE INTO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-WRONG TO TL-OBSERVED-N
@@ -337,6 +360,10 @@
 *> The stored sky light of the open cell of block WS-I into WS-LEVEL.
  READ-OPEN-SKY.
      PERFORM OPEN-POSITION
+     PERFORM READ-SKY-AT.
+
+*> The stored sky light of the cell WS-WX, WS-WY, WS-WZ into WS-LEVEL.
+ READ-SKY-AT.
      COMPUTE WS-CX = (WS-WX - FUNCTION MOD(WS-WX, 16)) / 16
      COMPUTE WS-CZ = (WS-WZ - FUNCTION MOD(WS-WZ, 16)) / 16
      CALL "WORLD-CHUNK" USING WS-DIM WS-CX WS-CZ WS-ROW

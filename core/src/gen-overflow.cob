@@ -4,11 +4,11 @@
 *> Entry points:
 *>   OV-KEEP USING job: appends the level's recorded writes (FL-OV) to the job's list (GJ-OV, bounded) and empties the level's list.
 *>   OV-REPLACEABLE USING state, flag out: 1 for air, cave air, void air, leaves and non-solid blocks other than water and lava.
-*>   OV-APPLY-ROW USING row, x, y, z, state, result out: writes the state into a cached chunk when its cell is replaceable; 1 written.
+*>   OV-APPLY-ROW USING row, x, y, z, state, result out: writes the state into a cached chunk when its cell is replaceable; 1 written. A lit chunk's light follows.
 *>   OV-PEND-ADD USING dimension row, x, y, z, state: appends to the pending list (the oldest GP-DROP go when it is full).
 *>   OV-ROUTE USING dimension row: routes GEN-OVERFLOW (loaded chunk: written at once; else pending) and empties it.
 *>   OV-TAKE USING row: applies the pending entries of the chunk just loaded and removes them.
-*>   OV-FLUSH: sends the lit chunks that changed (CK-RESEND) again to their viewers, after relighting them.
+*>   OV-FLUSH: sends the lit chunks that changed (CK-RESEND) again to their viewers; their light was kept right by OV-APPLY-ROW (LIGHT-CELL-CHANGED, 32 section 8.1).
 *>   OV-RESET: forgets everything pending.
 
  IDENTIFICATION DIVISION.
@@ -88,6 +88,7 @@
  01 WS-SECTION             BINARY-LONG.
  01 WS-OLD                 BINARY-LONG.
  01 WS-FLAG                BINARY-LONG.
+ 01 WS-CELL-Y              BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -122,9 +123,14 @@
          ADD 1 TO CK-SOURCES(L-ROW, WS-SECTION)
      END-IF
      CALL "BR-ADJUST" USING L-ROW WS-SECTION WS-OLD L-STATE
-     IF CK-LIT(L-ROW) = 1 AND CK-RESEND(L-ROW) = 0
-         MOVE 1 TO CK-RESEND(L-ROW)
-         ADD 1 TO GP-FLUSH
+     IF CK-LIT(L-ROW) = 1
+*>       a lit chunk: the light engine is told the change (32 section 8.1), and the chunk is sent again by OV-FLUSH
+         COMPUTE WS-CELL-Y = L-Y - DM-MIN-Y(CK-DIM(L-ROW))
+         CALL "LIGHT-CELL-CHANGED" USING L-ROW L-X WS-CELL-Y L-Z WS-OLD
+         IF CK-RESEND(L-ROW) = 0
+             MOVE 1 TO CK-RESEND(L-ROW)
+             ADD 1 TO GP-FLUSH
+         END-IF
      END-IF
      GOBACK.
  END PROGRAM OV-APPLY-ROW.
@@ -175,6 +181,7 @@
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
+     CALL "LIGHT-BATCH-BEGIN"
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GO-COUNT
          COMPUTE WS-CX = (GO-X(WS-I) - FUNCTION MOD(GO-X(WS-I), 16)) / 16
          COMPUTE WS-CZ = (GO-Z(WS-I) - FUNCTION MOD(GO-Z(WS-I), 16)) / 16
@@ -185,6 +192,7 @@
              CALL "OV-PEND-ADD" USING L-DIM GO-X(WS-I) GO-Y(WS-I) GO-Z(WS-I) GO-STATE(WS-I)
          END-IF
      END-PERFORM
+     CALL "LIGHT-BATCH-END"
      MOVE 0 TO GO-COUNT GO-LOST
      GOBACK.
  END PROGRAM OV-ROUTE.
@@ -236,7 +244,6 @@
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CK-COUNT
          IF CK-USED(WS-ROW) = 1 AND CK-RESEND(WS-ROW) = 1
              MOVE 0 TO CK-RESEND(WS-ROW)
-             CALL "LIGHT-CHUNK" USING WS-ROW
              CALL "PB-RESET" USING PB-BUFFER
              CALL "CHUNK-PACKET-BUILD" USING CK-DIM(WS-ROW) CK-X(WS-ROW) CK-Z(WS-ROW) PB-BUFFER
              CALL "VIEWERS-SEND" USING CK-DIM(WS-ROW) CK-X(WS-ROW) CK-Z(WS-ROW) WS-NONE PB-BUFFER

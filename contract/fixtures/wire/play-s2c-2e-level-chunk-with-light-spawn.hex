@@ -20,7 +20,9 @@
 #   bits byte for the block Linear palette: 4 (06 §5.3: data is always packed at 4 bits for 1..4)
 #   heightmaps sent: ordinals 1 WORLD_SURFACE, 4 MOTION_BLOCKING, 5 MOTION_BLOCKING_NO_LEAVES in ascending
 #     ordinal (EnumMap) order; all three identical (standin §5.2): value = topmost non-void Y + 1
-#   light policy (standin §5.2): sky 15 at y >= top non-void + 1 of the column, else 0; block light from the
+#   light: the light engine of docs/protocol/32 (CC-0068). Sky 15 at y >= top non-void + 1 of the column; below
+#     that 0 in every opaque cell, and 14 in the lucite cell (8, 58, 8) under the glowtube: no sky source, lit
+#     from the four source cells beside it, 15 less 1 (32 §5.2, §5.4 example 5); block light from the
 #     lit glowtube at (8, 59, 8): 15 there, -1 per step through non-opaque (void, lucite) cells, opaque cells
 #     other than the source 0. Every light section index 0..17 is reported: all-zero layers in the empty mask,
 #     everything else as a 2048-byte array.
@@ -994,7 +996,7 @@ ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=0 x0..15=fffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=2 x0..15=ffffffffffffffff | z=3 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=4 x0..15=ffffffffffffffff | z=5 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=6 x0..15=ffffffffffffffff | z=7 x0..15=ffffffffffffffff
-ff ff ff ff f0 ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=8 x0..15=ffffffff0fffffff | z=9 x0..15=ffffffffffffffff
+ff ff ff ff fe ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=8 x0..15=ffffffffefffffff | z=9 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=10 x0..15=ffffffffffffffff | z=11 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=12 x0..15=ffffffffffffffff | z=13 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=14 x0..15=ffffffffffffffff | z=15 x0..15=ffffffffffffffff

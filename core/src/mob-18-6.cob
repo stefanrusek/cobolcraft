@@ -963,7 +963,6 @@
  01 WS-RAW                 BINARY-LONG.
  01 WS-ALWAYS              BINARY-LONG.
  01 WS-DENIED              BINARY-LONG.
- 01 WS-SPREAD              BINARY-LONG VALUE 7.
  01 WS-GHAST-DRAW          BINARY-LONG.
  LINKAGE SECTION.
  COPY XORO REPLACING LEADING ==XR-== BY ==L-==.
@@ -1001,12 +1000,8 @@
          CALL "MS6-WATER-RULE" USING L-DIM L-ROW L-X L-Y L-Z L-OK
          GOBACK
      END-IF
-*>   LIGHT-RAW, not STDMOB-LIGHTS: the stored sky light is 0 at and below a column's topmost non-void block, so a cell holding grass or a flower, or lying
-*>   under leaves or glass, would read dark in full daylight; LIGHT-RAW lights such a cell by the sky when no opaque block is above it.
+*>   the levels of the light engine (32 sections 5.1 and 5.2)
      CALL "LIGHT-RAW" USING L-DIM L-X L-Y L-Z WS-SKY WS-BLOCK WS-RAW
-*>   The stored sky light does not spread sideways (light.cob): under the eaves of a house or a porch roof it reads 0 although the sky shines in from the side, which let hostile mobs
-*>   spawn there by day. LIGHT-SKY-SPREAD gives the level the sky engine has there (32 section 5.2) for the cells within 7 steps of open sky.
-     CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X L-Y L-Z WS-SPREAD WS-SKY
      COMPUTE WS-BELOW = L-Y - 1
      CALL "MS6-BLOCK-KIND" USING L-DIM L-X WS-BELOW L-Z WS-KIND
      MOVE 0 TO WS-VALID WS-BRIGHT WS-DARK WS-PEACEFUL

@@ -5,9 +5,9 @@
 *> Login order.
 *> DM-GENERATOR: generator id, DIM-GEN-MAIN (1) = the §5.2 surface generator, DIM-GEN-SUBROUTINE (2)
 *>   = the §15.2 floor generator (GEN-SUB-* constants).
-*> DM-LIGHT-POLICY: light policy id, DIM-LIGHT-STANDIN (1) = the §5.2 stand-in light policy (sky light
-*>   column drop, block light by taxicab distance through non-opaque cells); DIM-LIGHT-BLOCK-ONLY (2)
-*>   = §15.3: no sky light at all, block light as §5.2.
+*> DM-LIGHT-POLICY: light policy id, DIM-LIGHT-STANDIN (1) = sky light and block light; DIM-LIGHT-BLOCK-ONLY (2)
+*>   = §15.3: no sky light at all, block light only (the chunk and Light Update packets set no sky light bit). The levels are the
+*>   light engine's (docs/protocol/32, core/src/light-32*.cob).
 *> DM-SKYLIGHT: dimension type has_skylight (§4.6). DM-WEATHER: 1 when the dimension has weather (§14.2).
 *> DM-BIOME: the biome of every cell (§15.1), -1 when the generator chooses (§5.2).
 *> DM-EXTRA: 1 when the dimension is enabled only while the extra-dimensions setting is on (§15.1).

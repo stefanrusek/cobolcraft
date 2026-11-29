@@ -74,7 +74,8 @@
      MOVE "world replica the spawn chunk (0, 0) is stored: baseplate, greystone, loam, turf, the "
          & "marker pillar cardstacks, lucite and glowtube" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "1/0/0 2/0/0 3/0/0 4/0/0 9/0/0 8/0/0 12/0/14 13/0/15" TO TL-EXPECTED
+*>   the lucite cell (8, 58, 8) under the glowtube holds sky light 14 in the fixture: lit from the source cells beside it (docs/protocol/32 section 5.2)
+     MOVE "1/0/0 2/0/0 3/0/0 4/0/0 9/0/0 8/0/0 12/14/14 13/0/15" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 0 TO WS-X WS-Y WS-Z
      CALL "TEST-CELL" USING CLIENT-STATE WS-X WS-Y WS-Z TL-OBSERVED
