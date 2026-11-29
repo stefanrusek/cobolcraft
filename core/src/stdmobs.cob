@@ -586,7 +586,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. STDMOB-LIGHTS.
 *> USING dim, x, y, z (BINARY-LONG), sky out, block out: the raw sky light and block light of the cell (no sky darkening). Light is held per section of
-*> 4096 cells, 2048 bytes, the first light section being the one below the dimension; a column that is not loaded reads 0 and 0.
+*> 4096 cells, 2048 bytes, the first light section being the one below the dimension; a column that is not loaded reads 0 and 0. A loaded chunk that is
+*> not lit yet (WORLD-CHUNK-LOAD and the generation queue install unlit rows) is lit first by the light engine, as STDMOB-READY does.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -614,6 +615,9 @@
      CALL "WORLD-FIND" USING L-DIM WS-CX WS-CZ WS-CHUNK
      IF WS-CHUNK = 0
          GOBACK
+     END-IF
+     IF CK-LIT(WS-CHUNK) = 0
+         CALL "L32-LIGHT-ROW" USING WS-CHUNK
      END-IF
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-CHUNK)
      COMPUTE WS-CELL = (L-Y - DM-MIN-Y(L-DIM)) * 256 + (L-Z - WS-CZ * 16) * 16 + L-X - WS-CX * 16 + 1
