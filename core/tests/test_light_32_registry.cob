@@ -174,6 +174,28 @@
      MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
      PERFORM SHOW-STATE
 
+*>   32 section 7: solidRender tests the occlusion shape, propagatesSkylightDown the outline.
+     MOVE "minecraft:sculk_shrieker" TO WS-KEY
+     MOVE "waterlogged=false" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 sculk shrieker: occlusion shape the 8-high box (not solid), full outline: dampening 1, uses its shape, DOWN full, sides the lower half" TO TL-CASE
+     MOVE "0 1 1 1 15 0 3 3 3 3 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+     MOVE "minecraft:soul_fire" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     MOVE "acceptance US12 32§7 soul fire: emission 10, dampening 0 (its outline is a sheet, 51 R-D22), cannot occlude" TO TL-CASE
+     MOVE "10 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+     MOVE "minecraft:fire" TO WS-KEY
+     MOVE "north=true" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 fire north=true: emission 15, dampening 0 (its outline is a side sheet, 51 R-D22), cannot occlude" TO TL-CASE
+     MOVE "15 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+     MOVE "minecraft:tripwire" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     MOVE "acceptance US12 32§7 tripwire: dampening 0 (its outline is a low box, 51 R-D18), cannot occlude" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
      MOVE "minecraft:air" TO WS-KEY
      MOVE SPACES TO WS-PAIRS
      CALL "BLOCKS-STATE-OF" USING WS-KEY WS-PAIRS WS-STATE

@@ -153,8 +153,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LOAD-REGISTRY.
 *> No parameters: defines the engine state (L32-DEFINE-STATE) of every block state of the open content set, id + 2, after L32-INIT. Per state: emission CB-S-LIGHT; canOcclude
-*> CB-OPAQUE of the block (24 part 1 section 5.2: false for noOcclusion, noCollision, air); the occlusion shape the outline shape BSH-OUT (a box that is the full cube = solidRender); the fluid is
-*> not empty for a waterlogged state, a LiquidBlock and the always-wet plants (24 part 2 section 5.3); propagatesSkylightDown by default the outline is not a full cube and the fluid
+*> CB-OPAQUE of the block (24 part 1 section 5.2: false for noOcclusion, noCollision, air); the occlusion shape BSH-OCC (a box that is the full cube = solidRender; 32 section 7); the fluid is
+*> not empty for a waterlogged state, a LiquidBlock and the always-wet plants (24 part 2 section 5.3); propagatesSkylightDown by default the outline BSH-OUT is not a full cube and the fluid
 *> is empty; then L32-BLOCK-RULES (32 section 7) gives the dampening and useShapeForLightOcclusion; the face masks come from L32-FACE-MASKS. Air states (outline empty, flags
 *> air) are marked in EN-ISAIR.
  DATA DIVISION.
@@ -184,6 +184,7 @@
  01 WS-EXTENDED            BINARY-LONG.
  01 WS-SHAPE               BINARY-LONG.
  01 WS-FULL                BINARY-LONG.
+ 01 WS-OFULL               BINARY-LONG.
  01 WS-OCC                 BINARY-LONG.
  01 WS-SOLID               BINARY-LONG.
  01 WS-FLUID-EMPTY         BINARY-LONG.
@@ -260,15 +261,17 @@
                          MOVE 1 TO WS-EXTENDED
                      END-IF
                  END-IF
-                 MOVE 1 TO WS-FULL
+                 MOVE 1 TO WS-FULL WS-OFULL
                  MOVE 1 TO WS-SHAPE
                  IF BSH-READY = 1
                      MOVE BSH-OUT(WS-S + 1) TO WS-SHAPE
                      CALL "L32-SHAPE-IS-FULL" USING WS-SHAPE WS-FULL
+                     MOVE BSH-OCC(WS-S + 1) TO WS-SHAPE
+                     CALL "L32-SHAPE-IS-FULL" USING WS-SHAPE WS-OFULL
                  END-IF
                  MOVE CB-OPAQUE(WS-ID + 1) TO WS-OCC
                  MOVE 0 TO WS-SOLID
-                 IF WS-OCC = 1 AND WS-FULL = 1
+                 IF WS-OCC = 1 AND WS-OFULL = 1
                      MOVE 1 TO WS-SOLID
                  END-IF
                  COMPUTE WS-FLUID-EMPTY = 1 - WS-WET
