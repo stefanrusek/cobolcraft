@@ -69,7 +69,6 @@ project: CobolCraft
 | [CC-0054](../CC-0054-steady-client-frame-rate.md) | The client holds a steady frame rate at the agreed target in a standard world | bug | stefanrusek |  |  |
 | [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
-| [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
@@ -78,6 +77,12 @@ project: CobolCraft
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
 | [CC-0076](../CC-0076-saved-entity-record-is-not-cut-short-on-restore.md) | A saved and restored entity record keeps all of its data | bug | stefanrusek |  | --- |
 | [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
+
+### implementing
+
+| ID | Title | Type | Owner | Blocked | PR |
+|---|---|---|---|---|---|
+| [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 
 ### unverified
 

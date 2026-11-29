@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0067
 type: feature
-status: draft
+status: implementing
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -12,7 +12,7 @@ relations:
   relates_to: [CC-0007]
   supersedes: []
 implementation:
-  branch:
+  branch: 006-lane-lightvanilla
   pr:
 ---
 
@@ -54,3 +54,28 @@ In the vanilla lighting mode the world is lit as `docs/protocol/12-client-render
 
 > [!NOTE]
 > Open in the docs: the light map sampler filtering is inferred as bilinear (§1.8); the UiLightmap values (§10 question 11); the weather `sky_light_color` blend (§3.5 question 3). CC-0007 stays as it is; its sky, fog and cloud stories are not part of this ticket.
+
+> [!NOTE]
+> State on 006-lane-lightvanilla (2026-11-28). Done for terrain: smooth lighting and ambient occlusion of block quads (`client/src/mesher-smooth.cob`), the per-state emission and shade tables (`ST-EMIT`, `ST-DARK`, stand-in states included), the light map of §1.8 with the overworld day timeline and the `gamma` option read into `CL-GAMMA` (`client/src/lightmap.cob`). Added on 2026-11-28 (third session): the nether face table by the dimension type's `cardinal_light` (`RG-DIM-CARDINAL`, `PL-CARDINAL`; block faces and fluid faces, in the vanilla and vibrant modes), the `ao` option (`CL-AO`; off, every block takes the flat path and keeps the emission floor), the `ambientocclusion` model key (`MR-NOAO`, `BM-NOAO`: the state's first model). The options screen lists every option of the option table, `gamma` and `ao` among them, as `<name>: <value>` buttons (`client/src/screens/options.cob`); a click on `gamma` adds 0.1 and is applied at once (`acc_f2us16_options_screen`). Not done: FR-006 (entities, ground items, block entities, the hand, particles); in FR-001 `shade:false`; in FR-004 the nether and end inputs, flicker, night vision, darkness and boss darkening.
+
+> [!NOTE]
+> Gaps in `docs/protocol/12-client-rendering.md` found while implementing, and what the code does in each:
+> - §1.4 and §1.6 do not say which block state's emission is the floor when the light of the cell P+F is read for a face of the block at P. The code: on the flat path the emission of the block being drawn is the least block light of its faces; a cell sampled by the smooth path takes the emission of the state in that cell.
+> - §1.4 names `emissiveRendering` states (full bright) but no document lists which states have it. The code treats no state as such.
+> - §1.7 says `TransparentBlock` and its subclasses have shade 1.0 and names three subclasses "among them"; the full set of subclasses is not listed. The code takes shade 1.0 for a block whose class name in the block registry (24 part 1) contains `Transparent` but not `HalfTransparent`, or is `StainedGlassBlock`, `TintedGlassBlock`, `LightBlock`, `BarrierBlock` or `StructureVoidBlock`; 0.2 for `MudBlock` and `SoulSandBlock`; every other block by its collision shape (0.2 for a full block).
+> - §1.8b gives the sky factor and the sky light colour by the day timeline; how rain and thunder change them (§3.5) is not given as numbers for the light map. The code ignores the weather in the light map.
+> - §1.1 says a model element with `shade: false` uses the factor 1.0 (marked inferred) and cites 08 §5.4; 08 §5.4 says the `shade` boolean is not read in this version and names `shade_direction_override` in its place. The code reads `shade_direction_override` only and does nothing for `shade`.
+> - 08 §5.1 gives `ambientocclusion` a default "if absent everywhere in the chain" and does not say which model decides when several models of a parent chain name it. The code takes the nearest model of the chain that names it.
+> - 29a §10.4 gives a fluid cell one light for all its faces (the larger, per channel, of the light of the cell and of the cell above) and names no ambient occlusion for fluids; it cites "12 §4" for the face factors, which are in 12 §1.1. The code keeps one light per fluid cell in every mode; with the nether table the top and the bottom take 0.9 and a side takes up × its own factor (0.72 and 0.54).
+> - 13 §7 puts Brightness (`gamma`) and Smooth Lighting (`ao`) on the Video Settings screen, with the caption values `Moody`, `Default`, `Bright` for `gamma`. The client has one options screen for all options (builtin-ui-art 6.2), which shows the stored value.
+
+> [!NOTE]
+> Measured on 2026-11-28 at commit ab37f6bb, both modes in one run of `test_perf_mesh` on a loaded machine (load averages 20.34 24.03 28.45): `MESH-SECTION` of the terrain section (1945 quads) 8,745 µs in the vanilla mode and 5,086 µs in the beta mode; of the solid section 9,204 µs and 5,551 µs. With `ao:false` the vanilla picture of the step scene at tick 6000 is pixel for pixel the beta picture of that scene (`step-vanilla-day-ao-off.png` against `step-beta-day.png` in `gatefast-logs/lighting/vanilla/`).
+
+> [!NOTE]
+> FR-006, state of 2026-11-28 (fourth session). Every world mesh but the UI is drawn by a pipeline with the world vertex shader, which reads lit vertices (`shim/src/cc_vk.c` `create_pipelines`: opaque, translucent, their cull variants, crumbling and glint use `world.vert`; only `CC_PIPE_UI` uses `ui.vert`): the entity mesh (opaque), the ground item mesh (translucent), the hand, the arm and the particles. The inventory preview and the item icons are drawn by the UI pipeline and are not changed.
+> - In the vanilla and vibrant modes the 21 places that compute the scalar light of a figure call `LIGHT-MARK` (`client/src/lit.cob`) after it; the vertices written with the mark become lit vertices (brightness block × 16 + 256 × sky × 16, sky term −(1 + shade + 256 × 255), shade = the face factor or the two-light value the program already computed) at `LIT-FLUSH` (entity and ground item meshes) and `LIT-FLUSH-HAND` (hand and arm), called from `RENDER-LIST-BUILD`. In the beta mode `LIGHT-MARK` returns at once and every value is as before. Full bright layers (brightness 1: eyes layers, a bright held item) are not marked and stay full bright. A thrown item with the full bright flag and a glow squid take block light 15 with the sky light of their cell (34-1 Open question 6; 34-8).
+> - Particles (`PARTICLES-MESH`): in the vanilla and vibrant modes a particle of the wired classes heart, crit, poof and spit, cloud and smoke is a lit vertex of the default light of 42-1 §4.3 (the cell of its position, block light raised to that cell's emission, shade 1); the huge explosion and the sweep attack stay full bright (42-2 §3.4, 42-5). Beta mode: full bright as before.
+> - Tests: `test_lit` (4 cases), `acc_cc0067_entity_light` (8 cases: operator entity, item on the ground, block in the hand, in the vanilla, vibrant and beta modes), `acc_cc0067_particle_light` (4 cases). Ten older test programs that assert the scalar brightness now set the beta mode first (a client starts in the vanilla mode).
+> - Not done or not checked: the cell each program reads is the one it read before (the cell of the entity's position for thrown items, orbs and ground items), where 34-1 §6 names the cell of the light-probe (eye) position; block light 15 for an entity on fire (34-1 §6) is not applied; a program that marks again for a part of a figure (a carried block, a held item) leaves the part's light in force for the vertices the figure writes after it; sign text, the end portal faces, the weather quads, the glint meshes and the beam are written without a mark and are drawn as before; block entity models were not looked at one by one in a picture.
+> - Gaps in the docs: 34-1 Open question 6 (overrides of `getLightProbePosition` in subclasses were not enumerated); 52-1 Open question 2 (which getter supplies a block entity's packed brightness); no document lists the states with emissive rendering (42-1 §4.3 gives such a cell full bright; the code treats no state as such).

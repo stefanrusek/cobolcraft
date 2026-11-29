@@ -92,6 +92,19 @@
  01 WS-M-LEAF              PIC 9.
  01 WS-M-WL                PIC 9.
  01 WS-M-FLUID             PIC 9.
+ 01 WS-M-BASE              BINARY-LONG.
+ 01 WS-M-KIND              BINARY-LONG.
+ 01 WS-M-KEY               PIC X(48).
+ 01 WS-M-SHADE             PIC 9.
+ 01 WS-M-NUMBER            PIC X(41).
+ 01 WS-LIGHT               BINARY-LONG.
+ 01 WS-P-STATUS            BINARY-LONG.
+ 01 WS-HALF-HITS           BINARY-LONG.
+ 01 WS-PROPS.
+    05 WS-P-COUNT          BINARY-LONG.
+    05 WS-P-ENTRY OCCURS 16 TIMES.
+       10 WS-P-NAME        PIC X(24).
+       10 WS-P-VALUE       PIC X(32).
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -100,7 +113,7 @@
      CALL "STATE-LIMIT" USING WS-LIMIT
      MOVE FUNCTION MIN(WS-LIMIT, CL-MAX-STATES) TO ST-COUNT
      PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > CL-MAX-STATES
-         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S)
+         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S) ST-EMIT(WS-S) ST-DARK(WS-S)
      END-PERFORM
 *>   A state that does not occlude: its faces need the whole neighbour face to hide them (class 1) and hide nothing (class 2).
      PERFORM VARYING WS-AT FROM 1 BY 1 UNTIL WS-AT > 393222
@@ -152,6 +165,46 @@
                  IF WS-HITS > 0
                      MOVE 1 TO WS-M-LEAF
                  END-IF
+*>               The light the block gives off (12 section 1.4; the light column of 24 part 1, read by the rules the core reads it by): a number, and
+*>               for some blocks a rule on the state's properties (WS-M-KIND above 0).
+                 MOVE SPACES TO WS-M-NUMBER
+                 UNSTRING CT-BR-LIGHT DELIMITED BY SPACE INTO WS-M-NUMBER
+                 MOVE 0 TO WS-M-BASE
+                 IF WS-M-NUMBER NOT = SPACES AND FUNCTION TEST-NUMVAL(WS-M-NUMBER) = 0
+                     COMPUTE WS-M-BASE = FUNCTION NUMVAL(WS-M-NUMBER)
+                 END-IF
+                 CALL "BLOCKS-LIGHT-KIND" USING CT-BR-LIGHT WS-M-BASE WS-M-KIND
+                 MOVE SPACES TO WS-M-KEY
+                 MOVE FUNCTION TRIM(CT-BR-KEY) TO WS-M-KEY
+*>               The shade brightness (12 section 1.7): 0 by the collision shape, 1 always 1.0 (the transparent classes, the light block, the barrier,
+*>               the structure void), 2 always 0.2 (mud, soul sand).
+                 MOVE 0 TO WS-HITS
+                 INSPECT CT-BR-CLASS TALLYING WS-HITS FOR ALL "Transparent" ALL "StainedGlassBlock" ALL "TintedGlassBlock"
+                     ALL "LightBlock" ALL "BarrierBlock" ALL "StructureVoidBlock"
+                 MOVE 0 TO WS-HALF-HITS
+                 INSPECT CT-BR-CLASS TALLYING WS-HALF-HITS FOR ALL "HalfTransparent"
+                 SUBTRACT WS-HALF-HITS FROM WS-HITS
+                 MOVE 0 TO WS-M-SHADE
+                 IF WS-HITS > 0
+                     MOVE 1 TO WS-M-SHADE
+                 END-IF
+                 MOVE 0 TO WS-HITS
+                 INSPECT CT-BR-CLASS TALLYING WS-HITS FOR ALL "MudBlock" ALL "SoulSandBlock"
+                 IF WS-HITS > 0
+                     MOVE 2 TO WS-M-SHADE
+                 END-IF
+             END-IF
+             MOVE WS-M-BASE TO WS-LIGHT
+             IF WS-M-KIND > 0
+                 CALL "CONTENT-STATE-PROPS" USING WS-CODE WS-PROPS WS-P-STATUS
+                 CALL "BLOCKS-STATE-LIGHT" USING WS-M-KIND WS-M-BASE WS-M-KEY WS-PROPS WS-LIGHT
+             END-IF
+             MOVE WS-LIGHT TO ST-EMIT(WS-S)
+             IF WS-M-SHADE = 2
+                 MOVE 1 TO ST-DARK(WS-S)
+             END-IF
+             IF WS-M-SHADE = 0 AND BSH-READY = 1 AND BSH-COLL(WS-S) = 1
+                 MOVE 1 TO ST-DARK(WS-S)
              END-IF
              MOVE WS-M-OPAQUE TO WS-OPAQUE
 *>           A state that occludes by its shape (the class rule below: not an open or see-through class; slabs, stairs, carpets, snow layers and trapdoors are in) hides what its faces cover
@@ -238,8 +291,15 @@
              IF WS-CODE >= 65
                  COMPUTE ST-BLOCK(WS-S) = WS-CODE - 55
              END-IF
-             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S)
+             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S)
              COMPUTE ST-LIKE(WS-S) = 1 - CL-BS-OPAQUE(WS-S)
+*>           The light a stand-in state gives off (standin-content section 1.1: the lit glowtube 15, the goto_pad 6, every other state 0).
+             EVALUATE CL-BS-TEXT(WS-S)
+                 WHEN "glowtube lit=true"
+                     MOVE 15 TO ST-EMIT(WS-S)
+                 WHEN "goto_pad"
+                     MOVE 6 TO ST-EMIT(WS-S)
+             END-EVALUATE
 *>           An opaque stand-in state is a whole face for its neighbours.
              IF CL-BS-OPAQUE(WS-S) = 1
                  PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6

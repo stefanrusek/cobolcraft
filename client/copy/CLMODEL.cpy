@@ -4,6 +4,9 @@
 *> the caller draws the missing model instead (08 §5.2). Coordinates are in sixteenths.
  01 MODEL-RESOLVED.
     05 MR-MISSING            PIC 9.
+*>  ambientocclusion (08 section 5.1, true when no model of the chain names it): MR-NOAO 1 = false, from the nearest model of the chain that names it (MR-AO-NAMED 1).
+    05 MR-AO-NAMED           PIC 9.
+    05 MR-NOAO               PIC 9.
     05 MR-ELEMENT-COUNT      BINARY-LONG.
     05 MR-ELEMENT OCCURS 16 TIMES.
        10 ME-FROM            FLOAT-SHORT OCCURS 3 TIMES.
