@@ -231,7 +231,8 @@
              IF WS-KEY = "seagrass" OR "tall_seagrass" OR "kelp" OR "kelp_plant" OR "bubble_column"
                  MOVE 1 TO WS-ALWAYS-WET
              END-IF
-             COMPUTE WS-LAST = WS-STATE + CB-STATES(WS-ID + 1) - 1
+*>           the block's states by the content row itself (never by the core's block table, which a caller may not have reloaded for this content set): the walk always moves on
+             COMPUTE WS-LAST = WS-STATE + FUNCTION MAX(1, FUNCTION NUMVAL(CT-BR-STATE-COUNT)) - 1
              PERFORM VARYING WS-S FROM WS-STATE BY 1 UNTIL WS-S > WS-LAST
                  MOVE WS-ALWAYS-WET TO WS-WET
                  MOVE 0 TO WS-DOUBLE WS-EXTENDED
