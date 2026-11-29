@@ -1,7 +1,7 @@
 *> Per-dimension chunk cache and block access (data-model §2, §3; CORESTATE.cpy CORE-CHUNKS,
 *> CELLS.cpy). Dimensions are rows of DIMENSIONS.cpy. Chunk coordinates are block >> 4 (floor
 *> division by 16); a chunk is generated on first access (WORLD-CHUNK-LOAD) and lit when it is first
-*> asked for whole (WORLD-CHUNK; light.cob) by the dimension's generator (WORLDGEN-DIM-CHUNK).
+*> asked for whole (WORLD-CHUNK; the light engine, L32-LIGHT-ROW of light-32g.cob) by the dimension's generator (WORLDGEN-DIM-CHUNK).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-RESET.

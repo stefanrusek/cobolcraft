@@ -2065,7 +2065,6 @@
  01 WS-BLOCK               BINARY-LONG.
  01 WS-DARK                BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-COUNT               BINARY-LONG VALUE 3.
  01 WS-ARGS.
     05 WS-ARG              BINARY-DOUBLE OCCURS 16 TIMES.

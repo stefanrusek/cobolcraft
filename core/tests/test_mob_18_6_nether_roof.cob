@@ -3,7 +3,7 @@
 *> (bedrock floor y 0, bedrock roof y 127, nothing above it). A player stands on the roof (y 129) and then in the cavity below it (y 41), and the natural spawner runs for
 *> 400 ticks each time with every new mob recorded (the mobs are taken away as they appear, so the cap does not stop the spawning). Spawn positions follow the surface
 *> height + 1 (6.4), so y 128 above the roof is a candidate; the rule that keeps a mob off it is the floor: bedrock sets isValidSpawn to "never" (RQ-1.10). Expected: no mob
-*> spawns at y 128 or above, none with a bedrock block below it, and mobs do spawn in the cavity (the control). Needs the generated packs (CC_GENERATED_DIR; a pass without them).
+*> spawns at y 128 or above, none with a bedrock block below it, and mobs do spawn in the cavity (the control: a mob below y 127 in either phase). Needs the generated packs (CC_GENERATED_DIR; a pass without them).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MOB-18-6-NETHER-ROOF.
  DATA DIVISION.
@@ -174,10 +174,14 @@
      IF WS-FLOOR-KEY = "bedrock"
          ADD 1 TO WS-ON-BEDROCK
      END-IF
-     IF WS-PHASE = 1
-         ADD 1 TO WS-TOTAL-ROOF
-     ELSE
+*>   A mob below the roof (y 127) spawned in the cavity, whichever phase it came in: the control counts the cavity's mobs of both phases. How many come while the
+*>   player stands in the cavity depends on the state the load ticks left (the generation queue installs a chunk in the tick its wall time budget allows,
+*>   GQ-MS-HUNDREDTHS, and the spawn cycle draws from one stream for every loaded chunk): eight runs at once gave 4, 7, 0, 4, 4, 4, 4, 4 mobs in phase 2 and 23 to 35 in
+*>   phase 1, all at y 41.
+     IF WS-BY < 127
          ADD 1 TO WS-TOTAL-CAVITY
+     ELSE
+         ADD 1 TO WS-TOTAL-ROOF
      END-IF
      CALL "ENTITY-REMOVE" USING WS-ENT.
  END PROGRAM TEST-MOB-18-6-NETHER-ROOF.

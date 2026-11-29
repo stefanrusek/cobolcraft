@@ -232,8 +232,7 @@
 *> cell index is (y - min y) * 256 + z * 16 + x (+ 1). CK-INDEX is a hash index into
 *> the rows: bucket (hash of dim, x, z) holds the first row number, CK-NEXT chains rows; a row with
 *> CK-USED 0 is in no chain. CK-COUNT is the highest row number ever used. CK-SOURCES(s + 1) counts
-*> the light-emitting cells of block section s (world.cob keeps it; light.cob scans only those
-*> sections for block light sources).
+*> the light-emitting cells of block section s (world.cob keeps it).
  01 CORE-CHUNKS EXTERNAL.
     05 CK-COUNT              BINARY-LONG.
     05 CK-BUCKET             BINARY-LONG OCCURS 4096 TIMES.

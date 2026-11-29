@@ -1,6 +1,6 @@
 *> The level random and the raw brightness lookup that the rules of 29b read. LEVEL-RANDOM-* are java.util.Random (setSeed scrambles with 0x5DEECE66D; next(bits), nextInt(bound), nextFloat as
 *> the JDK specifies; the seed of the level's random is taken from the world seed on first use, which is a choice of this core: the artifact does not say how the level random is seeded).
-*> LIGHT-RAW reads the sky and block light the light policy of the chunk (light.cob, the stand-in engine of 001; the engine of 32 is not built) keeps per cell.
+*> LIGHT-RAW reads the sky and block light the light engine of 32 (light-32*.cob) keeps per cell in the chunk.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LEVEL-RANDOM-SEED.

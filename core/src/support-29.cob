@@ -421,7 +421,6 @@
  01 WS-SKY                 BINARY-LONG.
  01 WS-BLOCK-LIGHT         BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-HANGING             PIC X(24) VALUE "hanging".
  01 WS-NAME24              PIC X(24).
  01 WS-NAME48              PIC X(48).

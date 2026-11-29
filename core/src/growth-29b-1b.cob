@@ -77,7 +77,6 @@
  01 WS-SKY                 BINARY-LONG.
  01 WS-BL                  BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-IN.
     05 WS-CLASS            BINARY-LONG OCCURS 9 TIMES.
     05 WS-ALONG-X          BINARY-LONG.
@@ -184,7 +183,6 @@
  01 WS-SKY                 BINARY-LONG.
  01 WS-BL                  BINARY-LONG.
  01 WS-RAW                 BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-DARKEN              BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
  01 WS-SEVEN               BINARY-LONG VALUE 7.

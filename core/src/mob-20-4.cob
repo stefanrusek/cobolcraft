@@ -154,7 +154,6 @@
  01 WS-BLOCK               BINARY-LONG.
  01 WS-DARK                BINARY-LONG.
  01 WS-BRIGHT              BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  LINKAGE SECTION.
  COPY XORO REPLACING LEADING ==XR-== BY ==L-==.
  01 L-DIM                  BINARY-LONG.

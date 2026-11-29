@@ -300,7 +300,6 @@
  01 WS-D                   FLOAT-LONG.
  01 WS-SKY                 BINARY-LONG.
  01 WS-BLOCK               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-DARKEN              BINARY-LONG.
  01 WS-LOCAL               BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
