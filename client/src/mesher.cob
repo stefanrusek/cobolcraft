@@ -8,10 +8,11 @@
 *> east and west 0.6, down 0.5) and the light of the cell it looks into, carried apart as a lit vertex
 *> (CC-0066; shim-abi section 9): the brightness float is 16 x block light + 4096 x sky light, the sky float
 *> -(1 + shade + 256 x occlusion) with the shade in 255ths and the occlusion 255 (none); the shader combines them by the
-*> lighting mode, so a change of daylight needs no new mesh. In the vanilla and vibrant modes (CL-LIGHT-MODE not 0; CC-0067) a block that
+*> lighting mode, so a change of daylight needs no new mesh. In the vanilla and vibrant modes (CL-LIGHT-MODE not 0; CC-0067) with the ao option on a block that
 *> gives off no light is lit corner by corner instead: light and occlusion blended from the cells around each corner (MESH-SMOOTH,
-*> mesher-smooth.cob; 12 sections 1.3 to 1.7), and a block that gives off light has its emission as its least block light (1.4); the
-*> beta mode keeps one light for the face. A change of the mode meshes every section again (OPTIONS-APPLY). The vertex tint is white,
+*> mesher-smooth.cob; 12 sections 1.3 to 1.7). In every mode a block that gives off light has its emission as its least block light (1.4) and the
+*> face table is that of the dimension type (1.1). The beta mode (CC-0069) is the vanilla mode without the smooth lighting: one light for the face, no
+*> occlusion, whatever the ao option says. A change of the mode meshes every section again (OPTIONS-APPLY). The vertex tint is white,
 *> except for a face with a tintindex whose block has a tint source (43 section 2: TINT-BLOCK-COLOR with
 *> the block's name, ST-BLOCK-NAME, at the cell's position in the world; the biome blend of 43 section
 *> 4): its colour as RGB multipliers. Faces whose sprite has partial alpha go to the translucent list.
@@ -338,7 +339,6 @@
  01 WS-ONE                 BINARY-LONG VALUE 1.
 *> The smooth lighting of the vanilla and vibrant modes (CC-0067; mesher-smooth.cob): the nine rows around the row, and what MESH-SMOOTH gives a quad.
  01 WS-SMOOTH-ON           BINARY-LONG.
- 01 WS-LIT-ON              BINARY-LONG.                  *> 1 = the vanilla or vibrant mode: the emission floor of 1.4 and the face table of the dimension
  01 WS-CARD-FOR            BINARY-LONG VALUE -1.         *> the face table WS-LSHADE holds (0 default, 1 nether)
  01 WS-CUBIC               BINARY-LONG.
  01 WS-ROWS9.
@@ -438,14 +438,13 @@
      MOVE 2 TO WS-CORNER(1, 2) WS-CORNER(2, 1) WS-CORNER(2, 4)
      MOVE 3 TO WS-CORNER(1, 3) WS-CORNER(1, 5) WS-CORNER(2, 2)
      MOVE 4 TO WS-CORNER(1, 6) WS-CORNER(2, 3) WS-CORNER(2, 5)
-*>   The vanilla and vibrant modes: smooth lighting while the ao option is on (12 section 1.2), and the face table of the dimension type
-*>   (1.1: the nether table has down and up 0.9); the beta mode keeps its one table and one light for the face.
-     MOVE 0 TO WS-SMOOTH-ON WS-LIT-ON WS-CARD
+*>   The vanilla and vibrant modes: smooth lighting while the ao option is on (12 section 1.2). The beta mode (CC-0069) never has it: one
+*>   light for the face. Every mode has the face table of the dimension type (1.1: the nether table has down and up 0.9).
+     MOVE 0 TO WS-SMOOTH-ON
      IF CL-LIGHT-MODE NOT = 0
-         MOVE 1 TO WS-LIT-ON
          MOVE CL-AO TO WS-SMOOTH-ON
-         MOVE PL-CARDINAL TO WS-CARD
      END-IF
+     MOVE PL-CARDINAL TO WS-CARD
      IF WS-CARD NOT = WS-CARD-FOR
          PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
              COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-D) * 255
@@ -632,6 +631,7 @@
                          END-IF
 *>                       The vanilla and vibrant modes (CC-0067): a block that gives off no light is lit corner by corner (12 section 1.2 and
 *>                       1.3, MESH-SMOOTH); one that gives off light takes the flat path of 1.6 with its emission as the least block light (1.4).
+*>                       The beta mode (CC-0069) takes the flat path for every block.
                          MOVE WS-ONE TO WS-ORDER
                          IF WS-SMOOTH-ON = 1 AND ST-EMIT(WS-ROW-STATE) = 0 AND BM-NOAO(WS-BM) = 0
                              MOVE WS-ONE TO WS-CUBIC
@@ -641,7 +641,7 @@
                              CALL "MESH-SMOOTH" USING CLIENT-STATE WS-ROWS9 WS-HEIGHT WS-X WS-Y WS-Z WS-D WS-CUBIC WS-BM WS-Q WS-LIT
                              ADD WS-ALT TO WS-ORDER
                          ELSE
-                             IF WS-LIT-ON = 1 AND ST-EMIT(WS-ROW-STATE) > WS-NBLOCK
+                             IF ST-EMIT(WS-ROW-STATE) > WS-NBLOCK
                                  MOVE ST-EMIT(WS-ROW-STATE) TO WS-NBLOCK
                              END-IF
                              MOVE WS-M16(WS-NBLOCK + 1) TO WS-V

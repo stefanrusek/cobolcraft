@@ -18,6 +18,8 @@
     05 WS-NIGHT-TEXEL OCCURS 256 TIMES.
        10 WS-NIGHT-CH      PIC X OCCURS 4 TIMES.
  PROCEDURE DIVISION.
+*>   The grey map of the foundation is left to the vibrant mode (the beta mode has the vanilla map: CC-0069).
+     MOVE 2 TO CL-LIGHT-MODE
      MOVE 1000 TO SK-U
      CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
      MOVE "lightmap by day: no light is the floor 0.1 (025), block 15 is 255, sky 15 is 255, block 9 sky 0 is 153, alpha 255"
@@ -86,6 +88,17 @@
      COMPUTE WS-N = FUNCTION ORD(WS-CH(241, 4)) - 1
      STRING WS-N DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-I
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): the beta mode has the same light map.
+     MOVE 0 TO CL-LIGHT-MODE
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap beta CC-0069: at night (tick 18000), gamma 0.5, the map is the vanilla map (1 = all 1024 bytes equal)" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE "0" TO TL-OBSERVED
+     IF WS-MAP = WS-NIGHT
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO CL-LIGHT-MODE
      MOVE 13140 TO PL-TIME
      CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
      MOVE "lightmap vanilla V11: at tick 13140 the sky factor is 0.24 and the sky light colour #7a7aff, as at night" TO TL-CASE

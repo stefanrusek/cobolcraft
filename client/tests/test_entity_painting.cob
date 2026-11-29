@@ -74,7 +74,7 @@
        10 WS-EX-Z          FLOAT-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
-     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
      MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      ADD 1 TO PK-COUNT
@@ -159,6 +159,7 @@
          MOVE 1 TO WS-VAR
          CALL "PT-DATA" USING CLIENT-STATE WS-ID WS-DIR WS-VAR
          CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+         CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
          PERFORM FIND-SLOTS
          MOVE "painting: a 1 x 1 painting draws six quads" TO TL-CASE
          IF WS-D = 1
@@ -198,9 +199,11 @@
                  MOVE 1 TO TL-OBSERVED-N
              END-IF
              CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-             MOVE "painting: no light here: the brightness is the 0.1 floor" TO TL-CASE
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): a lit vertex has no floor of 0.1 of its own (the light map gives
+*>   the least brightness), so no light reads 0 here.
+             MOVE "painting CC-0069: no light here: the vertex is a lit vertex of light 0 (read 0)" TO TL-CASE
              MOVE 0 TO TL-OBSERVED-N
-             IF RL-EN-B(1) > 0.0999 AND RL-EN-B(1) < 0.1001
+             IF RL-EN-B(1) = 0
                  MOVE 1 TO TL-OBSERVED-N
              END-IF
              CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -214,6 +217,7 @@
      MOVE 2 TO WS-VAR
      CALL "PT-DATA" USING CLIENT-STATE WS-ID WS-DIR WS-VAR
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      PERFORM FIND-SLOTS
      MOVE "painting: a 4 x 3 painting draws 38 quads (12 front, 12 back, 4 top, 4 bottom, 3 + 3 sides)" TO TL-CASE
      MOVE 228 TO TL-EXPECTED-N
@@ -243,6 +247,7 @@
      MOVE 10 TO WS-VAR
      CALL "PT-DATA" USING CLIENT-STATE WS-ID WS-DIR WS-VAR
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "painting: variant 9 is not in the registry (4 entries): nothing is drawn" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -251,6 +256,7 @@
      MOVE 4 TO WS-VAR
      CALL "PT-DATA" USING CLIENT-STATE WS-ID WS-DIR WS-VAR
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "painting: a variant sent without data (0 x 0) draws nothing and takes no slot" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = RL-EN-COUNT + EA-MT-COUNT - WS-SLOTS-BEFORE
@@ -291,6 +297,7 @@
      MOVE 3 TO WS-VAR
      CALL "PT-DATA" USING CLIENT-STATE WS-ID WS-DIR WS-VAR
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "painting: a 2 x 1 painting draws ten quads (two cells of front, back, top, bottom and one side)" TO TL-CASE
      MOVE 60 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N

@@ -118,9 +118,9 @@
              BY VALUE RL-U-COUNT(WS-I) RETURNING WS-RC
      END-PERFORM
      MOVE 0 TO RL-UPLOAD-COUNT L-PRESENTED
-*>   The shared light pipeline (CC-0066): the lighting mode is the first float of the parameter block; the light map is made again when
+*>   The shared light pipeline (CC-0066): the shader path of the lighting mode (LIT-SHADER-PATH) is the first float of the parameter block; the light map is made again when
 *>   what it is made from changed. Both are read by the shim at cc_vk_frame_begin.
-     MOVE CL-LIGHT-MODE TO WS-PARAM(1)
+     CALL "LIT-SHADER-PATH" USING CLIENT-STATE WS-PARAM(1)
      CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
      CALL "LIGHTMAP-PHASE" USING CLIENT-STATE WS-KEY-PHASE
      MOVE SK-U TO WS-KEY-U

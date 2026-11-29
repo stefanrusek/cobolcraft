@@ -1,7 +1,7 @@
 *> Acceptance test of CC-0067 FR-006 (12 section 1.9 and 6.10, 34-1 section 6: the light coordinate of an entity is the block and sky light of the cell of
 *> its light probe; shim-abi section 9 lit vertex): in the vanilla mode the vertices of an entity figure, of an item on the ground and of the item in the
 *> hand are lit vertices with brightness block x 16 + 256 x sky x 16 of their cell, so the world shaders draw them through the light map; in the beta
-*> mode none of them is a lit vertex.
+*> mode likewise (CC-0069).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-CC0067-ENTITY-LIGHT.
  DATA DIVISION.
@@ -152,26 +152,27 @@
          PERFORM SHOW-RESULT
      END-PERFORM
 
-*>   The beta mode: no lit vertex in any of the three meshes.
+*>   The beta mode (CC-0069; operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): every vertex of the three meshes is a lit
+*>   vertex as in the vanilla mode. Counted: the vertices that are not.
      MOVE 0 TO CL-LIGHT-MODE
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE 0 TO WS-LIT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-EN-COUNT
-         IF RL-EN-SKY(WS-I) < 0 OR RL-EN-B(WS-I) > 1
+         IF RL-EN-SKY(WS-I) >= 0
              ADD 1 TO WS-LIT
          END-IF
      END-PERFORM
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-GI-COUNT
-         IF RL-GI-SKY(WS-I) < 0 OR RL-GI-B(WS-I) > 1
+         IF RL-GI-SKY(WS-I) >= 0
              ADD 1 TO WS-LIT
          END-IF
      END-PERFORM
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-HAND-COUNT
-         IF RL-HAND-SKY(WS-I) < 0 OR RL-HAND-B(WS-I) > 1
+         IF RL-HAND-SKY(WS-I) >= 0
              ADD 1 TO WS-LIT
          END-IF
      END-PERFORM
-     MOVE "acceptance CC-0067 FR-006 given the beta mode when the entity, the item and the hand are drawn then no vertex is lit and no brightness is above 1"
+     MOVE "acceptance CC-0069 given the beta mode when the entity, the item and the hand are drawn then no vertex is left that is not a lit vertex"
          TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 0 TO TL-EXPECTED-N
