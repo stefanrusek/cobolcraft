@@ -110,7 +110,7 @@
      MOVE "0 0" TO TL-EXPECTED
      PERFORM CHECK
 
-*>   A batch nests: an obsidian block placed inside two batches darkens the column under it (sky light 0) only when the outer one ends; the same
+*>   A batch nests: an obsidian block placed inside two batches darkens the column under it (sky light 14, lit from the cells beside it) only when the outer one ends; the same
 *>   block placed outside a batch does at once, and a column without a block keeps sky light 15.
      CALL "GEN-BLOCK-STATE" USING WS-KEY-OBSIDIAN WS-OBSIDIAN
      MOVE 0 TO WS-X
@@ -149,7 +149,8 @@
      MOVE "test portal 39 light a block placed in a batch darkens the column after the end like one placed outside a batch; a free column stays 15" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
      STRING FUNCTION TRIM(WS-A) " " FUNCTION TRIM(WS-B) " " FUNCTION TRIM(WS-C) DELIMITED BY SIZE INTO TL-OBSERVED
-     MOVE "0 0 15" TO TL-EXPECTED
+*>   under a single block in the open the cell is no sky source and takes 15 less 1 from the source cells beside it (32 section 5.2, 5.4 example 5)
+     MOVE "14 14 15" TO TL-EXPECTED
      PERFORM CHECK
      STOP RUN.
 

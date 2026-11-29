@@ -53,3 +53,12 @@ The light the server computes follows `docs/protocol/32-light-engine.md` for eve
 
 > [!NOTE]
 > The second SDD run kept this out of scope (FR-043 of `specs/002-client-polish/spec.md`, plan decision D-light). The operator named lighting the biggest visible issue on 2026-11-28.
+
+> [!NOTE]
+> State of 2026-11-28 on `006-lane-lightengine` (engine connected, stand-in deleted). `docs/design/standin-content.md` section 5.2 still states the stand-in light policy (sky 15 at and above the column top, else 0); the wire fixtures `contract/fixtures/wire/play-s2c-31-light-update.hex` and `play-s2c-2e-level-chunk-with-light-spawn.hex` cited it. Both fixtures now hold sky light 14 in the lucite cell (8, 58, 8) under the marker glowtube (one nibble each, `f0` to `fe`; `docs/protocol/32-light-engine.md` section 5.2) and name doc 32 in their headers; no other byte changed.
+
+> [!NOTE]
+> Faults found and fixed on 2026-11-28. (1) The class overrides of 32 section 7 were matched by the content row's own class name, so two-cell plants, the pitcher crop, the firefly bush, copper grates and stained glass had dampening 1; `docs/protocol/24` parts 3, 5, 6 and 8 give 0. (2) A state the core's block table holds after the content set's had no engine state. (3) `LIGHT-SET-BLOCK` sent a Light Update holding zeros for a neighbour chunk left unlit when the engine started again after a change of the block table. Red runs: `test_light_32_registry` (`expected=0 0 0 0 0 0 0 0 0 0 observed=0 1 0 0 0 0 0 0 0 0`; `expected=9 1 0 0 0 0 0 0 0 0 observed=0 0 0 0 0 0 0 0 0 0`), `acc_us12_worldsim_play` (nine Light Updates observed where one for chunk (0, 0) is expected).
+
+> [!NOTE]
+> Doc gap (2026-11-28): `docs/protocol/32-light-engine.md` section 8.3 names the stages `INITIALIZE_LIGHT` and `LIGHT` and does not say which neighbour chunks, at which status, the `LIGHT` stage requires before it runs. The stand-in loaded the eight neighbours of every chunk it lit; the engine lights a chunk without loading any. `core/tests/test_world.cob` ("generating its 8 neighbours", expected `1 9 ...`, observed `1 1 ...`) and `core/tests/test_blocks.cob` ("chunk (3, 0) was not loaded and unlit") assert that loading; `test_ground_item_physics` and `test_itemphys_41_3` use a chunk that was loaded only by it. The four programs fail on this branch. `acc_us12_worldsim_ice` depended on the same loading through the order of the random draws shared by the ticking chunks; it now loads the 25 chunks its player has in view (33 section 2.2) and passes with its expectation unchanged.
