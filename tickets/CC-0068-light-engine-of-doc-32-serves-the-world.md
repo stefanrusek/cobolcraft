@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0068
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -141,3 +141,6 @@ The light the server computes follows `docs/protocol/32-light-engine.md` for eve
 
 > [!NOTE]
 > Thirteenth session, not done: the removal of the unread dampening rule of the shape store (`BSH-DAMP`); the shelter packet test; the standard-region adjacency test; the stale comments in `core/tests` (`test_light_readers` 2 to 4, `test_light_extra` 1, `test_stdmob_extra` 227, `test_mob_21_4_12` 125). The fence fault is ticket CC-0075.
+
+> [!NOTE]
+> Set `unverified` on 2026-11-29. Runs at 73780d95 (logs `gatefast-logs/lighting/engine13/final-*.log`, `cover.log`; FPFAST 1): `make lint` exit 0; `make build` exit 0; full core suite (jobs 6, load averages 18.4 at the start, 10.4 at the end) passed 41349 failed 0; `make cover-changed SINCE=origin/006-lighting JOBS=6` passed 47394 failed 0, 761 objects, 0 uncovered changed lines; convergence programs singly with `--jobs 1` (load averages 8.4 to 10.4): `acc_f2us1_start_check` 3/0, `acc_f2us2_world_type` 3/0, `acc_bugmesh_faces` 4/0, `acc_f2us12_dimensions` 11/0, `acc_bugstairlight_stairs` 2/0, `acc_sky_single_player` 2/0, `acc_f2us1_real_data` passed 0 failed 0 exit 0. The content and client suites were not run in this session (no file of theirs changed since 436f241d).
