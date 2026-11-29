@@ -107,6 +107,8 @@
     05 CL-CMP-PENDING        PIC 9.           *> 1 = the step's screenshot waits for its frame
     05 CL-CMP-SAVED-MODE     BINARY-LONG.     *> the player's own lighting mode, put back at the end
     05 CL-CMP-QUIET-FROM     BINARY-DOUBLE.   *> the clock (CL-NOW-MS) since which no section waited for meshing
+    05 CL-CMP-ENTITIES       BINARY-LONG.     *> 1 = the pictures keep the entity mesh and the ground item mesh (--light-shots-entities; CC-0067)
+    05 CL-FLICKER            FLOAT-LONG.      *> the block light flicker of the light map (12 section 1.8b: BlockFactor = 1.4 + this; LIGHTMAP-TICK, once a client tick)
 *>  ---- input state (shim-abi §8 events) ----
     05 IN-STATE.
        10 IN-KEY-DOWN        PIC 9 OCCURS 400 TIMES.   *> GLFW key code + 1

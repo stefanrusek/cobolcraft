@@ -8,10 +8,13 @@
 *>   - the time of day, the day count (the moon's phase, the stars) and the game time (the clouds' scroll) are CL-CMP-TIME
 *>     (--light-shots-time, default 6000) in every frame, whatever the server's Set Time says;
 *>   - rain and thunder are 0 (the sky and the daylight do not darken);
+*>   - the block light flicker of the light map is 0 (12 section 1.8b: a random walk);
 *>   - the animated sprites of the block atlas show step 0 of their schedule;
 *>   - LIGHT-SHOTS-STILL, after the render list is built, keeps only the draws of the terrain sections, the sun, the moon, the stars, the
 *>     clouds and their fog records: entities, ground items, particles, weather, the block outline, the hand, the HUD and every other
 *>     screen part are not in the picture.
+*>     With --light-shots-entities (CL-CMP-ENTITIES 1; CC-0067) the entity mesh and the ground item mesh stay in the picture: such a
+*>     picture shows how they are lit, and two runs of it are equal only as far as the entities stand still.
 *> A screenshot the shim could not write is one ERROR line; the next mode follows.
 
  IDENTIFICATION DIVISION.
@@ -51,6 +54,7 @@
 *>   What moves by itself is held still.
      MOVE CL-CMP-TIME TO PL-TIME PL-DAY-TICKS PL-GAME-TIME
      MOVE 0 TO PL-RAIN PL-THUNDER
+     MOVE 0 TO CL-FLICKER
      MOVE 0 TO AN-TICKS
      COMPUTE AN-NEXT-MS = CL-NOW-MS + 50
      MOVE SPACES TO WS-PATH
@@ -109,7 +113,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
 *> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies, the clouds
-*> and the fog records (slot -2), in their order.
+*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -127,6 +131,7 @@
          MOVE RL-D-SLOT(WS-I) TO WS-SLOT
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
                  OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS)
+                 OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)
          END-IF
