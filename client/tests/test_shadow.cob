@@ -1,0 +1,367 @@
+*> Implementation test of the vibrant mode's light arithmetic (CC-0071; shadow.cob): SHADOW-MATRIX (the orthographic light matrix around the
+*> eye, snapped to the shadow map's texels), VIBRANT-SUN (the direction and strength of the direct light from the sun angle) and
+*> SHADOW-SECTION (the shadow pass's draw of a section inside the map's volume). Plain numbers: half extent 64 blocks, a 2048-texel map
+*> (one texel = 1/16 block), depth range 256 blocks each way.
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-SHADOW.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLSTATE.
+ COPY CLCONST.
+ COPY TESTLIB.
+ 01 WS-DIR-TABLE.
+    05 WS-DIR              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-SIDE-TABLE.
+    05 WS-SIDE             FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-EYE-TABLE.
+    05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-HALF                FLOAT-LONG VALUE 64.
+ 01 WS-SIZE                BINARY-LONG VALUE 2048.
+ 01 WS-DEPTH               FLOAT-LONG VALUE 256.
+ 01 WS-M-TABLE.
+    05 WS-M                FLOAT-LONG OCCURS 16 TIMES.
+ 01 WS-CENTRE-TABLE.
+    05 WS-CENTRE           FLOAT-LONG OCCURS 2 TIMES.
+ 01 WS-P                   FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-Q                   FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-CLIP                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-E                   PIC -(7)9 OCCURS 4 TIMES.
+ 01 WS-STRENGTH            FLOAT-LONG.
+ 01 WS-SLOT                BINARY-LONG.
+ 01 WS-OX                  FLOAT-LONG.
+ 01 WS-OY                  FLOAT-LONG.
+ 01 WS-OZ                  FLOAT-LONG.
+ 01 WS-TEX                 BINARY-LONG.
+ 01 WS-WORLD               BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-PV-TABLE.
+    05 WS-PV               FLOAT-LONG OCCURS 16 TIMES.
+ PROCEDURE DIVISION.
+*>   The light straight overhead, the map's first axis along +Z: the second axis is +X.
+     MOVE 0 TO WS-DIR(1) WS-DIR(3) WS-SIDE(1) WS-SIDE(2) WS-EYE(1) WS-EYE(2) WS-EYE(3)
+     MOVE 1 TO WS-DIR(2) WS-SIDE(3)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     MOVE "shadow matrix: a point 5 below the eye, straight under the light, is the map's centre (texel 1024 1024), depth 261/512" TO TL-CASE
+     MOVE 0 TO WS-P(1) WS-P(3)
+     MOVE -5 TO WS-P(2)
+     MOVE "1024000 1024000 509766" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE "shadow matrix: the point 16 along +Z and 8 along +X of the eye is texel 1280 1152 (16 texels a block), at the eye's height depth 1/2" TO TL-CASE
+     MOVE 8 TO WS-P(1)
+     MOVE 0 TO WS-P(2)
+     MOVE 16 TO WS-P(3)
+     MOVE "1280000 1152000 500000" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE "shadow matrix: a caster 99 above the eye is nearer to the light (depth 157/512)" TO TL-CASE
+     MOVE 0 TO WS-P(1) WS-P(3)
+     MOVE 99 TO WS-P(2)
+     MOVE "1024000 1024000 306641" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+*>   Snapping: the eye moves 0.03 along +X (under a texel, 0.0625): the world point (0, -5, 0) keeps its texel.
+     MOVE 0.03 TO WS-EYE(1)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     MOVE "shadow matrix: the eye moved 0.03 (less than a texel): the world point keeps its texel 1024 1024" TO TL-CASE
+     MOVE -5 TO WS-P(2)
+     MOVE "1024000 1024000 509766" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE 0.07 TO WS-EYE(1)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     MOVE "shadow matrix: the eye moved 0.07 (over a texel): the world point moves one whole texel (1024 1023)" TO TL-CASE
+     MOVE "1024000 1023000 509766" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE 1000000.1125 TO WS-EYE(1)
+     MOVE -2000000.49 TO WS-EYE(3)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     MOVE "shadow matrix: far from the origin the world point (1000000, -5, -2000000) is still on whole texels (1032 1023)" TO TL-CASE
+     MOVE 1000000 TO WS-P(1)
+     MOVE -2000000 TO WS-P(3)
+     MOVE "1032000 1023000 509766" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE "shadow matrix: the snapped centre lies at most a texel behind the eye along both axes (-0.01 and -0.05 blocks: -10 -50)" TO TL-CASE
+     MOVE "-10 -50" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     COMPUTE WS-E(1) ROUNDED = WS-CENTRE(1) * 1000
+     COMPUTE WS-E(2) ROUNDED = WS-CENTRE(2) * 1000
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A slanted light (3/5 east, 4/5 up): the axes are +Z and (0.8, -0.6, 0); depth falls along the direction.
+     MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3)
+     MOVE 0.6 TO WS-DIR(1)
+     MOVE 0.8 TO WS-DIR(2)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     MOVE "shadow matrix: light from (0.6, 0.8, 0): the point (6, 8, 0) towards the light stays at the centre, 10 nearer (246/512)" TO TL-CASE
+     MOVE 6 TO WS-P(1)
+     MOVE 8 TO WS-P(2)
+     MOVE 0 TO WS-P(3)
+     MOVE "1024000 1024000 480469" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+     MOVE "shadow matrix: light from (0.6, 0.8, 0): the point (10, 0, 0) is 8 blocks along the second axis (texel 1024 1152), 6 nearer" TO TL-CASE
+     MOVE 10 TO WS-P(1)
+     MOVE 0 TO WS-P(2)
+     MOVE "1024000 1152000 488281" TO TL-EXPECTED
+     PERFORM SHOW-TEXEL
+
+*>   The direct light of the time of day: the sun at angle a is at (-sin a, cos a, 0); below the horizon the moon, opposite, weaker.
+     MOVE 1 TO SK-BODY-ALPHA
+     MOVE 0 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: angle 0 (noon) is straight up with full strength (0 1000 0 1000)" TO TL-CASE
+     MOVE "0 1000 0 1000" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE -30 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: angle -30 (morning) is 30 degrees towards +X, the east (500 866 0 1000)" TO TL-CASE
+     MOVE "500 866 0 1000" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE 30 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: angle 30 (afternoon) is 30 degrees towards -X, the west (-500 866 0 1000)" TO TL-CASE
+     MOVE "-500 866 0 1000" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE 90 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: on the horizon (angle 90) the strength is 0" TO TL-CASE
+     MOVE "-1000 0 0 0" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE 80 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: 10 degrees up (sine 0.174) the strength is in the fade ((0.174 - 0.05) / 0.2 = 0.618)" TO TL-CASE
+     MOVE "-985 174 0 618" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE 180 TO SK-SUN-ANGLE
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: at midnight (angle 180) the moon is straight up with the moon's strength 0.3" TO TL-CASE
+     MOVE "0 1000 0 300" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+     MOVE 0 TO SK-SUN-ANGLE
+     MOVE 0.25 TO SK-BODY-ALPHA
+     CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
+     MOVE "vibrant sun: rain level 0.75 leaves a quarter of the strength" TO TL-CASE
+     MOVE "0 1000 0 250" TO TL-EXPECTED
+     PERFORM SHOW-SUN
+
+*>   The shadow pass's section draws: light overhead, the eye at the origin; a section is 16 blocks, its lowest corner given from the eye.
+     MOVE 1 TO SK-BODY-ALPHA
+     MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3) WS-DIR(1) WS-DIR(3)
+     MOVE 1 TO WS-DIR(2)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
+         MOVE WS-M(WS-R) TO RL-SH-LIGHT(WS-R)
+     END-PERFORM
+     MOVE WS-CENTRE(1) TO RL-SH-CENTRE(1)
+     MOVE WS-CENTRE(2) TO RL-SH-CENTRE(2)
+     MOVE 0 TO RL-SH-COUNT
+     MOVE 77 TO WS-SLOT
+     MOVE 32 TO WS-OX
+     MOVE -16 TO WS-OY
+     MOVE -48 TO WS-OZ
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE "shadow section: a section inside the map is a draw (count 1, slot 77, block atlas 0) whose matrix moves its corner: x -0.75, y 0.5, depth 272/512" TO TL-CASE
+     MOVE "1 77 0 -750 500 531" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE RL-SH-COUNT TO WS-E(1)
+     MOVE RL-SH-SLOT(1) TO WS-E(2)
+     MOVE RL-SH-TEX(1) TO WS-E(3)
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " DELIMITED BY SIZE INTO TL-OBSERVED
+     COMPUTE WS-E(1) ROUNDED = RL-SH-MATRIX(1, 13) * 1000
+     COMPUTE WS-E(2) ROUNDED = RL-SH-MATRIX(1, 14) * 1000
+     COMPUTE WS-E(3) ROUNDED = RL-SH-MATRIX(1, 15) * 1000
+     STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 100 TO WS-OX
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE -16 TO WS-OX
+     MOVE -110 TO WS-OZ
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE "shadow section: sections wholly outside the map along either axis are not drawn (count stays 1)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 60 TO WS-OX
+     MOVE 0 TO WS-OZ
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE "shadow section: a section that reaches into the map's edge is drawn (count 2)" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE CL-MAX-SHADOW-DRAWS TO RL-SH-COUNT
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE "shadow section: a full list takes no more draws" TO TL-CASE
+     MOVE CL-MAX-SHADOW-DRAWS TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A mesh built eye-relative (the entity figures): drawn with the light's matrix as it is, only while the frame has a shadow pass.
+     MOVE 1 TO RL-SH-COUNT
+     MOVE 0 TO RL-SH-ON
+     MOVE MESH-SLOT-ENTITIES TO WS-SLOT
+     MOVE 1 TO WS-TEX
+     CALL "SHADOW-EYE-DRAW" USING CLIENT-STATE WS-SLOT WS-TEX
+     MOVE "shadow eye draw: a frame without a shadow pass takes no draw (count stays 1)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO RL-SH-ON
+     CALL "SHADOW-EYE-DRAW" USING CLIENT-STATE WS-SLOT WS-TEX
+     MOVE "shadow eye draw: with a shadow pass the mesh is drawn (count 2, texture 1) with the light's matrix (depth offset 0.5)" TO TL-CASE
+     COMPUTE TL-EXPECTED-N = 2150 + MESH-SLOT-ENTITIES * 10000
+     COMPUTE TL-OBSERVED-N = RL-SH-COUNT * 1000 + RL-SH-TEX(2) * 100 + RL-SH-MATRIX(2, 15) * 100 + RL-SH-SLOT(2) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE CL-MAX-SHADOW-DRAWS TO RL-SH-COUNT
+     CALL "SHADOW-EYE-DRAW" USING CLIENT-STATE WS-SLOT WS-TEX
+     MOVE "shadow eye draw: a full list takes no more draws" TO TL-CASE
+     MOVE CL-MAX-SHADOW-DRAWS TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The comparison pictures (light-shots.cob): without CL-CMP-ENTITIES the figures cast no shadow; with it they do.
+     MOVE 2 TO RL-SH-COUNT
+     MOVE 0 TO RL-DRAW-COUNT
+     MOVE 1 TO CL-CMP-STEP
+     MOVE 1 TO CL-CMP-ENTITIES
+     CALL "LIGHT-SHOTS-STILL" USING CLIENT-STATE
+     MOVE "light shots: with the entities kept the shadow pass keeps the figures' draw (count 2)" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO CL-CMP-ENTITIES
+     CALL "LIGHT-SHOTS-STILL" USING CLIENT-STATE
+     MOVE "light shots: without the entities the shadow pass keeps only the section's draw (count 1, slot 77)" TO TL-CASE
+     MOVE 1077 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = RL-SH-COUNT * 1000 + RL-SH-SLOT(1)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The frame's set-up: outside the vibrant mode, or with no world shown, or without sky light, nothing is set.
+     MOVE 0 TO CL-CMP-STEP
+     MOVE 0 TO SK-SUN-ANGLE
+     MOVE 1 TO PL-HAS-SKY
+     MOVE 1 TO WS-WORLD
+     MOVE 1 TO CL-LIGHT-MODE
+     MOVE 1 TO RL-VB-PARAM(5)
+     MOVE 1 TO RL-SH-ON
+     PERFORM SET-PV
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: in the vanilla mode there is no shadow pass and the parameters are zero" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = RL-SH-ON * 10 + RL-VB-PARAM(5)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 2 TO CL-LIGHT-MODE
+     MOVE 0 TO PL-HAS-SKY
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: in a dimension without sky light there is no shadow pass and the parameters are zero" TO TL-CASE
+     COMPUTE TL-OBSERVED-N = RL-SH-ON * 10 + RL-VB-PARAM(5)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO PL-HAS-SKY
+     MOVE 0 TO WS-WORLD
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: with no world shown there is no shadow pass and the parameters are zero" TO TL-CASE
+     COMPUTE TL-OBSERVED-N = RL-SH-ON * 10 + RL-VB-PARAM(5)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Noon, the camera looking along +Z with p00 = 1 and p11 = -1: the view position is (-x, y, z) of the point given from the eye, so
+*>   the light (0, 1, 0) is (0, 1, 0) there, and the view position (0, -5, 0) (5 under the eye) is the map's centre at depth 261/512.
+     MOVE 1 TO WS-WORLD
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: at noon in the vibrant mode: on, strength 1, light (0, 1, 0) in view space, the sun's tint, a shadow pass" TO TL-CASE
+     MOVE "T" TO TL-MODE
+     MOVE "1 1000 0 1000 0 620 570 484 1" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-R
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
+         EVALUATE WS-I
+             WHEN 1 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(5)
+             WHEN 2 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
+             WHEN 3 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(9) * 1000
+             WHEN 4 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(10) * 1000
+             WHEN 5 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(11) * 1000
+             WHEN 6 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(17) * 1000
+             WHEN 7 COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(18) * 1000
+             WHEN OTHER COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(19) * 1000
+         END-EVALUATE
+         STRING FUNCTION TRIM(WS-E(1)) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     END-PERFORM
+     MOVE RL-SH-ON TO WS-E(1)
+     STRING FUNCTION TRIM(WS-E(1)) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: the matrix takes the view position (0, -5, 0) to the map's centre (clip 0 0) at depth 261/512" TO TL-CASE
+     MOVE "0 0 509766" TO TL-EXPECTED
+     MOVE 0 TO WS-P(1) WS-P(3)
+     MOVE -5 TO WS-P(2)
+     PERFORM SHOW-VIEW
+     MOVE "vibrant frame: the view position (8, 0, 16) is the point (-8, 0, 16): clip x 16/64, y -8/64, depth 1/2" TO TL-CASE
+     MOVE "250000 -125000 500000" TO TL-EXPECTED
+     MOVE 8 TO WS-P(1)
+     MOVE 0 TO WS-P(2)
+     MOVE 16 TO WS-P(3)
+     PERFORM SHOW-VIEW
+     MOVE 180 TO SK-SUN-ANGLE
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.62 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 300496546620 TO TL-EXPECTED-N
+     COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
+     COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(17) * 1000
+     COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(18) * 1000
+     COMPUTE WS-E(4) ROUNDED = RL-VB-PARAM(19) * 1000
+     COMPUTE TL-OBSERVED-N = FUNCTION NUMVAL(WS-E(1)) * 1000000000 + FUNCTION NUMVAL(WS-E(2)) * 1000000 + FUNCTION NUMVAL(WS-E(3)) * 1000 + FUNCTION NUMVAL(WS-E(4))
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 90 TO SK-SUN-ANGLE
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: with the sun on the horizon the mode is on with strength 0 and the frame has no shadow pass" TO TL-CASE
+     MOVE 10 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = RL-VB-PARAM(5) * 10 + RL-SH-ON + RL-VB-PARAM(6) * 1000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO RETURN-CODE
+     STOP RUN.
+
+*> Projection x view of a camera at the eye looking along +Z with p00 = 1, p11 = -1 (y down in clip space) and clip w = z:
+*> right is -X (render-list.cob), so clip x = -x, clip y = -y, clip w = z.
+ SET-PV.
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
+         MOVE 0 TO WS-PV(WS-R) RL-PROJ(WS-R)
+     END-PERFORM
+     MOVE 1 TO RL-PROJ(1)
+     MOVE -1 TO RL-PROJ(6)
+     MOVE -1 TO WS-PV(1)
+     MOVE -1 TO WS-PV(6)
+     MOVE 1 TO WS-PV(12)
+     MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3).
+
+*> The clip position (x 1000000) of the view position WS-P under the matrix of the parameter block (floats 21 to 36).
+ SHOW-VIEW.
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 3
+         COMPUTE WS-CLIP(WS-R) = RL-VB-PARAM(20 + WS-R) * WS-P(1) + RL-VB-PARAM(24 + WS-R) * WS-P(2) + RL-VB-PARAM(28 + WS-R) * WS-P(3)
+             + RL-VB-PARAM(32 + WS-R)
+         COMPUTE WS-E(WS-R) ROUNDED = WS-CLIP(WS-R) * 1000000
+     END-PERFORM
+     MOVE "T" TO TL-MODE
+     MOVE SPACES TO TL-OBSERVED
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+
+*> The texel (x 1000) and the depth (x 1000000) of the world point WS-P under the matrix WS-M of the eye WS-EYE.
+ SHOW-TEXEL.
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 3
+         COMPUTE WS-Q(WS-R) = WS-P(WS-R) - WS-EYE(WS-R)
+     END-PERFORM
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 3
+         COMPUTE WS-CLIP(WS-R) = WS-M(WS-R) * WS-Q(1) + WS-M(4 + WS-R) * WS-Q(2) + WS-M(8 + WS-R) * WS-Q(3) + WS-M(12 + WS-R)
+     END-PERFORM
+     COMPUTE WS-E(1) ROUNDED = (WS-CLIP(1) * 0.5 + 0.5) * WS-SIZE * 1000
+     COMPUTE WS-E(2) ROUNDED = (WS-CLIP(2) * 0.5 + 0.5) * WS-SIZE * 1000
+     COMPUTE WS-E(3) ROUNDED = WS-CLIP(3) * 1000000
+     MOVE "T" TO TL-MODE
+     MOVE SPACES TO TL-OBSERVED
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+
+ SHOW-SUN.
+     COMPUTE WS-E(1) ROUNDED = WS-DIR(1) * 1000
+     COMPUTE WS-E(2) ROUNDED = WS-DIR(2) * 1000
+     COMPUTE WS-E(3) ROUNDED = WS-DIR(3) * 1000
+     COMPUTE WS-E(4) ROUNDED = WS-STRENGTH * 1000
+     MOVE "T" TO TL-MODE
+     MOVE SPACES TO TL-OBSERVED
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " FUNCTION TRIM(WS-E(4)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+ END PROGRAM TEST-SHADOW.
+
+ COPY CLTEST.

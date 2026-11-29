@@ -1595,6 +1595,18 @@
        10 RL-CULL-ON         BINARY-LONG.    *> 1 when RL-CULL-PLANE holds this frame's view frustum (RENDER-LIST-BUILD)
        10 RL-CULL-DISABLE    BINARY-LONG.    *> 1 keeps every entity figure whatever the view (tests of figure geometry from a fixed eye); 0 in the game
        10 RL-CULL-PLANE OCCURS 12 TIMES FLOAT-LONG.    *> left, right, bottom, top: unit normals pointing inward (a point is inside when n . (p - eye) >= 0)
+*>     The vibrant mode (CC-0071; shadow.cob): the shadow pass of the frame. RENDER-LIST-BUILD fills it, SUBMIT-FRAME draws it.
+       10 RL-SH-ON           BINARY-LONG.    *> 1 = the frame has a shadow pass (vibrant mode, the world shown, a dimension with sky light, a direct light above its fade)
+       10 RL-SH-COUNT        BINARY-LONG.
+       10 RL-SH-STRENGTH     FLOAT-LONG.     *> the direct light's strength, 0 to 1 (VIBRANT-SUN)
+       10 RL-SH-DIR OCCURS 3 TIMES FLOAT-LONG.      *> the unit direction towards the sun or the moon, world axes
+       10 RL-SH-LIGHT OCCURS 16 TIMES FLOAT-LONG.   *> eye-relative world to the shadow map's clip space, column-major (SHADOW-MATRIX)
+       10 RL-SH-CENTRE OCCURS 2 TIMES FLOAT-LONG.   *> the snapped centre of the map from the eye along the map's two axes
+       10 RL-VB-PARAM OCCURS 64 TIMES FLOAT-SHORT.   *> the parameter block of the vibrant mode (floats 5 to 40, VIBRANT-FRAME)
+       10 RL-SH-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS
+          15 RL-SH-SLOT      BINARY-LONG.
+          15 RL-SH-TEX       BINARY-LONG.
+          15 RL-SH-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
        10 RL-EN-VERTEX OCCURS 49152 TIMES.
           15 RL-EN-X         FLOAT-SHORT.
           15 RL-EN-Y         FLOAT-SHORT.

@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0071
 type: feature
-status: draft
+status: implementing
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -12,7 +12,7 @@ relations:
   relates_to: []
   supersedes: []
 implementation:
-  branch:
+  branch: 006-lane-vibrant
   pr:
 ---
 
@@ -29,12 +29,12 @@ The vibrant lighting mode is an advanced rendering mode in the spirit of Minecra
 
 ## Functional Requirements
 - FR-001 (operator, 2026-11-28): "Vibrant is based on your recollection of what Minecraft vibrant visuals is like. For a start of an impressive rendering mode."
-- FR-002: the effects of the first version are those the operator chooses.
+- FR-002: the effects of the first version are those the operator chooses. Operator, 2026-11-29, to the plan "sun shadows, then bloom on emissive blocks, then volumetric light and water reflections": "that seems fine". The effects are built in that order.
 - FR-003: the mode is built on the several-pass renderer of CC-0070.
 - FR-004: the look is reviewed by the operator from the screenshots of CC-0066; no headless check confirms it.
 
 ## Open Questions
-- Which effects make the first version, and in which order: sun shadows, volumetric light and fog, water reflections, emissive glow and bloom?
+- Answered 2026-11-29 (FR-002): which effects make the first version, and in which order: sun shadows, bloom on emissive blocks, volumetric light, water reflections.
 - No frame-rate target is agreed (CC-0054 on branch 004-perf-frame is a draft; constitution 2.7).
 
 ## Notes

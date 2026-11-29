@@ -281,6 +281,7 @@
  78 CL-MAX-QUADS            VALUE 24.
  78 CL-MAX-DRAWS            VALUE 8192.
  78 CL-MAX-UPLOADS          VALUE 4096.
+ 78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
  78 CL-UPLOAD-RESERVE       VALUE 7.

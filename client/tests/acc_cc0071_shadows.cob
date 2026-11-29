@@ -1,0 +1,263 @@
+*> Acceptance test (CC-0071, the vibrant mode's first effect: the shadows of the sun; client/src/shadow.cob, the world shaders): a real hosted
+*> world made from a seed, a turf platform high above the ground with a greystone pillar three blocks tall, seen straight down from 12 blocks
+*> above through the real window and MoltenVK (no test double); the pictures are those of the comparison facility (light-shots.cob), read
+*> back by tests/fixtures/png_region.py. With the camera's yaw 0 and pitch 90 the picture's right is the world's -X (west) and a block of
+*> the platform is 28.56 pixels (854 x 480, 70 degrees): the ground two blocks west of the pillar is the rectangle (474, 230) 20 x 20, the
+*> ground two blocks east of it (360, 230) 20 x 20. The sun rises in the east (+X): the pillar's shadow lies to the west in the morning and
+*> to the east in the afternoon, and under the pillar at noon. A closed room lit by a glowtube alone (no sky light) is drawn as vanilla draws it.
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ACC-CC0071-SHADOWS.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLSTATE.
+ COPY CLCONST.
+ COPY CLARGS.
+ COPY CCSHIM.
+ COPY TESTLIB.
+ 01 WS-TITLE               PIC X(16) VALUE Z"shadows".
+ 01 WS-W                   BINARY-LONG VALUE 854.
+ 01 WS-H                   BINARY-LONG VALUE 480.
+ 01 WS-HIDDEN              BINARY-LONG VALUE 0.
+ 01 WS-RC                  BINARY-LONG.
+ 01 WS-PRESENTED           BINARY-LONG.
+ 01 WS-DIR                 PIC X(64) VALUE "build/client-test-shadows".
+ 01 WS-DIR-LENGTH          BINARY-LONG VALUE 25.
+ 01 WS-FOLDER              PIC X(80) VALUE "Scene".
+ 01 WS-FOLDER-LENGTH       BINARY-LONG VALUE 5.
+ 01 WS-NAME                PIC X(64) VALUE "Scene".
+ 01 WS-NAME-LENGTH         BINARY-LONG VALUE 5.
+ 01 WS-MODE                BINARY-LONG VALUE 1.
+ 01 WS-JOINED              BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-BX                  BINARY-LONG.
+ 01 WS-BY                  BINARY-LONG.
+ 01 WS-BZ                  BINARY-LONG.
+ 01 WS-E                   PIC -(6)9 OCCURS 6 TIMES.
+ 01 WS-LINE                PIC X(257).
+ 01 WS-RUN                 PIC X(12).
+ 01 WS-TIME                BINARY-LONG.
+ 01 WS-COMMAND             PIC X(400).
+ 01 WS-A                   PIC X(100).
+ 01 WS-B                   PIC X(100).
+ 01 WS-STATUS              BINARY-LONG.
+*> One comparison: picture and rectangle A against picture and rectangle B, the permitted range of 1000 x mean A / mean B.
+ 01 WS-PIC-A               PIC X(24).
+ 01 WS-PIC-B               PIC X(24).
+ 01 WS-RECT-A              PIC X(20).
+ 01 WS-RECT-B              PIC X(20).
+ 01 WS-RANGE               PIC X(12).
+ 78 RECT-WEST              VALUE "474 230 20 20".
+ 78 RECT-EAST              VALUE "360 230 20 20".
+ PROCEDURE DIVISION.
+     CALL "CL-INIT" USING CLIENT-STATE
+     INITIALIZE CL-ARGS
+     MOVE 2 TO AR-COUNT
+     MOVE "--name" TO AR-TEXT(1)
+     MOVE 6 TO AR-LENGTH(1)
+     MOVE "Tester" TO AR-TEXT(2)
+     MOVE 6 TO AR-LENGTH(2)
+     CALL "ARGS-PARSE" USING CLIENT-STATE CL-ARGS
+     CALL "TEST-SP-START" USING CLIENT-STATE WS-DIR WS-DIR-LENGTH
+     CALL STATIC "cc_win_open" USING BY VALUE WS-W BY VALUE WS-H BY REFERENCE WS-TITLE
+         BY VALUE WS-HIDDEN RETURNING WS-RC
+     CALL STATIC "cc_vk_init" RETURNING WS-RC
+     MOVE SCR-CREATE-WORLD TO SM-SCREEN
+     MOVE "lightfound" TO SM-EDIT-SEED
+     MOVE 10 TO SM-EDIT-SEED-LENGTH
+     CALL "SP-OPEN" USING CLIENT-STATE WS-FOLDER WS-FOLDER-LENGTH WS-NAME WS-NAME-LENGTH WS-MODE
+     CALL "TEST-SP-JOIN" USING CLIENT-STATE WS-JOINED
+     MOVE 40 TO WS-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     MOVE "acceptance CC-0071 shadows: Given a world made from the seed lightfound is open" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-JOINED TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The scene, from the player's place B: the platform 39 above, the pillar in its middle, and a closed greystone room with a lit glowtube.
+     COMPUTE WS-BX = FUNCTION INTEGER(PL-X)
+     COMPUTE WS-BY = FUNCTION INTEGER(PL-Y)
+     COMPUTE WS-BZ = FUNCTION INTEGER(PL-Z)
+     MOVE "-12 39 -12 12 39 12 cobolcraft:turf" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "0 40 0 0 42 0 cobolcraft:greystone" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "6 40 6 10 44 10 cobolcraft:greystone" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "7 41 7 9 43 9 cobolcraft:void" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "7 41 7 7 41 7 cobolcraft:glowtube[lit=true]" TO WS-A
+     PERFORM RUN-FILL
+     MOVE 1 TO CL-CAM-SET
+     COMPUTE CL-CAM-X = WS-BX + 0.5
+     COMPUTE CL-CAM-Y = WS-BY + 52
+     COMPUTE CL-CAM-Z = WS-BZ + 0.5
+     MOVE 0 TO CL-CAM-YAW
+     MOVE 90 TO CL-CAM-PITCH
+     MOVE 20 TO WS-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     MOVE CC-LIGHT-VIBRANT TO CL-LIGHT-MODE
+
+*>   Morning.
+     MOVE "morning" TO WS-RUN
+     MOVE 2000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given the morning (tick 2000) the sun stands in the east, 20 to 55 degrees up, and the frame has a shadow pass with draws" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1111 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF RL-SH-DIR(1) > 0
+         ADD 1000 TO TL-OBSERVED-N
+     END-IF
+     IF RL-SH-DIR(2) > 0.342 AND RL-SH-DIR(2) < 0.819
+         ADD 100 TO TL-OBSERVED-N
+     END-IF
+     IF RL-SH-ON = 1
+         ADD 10 TO TL-OBSERVED-N
+     END-IF
+     IF RL-SH-COUNT > 0
+         ADD 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0071 shadows: Given vibrant in the morning Then the ground west of the pillar (its shadow) is at most 0.8 of the ground east of it" TO TL-CASE
+     MOVE "morning/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE RECT-WEST TO WS-RECT-A
+     MOVE RECT-EAST TO WS-RECT-B
+     MOVE "0 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given vanilla in the morning Then the ground west and east of the pillar is equally bright (within 3 %)" TO TL-CASE
+     MOVE "morning/vanilla.png" TO WS-PIC-A WS-PIC-B
+     MOVE "970 1030" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
+*>   Afternoon: the other side.
+     MOVE "afternoon" TO WS-RUN
+     MOVE 10000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given the afternoon (tick 10000) the sun stands in the west, 20 to 55 degrees up" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 11 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF RL-SH-DIR(1) < 0
+         ADD 10 TO TL-OBSERVED-N
+     END-IF
+     IF RL-SH-DIR(2) > 0.342 AND RL-SH-DIR(2) < 0.819
+         ADD 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0071 shadows: Given vibrant in the afternoon Then the ground east of the pillar (its shadow) is at most 0.8 of the ground west of it" TO TL-CASE
+     MOVE "afternoon/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE RECT-EAST TO WS-RECT-A
+     MOVE RECT-WEST TO WS-RECT-B
+     MOVE "0 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given vanilla in the afternoon Then both sides are equally bright (within 3 %)" TO TL-CASE
+     MOVE "afternoon/vanilla.png" TO WS-PIC-A WS-PIC-B
+     MOVE "970 1030" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
+*>   Noon: the shadow is under the pillar; the lit ground is not darker than vanilla's, and not the same.
+     MOVE "noon" TO WS-RUN
+     MOVE 6000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given vibrant at noon Then the shadow is short: the ground two blocks west and east is equally bright (within 3 %)" TO TL-CASE
+     MOVE "noon/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE RECT-WEST TO WS-RECT-A
+     MOVE RECT-EAST TO WS-RECT-B
+     MOVE "970 1030" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given noon Then vibrant's sunlit ground is brighter than vanilla's, by 1 to 12 %" TO TL-CASE
+     MOVE "noon/vibrant.png" TO WS-PIC-A
+     MOVE "noon/vanilla.png" TO WS-PIC-B
+     MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
+     MOVE "1010 1120" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (at most 0.8)" TO TL-CASE
+     MOVE "morning/vibrant.png" TO WS-PIC-A
+     MOVE "morning/vanilla.png" TO WS-PIC-B
+     MOVE "0 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
+*>   The closed room: no sky light, so vibrant draws what vanilla draws.
+     COMPUTE CL-CAM-X = WS-BX + 8.5
+     COMPUTE CL-CAM-Y = WS-BY + 42.5
+     COMPUTE CL-CAM-Z = WS-BZ + 8.5
+     MOVE 0 TO CL-CAM-PITCH
+     MOVE "room" TO WS-RUN
+     MOVE 6000 TO WS-TIME
+     MOVE 1 TO CL-SHOT-EXIT
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given a closed room without sky light Then the vibrant picture is the vanilla picture, byte for byte" TO TL-CASE
+     MOVE LOW-VALUES TO WS-COMMAND
+     STRING "cmp -s " WS-DIR(1:WS-DIR-LENGTH) "/room/vanilla.png " WS-DIR(1:WS-DIR-LENGTH) "/room/vibrant.png" DELIMITED BY SIZE INTO WS-COMMAND
+     PERFORM RUN-COMMAND
+     MOVE "acceptance CC-0071 shadows: Given the room Then it is lit (the glowtube): the wall is brighter than 1/10 of the sunlit ground at noon" TO TL-CASE
+     MOVE "room/vibrant.png" TO WS-PIC-A
+     MOVE "noon/vanilla.png" TO WS-PIC-B
+     MOVE "360 230 20 20" TO WS-RECT-A
+     MOVE RECT-WEST TO WS-RECT-B
+     MOVE "100 5000" TO WS-RANGE
+     PERFORM RUN-COMPARE
+*>   Back in vanilla the frame has no shadow pass and the mode's parameters are zero.
+     MOVE CC-LIGHT-VANILLA TO CL-LIGHT-MODE
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE "acceptance CC-0071 shadows: Given the mode is switched back to vanilla Then the frame has no shadow pass and is presented" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = RL-SH-ON * 100 + RL-SH-COUNT * 1000 + RL-VB-PARAM(5) * 10 + WS-PRESENTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "SP-STOP" USING CLIENT-STATE
+     CALL STATIC "cc_vk_shutdown"
+     CALL STATIC "cc_win_close"
+     MOVE 0 TO RETURN-CODE
+     STOP RUN.
+
+ RUN-FILL.
+     MOVE SPACES TO WS-B
+     UNSTRING WS-A DELIMITED BY SPACE INTO WS-E(1) WS-E(2) WS-E(3) WS-E(4) WS-E(5) WS-E(6) WS-B
+     COMPUTE WS-E(1) = FUNCTION NUMVAL(WS-E(1)) + WS-BX
+     COMPUTE WS-E(2) = FUNCTION NUMVAL(WS-E(2)) + WS-BY
+     COMPUTE WS-E(3) = FUNCTION NUMVAL(WS-E(3)) + WS-BZ
+     COMPUTE WS-E(4) = FUNCTION NUMVAL(WS-E(4)) + WS-BX
+     COMPUTE WS-E(5) = FUNCTION NUMVAL(WS-E(5)) + WS-BY
+     COMPUTE WS-E(6) = FUNCTION NUMVAL(WS-E(6)) + WS-BZ
+     MOVE LOW-VALUES TO WS-LINE
+     STRING "fill " FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " "
+         FUNCTION TRIM(WS-E(4)) " " FUNCTION TRIM(WS-E(5)) " " FUNCTION TRIM(WS-E(6)) " " FUNCTION TRIM(WS-B)
+         DELIMITED BY SIZE INTO WS-LINE
+     CALL "CORE-CONSOLE" USING WS-LINE.
+
+ RUN-SHOTS.
+     MOVE SPACES TO CL-CMP-DIR
+     STRING WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-RUN) DELIMITED BY SIZE INTO CL-CMP-DIR
+     COMPUTE CL-CMP-DIR-LENGTH = WS-DIR-LENGTH + 1 + FUNCTION LENGTH(FUNCTION TRIM(WS-RUN))
+     MOVE WS-TIME TO CL-CMP-TIME
+     PERFORM VARYING WS-N FROM 1 BY 1 UNTIL WS-N > 6000 OR CL-CMP-DIR-LENGTH = 0
+         CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+         IF CL-CMP-PENDING = 1
+             CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+         END-IF
+         CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     END-PERFORM.
+
+*> The comparison of the pictures WS-PIC-A and WS-PIC-B (under the game directory) succeeds (the case TL-CASE).
+ RUN-COMPARE.
+     MOVE LOW-VALUES TO WS-COMMAND
+     STRING "python3 client/tests/fixtures/png_region.py " WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-PIC-A) " " FUNCTION TRIM(WS-RECT-A) " "
+         WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-PIC-B) " " FUNCTION TRIM(WS-RECT-B) " " FUNCTION TRIM(WS-RANGE)
+         " >> " WS-DIR(1:WS-DIR-LENGTH) "/compare.txt" DELIMITED BY SIZE INTO WS-COMMAND
+     PERFORM RUN-COMMAND.
+
+ RUN-COMMAND.
+     CALL "SYSTEM" USING WS-COMMAND
+     COMPUTE WS-STATUS = RETURN-CODE / 256
+     MOVE 0 TO RETURN-CODE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-STATUS TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+ END PROGRAM ACC-CC0071-SHADOWS.
+
+ COPY CLTEST.

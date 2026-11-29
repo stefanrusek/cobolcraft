@@ -311,6 +311,8 @@
      IF WS-WORLD = 1
          CALL "SKY-RENDER-BEHIND" USING CLIENT-STATE WS-PV-TABLE
      END-IF
+*>   The vibrant mode (CC-0071; shadow.cob): the direct light of the frame, its shadow pass (emptied here) and its parameters.
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
 *>   The four side planes of the view frustum as unit normals in the world (inside: the normal dotted with the offset from the
 *>   eye is not negative): left and right from the horizontal tangent, bottom and top from the vertical one. A chunk column
 *>   wholly outside one is not drawn (its sections are still uploaded); this keeps the draws, the matrices and the sort to
@@ -394,7 +396,8 @@
                      MOVE 0 TO WS-VIS
                  END-IF
              END-PERFORM
-             IF WS-VIS = 1
+*>           The shadow pass draws the sections around the eye whether they are in view or not (their shadows may be).
+             IF WS-VIS = 1 OR RL-SH-ON = 1
                  COMPUTE WS-RW-OFF-X(WS-R) = WS-RW-CORNER-X(WS-R) - WS-EYE(1)
                  COMPUTE WS-RW-OFF-Z(WS-R) = WS-RW-CORNER-Z(WS-R) - WS-EYE(3)
              END-IF
@@ -414,6 +417,9 @@
                  SET RL-U-ADDR(RL-UPLOAD-COUNT) TO WR-TR-ADDR(WS-R, WS-S)
                  MOVE WR-TR-COUNT(WS-R, WS-S) TO RL-U-COUNT(RL-UPLOAD-COUNT)
                  MOVE 0 TO WR-UPLOAD(WS-R, WS-S)
+             END-IF
+             IF RL-SH-ON = 1 AND WR-USED(WS-R) = 1 AND WR-OP-COUNT(WS-R, WS-S) > 0
+                 CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
              END-IF
              IF WS-WORLD = 1 AND WR-USED(WS-R) = 1 AND WS-VIS = 1
                  IF WR-OP-COUNT(WS-R, WS-S) > 0
@@ -465,6 +471,10 @@
          PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
              MOVE WS-PV(WS-I) TO RL-D-MATRIX(RL-DRAW-COUNT, WS-I)
          END-PERFORM
+*>       The figures cast shadows too (the shadow pass of the vibrant mode).
+         MOVE MESH-SLOT-ENTITIES TO WS-SLOT
+         MOVE CC-TEX-ENTITIES TO WS-TEX
+         CALL "SHADOW-EYE-DRAW" USING CLIENT-STATE WS-SLOT WS-TEX
      END-IF
 *>   The text of the signs (52 part 2; sign-mesh.cob): the glyph quads of the UI atlas, eye-relative, opaque (the font's transparent texels are dropped).
      MOVE 0 TO WS-SG-COUNT

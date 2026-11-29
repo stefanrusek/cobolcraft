@@ -121,6 +121,10 @@
 *>   The shared light pipeline (CC-0066): the lighting mode is the first float of the parameter block; the light map is made again when
 *>   what it is made from changed. Both are read by the shim at cc_vk_frame_begin.
      MOVE CL-LIGHT-MODE TO WS-PARAM(1)
+*>   The vibrant mode's part of the block (CC-0071; VIBRANT-FRAME: all zero in the other modes).
+     PERFORM VARYING WS-I FROM 5 BY 1 UNTIL WS-I > CC-VK-PARAMS
+         MOVE RL-VB-PARAM(WS-I) TO WS-PARAM(WS-I)
+     END-PERFORM
      CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
      CALL "LIGHTMAP-PHASE" USING CLIENT-STATE WS-KEY-PHASE
      MOVE SK-U TO WS-KEY-U
@@ -147,6 +151,18 @@
          MOVE WS-GU TO WS-GLINT-UV(1)
          MOVE WS-GV TO WS-GLINT-UV(2)
          CALL STATIC "cc_vk_glint_offset" USING BY REFERENCE WS-GLINT-UV(1)
+*>       The vibrant mode names the frame's passes (CC-0071; shim-abi section 9): the shadow pass (the sections and figures around the eye
+*>       seen from the light, depth only) while the frame has a direct light, then the main pass. The other modes name none.
+         IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+             IF RL-SH-ON = 1
+                 CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-SHADOW BY REFERENCE RL-CLEAR(1)
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
+                     CALL STATIC "cc_vk_draw" USING BY VALUE RL-SH-SLOT(WS-I) BY VALUE CC-PIPE-DEPTH
+                         BY VALUE RL-SH-TEX(WS-I) BY REFERENCE RL-SH-MATRIX(WS-I, 1)
+                 END-PERFORM
+             END-IF
+             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-MAIN BY REFERENCE RL-CLEAR(1)
+         END-IF
          PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-DRAW-COUNT
 *>           Slot -1 is a depth clear, slot -2 sets the fog of the draws that follow from the record's first 13 matrix floats (the clouds' fog range).
              EVALUATE TRUE
@@ -159,6 +175,11 @@
                          BY VALUE RL-D-TEX(WS-I) BY REFERENCE RL-D-MATRIX(WS-I, 1)
              END-EVALUATE
          END-PERFORM
+*>       The final pass of the vibrant mode: the main pass's colour over the whole window.
+         IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-FINAL BY REFERENCE RL-CLEAR(1)
+             CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-COLOUR
+         END-IF
          CALL STATIC "cc_vk_frame_end"
          MOVE 1 TO L-PRESENTED
      END-IF

@@ -137,5 +137,14 @@
          END-IF
      END-PERFORM
      MOVE WS-KEPT TO RL-DRAW-COUNT
+*>   The shadow pass of the vibrant mode (CC-0071) likewise: without CL-CMP-ENTITIES the figures cast no shadow in the pictures.
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
+         IF CL-CMP-ENTITIES = 1 OR RL-SH-SLOT(WS-I) NOT = MESH-SLOT-ENTITIES
+             ADD 1 TO WS-KEPT
+             MOVE RL-SH-DRAW(WS-I) TO RL-SH-DRAW(WS-KEPT)
+         END-IF
+     END-PERFORM
+     MOVE WS-KEPT TO RL-SH-COUNT
      GOBACK.
  END PROGRAM LIGHT-SHOTS-STILL.
