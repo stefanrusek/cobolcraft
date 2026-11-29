@@ -26,6 +26,19 @@
  78 CC-PIPE-GLINT           VALUE 4.
  78 CC-PIPE-TRANSLUCENT-CULL VALUE 5.
  78 CC-PIPE-OPAQUE-CULL     VALUE 6.
+*> CC-0070: the depth-only pipeline of the shadow pass; the passes of a frame (cc_vk_pass_begin), the targets cc_vk_fullscreen draws,
+*> the diagnostic views (float 2 of the parameter block) and the side of the shadow target in pixels.
+ 78 CC-PIPE-DEPTH           VALUE 7.
+ 78 CC-PASS-SHADOW          VALUE 0.
+ 78 CC-PASS-MAIN            VALUE 1.
+ 78 CC-PASS-FINAL           VALUE 2.
+ 78 CC-SOURCE-COLOUR        VALUE 0.
+ 78 CC-SOURCE-DEPTH         VALUE 1.
+ 78 CC-SOURCE-SHADOW        VALUE 2.
+ 78 CC-VIEW-NONE            VALUE 0.
+ 78 CC-VIEW-NORMAL          VALUE 1.
+ 78 CC-VIEW-SHADOW          VALUE 2.
+ 78 CC-VK-SHADOW-SIZE       VALUE 2048.
 
 *> Texture ids (§9).
  78 CC-TEX-BLOCKS           VALUE 0.   *> block and item atlas
@@ -188,6 +201,10 @@
 *>   Fog:            CALL STATIC "cc_vk_fog" USING BY REFERENCE fog (13 FLOAT-SHORT: r g b strength start end p00 p11 up-x up-y up-z render-distance-start render-distance-end; strength 0 = none)
 *>   Glint offset:   CALL STATIC "cc_vk_glint_offset" USING BY REFERENCE uv (2 FLOAT-SHORT: u v added to the texture coordinates of CC-PIPE-GLINT draws)
 *>   Depth clear:    CALL STATIC "cc_vk_clear_depth"
+*>   Passes (CC-0070): CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-xxx BY REFERENCE clear (4 FLOAT-SHORT)   (order shadow, main, final; each at most once)
+*>                   CALL STATIC "cc_vk_pass_end"
+*>                   CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-xxx   (in the final pass: the frame's target over the whole window)
+*>                   A frame that calls none of them is drawn into the main pass and copied to the window by cc_vk_frame_end.
 *>   Diagnostics:    CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-xxx   (CC_GPU_STATS=1: the frame phase being entered; 0 ends the phase)
 *>   Screenshot:     CALL STATIC "cc_vk_screenshot" USING BY REFERENCE PATH-Z RETURNING RC   (CC-AGAIN: one still waiting)
 *>                   CALL STATIC "cc_vk_screenshot_result" RETURNING RC   (CC-AGAIN waiting, 0 written, CC-FAILED)

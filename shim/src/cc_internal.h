@@ -29,6 +29,10 @@ extern GLFWwindow *cc_win_window;
 #define CC_VK_MAX_SETS 256
 /* Frames the CPU may record and submit before the GPU has finished the oldest one (CC_VK_INFLIGHT=1 picks one). */
 #define CC_VK_FRAMES 2
+/* Passes of a frame (ccshim.h CC_PASS_*) and pipeline ids per pass: the public ones (CC_PIPE_*, 0 to 7) and the fullscreen pipeline. */
+#define CC_VK_PASSES 3
+#define CC_VK_PIPES 9
+#define CC_PIPE_FULLSCREEN 8
 /* Entries of the CC_GPU_STATS phase table (ccshim.h CC_PHASE_*, 1 to 10; 0 unused). */
 #define CC_PHASES 11
 
@@ -60,6 +64,16 @@ typedef struct {
     uint64_t stamp;
 } garbage_t;
 
+/* The targets of one frame in flight (CC-0070): the main pass's colour and depth (window extent, made again with the swapchain) and the
+ * shadow pass's depth (CC_VK_SHADOW_SIZE squared, made once). source_set[CC_SOURCE_*] samples each for cc_vk_fullscreen. */
+typedef struct {
+    VkImage colour, depth, shadow;
+    VkDeviceMemory colour_memory, depth_memory, shadow_memory;
+    VkImageView colour_view, depth_view, shadow_view;
+    VkFramebuffer main_fb, shadow_fb;
+    VkDescriptorSet source_set[3];
+} target_t;
+
 /* All Vulkan objects of cc_vk (up to CC_VK_FRAMES frames in flight, each with its own command buffer,
  * acquire semaphore and fence). */
 struct cc_vk_state {
@@ -71,22 +85,20 @@ struct cc_vk_state {
     VkDevice device;
     VkQueue queue;
     VkSurfaceFormatKHR format;
-    VkRenderPass render_pass;
+    VkRenderPass render_pass[CC_VK_PASSES];
     VkSwapchainKHR swapchain;
     VkExtent2D extent;
     int fb_w, fb_h;
     uint32_t image_count;
     VkImage images[CC_VK_MAX_IMAGES];
     VkImageView views[CC_VK_MAX_IMAGES];
-    VkFramebuffer framebuffers[CC_VK_MAX_IMAGES];
+    VkFramebuffer framebuffers[CC_VK_MAX_IMAGES]; /* of the final pass */
     VkSemaphore rendered[CC_VK_MAX_IMAGES];
-    VkImage depth;
-    VkDeviceMemory depth_memory;
-    VkImageView depth_view;
+    target_t target[CC_VK_FRAMES];
     VkDescriptorSetLayout set_layout;
     VkDescriptorPool pool;
     VkPipelineLayout layout;
-    VkPipeline pipelines[7];
+    VkPipeline pipelines[CC_VK_PASSES][CC_VK_PIPES]; /* VK_NULL_HANDLE where the pass does not have the pipeline */
     float daylight;           /* cc_vk_daylight: pushed with every draw (default 1) */
     float fog[13];            /* cc_vk_fog: colour rgb, strength, start, end, p00, p11, up xyz, render-distance start, end (strength 0, p00 = p11 = 1, up (0, 1, 0), start 1e9 until set) */
     float glint_uv[2];        /* cc_vk_glint_offset: pushed with the CC_PIPE_GLINT draws (0 for the others) */
@@ -108,7 +120,7 @@ struct cc_vk_state {
     uint32_t image_index;
     int stale;
     texture_t textures[7];
-    /* The shared light pipeline (CC-0066): set 1 of the pipeline layout, one per frame slot, holds the light map and the parameter block. */
+    /* The shared light pipeline (CC-0066): set 1 of the pipeline layout, one per frame slot, holds the light map, the parameter block and (CC-0070) the slot's shadow target. */
     VkDescriptorSetLayout frame_layout;
     VkDescriptorSet frame_set[CC_VK_FRAMES];
     VkBuffer param_buffer[CC_VK_FRAMES];

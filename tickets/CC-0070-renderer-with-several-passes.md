@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0070
 type: feature
-status: draft
+status: implementing
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -12,7 +12,7 @@ relations:
   relates_to: [CC-0033]
   supersedes: []
 implementation:
-  branch:
+  branch: 006-lane-multipass
   pr:
 ---
 

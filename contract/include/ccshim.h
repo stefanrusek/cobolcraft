@@ -242,13 +242,45 @@ void cc_vk_clear_depth(void);
  * clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16) (12 section 1.8). Other vertices are drawn as before in every mode.
  * cc_vk_lightmap gives the 16 x 16 RGBA light map (texel (x, y) is block level x, sky level y; row 0 first; white until one is given)
  * and returns 0. cc_vk_params gives the CC_VK_PARAMS floats of the parameter block (a uniform buffer of the world shaders; all 0 after
- * cc_vk_init; floats 1 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
+ * cc_vk_init; floats 2 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
 #define CC_VK_PARAMS     64
 #define CC_LIGHT_BETA    0
 #define CC_LIGHT_VANILLA 1
 #define CC_LIGHT_VIBRANT 2
 int32_t cc_vk_lightmap(const uint8_t *rgba);
 void cc_vk_params(const float *values);
+
+/* §9 addition (CC-0070, the renderer with several passes). A frame has up to three passes, begun in this order, each at most once:
+ * CC_PASS_SHADOW draws depth only into a square target of CC_VK_SHADOW_SIZE pixels a side (pipeline CC_PIPE_DEPTH only), CC_PASS_MAIN
+ * draws into an offscreen colour and depth target of the window's extent (the pipelines 0 to 6), CC_PASS_FINAL draws into the window
+ * (cc_vk_fullscreen and CC_PIPE_UI only; no depth). Every frame in flight has its own three targets. cc_vk_pass_begin ends the pass that
+ * is open and begins `pass`, clearing its colour to clear_rgba and its depth to 1; a pass out of order or begun twice is fatal. The
+ * final pass begun before the main pass runs an empty main pass first. cc_vk_pass_end ends the open pass (nothing when none is open).
+ * A draw or cc_vk_clear_depth while no pass has been begun, or after only the shadow pass, begins the main pass with the clear colour of
+ * cc_vk_frame_begin; cc_vk_frame_end ends the open pass and, when the final pass was not begun, runs it with
+ * cc_vk_fullscreen(CC_SOURCE_COLOUR): a frame that names no pass is drawn into the main target and copied to the window.
+ * cc_vk_fullscreen(source) draws one target of the frame over the whole final pass: CC_SOURCE_COLOUR copies the main colour target
+ * texel for texel, CC_SOURCE_DEPTH and CC_SOURCE_SHADOW show the main depth target and the shadow target as a grey (alpha 1).
+ * CC_PIPE_DEPTH: depth test (less or equal) and write, no colour, no culling; texels whose alpha times the vertex alpha is under 0.1 are
+ * dropped. The world shaders get the frame's shadow target as a sampler (set 1 binding 2) beside the light map and the parameter block.
+ * Float 1 of the parameter block is the diagnostic view of the world shader: CC_VIEW_NONE; CC_VIEW_NORMAL draws the face normal in view
+ * space (x right, y down, z into the picture; the unit normal towards the viewer, from the screen-space derivatives of the view position
+ * recovered with the p00 and p11 of cc_vk_fog) as rgb = normal / 2 + 0.5; CC_VIEW_SHADOW draws the shadow target's depth at the vertex's
+ * texture coordinate as a grey. */
+#define CC_PIPE_DEPTH     7
+#define CC_PASS_SHADOW    0
+#define CC_PASS_MAIN      1
+#define CC_PASS_FINAL     2
+#define CC_SOURCE_COLOUR  0
+#define CC_SOURCE_DEPTH   1
+#define CC_SOURCE_SHADOW  2
+#define CC_VIEW_NONE      0
+#define CC_VIEW_NORMAL    1
+#define CC_VIEW_SHADOW    2
+#define CC_VK_SHADOW_SIZE 2048
+void cc_vk_pass_begin(int32_t pass, const float clear_rgba[4]);
+void cc_vk_pass_end(void);
+void cc_vk_fullscreen(int32_t source);
 
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in
