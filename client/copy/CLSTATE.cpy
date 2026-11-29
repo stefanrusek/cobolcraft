@@ -59,6 +59,10 @@
     05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); goes to the world shaders as float 1 of the parameter block
     05 CL-AO                 BINARY-LONG.     *> the ao (smooth lighting) option (OPTIONS-APPLY; CC-0067; 12 section 1.2): 1 on, 0 every block takes the flat path of 1.6
     05 CL-GAMMA              BINARY-LONG.     *> the gamma (brightness) option in thousandths (OPTIONS-APPLY; CC-0067; 12 section 1.8 step 9: 0 raw, 1000 fully lifted; 500 by default)
+    05 CL-LIT-SKY            BINARY-LONG.     *> the sky and block light (0 to 15) of the last LIGHT-MARK (lit.cob; CC-0067 FR-006), and the entity and ground item
+    05 CL-LIT-BLOCK          BINARY-LONG.     *> vertex counts at that mark: the vertices after them that were made with the mark become lit vertices at LIT-FLUSH
+    05 CL-LIT-EN             BINARY-LONG.
+    05 CL-LIT-GI             BINARY-LONG.
     05 CL-TURN               FLOAT-SHORT.     *> degrees of turn per mouse pixel (mouseSensitivity; 0.15 by default)
     05 CL-KEYS.                                *> the GLFW key code of each key binding, KB-* of CLCONST.cpy (OPTIONS-APPLY)
        10 KB-CODE            BINARY-LONG OCCURS 25 TIMES.

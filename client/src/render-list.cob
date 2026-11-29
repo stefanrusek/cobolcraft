@@ -447,6 +447,8 @@
      CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
      IF WS-WORLD = 1
          CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+*>       The vertices made with the last entity's light mark become lit vertices (CC-0067 FR-006; lit.cob).
+         CALL "LIT-FLUSH" USING CLIENT-STATE
      END-IF
      IF RL-EN-COUNT > 0 OR RL-EN-UPLOADED > 0
          ADD 1 TO RL-UPLOAD-COUNT
@@ -535,6 +537,7 @@
      MOVE 0 TO RL-GI-COUNT RL-WG-COUNT
      IF WS-WORLD = 1
          CALL "GROUND-ITEMS-MESH" USING CLIENT-STATE WS-EYE-TABLE
+         CALL "LIT-FLUSH" USING CLIENT-STATE
      END-IF
      MOVE 0 TO WS-SMOOTH-MODE
      CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
@@ -608,6 +611,8 @@
 *>   The UI: uploaded every frame, drawn last with x' = 2x / w - 1, y' = 2y / h - 1.
 *>   The hand (first person, world screen): a depth clear, then the held item in view space with the projection alone.
      CALL "HAND-MESH" USING CLIENT-STATE
+*>   The hand and the arm take the light at the eye through the light map (12 section 6.10; lit.cob).
+     CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
 *>   The first-person fire overlay of a burning local player (57-1 section 1): in the same pass, after the hand and the arm.
      CALL "FIRE-OVERLAY-MESH" USING CLIENT-STATE
      IF RL-HAND-COUNT > 0 OR RL-HA-COUNT > 0 OR RL-HF-COUNT > 0
