@@ -32,6 +32,7 @@ project: CobolCraft
 | [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 
 ## Board
 
@@ -78,6 +79,8 @@ project: CobolCraft
 | [CC-0075](../CC-0075-mobs-stay-inside-a-fence-pen.md) | Mobs stay inside a pen of fences | bug | stefanrusek |  | --- |
 | [CC-0076](../CC-0076-saved-entity-record-is-not-cut-short-on-restore.md) | A saved and restored entity record keeps all of its data | bug | stefanrusek |  | --- |
 | [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
+| [CC-0078](../CC-0078-exporter-takes-the-launcher-assets-folder-for-sound.md) | The extraction tool takes the launcher's assets folder and writes the game's sound data into the generated tree | feature | stefanrusek |  | --- |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 
 ### implementing
 
