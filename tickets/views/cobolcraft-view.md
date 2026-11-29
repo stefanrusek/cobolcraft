@@ -30,6 +30,7 @@ project: CobolCraft
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
 | [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
+| [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -101,6 +102,7 @@ project: CobolCraft
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
 | [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
+| [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

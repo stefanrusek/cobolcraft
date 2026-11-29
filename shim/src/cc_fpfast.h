@@ -8,6 +8,8 @@
 #include <libcob.h>
 
 void ccfp_decimal_set_field(cob_decimal *d, cob_field *f);
+void ccfp_decimal_set_llint(cob_decimal *d, const cob_s64_t n);
+void ccfp_decimal_set_ullint(cob_decimal *d, const cob_u64_t n);
 int ccfp_decimal_get_field(cob_decimal *d, cob_field *f, const int opt);
 void ccfp_decimal_add(cob_decimal *d1, cob_decimal *d2);
 void ccfp_decimal_sub(cob_decimal *d1, cob_decimal *d2);
@@ -36,5 +38,9 @@ int ccfp_numeric_cmp(cob_field *f1, cob_field *f2);
 int ccfp_get_int(cob_field *f);
 cob_s64_t ccfp_get_llint(cob_field *f);
 void ccfp_move(cob_field *src, cob_field *dst);
+
+/* DIVIDE ... GIVING ... REMAINDER */
+void ccfp_div_quotient(cob_field *dividend, cob_field *divisor, cob_field *quotient, const int opt);
+void ccfp_div_remainder(cob_field *f, const int opt);
 
 #endif

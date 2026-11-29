@@ -1,0 +1,527 @@
+*> Implementation test of integer arithmetic as a COBOL program sees it, with and without FPFAST (tools/package.mk; shim/src/cc_fpfast.c, CC-0074): COMPUTE
+*> with + - * / and **, DIVIDE GIVING with and without REMAINDER and ROUNDED, ON SIZE ERROR, conditions and subscripts with arithmetic in them, mixed
+*> integer and float, the binary widths signed and unsigned, PIC binary items, display and packed targets, FUNCTION MOD and INTEGER results, and a sweep
+*> of quotients and remainders. Every expected value is the one libcob alone gives (the test passes when compiled without the FPFAST defines).
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-FPFAST-INTEGERS.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY TESTLIB.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-UC                  BINARY-CHAR UNSIGNED.
+ 01 WS-SC                  BINARY-CHAR.
+ 01 WS-US                  BINARY-SHORT UNSIGNED.
+ 01 WS-SS                  BINARY-SHORT.
+ 01 WS-UL                  BINARY-LONG UNSIGNED.
+ 01 WS-UD                  BINARY-DOUBLE UNSIGNED.
+ 01 WS-SQ                  BINARY-DOUBLE.
+ 01 WS-P4                  PIC 9(4) BINARY.
+ 01 WS-PS9                 PIC S9(9) COMP.
+ 01 WS-P5                  PIC 9(5) COMP-5.
+ 01 WS-DS                  PIC 9(5).
+ 01 WS-DSS                 PIC S9(5).
+ 01 WS-PK                  PIC S9(7) COMP-3.
+ 01 WS-FL                  FLOAT-LONG.
+ 01 WS-TABLE.
+    05 WS-E                BINARY-LONG OCCURS 16 TIMES.
+ 01 WS-DIVISORS.
+    05 WS-DIVISOR          BINARY-LONG OCCURS 7 TIMES.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-SAME                BINARY-LONG.
+ 01 WS-SUM                 BINARY-DOUBLE.
+ PROCEDURE DIVISION.
+     MOVE "N" TO TL-MODE
+     MOVE 5 TO WS-X
+     MOVE 3 TO WS-Y
+     COMPUTE WS-Z = WS-X * 16 + WS-Y
+     MOVE "fpfast integers X * 16 + Y of 5 and 3 is 83" TO TL-CASE
+     MOVE 83 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5 TO WS-X
+     MOVE 7 TO WS-Y
+     COMPUTE WS-Z = WS-X - WS-Y / 3
+     MOVE "fpfast integers 5 - 7 / 3 is 2 (2.66 cut)" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -37 TO WS-X
+     DIVIDE WS-X BY 16 GIVING WS-Z
+     MOVE "fpfast integers DIVIDE -37 BY 16 GIVING is -2 (cut toward zero)" TO TL-CASE
+     MOVE -2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -37 TO WS-X
+     MOVE 16 TO WS-Y
+     DIVIDE WS-X BY WS-Y GIVING WS-Z REMAINDER WS-R
+     MOVE "fpfast integers DIVIDE -37 BY 16 GIVING REMAINDER: the quotient is -2" TO TL-CASE
+     MOVE -2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers DIVIDE -37 BY 16 GIVING REMAINDER: the remainder is -5" TO TL-CASE
+     MOVE -5 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 37 TO WS-X
+     MOVE -16 TO WS-Y
+     DIVIDE WS-X BY WS-Y GIVING WS-Z REMAINDER WS-R
+     MOVE "fpfast integers DIVIDE 37 BY -16 GIVING REMAINDER: the quotient is -2" TO TL-CASE
+     MOVE -2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers DIVIDE 37 BY -16 GIVING REMAINDER: the remainder is 5" TO TL-CASE
+     MOVE 5 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5 TO WS-X
+     COMPUTE WS-Z ROUNDED = WS-X / 3
+     MOVE "fpfast integers COMPUTE ROUNDED of 5 / 3 is 2" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -5 TO WS-X
+     COMPUTE WS-Z ROUNDED = WS-X / 3
+     MOVE "fpfast integers COMPUTE ROUNDED of -5 / 3 is -2" TO TL-CASE
+     MOVE -2 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 4 TO WS-X
+     COMPUTE WS-Z ROUNDED = WS-X / 3
+     MOVE "fpfast integers COMPUTE ROUNDED of 4 / 3 is 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 7 TO WS-X
+     MOVE 2 TO WS-Y
+     DIVIDE WS-X BY WS-Y GIVING WS-Z ROUNDED
+     MOVE "fpfast integers DIVIDE 7 BY 2 GIVING ROUNDED is 4" TO TL-CASE
+     MOVE 4 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -7 TO WS-X
+     MOVE 2 TO WS-Y
+     DIVIDE WS-X BY WS-Y GIVING WS-Z ROUNDED
+     MOVE "fpfast integers DIVIDE -7 BY 2 GIVING ROUNDED is -4" TO TL-CASE
+     MOVE -4 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 100000 TO WS-X
+     MOVE 100000 TO WS-Y
+     MOVE 77 TO WS-Z
+     MOVE 0 TO WS-R
+     COMPUTE WS-Z = WS-X * WS-Y
+         ON SIZE ERROR
+             MOVE 1 TO WS-R
+     END-COMPUTE
+     MOVE "fpfast integers a product of 10^10 into a BINARY-LONG ON SIZE ERROR: the target keeps 77" TO TL-CASE
+     MOVE 77 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers a product of 10^10 into a BINARY-LONG ON SIZE ERROR: the size error branch ran" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = WS-X * WS-Y
+     MOVE "fpfast integers a product of 10^10 into a BINARY-LONG without SIZE ERROR holds its low 32 bits" TO TL-CASE
+     MOVE 1410065408 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 3 TO WS-X
+     MOVE 5 TO WS-Y
+     MOVE 0 TO WS-R
+     IF WS-X * 2 > WS-Y AND WS-X * 2 - 1 = WS-Y AND NOT WS-X * 2 < WS-Y AND WS-X + WS-Y < WS-Y * 2
+         MOVE 1 TO WS-R
+     END-IF
+     MOVE "fpfast integers conditions with integer arithmetic of 3 and 5 hold" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 7 TO WS-X
+     MOVE 2 TO WS-Y
+     MOVE 0 TO WS-R
+     IF WS-X / WS-Y > 3 AND WS-X / WS-Y < 4 AND WS-X / WS-Y * 2 = 7
+         MOVE 1 TO WS-R
+     END-IF
+     MOVE "fpfast integers 7 / 2 in a condition is 3.5: above 3, below 4, twice it is 7" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 4 TO WS-X
+     MOVE 904 TO WS-E(9)
+     MOVE WS-E(WS-X * 2 + 1) TO WS-Z
+     MOVE "fpfast integers a subscript X * 2 + 1 of 4 reads element 9" TO TL-CASE
+     MOVE 904 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 3 TO WS-X
+     COMPUTE WS-E(WS-X + 1) = WS-E(WS-X * 3) * 2 + WS-X
+     MOVE WS-E(4) TO WS-Z
+     MOVE "fpfast integers a table element computed from a table element: 904 * 2 + 3" TO TL-CASE
+     MOVE 1811 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5 TO WS-X
+     MOVE 2.5 TO WS-FL
+     COMPUTE WS-Z = WS-X * WS-FL
+     MOVE "fpfast integers an integer times a float 5 * 2.5 into a BINARY-LONG is 12" TO TL-CASE
+     MOVE 12 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5 TO WS-X
+     COMPUTE WS-Z = WS-X * 1.5
+     MOVE "fpfast integers 5 * 1.5 into a BINARY-LONG is 7" TO TL-CASE
+     MOVE 7 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -1 TO WS-SC
+     COMPUTE WS-UC = WS-SC + 1
+     MOVE "fpfast integers BINARY-CHAR -1 + 1 into a BINARY-CHAR UNSIGNED is 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-UC TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -3 TO WS-SC
+     COMPUTE WS-UC = WS-SC + 1
+     MOVE "fpfast integers BINARY-CHAR -3 + 1 into a BINARY-CHAR UNSIGNED is 2 (an unsigned field takes the magnitude)" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE WS-UC TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 127 TO WS-SC
+     COMPUTE WS-SC = WS-SC + 1
+     MOVE "fpfast integers BINARY-CHAR 127 + 1 into a BINARY-CHAR wraps to -128" TO TL-CASE
+     MOVE -128 TO TL-EXPECTED-N
+     MOVE WS-SC TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 200 TO WS-UC
+     COMPUTE WS-UC = WS-UC + 100
+     MOVE "fpfast integers BINARY-CHAR UNSIGNED 200 + 100 wraps to 44" TO TL-CASE
+     MOVE 44 TO TL-EXPECTED-N
+     MOVE WS-UC TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -300 TO WS-SS
+     MOVE 100 TO WS-UC
+     COMPUTE WS-US = WS-SS * WS-UC
+     MOVE "fpfast integers -300 * 100 into a BINARY-SHORT UNSIGNED is 30000" TO TL-CASE
+     MOVE 30000 TO TL-EXPECTED-N
+     MOVE WS-US TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-SS = WS-SS * WS-UC
+     MOVE "fpfast integers -300 * 100 into a BINARY-SHORT is -30000" TO TL-CASE
+     MOVE -30000 TO TL-EXPECTED-N
+     MOVE WS-SS TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5000000000 TO WS-UD
+     MOVE 4999999999 TO WS-SQ
+     COMPUTE WS-UL = WS-UD - WS-SQ
+     MOVE "fpfast integers BINARY-DOUBLE operands 5000000000 - 4999999999 into a BINARY-LONG UNSIGNED is 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-UL TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 3000000000 TO WS-UD
+     MOVE 3000000000 TO WS-UL
+     COMPUTE WS-SQ = WS-UD * WS-UL
+     MOVE "fpfast integers 3000000000 squared into a BINARY-DOUBLE" TO TL-CASE
+     MOVE 9000000000000000000 TO TL-EXPECTED-N
+     MOVE WS-SQ TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 4000000000000000000 TO WS-SQ
+     COMPUTE WS-SQ = WS-SQ * 16 / 32
+     MOVE "fpfast integers 4 * 10^18 * 16 / 32 (an intermediate above 2^64) is 2 * 10^18" TO TL-CASE
+     MOVE 2000000000000000000 TO TL-EXPECTED-N
+     MOVE WS-SQ TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 4000000000000000000 TO WS-SQ
+     COMPUTE WS-SQ = WS-SQ * 4 - WS-SQ * 3 - 1
+     MOVE "fpfast integers 4 * 10^18 * 4 - 4 * 10^18 * 3 - 1 (intermediates above 2^63)" TO TL-CASE
+     MOVE 3999999999999999999 TO TL-EXPECTED-N
+     MOVE WS-SQ TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 9999 TO WS-PS9
+     MOVE 1 TO WS-P5
+     COMPUTE WS-P4 = WS-PS9 + WS-P5
+     MOVE "fpfast integers 9999 + 1 into a PIC 9(4) BINARY is 0 (cut to its digits)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-P4 TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 1234 TO WS-PS9
+     COMPUTE WS-P4 = WS-PS9 * 2 + WS-P5
+     MOVE "fpfast integers 1234 * 2 + 1 into a PIC 9(4) BINARY is 2469" TO TL-CASE
+     MOVE 2469 TO TL-EXPECTED-N
+     MOVE WS-P4 TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -1234 TO WS-PS9
+     COMPUTE WS-PS9 = WS-PS9 * 100000
+     MOVE "fpfast integers -1234 * 100000 into a PIC S9(9) COMP is -123400000" TO TL-CASE
+     MOVE -123400000 TO TL-EXPECTED-N
+     MOVE WS-PS9 TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 41 TO WS-X
+     COMPUTE WS-DS = WS-X + 1
+     MOVE "fpfast integers 41 + 1 into a PIC 9(5) is 42" TO TL-CASE
+     MOVE 42 TO TL-EXPECTED-N
+     MOVE WS-DS TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-PK = WS-X * -3
+     MOVE "fpfast integers 41 * -3 into a PIC S9(7) COMP-3 is -123" TO TL-CASE
+     MOVE -123 TO TL-EXPECTED-N
+     MOVE WS-PK TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-DSS = WS-DS + WS-PK
+     MOVE "fpfast integers a PIC 9(5) plus a COMP-3 into a PIC S9(5): 42 + -123 is -81" TO TL-CASE
+     MOVE -81 TO TL-EXPECTED-N
+     MOVE WS-DSS TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -37 TO WS-X
+     COMPUTE WS-Z = FUNCTION MOD(WS-X, 16)
+     MOVE "fpfast integers FUNCTION MOD(-37, 16) stored is 11" TO TL-CASE
+     MOVE 11 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = FUNCTION INTEGER(WS-X / 16)
+     MOVE "fpfast integers FUNCTION INTEGER(-37 / 16) stored is -3" TO TL-CASE
+     MOVE -3 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE FUNCTION MOD(WS-X, 16) TO WS-Z
+     MOVE "fpfast integers MOVE of FUNCTION MOD(-37, 16) is 11" TO TL-CASE
+     MOVE 11 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = FUNCTION MOD(WS-X, 16) * 2 + FUNCTION INTEGER(WS-X / 16)
+     MOVE "fpfast integers MOD(-37, 16) * 2 + INTEGER(-37 / 16) is 19" TO TL-CASE
+     MOVE 19 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 7 TO WS-X
+     COMPUTE WS-Z = WS-X / 4 * 4
+     MOVE "fpfast integers 7 / 4 * 4 is 7: the quotient keeps its fraction" TO TL-CASE
+     MOVE 7 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 1 TO WS-X
+     COMPUTE WS-Z = WS-X / 3 * 3
+     MOVE "fpfast integers 1 / 3 * 3 is 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 3 TO WS-X
+     COMPUTE WS-Z = WS-X / 3 * 3
+     MOVE "fpfast integers 3 / 3 * 3 is 3" TO TL-CASE
+     MOVE 3 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 3 TO WS-X
+     MOVE 1 TO WS-Y
+     COMPUTE WS-Z = WS-X / 4 + WS-Y / 4
+     MOVE "fpfast integers 3 / 4 + 1 / 4 is 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE -12 TO WS-X
+     COMPUTE WS-Z = WS-X ** 2
+     MOVE "fpfast integers -12 ** 2 is 144" TO TL-CASE
+     MOVE 144 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = - WS-X
+     MOVE "fpfast integers the negation of -12 is 12" TO TL-CASE
+     MOVE 12 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 9 TO WS-Y
+     COMPUTE WS-Z = (WS-X + WS-Y) * (WS-X - WS-Y)
+     MOVE "fpfast integers (-12 + 9) * (-12 - 9) is 63" TO TL-CASE
+     MOVE 63 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MULTIPLY WS-X BY WS-Y GIVING WS-Z
+     MOVE "fpfast integers MULTIPLY -12 BY 9 GIVING is -108" TO TL-CASE
+     MOVE -108 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     SUBTRACT WS-X FROM WS-Y GIVING WS-Z
+     MOVE "fpfast integers SUBTRACT -12 FROM 9 GIVING is 21" TO TL-CASE
+     MOVE 21 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     ADD WS-X WS-Y GIVING WS-Z
+     MOVE "fpfast integers ADD -12 9 GIVING is -3" TO TL-CASE
+     MOVE -3 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 1000000000 TO WS-X
+     COMPUTE WS-Z = WS-X * 2
+     MOVE "fpfast integers 10^9 * 2 into a BINARY-LONG is 2000000000 (above its 9 digits, within its 31 bits)" TO TL-CASE
+     MOVE 2000000000 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = WS-X * 2 + 147483647
+     MOVE "fpfast integers the largest BINARY-LONG 2147483647 is stored" TO TL-CASE
+     MOVE 2147483647 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     COMPUTE WS-Z = WS-X * -2 - 147483648
+     MOVE "fpfast integers the smallest BINARY-LONG -2147483648 is stored" TO TL-CASE
+     MOVE -2147483648 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 5 TO WS-X
+     MOVE 0 TO WS-Y
+     MOVE 77 TO WS-Z
+     MOVE 0 TO WS-R
+     COMPUTE WS-Z = WS-X / WS-Y
+         ON SIZE ERROR
+             MOVE 1 TO WS-R
+     END-COMPUTE
+     MOVE "fpfast integers a division by zero ON SIZE ERROR: the target keeps 77" TO TL-CASE
+     MOVE 77 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers a division by zero ON SIZE ERROR: the size error branch ran" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 0 TO WS-R
+     COMPUTE WS-Z = WS-X + 1
+         ON SIZE ERROR
+             MOVE 1 TO WS-R
+     END-COMPUTE
+     MOVE "fpfast integers the statement after a division by zero stores 6" TO TL-CASE
+     MOVE 6 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers the statement after a division by zero raises no size error" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 77 TO WS-Z
+     MOVE 0 TO WS-R
+     MOVE 0 TO WS-Q
+     DIVIDE WS-X BY WS-Y GIVING WS-Z REMAINDER WS-Q
+         ON SIZE ERROR
+             MOVE 1 TO WS-R
+     END-DIVIDE
+     MOVE "fpfast integers DIVIDE BY zero GIVING REMAINDER ON SIZE ERROR: the size error branch ran" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE "fpfast integers DIVIDE BY zero GIVING REMAINDER ON SIZE ERROR: the quotient keeps 77" TO TL-CASE
+     MOVE 77 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     MOVE 0 TO WS-X
+     MOVE 9 TO WS-Y
+     COMPUTE WS-Z = WS-X / WS-Y + 4
+     MOVE "fpfast integers 0 / 9 + 4 is 4" TO TL-CASE
+     MOVE 4 TO TL-EXPECTED-N
+     MOVE WS-Z TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*> the largest BINARY-DOUBLE UNSIGNED: compared, not shown (TL-OBSERVED-N is signed)
+     MOVE 18446744073709551615 TO WS-UD
+     COMPUTE WS-UD = WS-UD - 1
+     MOVE 0 TO WS-R
+     IF WS-UD = 18446744073709551614 AND WS-UD + 1 > WS-UD AND WS-UD / 2 = 9223372036854775807
+         MOVE 1 TO WS-R
+     END-IF
+     MOVE "fpfast integers 2^64 - 1 less 1 in a BINARY-DOUBLE UNSIGNED is 2^64 - 2, and half of it is 2^63 - 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-R TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*> a sweep: for X from -200 to 200 and seven divisors, the quotient and remainder of DIVIDE, the quotient of COMPUTE, and X again from them
+     MOVE -7 TO WS-DIVISOR(1)
+     MOVE -3 TO WS-DIVISOR(2)
+     MOVE -1 TO WS-DIVISOR(3)
+     MOVE 1 TO WS-DIVISOR(4)
+     MOVE 2 TO WS-DIVISOR(5)
+     MOVE 5 TO WS-DIVISOR(6)
+     MOVE 16 TO WS-DIVISOR(7)
+     MOVE 0 TO WS-SAME
+     MOVE 0 TO WS-SUM
+     PERFORM VARYING WS-X FROM -200 BY 1 UNTIL WS-X > 200
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 7
+             MOVE WS-DIVISOR(WS-I) TO WS-Y
+             DIVIDE WS-X BY WS-Y GIVING WS-Q REMAINDER WS-R
+             COMPUTE WS-Z = WS-Q * WS-Y + WS-R
+             COMPUTE WS-UL = (WS-X + 200) / 16
+             IF WS-Z = WS-X AND WS-X / WS-DIVISOR(WS-I) - WS-Q < 1 AND WS-Q - WS-X / WS-Y < 1 AND WS-UL * 16 <= WS-X + 200
+                 ADD 1 TO WS-SAME
+             END-IF
+             COMPUTE WS-Z = WS-X / WS-Y
+             COMPUTE WS-SUM = WS-SUM + WS-Z * WS-I + WS-R + WS-UL
+         END-PERFORM
+     END-PERFORM
+     MOVE "fpfast integers sweep of 2807 divisions: quotient * divisor + remainder is the dividend, and the quotient is within 1 of the fraction" TO TL-CASE
+     MOVE 2807 TO TL-EXPECTED-N
+     MOVE WS-SAME TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "fpfast integers sweep of 2807 divisions: the sum of the quotients by index, the remainders and the sixteenths" TO TL-CASE
+     MOVE 33775 TO TL-EXPECTED-N
+     MOVE WS-SUM TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     GOBACK.
+ END PROGRAM TEST-FPFAST-INTEGERS.
