@@ -127,6 +127,12 @@
      CALL "WORLD-SET-BLOCK" USING L-DIM L-X L-Y L-Z L-STATE
      COMPUTE WS-SECTIONS = DM-HEIGHT(L-DIM) / 16
      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 9
+*>       a chunk the change left unlit (the engine started again for a changed block table and has not lit it yet) holds no light to send
+         IF WS-ROW(WS-K) > 0
+             IF CK-LIT(WS-ROW(WS-K)) = 0
+                 MOVE 0 TO WS-ROW(WS-K)
+             END-IF
+         END-IF
          IF WS-ROW(WS-K) > 0
              SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-ROW(WS-K))
              MOVE ALL "0" TO WS-CHANGED
