@@ -106,6 +106,16 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
     distinct keys are the limit now: each first open per key still generates (about 230 s in the coverage build). Fewer keys is step 2
     (seed audit and consolidation).
 - [ ] T009 Full `make gate` on the operator's Mac; wall and per-phase times into CC-0074 (SC-003, SC-004). Operator.
+  - Two runs at dca3e611 on the M4 Pro (14 cores), JOBS=7 (half the cores, by the operator's choice), other agents' gates sharing the cores:
+    run 1 (load 44-69): lint 142 s, build 2 s, coverage 7323 s (12 failed, 144610 passed), tools 380 s; run 2 (load 13-22): lint 72 s, build
+    1 s, coverage 4736 s (9 failed, 144613 passed), tools 337 s, about 86 min in all. Per-test times add up to 28802 s over 2958 programs (about
+    4100 s ideal at JOBS=7, about 2060 s at JOBS=14); slowest single program 557 s (`test_cmd_locate_gen`). Not yet a lone run at the full core count.
+  - Run 2 failures: 8 load flakes that pass alone (`acc_bugmesh_distance`, `acc_bugmesh_faces`: the CC-0048 DM-MIN-Y flake; `acc_f2us12_dimensions`,
+    `acc_f2us2_world_type`), and `acc_bugslimes_day` ("at least 80 percent of the slimes stand in a slime chunk"), failing on the Mac on a template
+    and passing with `CC_WORLD_TEMPLATES=0`. In the Linux container the test is random either way (run directly, six runs): fresh 30/40, 36/42,
+    30/33; template 38/44, 38/41, 31/39, so it falls under the 80 percent line with and without templates. A borderline random test, not a
+    template defect; needs its own ticket (more ticks or a justified threshold). `test_q44_44_3_7` passes on the Mac (21.6 s).
+  - The template report of run 2 is lost (the log was rewritten by later single reruns); the store holds 133 templates from that run.
 
 - [x] T010 Per-program world template log, for the Mac measurement run (test infrastructure only).
   - `worldtpl.sh store` copies the key input to `<key>.tplkey` beside the entry (seed text readable with `strings`); new subcommand `show` prints the
