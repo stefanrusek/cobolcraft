@@ -49,12 +49,14 @@
     05 FILLER              PIC X(32) VALUE "WeatheringCopperGrateBlock".
     05 FILLER              PIC X(32) VALUE "WaterloggedTransparentBlock".
     05 FILLER              PIC X(32) VALUE "StainedGlassBlock".
+*>  CropBlock extends VegetationBlock (29b part 1 section 6); its outline at age 7 is the full column (wheat).
+    05 FILLER              PIC X(32) VALUE "CropBlock".
  01 WS-NAME-TABLE REDEFINES WS-NAMES.
-    05 WS-NAME             PIC X(32) OCCURS 38 TIMES.
+    05 WS-NAME             PIC X(32) OCCURS 39 TIMES.
  01 WS-CATS.
-    05 FILLER              PIC X(38) VALUE "12333444445555667888888888888895555444".
+    05 FILLER              PIC X(39) VALUE "123334444455556678888888888888955554445".
  01 WS-CAT-TABLE REDEFINES WS-CATS.
-    05 WS-CAT              PIC 9 OCCURS 38 TIMES.
+    05 WS-CAT              PIC 9 OCCURS 39 TIMES.
  01 WS-I                   BINARY-LONG.
  01 WS-CATEGORY            BINARY-LONG.
  01 WS-OVERRIDE            BINARY-LONG.
@@ -72,7 +74,7 @@
  PROCEDURE DIVISION USING L-CLASS L-SOLID L-PROP-DEFAULT L-FLUID-EMPTY L-WATERLOGGED L-DOUBLE L-EXTENDED
          L-DAMPENING L-PROPAGATES L-USE-SHAPE.
      MOVE 0 TO WS-CATEGORY
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 38
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 39
          IF L-CLASS = WS-NAME(WS-I)
              MOVE WS-CAT(WS-I) TO WS-CATEGORY
          END-IF

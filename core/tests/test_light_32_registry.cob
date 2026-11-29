@@ -195,6 +195,11 @@
      MOVE "acceptance US12 32§7 tripwire: dampening 0 (its outline is a low box, 51 R-D18), cannot occlude" TO TL-CASE
      MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
      PERFORM SHOW-STATE
+     MOVE "minecraft:wheat" TO WS-KEY
+     MOVE "age=7" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 wheat age=7: dampening 0 (CropBlock extends VegetationBlock, 29b part 1 section 6: the fluid is empty; its outline is the full column)" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
 
      MOVE "minecraft:air" TO WS-KEY
      MOVE SPACES TO WS-PAIRS
