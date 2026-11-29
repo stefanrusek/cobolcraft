@@ -12,6 +12,8 @@
 *>   - LIGHT-SHOTS-STILL, after the render list is built, keeps only the draws of the terrain sections, the sun, the moon, the stars, the
 *>     clouds and their fog records: entities, ground items, particles, weather, the block outline, the hand, the HUD and every other
 *>     screen part are not in the picture.
+*>     With --light-shots-entities (CL-CMP-ENTITIES 1; CC-0067) the entity mesh and the ground item mesh stay in the picture: such a
+*>     picture shows how they are lit, and two runs of it are equal only as far as the entities stand still.
 *> A screenshot the shim could not write is one ERROR line; the next mode follows.
 
  IDENTIFICATION DIVISION.
@@ -109,7 +111,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
 *> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies, the clouds
-*> and the fog records (slot -2), in their order.
+*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -127,6 +129,7 @@
          MOVE RL-D-SLOT(WS-I) TO WS-SLOT
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
                  OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS)
+                 OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)
          END-IF

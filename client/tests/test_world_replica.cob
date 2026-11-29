@@ -40,6 +40,9 @@
  01 WS-S                   BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-EIGHTEEN            BINARY-LONG VALUE 18.
+ 01 WS-DCX                 BINARY-LONG.
+ 01 WS-DCZ                 BINARY-LONG.
+ 01 WS-DROW                BINARY-LONG.
  01 WS-FIVE                BINARY-LONG VALUE 5.
  01 WS-TWO                 BINARY-LONG VALUE 2.
  01 WS-NON-EMPTY           BINARY-LONG.
@@ -247,6 +250,21 @@
      MOVE "world replica Light Update: an empty sky mask clears the section's sky light, a block "
          & "array sets the block light of each cell from its nibble (low nibble first)" TO TL-CASE
      MOVE "0/0/10 0/0/5" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0067: smooth lighting reads the cells diagonal to a vertex (12 section 1.3), so the light of a chunk's corner column is in the
+*>   meshes of the chunk diagonal to it: the same Light Update of chunk (-1, -2) has section 1 of the loaded chunk (0, -1) and the
+*>   section above it meshed again.
+     MOVE 0 TO WS-DCX
+     MOVE -1 TO WS-DCZ
+     CALL "WORLD-ROW-NEW" USING CLIENT-STATE WS-DCX WS-DCZ WS-DROW
+     MOVE 0 TO WR-DIRTY(WS-DROW, 1) WR-DIRTY(WS-DROW, 2) WR-DIRTY(WS-DROW, 3)
+     MOVE 0 TO PB-POS
+     CALL "WORLD-LIGHT-UPDATE" USING CLIENT-STATE PB-BUFFER
+     MOVE "world replica Light Update: the sections of the diagonal neighbour chunk beside and above the changed light section "
+         & "are to be meshed, the one two above is not" TO TL-CASE
+     MOVE "110" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     STRING WR-DIRTY(WS-DROW, 1) WR-DIRTY(WS-DROW, 2) WR-DIRTY(WS-DROW, 3) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   T2940: a 24-section chunk through PB-GET-CHUNK-24 (the standard overworld, min_y -64, height
 *>   384; 16-bit states, a content set of 35,724 states, 7-bit biomes). The fixture holds bedrock 88
