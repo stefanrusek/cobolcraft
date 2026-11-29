@@ -671,6 +671,7 @@
  01 WS-N                   BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-BASE                BINARY-LONG.
+ 01 WS-AT                  BINARY-LONG.
  01 WS-ADDR                USAGE POINTER.
  01 WS-ONE                 BINARY-LONG VALUE 1.
  01 WS-TWO                 BINARY-LONG VALUE 2.
@@ -705,11 +706,19 @@
              PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I >= EN-NS
                  MOVE 0 TO WS-N
                  COMPUTE WS-BASE = WS-I * 4096
-                 PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 4096
-                     IF EN-ISAIR(CE-STATE(WS-BASE + WS-J) + 1) = 0
-                         ADD 1 TO WS-N
+*>               a section whose 4096 cells all hold the state of its first cell (the bytes equal themselves shifted by one cell) is counted from that cell
+                 COMPUTE WS-AT = WS-BASE * 2 + 1
+                 IF CE-STATES(WS-AT:8190) = CE-STATES(WS-AT + 2:8190)
+                     IF EN-ISAIR(CE-STATE(WS-BASE + 1) + 1) = 0
+                         MOVE 4096 TO WS-N
                      END-IF
-                 END-PERFORM
+                 ELSE
+                     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 4096
+                         IF EN-ISAIR(CE-STATE(WS-BASE + WS-J) + 1) = 0
+                             ADD 1 TO WS-N
+                         END-IF
+                     END-PERFORM
+                 END-IF
                  MOVE WS-N TO EN-NONAIR((WS-COL - 1) * 24 + WS-I + 1)
              END-PERFORM
              CALL "L32-STORAGE-ADOPT" USING WS-ONE L-CX L-CZ
