@@ -549,6 +549,7 @@
      COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(L-ROW))
      CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE WS-SKY WS-BLOCK
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
      PERFORM VARYING WS-F FROM 1 BY 1 UNTIL WS-F > 6
 *>       The face's rectangle in the strip: its left edge and size in texels.
          EVALUATE WS-F
@@ -683,6 +684,7 @@
              CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE WS-SKY WS-BLOCK
              COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15,
                  0.1)
+             CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
 *>           Corner k: left (-0.15 along the right) for 1 and 4, right (+0.15) for 2 and 3; top
 *>           (y + 0.3) for 1 and 2, bottom for 3 and 4.
              PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 4
@@ -1092,6 +1094,7 @@
                  COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(WS-R))
                  CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE-ID WS-SKY WS-BLOCK
                  COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15, 0.1)
+                 CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
                  COMPUTE WS-PHASE = FUNCTION MOD(EN-ID(WS-R), 64) / 64 * 2 * FUNCTION PI
                  COMPUTE WS-TRG-1 = WS-AGE / 10 + WS-PHASE
                  COMPUTE WS-BOB = FUNCTION SIN(WS-TRG-1) * 0.1 + 0.1 + 0.1875

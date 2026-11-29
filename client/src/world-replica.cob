@@ -722,6 +722,7 @@
  01 WS-S                   BINARY-LONG.
  01 WS-N                   BINARY-LONG.
  01 WS-D                   BINARY-LONG.
+ 01 WS-DQ                  BINARY-LONG.
  01 WS-LOW                 BINARY-LONG.
  01 WS-BASE                BINARY-LONG.
  01 WS-SKY-STATES.
@@ -763,20 +764,12 @@
              IF WS-SKY-STATE(WS-S) NOT = 0 OR WS-BLOCK-STATE(WS-S) NOT = 0
                  COMPUTE WS-LOW = WS-S - 2
 *>               The section of this light section (one up) and the ones above and below, here and
-*>               in the four neighbours: light section s is block section s - 1 (1-based s - 1).
-                 PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 4
-                     MOVE WS-CX TO WS-NX
-                     MOVE WS-CZ TO WS-NZ
-                     EVALUATE WS-D
-                         WHEN 1
-                             SUBTRACT 1 FROM WS-NX
-                         WHEN 2
-                             ADD 1 TO WS-NX
-                         WHEN 3
-                             SUBTRACT 1 FROM WS-NZ
-                         WHEN 4
-                             ADD 1 TO WS-NZ
-                     END-EVALUATE
+*>               in the eight chunks around (smooth lighting reads the cells diagonal to a vertex, 12 section 1.3; CC-0067):
+*>               light section s is block section s - 1 (1-based s - 1).
+                 PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 8
+                     COMPUTE WS-NX = WS-CX + FUNCTION MOD(WS-D, 3) - 1
+                     DIVIDE WS-D BY 3 GIVING WS-DQ
+                     COMPUTE WS-NZ = WS-CZ + WS-DQ - 1
                      PERFORM VARYING WS-N FROM WS-LOW BY 1 UNTIL WS-N > WS-S
                          CALL "WORLD-SECTION-DIRTY" USING CLIENT-STATE WS-NX WS-NZ WS-N
                      END-PERFORM

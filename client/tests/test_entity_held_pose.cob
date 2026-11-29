@@ -54,6 +54,8 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+     MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      ADD 1 TO PK-COUNT
      INITIALIZE PK-PACK(PK-COUNT)

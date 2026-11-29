@@ -38,24 +38,30 @@ PKG_CONFIG := PKG_CONFIG_PATH=$(shell brew --prefix)/opt/openssl@3/lib/pkgconfig
 TESTLIB  := $(REPO)/tools/testlib
 COBFLAGS := -free $(DEBUGFLAG) -std=default -fstatic-call -I $(REPO)/contract/copy $(INCLUDES)
 # FPFAST=1 (the default): the C that cobc generates for a COBOL program calls the shim's ccfp_decimal_* in place of
-# libcob's cob_decimal_*, and ccfp_intr_* in place of cob_intr_sin, cos, sqrt, mod, binop, tan, atan, integer, integer_part, abs and pi, and ccfp_* in place of
-# cob_cmp_llint, cob_cmp, cob_numeric_cmp, cob_get_int, cob_get_llint and cob_move (shim/src/cc_fpfast.c:
-# arithmetic on FLOAT-LONG and FLOAT-SHORT fields in IEEE double, every other case passed on to libcob). FPFAST=0 compiles the same sources without the defines: libcob alone. The two
+# libcob's cob_decimal_* (set_field, set_llint, set_ullint, get_field, add, sub, mul, div, pow, cmp, align), and ccfp_intr_* in place of cob_intr_sin, cos, sqrt, mod, binop, tan, atan, integer, integer_part, abs and pi, and ccfp_* in place of
+# cob_cmp_llint, cob_cmp, cob_numeric_cmp, cob_get_int, cob_get_llint, cob_move, cob_div_quotient and cob_div_remainder (shim/src/cc_fpfast.c:
+# arithmetic on FLOAT-LONG and FLOAT-SHORT fields in IEEE double, and expressions of binary integers (COMPUTE, the GIVING forms, conditions, DIVIDE ... REMAINDER) in 64-bit
+# integers stored directly into a binary integer field, every other case passed on to libcob). FPFAST=0 compiles the same sources without the defines: libcob alone. The two
 # settings share build/, so a change of the setting recompiles every COBOL object ($(FPFAST_STAMP)).
 FPFAST   ?= 1
-FPFAST_NAMES := set_field get_field add sub mul div pow cmp align
+FPFAST_NAMES := set_field set_llint set_ullint get_field add sub mul div pow cmp align
 FPFAST_INTRINSICS := sin cos sqrt mod binop tan atan integer integer_part abs pi
-FPFAST_PLAIN := cmp_llint cmp numeric_cmp get_int get_llint move
+FPFAST_PLAIN := cmp_llint cmp numeric_cmp get_int get_llint move div_quotient div_remainder
 ifeq ($(FPFAST),1)
 COBFLAGS += -A "$(foreach n,$(FPFAST_NAMES),-Dcob_decimal_$(n)=ccfp_decimal_$(n)) $(foreach n,$(FPFAST_INTRINSICS),-Dcob_intr_$(n)=ccfp_intr_$(n)) $(foreach n,$(FPFAST_PLAIN),-Dcob_$(n)=ccfp_$(n))"
 endif
 # The shim's cc_fpfast.c calls GMP itself (every COBOL program links libcob, which links GMP).
 LDLIBS   += -L$(shell brew --prefix gmp)/lib -lgmp
 CFLAGS   := -std=c11 -Wall -Wextra -I $(REPO)/contract/include $(INCLUDES)
-# The C of the shim (the FPFAST overlay runs for every float operation of every COBOL program) is optimised in the release build like the COBOL is.
-ifeq ($(RELEASE)$(COVERAGE),10)
-CFLAGS   += -O2
+# The C of the shim (the FPFAST overlay runs for every float and integer expression of every COBOL program) is compiled at
+# -O2 in the debug build and in the release build (the COBOL stays -debug in the debug build), and at -O0 in the coverage
+# build (COVERAGE=1). $(COPT_STAMP) names the level the C objects of this build were compiled at, like $(FPFAST_STAMP).
+ifeq ($(COVERAGE),1)
+COPT     := -O0
+else
+COPT     := -O2
 endif
+CFLAGS   += $(COPT)
 ifeq ($(COVERAGE),1)
 COBFLAGS += --coverage
 CFLAGS   += --coverage
@@ -71,6 +77,7 @@ GENDIR      := $(BUILD)/gen/$(PKG)/tests
 GEN_PROGS   := $(patsubst $(GENDIR)/%,$(TOUT)/%,$(basename $(wildcard $(GENDIR)/*.cob)))
 TESTASSERT  := $(TOUT)/testassert.o
 FPFAST_STAMP := $(OUT)/fpfast-$(FPFAST)-$(words $(FPFAST_NAMES) $(FPFAST_INTRINSICS) $(FPFAST_PLAIN)).stamp
+COPT_STAMP  := $(OUT)/copt$(COPT).stamp
 # The shared library of the package and those of the packages it links (DEPLIBS, dependents first).
 SHLIB       := $(LIB:.a=.dylib)
 DEPSHLIBS    = $(DEPLIBS:.a=.dylib)
@@ -117,7 +124,12 @@ $(OBJ)/%.o: src/%.cob $(FPFAST_STAMP)
 	@rm -f $(@:.o=.gcda)
 	cobc -c $(COBFLAGS) -MF $(@:.o=.d) -MT $@ -o $@ $<
 
-$(OBJ)/%.o: src/%.c
+$(COPT_STAMP):
+	@mkdir -p $(dir $@)
+	@rm -f $(OUT)/copt-*.stamp
+	@touch $@
+
+$(OBJ)/%.o: src/%.c $(COPT_STAMP)
 	@mkdir -p $(dir $@)
 	@rm -f $(@:.o=.gcda)
 	clang -c $(CFLAGS) -MMD -MF $(@:.o=.d) -o $@ $<
@@ -134,7 +146,7 @@ $(TOUT)/%: $(GENDIR)/%.cob $(TESTASSERT) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
 	cobc -x $(COBFLAGS) -I $(TESTLIB) -MF $@.d -MT $@ -o $@ $< $(TESTASSERT) $(SHLIB) $(DEPSHLIBS) $(LDLIBS)
 
-$(TOUT)/%: tests/%.c | $(SHLIB) $(DEPSHLIBS)
+$(TOUT)/%: tests/%.c $(COPT_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
 	clang $(CFLAGS) -I $(TESTLIB) -MMD -MF $@.d -o $@ $< $(SHLIB) $(DEPSHLIBS) $(LDLIBS) $(LDCOV)
 

@@ -18,6 +18,8 @@
  01 WS-LY                  BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The light of a face as one value is the beta lighting mode (CC-0067: the vanilla mode lights corner by corner, test_mesher_smooth).
+     MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      CALL "ATLAS-BUILD" USING CLIENT-STATE
      CALL "MODELS-BAKE" USING CLIENT-STATE

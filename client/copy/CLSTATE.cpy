@@ -57,6 +57,12 @@
     05 CL-FOV-EFFECT         FLOAT-LONG.      *> the fovEffectScale option squared (53 section 8.1): 1 by default, 0 no effect
     05 CL-LEAVES-CULL        BINARY-LONG.     *> the cutoutLeaves option off (OPTIONS-APPLY): 1 = a leaf face against any leaves block is skipped (13 section 7.5); 0 = every leaf face is drawn (the default, Fancy)
     05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); goes to the world shaders as float 1 of the parameter block
+    05 CL-AO                 BINARY-LONG.     *> the ao (smooth lighting) option (OPTIONS-APPLY; CC-0067; 12 section 1.2): 1 on, 0 every block takes the flat path of 1.6
+    05 CL-GAMMA              BINARY-LONG.     *> the gamma (brightness) option in thousandths (OPTIONS-APPLY; CC-0067; 12 section 1.8 step 9: 0 raw, 1000 fully lifted; 500 by default)
+    05 CL-LIT-SKY            BINARY-LONG.     *> the sky and block light (0 to 15) of the last LIGHT-MARK (lit.cob; CC-0067 FR-006), and the entity and ground item
+    05 CL-LIT-BLOCK          BINARY-LONG.     *> vertex counts at that mark: the vertices after them that were made with the mark become lit vertices at LIT-FLUSH
+    05 CL-LIT-EN             BINARY-LONG.
+    05 CL-LIT-GI             BINARY-LONG.
     05 CL-TURN               FLOAT-SHORT.     *> degrees of turn per mouse pixel (mouseSensitivity; 0.15 by default)
     05 CL-KEYS.                                *> the GLFW key code of each key binding, KB-* of CLCONST.cpy (OPTIONS-APPLY)
        10 KB-CODE            BINARY-LONG OCCURS 25 TIMES.
@@ -101,6 +107,8 @@
     05 CL-CMP-PENDING        PIC 9.           *> 1 = the step's screenshot waits for its frame
     05 CL-CMP-SAVED-MODE     BINARY-LONG.     *> the player's own lighting mode, put back at the end
     05 CL-CMP-QUIET-FROM     BINARY-DOUBLE.   *> the clock (CL-NOW-MS) since which no section waited for meshing
+    05 CL-CMP-ENTITIES       BINARY-LONG.     *> 1 = the pictures keep the entity mesh and the ground item mesh (--light-shots-entities; CC-0067)
+    05 CL-FLICKER            FLOAT-LONG.      *> the block light flicker of the light map (12 section 1.8b: BlockFactor = 1.4 + this; LIGHTMAP-TICK, once a client tick)
 *>  ---- input state (shim-abi §8 events) ----
     05 IN-STATE.
        10 IN-KEY-DOWN        PIC 9 OCCURS 400 TIMES.   *> GLFW key code + 1
@@ -555,6 +563,7 @@
        10 PL-MIN-Y           BINARY-LONG.
        10 PL-HEIGHT          BINARY-LONG.
        10 PL-HAS-SKY         PIC 9.
+       10 PL-CARDINAL        PIC 9.          *> the dimension type's cardinal_light (DIMENSION-ENTER; 12 section 1.1): 0 default, 1 nether (the face table of the vanilla and vibrant modes)
        10 PL-FLAT            PIC 9.          *> the spawn info's Is flat flag (05b; 56 5.3): 1 on a superflat world
        10 PL-TIME            BINARY-DOUBLE.  *> time of day 0 to 29999 (standin-content §4.8)
        10 PL-GAME-TIME       BINARY-DOUBLE.  *> the world's game time: the first field of Set Time, plus 1 each client tick (the clock of entity timers such as the wolf's anger end time)
@@ -672,6 +681,7 @@
           15 RG-DIM-MIN-Y    BINARY-LONG.
           15 RG-DIM-HEIGHT   BINARY-LONG.
           15 RG-DIM-HAS-SKY  PIC 9.
+          15 RG-DIM-CARDINAL PIC 9.          *> cardinal_light (04 section dimension_type): 0 default, 1 nether
        10 RG-REGISTRIES      BINARY-LONG.    *> Registry Data packets received
        10 RG-BIOMES          BINARY-LONG.    *> worldgen/biome registry entries
        10 RG-BIOME-PRECIP    PIC 9 OCCURS 255 TIMES.   *> biome id + 1: has_precipitation
@@ -1416,12 +1426,15 @@
        10 ST-SHAPED          PIC 9 OCCURS 65536 TIMES.
        10 ST-LIKE            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = no occluder with a full cube outline (glass, leaves, ice): its faces are hidden by the same block
        10 ST-LEAF            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = a leaves block (LeavesBlock.skipRendering: hidden by any leaves block while CL-LEAVES-CULL is 1; hides nothing otherwise)
+       10 ST-EMIT            BINARY-CHAR UNSIGNED OCCURS 65536 TIMES.  *> state id + 1: the light the state gives off, 0 to 15 (12 section 1.4: the floor of its block light; 1.2: above 0 it takes the flat path)
+       10 ST-DARK            PIC 9 OCCURS 65536 TIMES.        *> state id + 1: 1 = its shade brightness is 0.2 (12 section 1.7: a full collision shape, mud, soul sand; not the transparent classes), else 1.0
        10 ST-OWN             BINARY-SHORT UNSIGNED OCCURS 393222 TIMES.
        10 ST-NB              BINARY-SHORT UNSIGNED OCCURS 393222 TIMES.
        10 ST-COVER           PIC 9 OCCURS 90000 TIMES.
 *>  ---- baked block models (08 §4, §5): quads per block state ----
     05 BM-STATE OCCURS 2048 TIMES.   *> rows 1 to 320: the stand-in states (row = state + 1); in a standard world every row is a state baked on first use (MODEL-SLOT-OF)
        10 BM-QUAD-COUNT      BINARY-LONG.
+       10 BM-NOAO            BINARY-LONG.    *> 1 = the state's first model has ambientocclusion false (08 section 5.1; 12 section 1.2: it takes the flat path)
        10 BM-QUAD OCCURS 24 TIMES.
           15 BM-CULL         BINARY-LONG.    *> DIR-* after the Variant rotation, DIR-NONE
           15 BM-SHADE        BINARY-LONG.    *> DIR-* the face is shaded and lit as

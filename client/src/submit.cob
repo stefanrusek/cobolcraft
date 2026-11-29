@@ -24,7 +24,18 @@
  01 WS-PARAMS.
     05 WS-PARAM            FLOAT-SHORT OCCURS CC-VK-PARAMS TIMES VALUE 0.
  01 WS-MAP                 PIC X(1024).
- 01 WS-MAP-U               BINARY-LONG VALUE -1.
+*> What the light map was made from: the daylight, the lighting mode, the brightness option and the phase of the day timeline (lightmap.cob).
+ 01 WS-MAP-KEY.
+    05 WS-KEY-U            BINARY-LONG.
+    05 WS-KEY-MODE         BINARY-LONG.
+    05 WS-KEY-GAMMA        BINARY-LONG.
+    05 WS-KEY-PHASE        BINARY-LONG.
+    05 WS-KEY-ENV          BINARY-LONG.
+    05 WS-KEY-FLICKER      FLOAT-LONG.
+    05 WS-KEY-NV           FLOAT-LONG.
+    05 WS-KEY-BOSS         FLOAT-LONG.
+    05 WS-KEY-FLASH        FLOAT-LONG.
+ 01 WS-MAP-MADE            PIC X(52) VALUE HIGH-VALUES.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-PRESENTED            BINARY-LONG.
@@ -108,11 +119,20 @@
      END-PERFORM
      MOVE 0 TO RL-UPLOAD-COUNT L-PRESENTED
 *>   The shared light pipeline (CC-0066): the lighting mode is the first float of the parameter block; the light map is made again when
-*>   the daylight changed. Both are read by the shim at cc_vk_frame_begin.
+*>   what it is made from changed. Both are read by the shim at cc_vk_frame_begin.
      MOVE CL-LIGHT-MODE TO WS-PARAM(1)
      CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
-     IF SK-U NOT = WS-MAP-U
-         MOVE SK-U TO WS-MAP-U
+     CALL "LIGHTMAP-PHASE" USING CLIENT-STATE WS-KEY-PHASE
+     MOVE SK-U TO WS-KEY-U
+     MOVE CL-LIGHT-MODE TO WS-KEY-MODE
+     MOVE CL-GAMMA TO WS-KEY-GAMMA
+     MOVE DX-SKYBOX TO WS-KEY-ENV
+     COMPUTE WS-KEY-FLASH = DX-FLASH-OLD + (DX-FLASH - DX-FLASH-OLD) * CL-PARTIAL
+     MOVE CL-FLICKER TO WS-KEY-FLICKER
+     CALL "LIGHTMAP-NIGHT-VISION" USING CLIENT-STATE WS-KEY-NV
+     COMPUTE WS-KEY-BOSS = HX-BB-DARK-O + (HX-BB-DARK - HX-BB-DARK-O) * CL-PARTIAL
+     IF WS-MAP-KEY NOT = WS-MAP-MADE
+         MOVE WS-MAP-KEY TO WS-MAP-MADE
          CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
          CALL STATIC "cc_vk_lightmap" USING BY REFERENCE WS-MAP RETURNING WS-RC
      END-IF

@@ -18,6 +18,7 @@
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ZERO2               BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-DEFAULT-MODE        BINARY-LONG.
  01 WS-X                   FLOAT-SHORT.
  01 WS-Y                   FLOAT-SHORT.
  01 WS-Z                   FLOAT-SHORT.
@@ -45,6 +46,9 @@
  01 WS-OPT-OK              BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The light of a face as one value is the beta lighting mode (CC-0067: the vanilla mode lights corner by corner, test_mesher_smooth).
+     MOVE CL-LIGHT-MODE TO WS-DEFAULT-MODE
+     MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      CALL "ATLAS-BUILD" USING CLIENT-STATE
      CALL "MODELS-BAKE" USING CLIENT-STATE
@@ -131,8 +135,9 @@
      MOVE "mesher CC-0066 the lighting mode is vanilla (1) until the option says otherwise" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 1 TO TL-EXPECTED-N
-     MOVE CL-LIGHT-MODE TO TL-OBSERVED-N
+     MOVE WS-DEFAULT-MODE TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE WS-DEFAULT-MODE TO CL-LIGHT-MODE
      MOVE 0 TO WR-DIRTY(WS-ROW, 1)
      MOVE "lightingMode" TO WS-OPT-NAME
      MOVE '"beta"' TO WS-OPT-VALUE
@@ -158,6 +163,7 @@
      MOVE 1 TO TL-EXPECTED-N
      MOVE CL-LIGHT-MODE TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO CL-LIGHT-MODE
      MOVE "T" TO TL-MODE
      MOVE 1 TO WR-DIRTY(WS-ROW, 1)
      CALL "MESH-DIRTY" USING CLIENT-STATE WS-ONE

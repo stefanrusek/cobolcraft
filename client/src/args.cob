@@ -6,7 +6,8 @@
 *> (WORLD-OPEN-ARG, world-list.cob), --camera <x,y,z,yaw,pitch> (or CC_CAMERA; ARGS-CAMERA, camera.cob): the view of every frame is that eye position
 *> and look direction, --screenshot-after-frames <N> (one screenshot at frame N,
 *> screenshot.cob) and --screenshot-then-exit (the run ends once it is saved), --light-shots <folder> and --light-shots-time <ticks, default 6000>
-*> (one picture per lighting mode of the world shown, light-shots.cob; with --screenshot-then-exit the run ends after the last). Other words are ignored. A missing or invalid name
+*> (one picture per lighting mode of the world shown, light-shots.cob; with --screenshot-then-exit the run ends after the last),
+*> --light-shots-entities (those pictures keep the entities and the items on the ground). Other words are ignored. A missing or invalid name
 *> is fatal: "FATAL arguments: ...", exit status 1.
 
  IDENTIFICATION DIVISION.
@@ -111,6 +112,8 @@
                  ADD 1 TO WS-I
                  MOVE AR-TEXT(WS-I)(1:256) TO CL-CMP-DIR
                  MOVE FUNCTION MIN(AR-LENGTH(WS-I), 256) TO CL-CMP-DIR-LENGTH
+             WHEN AR-TEXT(WS-I) = "--light-shots-entities"
+                 MOVE 1 TO CL-CMP-ENTITIES
              WHEN AR-TEXT(WS-I) = "--light-shots-time"
                  ADD 1 TO WS-I
                  COMPUTE CL-CMP-TIME = FUNCTION NUMVAL(AR-TEXT(WS-I)(1:AR-LENGTH(WS-I)))

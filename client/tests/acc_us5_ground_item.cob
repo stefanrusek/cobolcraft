@@ -38,6 +38,8 @@
  01 WS-VT-OK               BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-PLAY" USING CLIENT-STATE WS-SERVER
+     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+     MOVE 0 TO CL-LIGHT-MODE
 *>   The icon of turf (item 4): the top-left of its sprite in the block and item atlas.
      MOVE IT-SPRITE(WS-ITEM + 1) TO WS-SPRITE
      CALL "ATLAS-UV" USING CLIENT-STATE WS-SPRITE WS-ZERO WS-ZERO2 WS-U WS-V
