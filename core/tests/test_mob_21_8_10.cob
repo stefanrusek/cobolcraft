@@ -243,6 +243,20 @@
              CALL "WORLD-SET-BLOCK" USING WS-DIM WS-CX WS-CY WS-CZ WS-STONE
          END-PERFORM
      END-PERFORM
+*>   Stone walls round the room under the roof (the ring 7 cells out, the two cells between floor and roof): sky light spreads sideways
+*>   under a roof (docs/protocol/32 section 5.2), so a room open at its sides is not dark.
+     PERFORM VARYING WS-I FROM -7 BY 1 UNTIL WS-I > 7
+         PERFORM VARYING WS-J FROM -7 BY 1 UNTIL WS-J > 7
+             IF WS-I = -7 OR WS-I = 7 OR WS-J = -7 OR WS-J = 7
+                 COMPUTE WS-CX = WS-BX + WS-I
+                 COMPUTE WS-CZ = WS-BZ + WS-J
+                 COMPUTE WS-TARGET-Y = WS-FY + 1
+                 CALL "WORLD-SET-BLOCK" USING WS-DIM WS-CX WS-TARGET-Y WS-CZ WS-STONE
+                 COMPUTE WS-TARGET-Y = WS-FY + 2
+                 CALL "WORLD-SET-BLOCK" USING WS-DIM WS-CX WS-TARGET-Y WS-CZ WS-STONE
+             END-IF
+         END-PERFORM
+     END-PERFORM
      CALL "XORO-SEED" USING WS-SEED WS-STATE
      COMPUTE WS-CY = WS-FY + 1
      MOVE 0 TO WS-HITS

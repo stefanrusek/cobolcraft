@@ -53,6 +53,9 @@
  01 WS-N2                  PIC -(5)9.
  01 WS-N3                  PIC -(5)9.
  01 WS-FLOOR-KEY           PIC X(48).
+ 01 WS-LCX                 BINARY-LONG.
+ 01 WS-LCZ                 BINARY-LONG.
+ 01 WS-LROW                BINARY-LONG.
  PROCEDURE DIVISION.
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
@@ -93,6 +96,13 @@
      PERFORM DRAIN
      PERFORM VARYING WS-ENT FROM 1 BY 1 UNTIL WS-ENT > EN-COUNT
          MOVE EN-ID(WS-ENT) TO WS-SEEN-ID(WS-ENT)
+     END-PERFORM
+*>   The 7 x 7 chunks round the player are loaded (the 5 x 5 of view distance 2 and the ring outside it): the pack attempts go over the loaded
+*>   chunks (18 section 6.1), and with the 25 chunks of the view alone no pack came in the 400 ticks of the control phase (observed: 0 mobs).
+     PERFORM VARYING WS-LCX FROM -3 BY 1 UNTIL WS-LCX > 3
+         PERFORM VARYING WS-LCZ FROM -3 BY 1 UNTIL WS-LCZ > 3
+             CALL "WORLD-CHUNK-LOAD" USING DIM-STANDARD-NETHER WS-LCX WS-LCZ WS-LROW
+         END-PERFORM
      END-PERFORM
      PERFORM VARYING WS-PHASE FROM 1 BY 1 UNTIL WS-PHASE > 2
          IF WS-PHASE = 2
