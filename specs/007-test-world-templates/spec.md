@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Ticket**: CC-0074
+**Ticket**: CC-0080
 
 **Input**: User description: "The gates take too long; they need to run in about 30 minutes instead of 2+ hours. A test
 harness that runs the game, loads the world, then runs tests. For now: a world template on disk (option 2), since it
@@ -218,7 +218,7 @@ second run opens the host's world from the template and the test passes.
 - **SC-003**: A full gate run with templates passes completely in one go: every test program passes and coverage of
   production code is complete (0 uncovered lines).
 - **SC-004**: The total test time of the core package in a full gate run on the operator's machine falls by at least
-  half (from 25,331 s), and the gate's wall-clock time is measured and recorded in CC-0074 together with the per-phase
+  half (from 25,331 s), and the gate's wall-clock time is measured and recorded in CC-0080 together with the per-phase
   times, as the input for step 2.
 - **SC-005**: An intermediate rerun of one real-data test program, with nothing affecting its world changed, takes no
   more than its test body plus about 10 s.

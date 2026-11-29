@@ -1,4 +1,4 @@
-"""Per world template key: who generated it, who used it (CC-0074). Reads <build>/world-template-log.txt (tools/runtests.py),
+"""Per world template key: who generated it, who used it (CC-0080). Reads <build>/world-template-log.txt (tools/runtests.py),
 <build>/test-times.txt and the key inputs <build>/world-templates/<key>.tplkey. Usage: worldtpl_report.py [build dir, default build/coverage]"""
 import os
 import re

@@ -29,6 +29,7 @@ project: CobolCraft
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 
 ## Board
 
@@ -68,12 +69,16 @@ project: CobolCraft
 | [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
+| [CC-0076](../CC-0076-saved-entity-record-is-not-cut-short-on-restore.md) | A saved and restored entity record keeps all of its data | bug | stefanrusek |  | --- |
+| [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
+| [CC-0078](../CC-0078-exporter-takes-the-launcher-assets-folder-for-sound.md) | The extraction tool takes the launcher's assets folder and writes the game's sound data into the generated tree | feature | stefanrusek |  | --- |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 
 ### implementing
 
 | ID | Title | Type | Owner | Blocked | PR |
 |---|---|---|---|---|---|
-| [CC-0074](../CC-0074-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
+| [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 
 ### unverified
 

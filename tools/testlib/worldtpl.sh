@@ -1,5 +1,5 @@
 #!/bin/sh
-# World template store of the test helpers (CC-0074, specs/007-test-world-templates). Test infrastructure.
+# World template store of the test helpers (CC-0080, specs/007-test-world-templates). Test infrastructure.
 # POSIX sh; runs the same on macOS (BSD userland) and Linux (GNU userland).
 #
 #   worldtpl.sh fetch <keyfile> <folder> <generated dir> <pid>

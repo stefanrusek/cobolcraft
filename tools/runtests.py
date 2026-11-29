@@ -46,7 +46,7 @@ the repository root, and only that second run counts for it (a `RERUN <test sour
 that measures time, or shares something outside `build/` with another program, is judged as `--jobs 1`
 judges it.
 
-World templates (CC-0074, specs/007-test-world-templates): the core test helper TEST-OPEN-WORLD-IN (core/tests/CORETEST.cpy,
+World templates (CC-0080, specs/007-test-world-templates): the core test helper TEST-OPEN-WORLD-IN (core/tests/CORETEST.cpy,
 so also TEST-OPEN-WORLD, PT-OPEN and PT-OPEN-IN) saves every world it creates in the store `<build>/world-templates/` and opens
 a copy of the saved world, through the game's normal load of an existing world, when a template of the same key exists
 (about 3 s instead of minutes of chunk generation). tools/testlib/worldtpl.sh does the file work. The key is the SHA-256 of

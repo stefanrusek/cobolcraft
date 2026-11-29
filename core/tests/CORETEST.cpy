@@ -198,7 +198,7 @@
  PROGRAM-ID. TEST-OPEN-WORLD-IN.
 *> USING CORE-SETTINGS, folder (PIC X(64), space padded): removes the folder, then CORE-WORLD-OPEN on it. A test that must not share the world folder of the
 *> other test programs (build/core-test-world) opens its own.
-*> World templates (CC-0074, specs/007-test-world-templates; tools/testlib/worldtpl.sh): unless the environment variable CC_WORLD_TEMPLATES is 0, the seed text is empty (a random seed), the
+*> World templates (CC-0080, specs/007-test-world-templates; tools/testlib/worldtpl.sh): unless the environment variable CC_WORLD_TEMPLATES is 0, the seed text is empty (a random seed), the
 *> program set WT-FRESH (WORLDTPL.cpy) or COBOLCRAFT_BUILD is unset, the store <build>/world-templates is asked first for a world saved by an earlier open with the same key (the settings
 *> record, GQ-SP-PIN, GQ-WORKERS, ND-PLACEHOLDER, FLAT-SETTINGS, the libraries and the generated packs). On a hit the folder becomes a copy of that template and CORE-WORLD-OPEN loads it as any existing world
 *> (created flag 0). On a miss the world is created as before, then saved and stored as the template. Any failure of the mechanism creates the world as before. One line

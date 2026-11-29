@@ -1,4 +1,4 @@
-# Tasks: Test world templates (CC-0074)
+# Tasks: Test world templates (CC-0080)
 
 Spec: [spec.md](spec.md). Plan: [plan.md](plan.md). Test infrastructure only: no production source changes.
 
@@ -105,7 +105,7 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
   - Not comparable one to one with the Mac baseline (25331 s of core test time, M4 Pro under a second gate): about 29 % less here. The 66
     distinct keys are the limit now: each first open per key still generates (about 230 s in the coverage build). Fewer keys is step 2
     (seed audit and consolidation).
-- [ ] T009 Full `make gate` on the operator's Mac; wall and per-phase times into CC-0074 (SC-003, SC-004). Operator.
+- [ ] T009 Full `make gate` on the operator's Mac; wall and per-phase times into CC-0080 (SC-003, SC-004). Operator.
   - Two runs at dca3e611 on the M4 Pro (14 cores), JOBS=7 (half the cores, by the operator's choice), other agents' gates sharing the cores:
     run 1 (load 44-69): lint 142 s, build 2 s, coverage 7323 s (12 failed, 144610 passed), tools 380 s; run 2 (load 13-22): lint 72 s, build
     1 s, coverage 4736 s (9 failed, 144613 passed), tools 337 s, about 86 min in all. Per-test times add up to 28802 s over 2958 programs (about

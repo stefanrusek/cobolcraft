@@ -1,6 +1,6 @@
 # Implementation Plan: Test world templates
 
-**Branch**: `claude/gate-performance-optimization-6gg3ms` | **Date**: 2026-11-28 | **Spec**: [spec.md](spec.md) | **Ticket**: CC-0074
+**Branch**: `claude/gate-performance-optimization-6gg3ms` | **Date**: 2026-11-28 | **Spec**: [spec.md](spec.md) | **Ticket**: CC-0080
 
 ## Summary
 
@@ -104,4 +104,4 @@ change, stop and report instead (it may be deferred to step 2).
   programs back to back from an empty store (SC-001, US1); the same two started together (SC-002, lock); a rerun after
   touching `libcore.dylib` (US3); `CC_WORLD_TEMPLATES=0` and `WT-FRESH` (US4); then `make gate-core` with templates
   (SC-003 for core).
-- On the operator's Mac: the full `make gate` once, wall time and per-phase times recorded in CC-0074 (SC-003, SC-004).
+- On the operator's Mac: the full `make gate` once, wall time and per-phase times recorded in CC-0080 (SC-003, SC-004).

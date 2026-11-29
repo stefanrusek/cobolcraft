@@ -13,7 +13,7 @@
 | Test inputs | `tmp/minecraft-26.3-client.jar` and `tmp/Faithful 32x - 26.3.zip` (git-ignored, the operator's inputs). A test that needs one and does not find it FAILS with the path in its message; no test skips (constitution 4.1). `COBOLCRAFT_INPUTS` may point at another folder holding both files. |
 | `make bootstrap` | also creates `build/generated-test/`, the scratch space of tests that run the extraction tool. No new prerequisite is installed or checked. |
 
-## World templates of the test runner (CC-0074, `specs/007-test-world-templates`)
+## World templates of the test runner (CC-0080, `specs/007-test-world-templates`)
 
 Test infrastructure only (constitution 4.2); no production code.
 

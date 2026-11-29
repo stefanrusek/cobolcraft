@@ -1,6 +1,6 @@
 ---
 spile: ticket
-id: CC-0074
+id: CC-0080
 type: feature
 status: implementing
 owner: stefanrusek
@@ -16,7 +16,7 @@ implementation:
   pr:
 ---
 
-# CC-0074: Test programs reuse a world template instead of generating the same world again
+# CC-0080: Test programs reuse a world template instead of generating the same world again
 
 ## Summary
 Most real-data test programs open a new standard world with the same settings, and generating that world is nearly all
