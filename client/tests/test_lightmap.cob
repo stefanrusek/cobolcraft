@@ -140,6 +140,107 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-BAD TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   CC-0067 FR-004, the other inputs of 12 section 1.8b. Expected values computed from the nine steps of 1.8 outside the program.
+*>   The nether (3.1: ambient #302821, sky light factor 0) and the end (ambient #3f473f, factor 0): the sky level changes nothing.
+     MOVE "T" TO TL-MODE
+     MOVE 0 TO CL-GAMMA
+     MOVE 6000 TO PL-TIME
+     MOVE "minecraft:the_nether" TO PL-DIM-NAME
+     CALL "DIMFX-ENV" USING CLIENT-STATE
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla nether inputs, gamma 0: (0, 0), (0, 7), (0, 15), (8, 0), (15, 0)" TO TL-CASE
+     MOVE "048 040 033 048 040 033 048 040 033 127 107 077 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE "minecraft:the_end" TO PL-DIM-NAME
+     CALL "DIMFX-ENV" USING CLIENT-STATE
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla end inputs without a flash, gamma 0: (0, 0), (0, 7), (0, 15), (8, 0), (15, 0)" TO TL-CASE
+     MOVE "063 071 063 063 071 063 063 071 063 142 138 107 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+*>   The end flash (38 section 11) is the sky light factor, with the sky light colour #ac60cd; a third of it under a boss bar with world fog.
+     MOVE 0.4 TO DX-FLASH DX-FLASH-OLD
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla end flash 0.4, gamma 0: the sky light factor is 0.4" TO TL-CASE
+     MOVE "063 071 063 075 078 078 132 109 145 142 138 107 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE 2 TO HX-BB-COUNT
+     MOVE 3 TO HX-BB-FLAGS(1)
+     MOVE 5 TO HX-BB-FLAGS(2)
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla end flash 0.4 with a boss bar that makes world fog: the factor is a third of it" TO TL-CASE
+     MOVE "063 071 063 067 073 068 086 084 090 142 138 107 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE 0 TO HX-BB-COUNT DX-FLASH DX-FLASH-OLD
+     MOVE "minecraft:overworld" TO PL-DIM-NAME
+     CALL "DIMFX-ENV" USING CLIENT-STATE
+*>   Night Vision (effect id 15) with more than 200 ticks left: factor 1, colour #999999 in place of the ambient colour (step 2).
+     MOVE 18000 TO PL-TIME
+     MOVE 2 TO EF-COUNT
+     MOVE 1 TO EF-ID(1)
+     MOVE 5000 TO EF-DUR(1)
+     MOVE 15 TO EF-ID(2)
+     MOVE 201 TO EF-DUR(2)
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla Night Vision, 201 ticks left, at night, gamma 0: (0, 0), (0, 7), (0, 15), (8, 0), (15, 0)" TO TL-CASE
+     MOVE "153 153 153 158 158 164 182 182 214 232 220 197 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE -1 TO EF-DUR(2)
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla Night Vision without end (duration -1): the same" TO TL-CASE
+     PERFORM SHOW-FIVE
+*>   100 ticks left at the tick's own state (partial tick 1): 0.7 + 0.3 sin(99 x pi x 0.2) = 0.5237.
+     MOVE 100 TO EF-DUR(2)
+     MOVE 1 TO CL-PARTIAL
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla Night Vision, 100 ticks left: the factor 0.5237 of the flash" TO TL-CASE
+     MOVE "080 080 080 085 085 091 109 109 141 159 147 124 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE 0 TO EF-COUNT
+*>   The boss bar darkening (step 5): the value of this tick and of the tick before, lerped by the partial tick.
+     MOVE 6000 TO PL-TIME
+     MOVE 1 TO HX-BB-DARK HX-BB-DARK-O
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla boss darkening 1 by day, gamma 0: every colour times (0.7, 0.6, 0.6) before the clamp" TO TL-CASE
+     MOVE "007 006 006 039 033 033 186 159 159 063 046 032 255 217 211" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE 0 TO HX-BB-DARK-O
+     MOVE 0.6 TO HX-BB-DARK
+     MOVE 0.5 TO CL-PARTIAL
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla boss darkening from 0 to 0.6 at partial tick 0.5: the factor 0.3" TO TL-CASE
+     MOVE "009 009 009 051 049 049 241 233 233 081 068 047 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+     MOVE 0 TO HX-BB-DARK
+     MOVE 1 TO CL-PARTIAL
+*>   The flicker: BlockFactor = 1.4 + 0.1.
+     MOVE 0.1 TO CL-FLICKER
+     CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
+     MOVE "lightmap vanilla flicker 0.1 by day, gamma 0: the block light factor is 1.5" TO TL-CASE
+     MOVE "010 010 010 056 056 056 255 255 255 095 082 057 255 255 255" TO TL-EXPECTED
+     PERFORM SHOW-FIVE
+*>   The random walk of a client tick: flicker = (flicker + (r1 - r2) x r3 x r4 x 0.1) x 0.9 with four draws in 0 to 1.
+     MOVE 0.5 TO CL-FLICKER
+     CALL "LIGHTMAP-TICK" USING CLIENT-STATE
+     MOVE "lightmap flicker: one tick from 0.5 gives a value from 0.36 to 0.54 that is neither 0.5 nor 0.45 (a draw was made)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF CL-FLICKER >= 0.36 AND CL-FLICKER <= 0.54 AND CL-FLICKER NOT = 0.45 AND CL-FLICKER NOT = 0.5
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO CL-FLICKER WS-BAD
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 200
+         CALL "LIGHTMAP-TICK" USING CLIENT-STATE
+         IF CL-FLICKER > 0.9 OR CL-FLICKER < -0.9
+             ADD 1 TO WS-BAD
+         END-IF
+     END-PERFORM
+     MOVE "lightmap flicker: over 200 ticks from 0 the value stays within 0.9 of 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-BAD TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
  SHOW-TEXEL.
