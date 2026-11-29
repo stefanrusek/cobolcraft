@@ -72,3 +72,31 @@ The arithmetic overlay of the shim (`shim/src/cc_fpfast.c`, build switch `FPFAST
 
 > [!NOTE]
 > Gate of 2026-11-28 on a027135e (`make gate JOBS=6`, default `FPFAST=1`). Lint and build passed. The instrumented test run ended `passed 144595 failed 52`, exit 2, in a worktree without the folder `tmp/`: 21 test programs were run again alone (`RERUN`), 20 of them failed again and `core/tests/acc_us5_pickup` passed alone (the output of its failing parallel run is not in the log). With `tmp/minecraft-26.3-client.jar` and `tmp/Faithful 32x - 26.3.zip` present, the same 21 programs run alone in the same coverage build (`tools/runtests.py --coverage --jobs 1 --only ...`) ended `passed 274 failed 0`. The two gate steps the failed run did not reach were then run on the same build: `tools/coverage.py` over the eight packages reported `1117 objects, 0 uncovered lines`, and `make -C tools tests` exited 0.
+
+> [!NOTE]
+> Operator decision of 2026-11-28: "Yes optimize the shims". Changed in `tools/package.mk`: the C of the shim is compiled at `-O2` in the debug build as in the release build (the COBOL stays `-debug`), and at `-O0` in the coverage build (`COVERAGE=1`), set by `COPT`. A stamp file `<build>/<package>/copt<level>.stamp` is a prerequisite of every C object and C test program, so a build folder whose C was compiled at another level compiles it again (14 objects of the shim in the existing debug build, no COBOL object). `tools/tests/test_gate_rules.py` holds four cases for the levels of the three builds and the recompile (three of them failed on the rules before the change).
+
+> [!NOTE]
+> Coverage build at `-O2`, tried in a separate build folder on 2026-11-28 against a fresh `-O0` one: the shim's tests ended `passed 1908 failed 0` and `tools/coverage.py` reported `14 objects, 0 uncovered lines` in both. gcov named 2556 executable lines of the 14 sources at `-O0` and 2746 at `-O2`. In `cc_fpfast.c` five lines counted at `-O0` have no count at `-O2` (443 `return;`, 921, 933 and 972 `goto done;`, 1208 `return;`), 82 lines have a count only at `-O2` (declarations and closing braces), and 19 lines have another count (line 79 `return v;`: 402342 and 804684). The coverage build stays at `-O0`.
+
+> [!NOTE]
+> Measurements of 2026-11-28 with the shim's C at `-O0` and at `-O2`, COBOL `-debug` in both, the two run in turn. Micro-bench as above (ns per iteration, least of 6 runs in two sessions, load average 22.3 to 23.2 and 15.0 to 15.2; columns: `-O0`, `-O2`):
+> - `COMPUTE Z = X * 16 + Y`: 24.7 / 12.5
+> - `DIVIDE X BY 16 GIVING Z`: 28.2 / 9.8
+> - `COMPUTE SQ = (X + Y) * (X - Y)`: 44.6 / 17.3
+> - `IF X * 2 > Y`: 16.8 / 10.7
+> - `DIVIDE X BY Y GIVING Q REMAINDER R`: 34.8 / 17.7
+> - `COMPUTE Z = X / 4 * 4` (libcob's path): 101.2 / 73.8
+> - `COMPUTE E(J) = E(K) * 2 + 1`: 37.6 / 15.7
+> - `MOVE 5 TO Z`: 12.8 / 10.9
+> - `COMPUTE F = F * 0.5 + X` (float): 60.1 / 14.7
+> - `COMPUTE SQ = SQ * 31 + UC` wrapping past 64 bits (libcob's path): 60.5 / 52.6
+> - `COMPUTE Z = FUNCTION MOD(X, 16)`: 53.3 / 20.6
+> - `MOVE X TO Q`, `MOVE X TO SQ`: 14.2 / 13.1
+> - the empty loop: 5.6 / 5.8
+> The checksum of the results is the same in both programs.
+> `client/tests/test_perf_mesh` of the debug build, the same test program with the `-O0` and the `-O2` shim library, three rounds in turn (load average 16.4 to 16.7), µs per mesh: terrain section 7637, 7846, 7662 against 6945, 6702, 6130; solid section 8931, 8894, 8844 against 7374, 7615, 7100. Its frame with 64 dirty sections: 8784, 14488, 14477 against 11708, 13851, 11539.
+
+> [!NOTE]
+> Test runs of 2026-11-28 with the change. `make gate-shim` (coverage build, C at `-O0`): `passed 1908 failed 0`, `14 objects, 0 uncovered lines`, exit 0. The shim's tests in the debug build (C at `-O2`, the three fpfast test programs among them): `passed 1908 failed 0`. Core and client in the debug build (`tools/runtests.py --jobs 6 core client`): `passed 125467 failed 42`; the 27 programs with a failing case were run again alone and failed again. `/tmp/cc-test/generated/vanilla-data/pack.mcmeta`, the generated content those programs read when `CC_GENERATED_DIR` is not set, was missing; three of them run with the `-O0` shim library ended with the same exit status. With `CC_GENERATED_DIR` set to a generated folder the same 27 programs run alone ended `passed 1017 failed 0`. The tools' implementation tests: 253 tests, OK.
+

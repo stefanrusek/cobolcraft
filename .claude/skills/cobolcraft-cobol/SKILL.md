@@ -13,7 +13,8 @@ implementing. If this file and tasks.md disagree, tasks.md and the constitution 
 
 - GnuCOBOL 3.2, **free format**. Every build uses `-free -debug -std=default -fstatic-call`
   (`tools/package.mk`); `make build RELEASE=1` (output under `build/release`) swaps `-debug` for `-O2`
-  (gates and coverage stay `-debug`). Comments are `*>`.
+  (gates and coverage stay `-debug`). The C of the shim is compiled at `-O2` in the debug and release builds and at `-O0`
+  in the coverage build (`COPT` in `tools/package.mk`). Comments are `*>`.
 - `-fstatic-call` is required: without it a `CALL "X"` does not pull program X out of a package `.a`.
 - Calls to C use `CALL STATIC` (research R2). COBOL may call any C library directly; C glue
   (`shim/`) exists only where a call can't be expressed cleanly (callbacks, struct layouts, variadics),

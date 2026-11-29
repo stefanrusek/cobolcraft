@@ -53,10 +53,15 @@ endif
 # The shim's cc_fpfast.c calls GMP itself (every COBOL program links libcob, which links GMP).
 LDLIBS   += -L$(shell brew --prefix gmp)/lib -lgmp
 CFLAGS   := -std=c11 -Wall -Wextra -I $(REPO)/contract/include $(INCLUDES)
-# The C of the shim (the FPFAST overlay runs for every float and integer expression of every COBOL program) is optimised in the release build like the COBOL is.
-ifeq ($(RELEASE)$(COVERAGE),10)
-CFLAGS   += -O2
+# The C of the shim (the FPFAST overlay runs for every float and integer expression of every COBOL program) is compiled at
+# -O2 in the debug build and in the release build (the COBOL stays -debug in the debug build), and at -O0 in the coverage
+# build (COVERAGE=1). $(COPT_STAMP) names the level the C objects of this build were compiled at, like $(FPFAST_STAMP).
+ifeq ($(COVERAGE),1)
+COPT     := -O0
+else
+COPT     := -O2
 endif
+CFLAGS   += $(COPT)
 ifeq ($(COVERAGE),1)
 COBFLAGS += --coverage
 CFLAGS   += --coverage
@@ -72,6 +77,7 @@ GENDIR      := $(BUILD)/gen/$(PKG)/tests
 GEN_PROGS   := $(patsubst $(GENDIR)/%,$(TOUT)/%,$(basename $(wildcard $(GENDIR)/*.cob)))
 TESTASSERT  := $(TOUT)/testassert.o
 FPFAST_STAMP := $(OUT)/fpfast-$(FPFAST)-$(words $(FPFAST_NAMES) $(FPFAST_INTRINSICS) $(FPFAST_PLAIN)).stamp
+COPT_STAMP  := $(OUT)/copt$(COPT).stamp
 # The shared library of the package and those of the packages it links (DEPLIBS, dependents first).
 SHLIB       := $(LIB:.a=.dylib)
 DEPSHLIBS    = $(DEPLIBS:.a=.dylib)
@@ -118,7 +124,12 @@ $(OBJ)/%.o: src/%.cob $(FPFAST_STAMP)
 	@rm -f $(@:.o=.gcda)
 	cobc -c $(COBFLAGS) -MF $(@:.o=.d) -MT $@ -o $@ $<
 
-$(OBJ)/%.o: src/%.c
+$(COPT_STAMP):
+	@mkdir -p $(dir $@)
+	@rm -f $(OUT)/copt-*.stamp
+	@touch $@
+
+$(OBJ)/%.o: src/%.c $(COPT_STAMP)
 	@mkdir -p $(dir $@)
 	@rm -f $(@:.o=.gcda)
 	clang -c $(CFLAGS) -MMD -MF $(@:.o=.d) -o $@ $<
@@ -135,7 +146,7 @@ $(TOUT)/%: $(GENDIR)/%.cob $(TESTASSERT) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
 	cobc -x $(COBFLAGS) -I $(TESTLIB) -MF $@.d -MT $@ -o $@ $< $(TESTASSERT) $(SHLIB) $(DEPSHLIBS) $(LDLIBS)
 
-$(TOUT)/%: tests/%.c | $(SHLIB) $(DEPSHLIBS)
+$(TOUT)/%: tests/%.c $(COPT_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
 	clang $(CFLAGS) -I $(TESTLIB) -MMD -MF $@.d -o $@ $< $(SHLIB) $(DEPSHLIBS) $(LDLIBS) $(LDCOV)
 
