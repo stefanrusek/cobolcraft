@@ -102,6 +102,9 @@ program today). The key also needs the data directory (`CS-GENERATED-DIR`, a fie
   - `test_q44_44_3_7` (9 cases, raids.dat read back on reopen): fails the same way with `CC_WORLD_TEMPLATES=0`, so not caused by templates;
     a failure of this Linux container (not seen in the operator's Mac runs). Left as is; T009 on the Mac is the check.
   - `tools/coverage.py --build build/coverage core` on the run's data: 704 objects, 0 uncovered lines.
+    CORRECTION (2026-11-29): this result is void. In this container `gcov` was GNU gcov, which cannot read the clang-built coverage
+    files, and Linux clang records the generated C file, not the COBOL lines, so the check saw no production line at all. SC-003 for core
+    is not shown here; the Mac gate is the check.
   - Not comparable one to one with the Mac baseline (25331 s of core test time, M4 Pro under a second gate): about 29 % less here. The 66
     distinct keys are the limit now: each first open per key still generates (about 230 s in the coverage build). Fewer keys is step 2
     (seed audit and consolidation).
