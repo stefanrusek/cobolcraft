@@ -244,10 +244,18 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-CHUNK.
 *> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, generated and lit
-*> on first access by the light engine of docs/protocol/32-light-engine.md (L32-LIGHT-ROW).
+*> on first access by the light engine of docs/protocol/32-light-engine.md (L32-LIGHT-ROW). Before a chunk is
+*> lit its eight neighbour chunks are generated (WORLD-CHUNK-PEEK: never for a dimension the time-sliced queue
+*> or the workers generate) and left unlit; they get their light on their own first access (operator decision
+*> of 2026-11-29, CC-0068).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ 01 WS-DX                  BINARY-LONG.
+ 01 WS-DZ                  BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-NEAR                BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-CX                   BINARY-LONG.
@@ -256,6 +264,15 @@
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
      CALL "WORLD-CHUNK-LOAD" USING L-DIM L-CX L-CZ L-ROW
      IF CK-LIT(L-ROW) = 0
+         PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
+             PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
+                 IF WS-DX NOT = 0 OR WS-DZ NOT = 0
+                     COMPUTE WS-CX = L-CX + WS-DX
+                     COMPUTE WS-CZ = L-CZ + WS-DZ
+                     CALL "WORLD-CHUNK-PEEK" USING L-DIM WS-CX WS-CZ WS-NEAR
+                 END-IF
+             END-PERFORM
+         END-PERFORM
          CALL "L32-LIGHT-ROW" USING L-ROW
      END-IF
      GOBACK.
