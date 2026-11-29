@@ -451,10 +451,6 @@
                      IF WS-REM > WS-BLOCK
                          MOVE WS-REM TO WS-BLOCK
                      END-IF
-*>                   CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the core sent none. Remove with it.
-                     IF WS-SKY = 0
-                         CALL "SKY-STOPGAP-LIGHT" USING CLIENT-STATE WS-ROW WS-NX WS-NY WS-NZ WS-SKY
-                     END-IF
                  ELSE
                      MOVE K-0 TO WS-SKY
                  END-IF

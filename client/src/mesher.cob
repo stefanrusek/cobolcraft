@@ -1051,10 +1051,6 @@
              ELSE
                  MOVE WS-HIGH(WS-BYTE8 + 1) TO L-BLOCK
              END-IF
-*>           CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the core sent none (0); remove with it.
-             IF L-SKY = 0
-                 CALL "SKY-STOPGAP-LIGHT" USING CLIENT-STATE WS-ROW WS-NX WS-NY WS-NZ L-SKY
-             END-IF
      END-EVALUATE
      GOBACK.
  END PROGRAM MESH-CELL.

@@ -75,11 +75,12 @@
          & "faces are in the translucent draw only and the faces of the blocks behind it (the "
          & "punched cardstack's top, the glowtube's bottom) are drawn" TO TL-CASE
 *>   The vanilla lighting mode (the default; CC-0067, 12 sections 1.2 to 1.6). The cardstack's top is lit corner by corner: each corner
-*>   blends the lucite's cell (block light 14, sky light 0), two cells beside it (13 and 15) and the cell diagonally beside it (12 and 15),
-*>   block (14 + 13 + 13 + 12) / 4 = 13 and sky (0 + 15 + 15 + 15) / 4 = 11.25 of 15, so the drawn brightness is 13 / 15 = 0.87. The
+*>   blends the lucite's cell (block light 14, sky light 14: the sky light comes in from the open cells beside it, 32 section 5.2), two cells
+*>   beside it (13 and 15) and the cell diagonally beside it (12 and 15), block (14 + 13 + 13 + 12) / 4 = 13 and sky (14 + 15 + 15 + 15) / 4
+*>   = 14.75 of 15, so the drawn brightness is 14.75 / 15 = 0.98. The
 *>   glowtube gives off light (15), so its bottom takes one light for the face (1.2, 1.6) with the glowtube's emission as the least block
 *>   light (the reading of 1.4 the mesher takes, as test_mesher_smooth asserts for glowstone): 0.5 x 15 / 15 = 0.50.
-     MOVE "lucite 0.60 none cardstack_end 0.87 glowtube_lit 0.50" TO TL-EXPECTED
+     MOVE "lucite 0.60 none cardstack_end 0.98 glowtube_lit 0.50" TO TL-EXPECTED
      MOVE WS-OUT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
