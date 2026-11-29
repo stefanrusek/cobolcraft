@@ -510,6 +510,7 @@
  PROGRAM-ID. L32-STORAGE-FINISH.
 *> USING layer: the end of runLightUpdates for one storage: markNewInconsistencies when hasInconsistencies is set (6.3), then swapSectionMap
 *> (6.4): publish the working map when a section changed, then notify every section of the affected set once.
+*> Every section published here is noted in EN-SP-S and its column in EN-SP-COL, for L32-STORE-TOUCHED (light-32g.cob).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -565,6 +566,13 @@
      PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
          IF LY-CH(L-K, WS-SID) = 1
              MOVE 1 TO WS-ANY
+             MOVE 1 TO EN-SP-S(L-K, WS-SID)
+             COMPUTE WS-COL = (WS-SID - 1) / 26 + 1
+             IF EN-SP-C(WS-COL) = 0
+                 MOVE 1 TO EN-SP-C(WS-COL)
+                 ADD 1 TO EN-SP-N
+                 MOVE WS-COL TO EN-SP-COL(EN-SP-N)
+             END-IF
              MOVE LY-WP(L-K, WS-SID) TO LY-VP(L-K, WS-SID)
              IF LY-WP(L-K, WS-SID) = 1
                  IF LY-VA(L-K, WS-SID) = NULL

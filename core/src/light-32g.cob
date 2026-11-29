@@ -18,10 +18,13 @@
  END PROGRAM L32-ROW-ADDR.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. L32-STORE-LIGHT.
-*> USING row (BINARY-LONG) of a cached chunk that has an engine column and whose engine run is finished: the light sections the engine stores no layer for get, in the row's light arrays, the
-*> level a read gives (6.7): all 15 for sky light when the section is not below the column's top, else the bottom Y row of the next stored section repeated 16 times; all 0 for block light and
-*> for a dimension without a sky engine. The stored sections need nothing: the row's arrays are the engine's working layers.
+ PROGRAM-ID. L32-STORE-COLUMN.
+*> USING row (BINARY-LONG) of a cached chunk that has an engine column and whose engine run is finished, all (BINARY-LONG): the light sections the engine stores no layer for get, in the
+*> row's light arrays, the level a read gives (6.7): all 15 for sky light when the section is not below the column's top, else the bottom Y row of the next stored section repeated 16 times;
+*> all 0 for block light and for a dimension without a sky engine. The stored sections need nothing: the row's arrays are the engine's working layers. With all = 1 every section without a
+*> layer is written (a new column). With all = 0 only what the runs since the last call changed (EN-SP-S): a block light section that lost its layer; a sky light section without a
+*> layer when it, the stored section its levels come from, or a section between the two changed (a section above all stored ones: when any section above it changed). The notes of the
+*> column's sections are cleared.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -38,74 +41,110 @@
  01 WS-ROWY                BINARY-LONG.
  01 WS-OFF                 BINARY-LONG.
  01 WS-FROM                BINARY-LONG.
+ 01 WS-PEND                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-ALL                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-ALL.
+     SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
+     MOVE L-ROW TO WS-COL
+     MOVE L-ALL TO WS-PEND
+     PERFORM VARYING WS-I FROM 25 BY -1 UNTIL WS-I < 0
+         COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-I + 1
+         IF WS-I < EL-NL
+             COMPUTE WS-SY = EL-LOWL + WS-I
+             COMPUTE WS-AT = WS-I * 2048 + 1
+             IF LY-WP(1, WS-SID) = 0 AND (L-ALL = 1 OR EL-SP-S(1, WS-SID) = 1)
+                 MOVE LOW-VALUES TO CE-BLOCK-LIGHTS(WS-AT:2048)
+             END-IF
+             IF EL-SP-S(2, WS-SID) = 1
+                 MOVE 1 TO WS-PEND
+             END-IF
+             IF LY-WP(2, WS-SID) = 0 AND WS-PEND = 1
+                 MOVE LOW-VALUES TO CE-SKYS(WS-AT:2048)
+                 IF EL-SKY-ON = 1
+                     MOVE 0 TO WS-FOUND
+                     IF LY-TOPSET(2, WS-COL) = 1
+                         COMPUTE WS-S = WS-SY + 1
+                         PERFORM UNTIL WS-S >= LY-TOP(2, WS-COL) OR WS-FOUND = 1
+                             COMPUTE WS-SRC = (WS-COL - 1) * 26 + WS-S - EL-LOWL + 1
+                             IF LY-WP(2, WS-SRC) = 1
+                                 MOVE 1 TO WS-FOUND
+                             ELSE
+                                 ADD 1 TO WS-S
+                             END-IF
+                         END-PERFORM
+                     END-IF
+                     IF WS-FOUND = 1
+                         COMPUTE WS-FROM = (WS-S - EL-LOWL) * 2048 + 1
+                         PERFORM VARYING WS-ROWY FROM 0 BY 1 UNTIL WS-ROWY > 15
+                             COMPUTE WS-OFF = WS-AT + WS-ROWY * 128
+                             MOVE CE-SKYS(WS-FROM:128) TO CE-SKYS(WS-OFF:128)
+                         END-PERFORM
+                     ELSE
+                         MOVE ALL X"FF" TO CE-SKYS(WS-AT:2048)
+                     END-IF
+                 END-IF
+             END-IF
+             IF LY-WP(2, WS-SID) = 1 AND L-ALL = 0
+                 MOVE EL-SP-S(2, WS-SID) TO WS-PEND
+             END-IF
+         END-IF
+         MOVE 0 TO EL-SP-S(1, WS-SID) EL-SP-S(2, WS-SID)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM L32-STORE-COLUMN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-STORE-LIGHT.
+*> USING row (BINARY-LONG) of a cached chunk that has an engine column and whose engine run is finished: every light section the engine stores no layer for gets its levels in the row's
+*> light arrays (L32-STORE-COLUMN, all).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
-     SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
-     MOVE L-ROW TO WS-COL
-     PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I >= EL-NL
-         COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-I + 1
-         COMPUTE WS-SY = EL-LOWL + WS-I
-         COMPUTE WS-AT = WS-I * 2048 + 1
-         IF LY-WP(1, WS-SID) = 0
-             MOVE LOW-VALUES TO CE-BLOCK-LIGHTS(WS-AT:2048)
-         END-IF
-         IF LY-WP(2, WS-SID) = 0
-             MOVE LOW-VALUES TO CE-SKYS(WS-AT:2048)
-             IF EL-SKY-ON = 1
-                 MOVE 0 TO WS-FOUND
-                 IF LY-TOPSET(2, WS-COL) = 1
-                     COMPUTE WS-S = WS-SY + 1
-                     PERFORM UNTIL WS-S >= LY-TOP(2, WS-COL) OR WS-FOUND = 1
-                         COMPUTE WS-SRC = (WS-COL - 1) * 26 + WS-S - EL-LOWL + 1
-                         IF LY-WP(2, WS-SRC) = 1
-                             MOVE 1 TO WS-FOUND
-                         ELSE
-                             ADD 1 TO WS-S
-                         END-IF
-                     END-PERFORM
-                 END-IF
-                 IF WS-FOUND = 1
-                     COMPUTE WS-FROM = (WS-S - EL-LOWL) * 2048 + 1
-                     PERFORM VARYING WS-ROWY FROM 0 BY 1 UNTIL WS-ROWY > 15
-                         COMPUTE WS-OFF = WS-AT + WS-ROWY * 128
-                         MOVE CE-SKYS(WS-FROM:128) TO CE-SKYS(WS-OFF:128)
-                     END-PERFORM
-                 ELSE
-                     MOVE ALL X"FF" TO CE-SKYS(WS-AT:2048)
-                 END-IF
-             END-IF
-         END-IF
-     END-PERFORM
+     CALL "L32-STORE-COLUMN" USING L-ROW WS-ONE
      GOBACK.
  END PROGRAM L32-STORE-LIGHT.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. L32-STORE-AROUND.
-*> USING row (BINARY-LONG) of a cached chunk: L32-STORE-LIGHT for the chunk and for each of its eight neighbours that has an engine column (a run may have changed which of their sections store light).
+ PROGRAM-ID. L32-STORE-TOUCHED.
+*> No parameters, after a run of the engine: each column that holds a section the runs changed (EN-SP-COL, noted by L32-STORAGE-FINISH) gets the levels of its changed sections
+*> without a layer (L32-STORE-COLUMN, not all) when the engine holds it in the dimension it serves; a column of another dimension stays noted until its dimension is served; the notes
+*> of a column the engine no longer holds are dropped. The work follows the sections changed, not the chunks loaded.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CORESTATE.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-CX                  BINARY-LONG.
- 01 WS-CZ                  BINARY-LONG.
+ COPY L32 REPLACING LEADING ==EN-== BY ==EL-==.
+ 01 WS-I                   BINARY-LONG.
  01 WS-COL                 BINARY-LONG.
- LINKAGE SECTION.
- 01 L-ROW                  BINARY-LONG.
- PROCEDURE DIVISION USING L-ROW.
-     PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
-         PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
-             COMPUTE WS-CX = CK-X(L-ROW) + WS-DX
-             COMPUTE WS-CZ = CK-Z(L-ROW) + WS-DZ
-             CALL "L32-COLUMN" USING WS-CX WS-CZ WS-COL
-             IF WS-COL > 0
-                 CALL "L32-STORE-LIGHT" USING WS-COL
-             END-IF
-         END-PERFORM
+ 01 WS-S                   BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-KEPT                BINARY-LONG.
+ 01 WS-ZERO                BINARY-LONG VALUE 0.
+ PROCEDURE DIVISION.
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EL-SP-N
+         MOVE EL-SP-COL(WS-I) TO WS-COL
+         EVALUATE TRUE
+             WHEN EL-OWN-U(WS-COL) = 1 AND EL-OWN-D(WS-COL) = EL-DIM
+                 MOVE 0 TO EL-SP-C(WS-COL)
+                 CALL "L32-STORE-COLUMN" USING WS-COL WS-ZERO
+             WHEN EL-OWN-U(WS-COL) = 1
+                 ADD 1 TO WS-KEPT
+                 MOVE WS-COL TO EL-SP-COL(WS-KEPT)
+             WHEN OTHER
+                 MOVE 0 TO EL-SP-C(WS-COL)
+                 PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > 26
+                     COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-S
+                     MOVE 0 TO EL-SP-S(1, WS-SID) EL-SP-S(2, WS-SID)
+                 END-PERFORM
+         END-EVALUATE
      END-PERFORM
+     MOVE WS-KEPT TO EL-SP-N
      GOBACK.
- END PROGRAM L32-STORE-AROUND.
+ END PROGRAM L32-STORE-TOUCHED.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-BORDER-OFFER.
@@ -246,7 +285,7 @@
 *> USING row (BINARY-LONG) of a cached chunk: lights the chunk. The engine is started when it is not or when the content set changed (L32-DIM-RESET, L32-LOAD-REGISTRY; every column is
 *> dropped and every lit row is made dark and unlit, CK-LIT 0, so that it is lit again on its next use) and serves the chunk's dimension (L32-DIM-SWITCH; the columns of the other dimensions stay), the chunk gets its engine column (L32-CLAIM-CHUNK: the column is the cache row
 *> and stays until the row is released) and, when the column is new, it is made available to the engine (L32-AVAIL-CHUNK) and gets its light
-*> (L32-INIT-LIGHT, the light of the lit chunks beside it L32-BORDER-OFFER, L32-LIGHT-STAGE, 8.3) with the queued work run; the levels are then in the row's light arrays (L32-STORE-AROUND for the sections without a layer) and the chunk is lit (CK-LIT 1).
+*> (L32-INIT-LIGHT, the light of the lit chunks beside it L32-BORDER-OFFER, L32-LIGHT-STAGE, 8.3) with the queued work run; the levels are then in the row's light arrays (L32-STORE-LIGHT for the sections of a new column without a layer, L32-STORE-TOUCHED for the sections the run changed elsewhere) and the chunk is lit (CK-LIT 1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -291,6 +330,7 @@
                  MOVE 0 TO CK-LIT(WS-D)
              END-IF
          END-PERFORM
+         MOVE LOW-VALUES TO EL-SP-AREA
          MOVE 1 TO WN-VALID
          MOVE CB-EPOCH TO WN-EPOCH
      END-IF
@@ -306,7 +346,10 @@
          CALL "L32-LIGHT-STAGE" USING WS-CX WS-CZ WS-ZERO
          CALL "L32-SERVER-RUN" USING WS-A WS-B
      END-IF
-     CALL "L32-STORE-AROUND" USING L-ROW
+     IF WS-NEW = 1
+         CALL "L32-STORE-LIGHT" USING L-ROW
+     END-IF
+     CALL "L32-STORE-TOUCHED"
      MOVE 1 TO CK-LIT(L-ROW)
      GOBACK.
  END PROGRAM L32-LIGHT-ROW.
@@ -378,7 +421,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-ROW-STORE.
 *> USING row (BINARY-LONG) of a cached chunk, after a run of the engine: when the chunk has an engine column, the engine serves its dimension (L32-DIM-SWITCH) and the chunk
-*> and the chunks around it get the levels of their sections without a layer (L32-STORE-AROUND).
+*> and the sections the run changed get their levels where they store no layer (L32-STORE-TOUCHED).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -392,7 +435,7 @@
          IF EL-OWN-U(L-ROW) = 1 AND EL-OWN-D(L-ROW) = CK-DIM(L-ROW)
              MOVE CK-DIM(L-ROW) TO WS-DIM
              CALL "L32-DIM-SWITCH" USING WS-DIM
-             CALL "L32-STORE-AROUND" USING L-ROW
+             CALL "L32-STORE-TOUCHED"
          END-IF
      END-IF
      GOBACK.
@@ -402,7 +445,7 @@
  PROGRAM-ID. L32-BLOCK-CHANGED.
 *> USING row (BINARY-LONG) of the chunk in which a block changed, world x, cell y (world y minus the dimension's lowest Y), world z and the registry state the cell held before:
 *> the change is queued (L32-BLOCK-NOTED) and, when the chunk has an engine column, the queued work runs (L32-RUN-BOTH) and the levels of the sections without a layer follow
-*> (L32-STORE-AROUND).
+*> (L32-STORE-TOUCHED).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-NOTED               BINARY-LONG.
@@ -417,7 +460,7 @@
      CALL "L32-BLOCK-NOTED" USING L-ROW L-X L-Y L-Z L-OLD WS-NOTED
      IF WS-NOTED = 1
          CALL "L32-RUN-BOTH" USING WS-A
-         CALL "L32-STORE-AROUND" USING L-ROW
+         CALL "L32-STORE-TOUCHED"
      END-IF
      GOBACK.
  END PROGRAM L32-BLOCK-CHANGED.
@@ -426,7 +469,7 @@
  PROGRAM-ID. L32-ROW-RELEASED.
 *> USING row (BINARY-LONG) of a cached chunk that the cache is about to free (WORLD-CHUNK-RELEASE): when the engine holds a column for the row, the chunk leaves the light
 *> (updateChunkStatus, 8.3: retainData false, light disabled, null data queued for every light section, every block section reported empty, so the sections of the chunks
-*> around it lose its neighbour counts), the queued work runs, the chunks around it get the levels of the sections that now store no layer (L32-STORE-AROUND) and the column is
+*> around it lose its neighbour counts), the queued work runs, the chunks around it get the levels of the sections that now store no layer (L32-STORE-TOUCHED) and the column is
 *> forgotten (L32-DROP-COLUMN), so that no engine pointer stays in the freed bytes. The engine serves the column's dimension for this (L32-DIM-SWITCH). When the engine is not started
 *> (WN-VALID 0) the column is only forgotten.
  DATA DIVISION.
@@ -453,7 +496,7 @@
              CALL "L32-RETAIN-BOTH" USING WS-CX WS-CZ WS-ZERO
              CALL "L32-FORGET-CHUNK" USING WS-CX WS-CZ
              CALL "L32-RUN-BOTH" USING WS-A
-             CALL "L32-STORE-AROUND" USING WS-ROW
+             CALL "L32-STORE-TOUCHED"
          END-IF
          CALL "L32-DROP-COLUMN" USING WS-ROW
      END-IF

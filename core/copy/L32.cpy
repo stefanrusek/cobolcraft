@@ -69,6 +69,14 @@
     05 EN-LOW                  OCCURS 4096 TIMES.
        10 EN-LS                BINARY-LONG OCCURS 256 TIMES.
     05 EN-DIRTY                BINARY-LONG OCCURS 106496 TIMES.
+*> What the last runs changed and L32-STORE-TOUCHED has not yet followed up (light-32g.cob): EN-SP-S(layer, section id) 1 for a section whose working layer or stored status a run
+*> changed (set by L32-STORAGE-FINISH), EN-SP-COL the EN-SP-N columns that hold such a section (each once, EN-SP-C 1).
+    05 EN-SP-AREA.
+       10 EN-SP-N              BINARY-LONG.
+       10 EN-SP-COL            BINARY-LONG OCCURS 4096 TIMES.
+       10 EN-SP-C              BINARY-CHAR UNSIGNED OCCURS 4096 TIMES.
+       10 EN-SP                OCCURS 2 TIMES.
+          15 EN-SP-S           BINARY-CHAR UNSIGNED OCCURS 106496 TIMES.
     05 EN-LY                   OCCURS 2 TIMES.
        10 LY-STATE             BINARY-LONG OCCURS 106496 TIMES.
        10 LY-WP                BINARY-LONG OCCURS 106496 TIMES.
