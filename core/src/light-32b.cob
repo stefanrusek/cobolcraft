@@ -50,14 +50,16 @@
      MOVE WS-C0 TO L-FLAG
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-SID > 0
-         MOVE LY-WP(L-K, WS-SID) TO L-FLAG
+         MOVE L-K TO WS-COL
+         MOVE LY-WP(WS-COL, WS-SID) TO L-FLAG
      END-IF
      GOBACK.
  END PROGRAM L32-STORES.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-GET-STORED.
-*> USING layer, x, y, z; gives the stored level of the working map (getStoredLevel), 0 when the section stores no light (6.7).
+*> USING layer, x, y, z; gives the stored level of the working map (getStoredLevel), 0 when the section stores no light (6.7). The nibble is read through the tables
+*> EN-NB and EN-NV (core/copy/L32.cpy); WS-COL then holds the layer and the byte number, as a subscript that is no LINKAGE item needs no conversion.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -78,9 +80,15 @@
      MOVE WS-C0 TO L-LEVEL
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-SID > 0
-         IF LY-WP(L-K, WS-SID) = 1
-             SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
-             CALL "L32-NIBBLE-GET" USING LW-D WS-INDEX L-LEVEL
+         MOVE L-K TO WS-COL
+         IF LY-WP(WS-COL, WS-SID) = 1
+             SET ADDRESS OF LW-LAYER TO LY-WA(WS-COL, WS-SID)
+             MOVE EN-NB-BYTE(WS-INDEX + 1) TO WS-COL
+             IF EN-NB-ODD(WS-INDEX + 1) = 0
+                 MOVE EN-NV-LOW(LW-B(WS-COL) + 1) TO L-LEVEL
+             ELSE
+                 MOVE EN-NV-HIGH(LW-B(WS-COL) + 1) TO L-LEVEL
+             END-IF
          END-IF
      END-IF
      GOBACK.
@@ -91,7 +99,7 @@
 *> USING layer, x, y, z, level: writes a level into the working layer of the cell's section (setStoredLevel, which the caller has checked
 *> stores light), marks the section changed and adds to the affected set the section of the cell and those of the cells at offsets
 *> -1 and +1 on each axis (6.4 a). A cell that is on no face of its section affects its own section only and needs no second search; the local coordinates come from the
-*> low byte of each coordinate (EN-TL16, as in L32-LOCATE).
+*> low byte of each coordinate (EN-TL16, as in L32-LOCATE). The nibble is written through the tables EN-NB and EN-NV (core/copy/L32.cpy).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -105,6 +113,9 @@
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
  01 WS-LC                  BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
  01 WS-XLO                 BINARY-LONG.
  01 WS-XHI                 BINARY-LONG.
  01 WS-YLO                 BINARY-LONG.
@@ -129,10 +140,21 @@
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-LEVEL.
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
-     SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
-     CALL "L32-NIBBLE-SET" USING LW-D WS-INDEX L-LEVEL
-     MOVE WS-C1 TO LY-CH(L-K, WS-SID)
-     MOVE WS-C1 TO LY-AF(L-K, WS-SID)
+     MOVE L-K TO WS-K
+     SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-SID)
+     MOVE EN-NB-BYTE(WS-INDEX + 1) TO WS-Q
+     IF EN-NB-ODD(WS-INDEX + 1) = 0
+         MOVE EN-NV-KEEPH(LW-B(WS-Q) + 1) TO WS-V
+         ADD L-LEVEL TO WS-V
+     ELSE
+         MOVE EN-NV-KEEPL(LW-B(WS-Q) + 1) TO WS-V
+         MOVE L-LEVEL TO WS-LC
+         MOVE EN-T16(WS-LC + 1) TO WS-LC
+         ADD WS-LC TO WS-V
+     END-IF
+     MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
+     MOVE WS-C1 TO LY-CH(WS-K, WS-SID)
+     MOVE WS-C1 TO LY-AF(WS-K, WS-SID)
      MOVE WS-C0 TO WS-XLO WS-XHI WS-YLO WS-YHI WS-ZLO WS-ZHI
      MOVE EN-TL16(L-XB + 1) TO WS-LC
      IF WS-LC = 0
@@ -169,7 +191,7 @@
                  ADD WS-DZ TO WS-Z
                  CALL "L32-LOCATE" USING WS-X WS-Y WS-Z WS-COL WS-SID WS-INDEX
                  IF WS-SID > 0
-                     MOVE WS-C1 TO LY-AF(L-K, WS-SID)
+                     MOVE WS-C1 TO LY-AF(WS-K, WS-SID)
                  END-IF
              END-PERFORM
          END-PERFORM

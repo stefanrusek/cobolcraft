@@ -56,6 +56,7 @@
  COPY L32.
  01 WS-I                   BINARY-LONG.
  01 WS-J                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -63,19 +64,21 @@
  01 L-Z                    BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-ENTRY.
-     IF QU-INC-TAIL(L-K) = 50000 AND QU-INC-HEAD(L-K) > 1
-         PERFORM VARYING WS-I FROM QU-INC-HEAD(L-K) BY 1 UNTIL WS-I > QU-INC-TAIL(L-K)
-             COMPUTE WS-J = WS-I - QU-INC-HEAD(L-K) + 1
-             MOVE QU-INC(L-K, WS-I) TO QU-INC(L-K, WS-J)
+     MOVE L-K TO WS-K
+     IF QU-INC-TAIL(WS-K) = 50000 AND QU-INC-HEAD(WS-K) > 1
+         PERFORM VARYING WS-I FROM QU-INC-HEAD(WS-K) BY 1 UNTIL WS-I > QU-INC-TAIL(WS-K)
+             COMPUTE WS-J = WS-I - QU-INC-HEAD(WS-K) + 1
+             MOVE QU-INC(WS-K, WS-I) TO QU-INC(WS-K, WS-J)
          END-PERFORM
-         COMPUTE QU-INC-TAIL(L-K) = QU-INC-TAIL(L-K) - QU-INC-HEAD(L-K) + 1
-         MOVE 1 TO QU-INC-HEAD(L-K)
+         COMPUTE QU-INC-TAIL(WS-K) = QU-INC-TAIL(WS-K) - QU-INC-HEAD(WS-K) + 1
+         MOVE 1 TO QU-INC-HEAD(WS-K)
      END-IF
-     ADD 1 TO QU-INC-TAIL(L-K)
-     MOVE L-X TO QU-INC-X(L-K, QU-INC-TAIL(L-K))
-     MOVE L-Y TO QU-INC-Y(L-K, QU-INC-TAIL(L-K))
-     MOVE L-Z TO QU-INC-Z(L-K, QU-INC-TAIL(L-K))
-     MOVE L-ENTRY TO QU-INC-E(L-K, QU-INC-TAIL(L-K))
+     ADD 1 TO QU-INC-TAIL(WS-K)
+     MOVE QU-INC-TAIL(WS-K) TO WS-J
+     MOVE L-X TO QU-INC-X(WS-K, WS-J)
+     MOVE L-Y TO QU-INC-Y(WS-K, WS-J)
+     MOVE L-Z TO QU-INC-Z(WS-K, WS-J)
+     MOVE L-ENTRY TO QU-INC-E(WS-K, WS-J)
      GOBACK.
  END PROGRAM L32-PUSH-INC.
 
@@ -87,6 +90,7 @@
  COPY L32.
  01 WS-I                   BINARY-LONG.
  01 WS-J                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-X                    BINARY-LONG.
@@ -94,19 +98,21 @@
  01 L-Z                    BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-ENTRY.
-     IF QU-DEC-TAIL(L-K) = 50000 AND QU-DEC-HEAD(L-K) > 1
-         PERFORM VARYING WS-I FROM QU-DEC-HEAD(L-K) BY 1 UNTIL WS-I > QU-DEC-TAIL(L-K)
-             COMPUTE WS-J = WS-I - QU-DEC-HEAD(L-K) + 1
-             MOVE QU-DEC(L-K, WS-I) TO QU-DEC(L-K, WS-J)
+     MOVE L-K TO WS-K
+     IF QU-DEC-TAIL(WS-K) = 50000 AND QU-DEC-HEAD(WS-K) > 1
+         PERFORM VARYING WS-I FROM QU-DEC-HEAD(WS-K) BY 1 UNTIL WS-I > QU-DEC-TAIL(WS-K)
+             COMPUTE WS-J = WS-I - QU-DEC-HEAD(WS-K) + 1
+             MOVE QU-DEC(WS-K, WS-I) TO QU-DEC(WS-K, WS-J)
          END-PERFORM
-         COMPUTE QU-DEC-TAIL(L-K) = QU-DEC-TAIL(L-K) - QU-DEC-HEAD(L-K) + 1
-         MOVE 1 TO QU-DEC-HEAD(L-K)
+         COMPUTE QU-DEC-TAIL(WS-K) = QU-DEC-TAIL(WS-K) - QU-DEC-HEAD(WS-K) + 1
+         MOVE 1 TO QU-DEC-HEAD(WS-K)
      END-IF
-     ADD 1 TO QU-DEC-TAIL(L-K)
-     MOVE L-X TO QU-DEC-X(L-K, QU-DEC-TAIL(L-K))
-     MOVE L-Y TO QU-DEC-Y(L-K, QU-DEC-TAIL(L-K))
-     MOVE L-Z TO QU-DEC-Z(L-K, QU-DEC-TAIL(L-K))
-     MOVE L-ENTRY TO QU-DEC-E(L-K, QU-DEC-TAIL(L-K))
+     ADD 1 TO QU-DEC-TAIL(WS-K)
+     MOVE QU-DEC-TAIL(WS-K) TO WS-J
+     MOVE L-X TO QU-DEC-X(WS-K, WS-J)
+     MOVE L-Y TO QU-DEC-Y(WS-K, WS-J)
+     MOVE L-Z TO QU-DEC-Z(WS-K, WS-J)
+     MOVE L-ENTRY TO QU-DEC-E(WS-K, WS-J)
      GOBACK.
  END PROGRAM L32-PUSH-DEC.
 
@@ -225,47 +231,70 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-PROP-INC.
-*> USING layer, x, y, z, entry, level (the stored level of the cell at dequeue): propagateIncrease (5.1): for each direction of the entry whose
-*> neighbour stores light, is lower than level - 1 and than level - opacity, and is not occluded by the shapes (the source state is air when the entry
-*> has the from-empty-shape flag), store the new level and queue increaseSkipOneDirection (when above 1).
+*> USING layer, x, y, z, entry, level (the stored level of the cell at dequeue), then the cell's column, section id and nibble index (L32-LOCATE): propagateIncrease (5.1):
+*> for each direction of the entry whose neighbour stores light, is lower than level - 1 and than level - opacity, and is not occluded by the shapes (the source state is
+*> air when the entry has the from-empty-shape flag), store the new level and queue increaseSkipOneDirection (when above 1).
+*> A neighbour inside the cell's own section is addressed by a step of the nibble index, its level and state are read here, and a level is written here for a cell on no
+*> face of its section (core/copy/L32.cpy EN-NB, EN-NV, EN-DR); every other case goes through the programs of the storage (L32-LOCATE, L32-STATE-AT, L32-SET-STORED).
+*> Two shapes that are both empty never occlude (2.1), so L32-OCCLUDES is asked only when one of them is not.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- 01 WS-BIT-INIT            PIC 9 VALUE 0.
- 01 WS-BIT-TABLE.
-    05 WS-BIT-ROW          OCCURS 64 TIMES.
-       10 WS-BIT-CELL      BINARY-LONG OCCURS 6 TIMES.
+ COPY L32.
+ COPY CELLS.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+*> The parts of every queue entry 0 to 4095 (L32-ENTRY-DECODE), filled on the first call: the from level, 1 per direction (ordinal + 1) the entry names, the from-empty-shape flag.
+ 01 WS-ED-TABLE.
+    05 WS-ED               OCCURS 4096 TIMES.
+       10 WS-ED-FROM       BINARY-LONG.
+       10 WS-ED-EMPTY      BINARY-LONG.
+       10 WS-ED-BIT        BINARY-LONG OCCURS 6 TIMES.
  01 WS-II                  BINARY-LONG.
  01 WS-JJ                  BINARY-LONG.
  01 WS-VV                  BINARY-LONG.
  01 WS-BR                  BINARY-LONG.
- 01 WS-FROM                BINARY-LONG.
  01 WS-BITS                BINARY-LONG.
- 01 WS-FROM-EMPTY          BINARY-LONG.
  01 WS-EMISSION            BINARY-LONG.
+ 01 WS-FROM-EMPTY          BINARY-LONG.
  01 WS-D                   BINARY-LONG.
- 01 WS-POW                 BINARY-LONG.
+ 01 WS-D0                  BINARY-LONG.
  01 WS-T                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
- 01 WS-R                   BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DY                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-OPP                 BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-S-PARTS.
+    05 WS-S-LOW            BINARY-SHORT UNSIGNED VALUE 0.
+    05 FILLER              BINARY-SHORT UNSIGNED VALUE 0.
+ 01 WS-S REDEFINES WS-S-PARTS BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-EN                  BINARY-LONG.
  01 WS-NX                  BINARY-LONG.
  01 WS-NY                  BINARY-LONG.
  01 WS-NZ                  BINARY-LONG.
+ 01 WS-NCOL                BINARY-LONG.
+ 01 WS-NSID                BINARY-LONG.
+ 01 WS-NIDX                BINARY-LONG.
+ 01 WS-REL                 BINARY-LONG.
+ 01 WS-TOPREL              BINARY-LONG.
+ 01 WS-CELL                BINARY-LONG.
  01 WS-STORES              BINARY-LONG.
  01 WS-NS                  BINARY-LONG.
  01 WS-NSTATE              BINARY-LONG.
+ 01 WS-EMPTY               BINARY-LONG.
+ 01 WS-ENTRY               BINARY-LONG.
+ 01 WS-KE                  BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CCOL                BINARY-LONG.
+ 01 WS-CSID                BINARY-LONG.
+ 01 WS-CIDX                BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-LIM                 BINARY-LONG.
  01 WS-OPACITY             BINARY-LONG.
  01 WS-NEW                 BINARY-LONG.
  01 WS-READY               BINARY-LONG.
  01 WS-SOURCE              BINARY-LONG.
+ 01 WS-SRC-EMPTY           BINARY-LONG.
  01 WS-OCCLUDED            BINARY-LONG.
- 01 WS-EMPTY               BINARY-LONG.
- 01 WS-KIND                BINARY-LONG VALUE 4.
- 01 WS-ENTRY               BINARY-LONG.
- 01 WS-KE                  BINARY-LONG.
  01 WS-INCREASE            BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
@@ -274,60 +303,149 @@
  01 L-Z                    BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
- PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-ENTRY L-LEVEL.
-     CALL "L32-ENTRY-DECODE" USING L-ENTRY WS-FROM WS-BITS WS-FROM-EMPTY WS-EMISSION
-     MOVE 0 TO WS-READY WS-KE
-     IF L-K = 2
-         CALL "L32-EMPTY-BELOW" USING L-X L-Y L-Z WS-KE
-     END-IF
-     IF WS-BIT-INIT = 0
-         MOVE 1 TO WS-BIT-INIT
-         PERFORM VARYING WS-II FROM 0 BY 1 UNTIL WS-II > 63
-             MOVE WS-II TO WS-VV
-             PERFORM VARYING WS-JJ FROM 0 BY 1 UNTIL WS-JJ > 5
+ 01 L-COL                  BINARY-LONG.
+ 01 L-SID                  BINARY-LONG.
+ 01 L-INDEX                BINARY-LONG.
+ PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-ENTRY L-LEVEL L-COL L-SID L-INDEX.
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-II FROM 0 BY 1 UNTIL WS-II > 4095
+             CALL "L32-ENTRY-DECODE" USING WS-II WS-ED-FROM(WS-II + 1) WS-BITS WS-ED-EMPTY(WS-II + 1) WS-EMISSION
+             MOVE WS-BITS TO WS-VV
+             PERFORM VARYING WS-JJ FROM 1 BY 1 UNTIL WS-JJ > 6
                  DIVIDE WS-VV BY 2 GIVING WS-VV REMAINDER WS-BR
-                 MOVE WS-BR TO WS-BIT-CELL(WS-II + 1, WS-JJ + 1)
+                 MOVE WS-BR TO WS-ED-BIT(WS-II + 1, WS-JJ)
              END-PERFORM
          END-PERFORM
      END-IF
-     PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 5
-         MOVE WS-BIT-CELL(WS-BITS + 1, WS-D + 1) TO WS-R
-         IF WS-R = 1
-             CALL "L32-DIRECTION" USING WS-D WS-DX WS-DY WS-DZ WS-OPP
-             COMPUTE WS-NX = L-X + WS-DX
-             COMPUTE WS-NY = L-Y + WS-DY
-             COMPUTE WS-NZ = L-Z + WS-DZ
-             CALL "L32-STORES" USING L-K WS-NX WS-NY WS-NZ WS-STORES
+     MOVE L-K TO WS-K
+     MOVE L-ENTRY TO WS-EN
+     ADD 1 TO WS-EN
+     MOVE L-COL TO WS-CCOL
+     MOVE L-SID TO WS-CSID
+     MOVE L-INDEX TO WS-CIDX
+     MOVE L-LEVEL TO WS-LEVEL
+     MOVE WS-C0 TO WS-READY WS-KE
+     IF WS-K = 2 AND WS-CIDX < 256
+         CALL "L32-EMPTY-BELOW" USING L-X L-Y L-Z WS-KE
+     END-IF
+     MOVE WS-ED-EMPTY(WS-EN) TO WS-FROM-EMPTY
+     MOVE WS-LEVEL TO WS-LIM
+     SUBTRACT 1 FROM WS-LIM
+     MOVE EN-NS TO WS-TOPREL
+     ADD 1 TO WS-TOPREL
+     MOVE WS-C1 TO WS-D
+     PERFORM UNTIL WS-D > 6
+         IF WS-ED-BIT(WS-EN, WS-D) = 1
+             MOVE L-X TO WS-NX
+             MOVE EN-DR-DX(WS-D) TO WS-T
+             ADD WS-T TO WS-NX
+             MOVE L-Y TO WS-NY
+             MOVE EN-DR-DY(WS-D) TO WS-T
+             ADD WS-T TO WS-NY
+             MOVE L-Z TO WS-NZ
+             MOVE EN-DR-DZ(WS-D) TO WS-T
+             ADD WS-T TO WS-NZ
+             IF WS-CSID > 0 AND EN-NB-IN(WS-CIDX + 1, WS-D) = 1
+                 MOVE WS-CCOL TO WS-NCOL
+                 MOVE WS-CSID TO WS-NSID
+                 MOVE WS-CIDX TO WS-NIDX
+                 MOVE EN-DR-STEP(WS-D) TO WS-T
+                 ADD WS-T TO WS-NIDX
+             ELSE
+                 CALL "L32-LOCATE" USING WS-NX WS-NY WS-NZ WS-NCOL WS-NSID WS-NIDX
+             END-IF
+             MOVE WS-C0 TO WS-STORES
+             IF WS-NSID > 0
+                 MOVE LY-WP(WS-K, WS-NSID) TO WS-STORES
+             END-IF
              IF WS-STORES = 1
-                 CALL "L32-GET-STORED" USING L-K WS-NX WS-NY WS-NZ WS-NS
-                 IF L-LEVEL - 1 > WS-NS
-                     CALL "L32-STATE-AT" USING WS-NX WS-NY WS-NZ WS-NSTATE
-                     CALL "L32-OPACITY" USING WS-NSTATE WS-OPACITY
-                     COMPUTE WS-NEW = L-LEVEL - WS-OPACITY
+                 SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-NSID)
+                 MOVE EN-NB-BYTE(WS-NIDX + 1) TO WS-Q
+                 IF EN-NB-ODD(WS-NIDX + 1) = 0
+                     MOVE EN-NV-LOW(LW-B(WS-Q) + 1) TO WS-NS
+                 ELSE
+                     MOVE EN-NV-HIGH(LW-B(WS-Q) + 1) TO WS-NS
+                 END-IF
+                 IF WS-LIM > WS-NS
+                     MOVE WS-NSID TO WS-REL
+                     MOVE EN-COLBASE(WS-NCOL) TO WS-T
+                     SUBTRACT WS-T FROM WS-REL
+                     IF EN-AVAIL(WS-NCOL) = 1 AND WS-REL >= 2 AND WS-REL <= WS-TOPREL
+                         SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-NCOL)
+                         MOVE EN-T4096(WS-REL - 1) TO WS-CELL
+                         ADD WS-NIDX TO WS-CELL
+                         MOVE CE-STATE(WS-CELL) TO WS-S-LOW
+                         MOVE WS-C0 TO WS-NSTATE
+                         IF EN-ISAIR(WS-S + 1) = 0
+                             MOVE WS-S TO WS-NSTATE
+                             ADD EN-STBASE TO WS-NSTATE
+                         END-IF
+                     ELSE
+                         CALL "L32-STATE-AT" USING WS-NX WS-NY WS-NZ WS-NSTATE
+                     END-IF
+                     MOVE EN-DAMP(WS-NSTATE + 1) TO WS-OPACITY
+                     IF WS-OPACITY < 1
+                         MOVE WS-C1 TO WS-OPACITY
+                     END-IF
+                     MOVE WS-LEVEL TO WS-NEW
+                     SUBTRACT WS-OPACITY FROM WS-NEW
                      IF WS-NEW > WS-NS
                          IF WS-READY = 0
-                             MOVE 0 TO WS-SOURCE
+                             MOVE WS-C0 TO WS-SOURCE
                              IF WS-FROM-EMPTY = 0
                                  CALL "L32-STATE-AT" USING L-X L-Y L-Z WS-SOURCE
                              END-IF
-                             MOVE 1 TO WS-READY
+                             CALL "L32-IS-EMPTY-SHAPE" USING WS-SOURCE WS-SRC-EMPTY
+                             MOVE WS-C1 TO WS-READY
                          END-IF
-                         CALL "L32-OCCLUDES" USING WS-SOURCE WS-NSTATE WS-D WS-OCCLUDED
+                         MOVE WS-C1 TO WS-EMPTY
+                         IF EN-OCC(WS-NSTATE + 1) NOT = 0 AND EN-USE(WS-NSTATE + 1) NOT = 0
+                             MOVE WS-C0 TO WS-EMPTY
+                         END-IF
+                         MOVE WS-C0 TO WS-OCCLUDED
+                         IF WS-EMPTY = 0 OR WS-SRC-EMPTY = 0
+                             MOVE WS-D TO WS-D0
+                             SUBTRACT 1 FROM WS-D0
+                             CALL "L32-OCCLUDES" USING WS-SOURCE WS-NSTATE WS-D0 WS-OCCLUDED
+                         END-IF
                          IF WS-OCCLUDED = 0
-                             CALL "L32-SET-STORED" USING L-K WS-NX WS-NY WS-NZ WS-NEW
-                             IF WS-NEW > 1
-                                 CALL "L32-IS-EMPTY-SHAPE" USING WS-NSTATE WS-EMPTY
-                                 CALL "L32-ENTRY" USING WS-KIND WS-NEW WS-EMPTY WS-OPP WS-ENTRY
-                                 CALL "L32-PUSH-INC" USING L-K WS-NX WS-NY WS-NZ WS-ENTRY
+                             IF EN-NB-INNER(WS-NIDX + 1) = 1
+                                 IF EN-NB-ODD(WS-NIDX + 1) = 0
+                                     MOVE EN-NV-KEEPH(LW-B(WS-Q) + 1) TO WS-V
+                                     ADD WS-NEW TO WS-V
+                                 ELSE
+                                     MOVE EN-NV-KEEPL(LW-B(WS-Q) + 1) TO WS-V
+                                     MOVE EN-T16(WS-NEW + 1) TO WS-T
+                                     ADD WS-T TO WS-V
+                                 END-IF
+                                 MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
+                                 MOVE WS-C1 TO LY-CH(WS-K, WS-NSID)
+                                 MOVE WS-C1 TO LY-AF(WS-K, WS-NSID)
+                             ELSE
+                                 CALL "L32-SET-STORED" USING WS-K WS-NX WS-NY WS-NZ WS-NEW
                              END-IF
-                             IF L-K = 2
-                                 CALL "L32-FROM-EMPTY" USING WS-NX WS-NY WS-NZ WS-D WS-NEW WS-INCREASE WS-KE
+                             IF WS-NEW > 1
+                                 MOVE WS-NEW TO WS-ENTRY
+                                 ADD 1008 TO WS-ENTRY
+                                 MOVE EN-DR-OPPBIT(WS-D) TO WS-T
+                                 SUBTRACT WS-T FROM WS-ENTRY
+                                 IF WS-EMPTY = 1
+                                     ADD 1024 TO WS-ENTRY
+                                 END-IF
+                                 CALL "L32-PUSH-INC" USING WS-K WS-NX WS-NY WS-NZ WS-ENTRY
+                             END-IF
+                             IF WS-K = 2 AND WS-KE > 0
+                                 MOVE WS-D TO WS-D0
+                                 SUBTRACT 1 FROM WS-D0
+                                 CALL "L32-FROM-EMPTY" USING WS-NX WS-NY WS-NZ WS-D0 WS-NEW WS-INCREASE WS-KE
                              END-IF
                          END-IF
                      END-IF
                  END-IF
              END-IF
          END-IF
+         ADD 1 TO WS-D
      END-PERFORM
      GOBACK.
  END PROGRAM L32-PROP-INC.
@@ -337,42 +455,60 @@
 *> USING layer, x, y, z, entry: propagateDecrease (5.1): for each direction of the entry whose neighbour stores light and is lit: a neighbour with level
 *> <= from - 1 was lit from here: store 0, queue a decrease when its emission is below its level and an increase from emission when above 0; a brighter
 *> neighbour queues increaseOnlyOneDirection back toward this cell. The sky layer has no emission.
+*> Neighbours, levels and states are reached as in L32-PROP-INC; a neighbour whose state emits asks L32-EMISSION (the column's light may be off).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- 01 WS-BIT-INIT            PIC 9 VALUE 0.
- 01 WS-BIT-TABLE.
-    05 WS-BIT-ROW          OCCURS 64 TIMES.
-       10 WS-BIT-CELL      BINARY-LONG OCCURS 6 TIMES.
+ COPY L32.
+ COPY CELLS.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+*> The parts of every queue entry 0 to 4095 (L32-ENTRY-DECODE), filled on the first call: the from level, 1 per direction (ordinal + 1) the entry names, the from-empty-shape flag.
+ 01 WS-ED-TABLE.
+    05 WS-ED               OCCURS 4096 TIMES.
+       10 WS-ED-FROM       BINARY-LONG.
+       10 WS-ED-EMPTY      BINARY-LONG.
+       10 WS-ED-BIT        BINARY-LONG OCCURS 6 TIMES.
  01 WS-II                  BINARY-LONG.
  01 WS-JJ                  BINARY-LONG.
  01 WS-VV                  BINARY-LONG.
  01 WS-BR                  BINARY-LONG.
- 01 WS-FROM                BINARY-LONG.
  01 WS-BITS                BINARY-LONG.
- 01 WS-FROM-EMPTY          BINARY-LONG.
  01 WS-EMISSION            BINARY-LONG.
+ 01 WS-FROM-EMPTY          BINARY-LONG.
  01 WS-D                   BINARY-LONG.
- 01 WS-POW                 BINARY-LONG.
+ 01 WS-D0                  BINARY-LONG.
  01 WS-T                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
- 01 WS-R                   BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DY                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-OPP                 BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-S-PARTS.
+    05 WS-S-LOW            BINARY-SHORT UNSIGNED VALUE 0.
+    05 FILLER              BINARY-SHORT UNSIGNED VALUE 0.
+ 01 WS-S REDEFINES WS-S-PARTS BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-EN                  BINARY-LONG.
  01 WS-NX                  BINARY-LONG.
  01 WS-NY                  BINARY-LONG.
  01 WS-NZ                  BINARY-LONG.
+ 01 WS-NCOL                BINARY-LONG.
+ 01 WS-NSID                BINARY-LONG.
+ 01 WS-NIDX                BINARY-LONG.
+ 01 WS-REL                 BINARY-LONG.
+ 01 WS-TOPREL              BINARY-LONG.
+ 01 WS-CELL                BINARY-LONG.
  01 WS-STORES              BINARY-LONG.
  01 WS-NS                  BINARY-LONG.
- 01 WS-E                   BINARY-LONG.
  01 WS-NSTATE              BINARY-LONG.
  01 WS-EMPTY               BINARY-LONG.
- 01 WS-ZERO                BINARY-LONG VALUE 0.
- 01 WS-LIMIT               BINARY-LONG.
- 01 WS-KIND                BINARY-LONG.
  01 WS-ENTRY               BINARY-LONG.
  01 WS-KE                  BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CCOL                BINARY-LONG.
+ 01 WS-CSID                BINARY-LONG.
+ 01 WS-CIDX                BINARY-LONG.
+ 01 WS-E                   BINARY-LONG.
+ 01 WS-LIMIT               BINARY-LONG.
+ 01 WS-KIND                BINARY-LONG VALUE 3.
  01 WS-DECREASE            BINARY-LONG VALUE 0.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
@@ -381,63 +517,127 @@
  01 L-Z                    BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-X L-Y L-Z L-ENTRY.
-     CALL "L32-ENTRY-DECODE" USING L-ENTRY WS-FROM WS-BITS WS-FROM-EMPTY WS-EMISSION
-     COMPUTE WS-LIMIT = WS-FROM - 1
-     MOVE 0 TO WS-KE
-     IF L-K = 2
-         CALL "L32-EMPTY-BELOW" USING L-X L-Y L-Z WS-KE
-     END-IF
-     IF WS-BIT-INIT = 0
-         MOVE 1 TO WS-BIT-INIT
-         PERFORM VARYING WS-II FROM 0 BY 1 UNTIL WS-II > 63
-             MOVE WS-II TO WS-VV
-             PERFORM VARYING WS-JJ FROM 0 BY 1 UNTIL WS-JJ > 5
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-II FROM 0 BY 1 UNTIL WS-II > 4095
+             CALL "L32-ENTRY-DECODE" USING WS-II WS-ED-FROM(WS-II + 1) WS-BITS WS-ED-EMPTY(WS-II + 1) WS-EMISSION
+             MOVE WS-BITS TO WS-VV
+             PERFORM VARYING WS-JJ FROM 1 BY 1 UNTIL WS-JJ > 6
                  DIVIDE WS-VV BY 2 GIVING WS-VV REMAINDER WS-BR
-                 MOVE WS-BR TO WS-BIT-CELL(WS-II + 1, WS-JJ + 1)
+                 MOVE WS-BR TO WS-ED-BIT(WS-II + 1, WS-JJ)
              END-PERFORM
          END-PERFORM
      END-IF
-     PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 5
-         MOVE WS-BIT-CELL(WS-BITS + 1, WS-D + 1) TO WS-R
-         IF WS-R = 1
-             CALL "L32-DIRECTION" USING WS-D WS-DX WS-DY WS-DZ WS-OPP
-             COMPUTE WS-NX = L-X + WS-DX
-             COMPUTE WS-NY = L-Y + WS-DY
-             COMPUTE WS-NZ = L-Z + WS-DZ
-             CALL "L32-STORES" USING L-K WS-NX WS-NY WS-NZ WS-STORES
-             MOVE 0 TO WS-NS
+     MOVE L-K TO WS-K
+     MOVE L-ENTRY TO WS-EN
+     ADD 1 TO WS-EN
+     MOVE WS-ED-FROM(WS-EN) TO WS-LIMIT
+     SUBTRACT 1 FROM WS-LIMIT
+     CALL "L32-LOCATE" USING L-X L-Y L-Z WS-CCOL WS-CSID WS-CIDX
+     MOVE WS-C0 TO WS-KE
+     IF WS-K = 2 AND WS-CIDX < 256
+         CALL "L32-EMPTY-BELOW" USING L-X L-Y L-Z WS-KE
+     END-IF
+     MOVE EN-NS TO WS-TOPREL
+     ADD 1 TO WS-TOPREL
+     MOVE WS-C1 TO WS-D
+     PERFORM UNTIL WS-D > 6
+         IF WS-ED-BIT(WS-EN, WS-D) = 1
+             MOVE L-X TO WS-NX
+             MOVE EN-DR-DX(WS-D) TO WS-T
+             ADD WS-T TO WS-NX
+             MOVE L-Y TO WS-NY
+             MOVE EN-DR-DY(WS-D) TO WS-T
+             ADD WS-T TO WS-NY
+             MOVE L-Z TO WS-NZ
+             MOVE EN-DR-DZ(WS-D) TO WS-T
+             ADD WS-T TO WS-NZ
+             IF WS-CSID > 0 AND EN-NB-IN(WS-CIDX + 1, WS-D) = 1
+                 MOVE WS-CCOL TO WS-NCOL
+                 MOVE WS-CSID TO WS-NSID
+                 MOVE WS-CIDX TO WS-NIDX
+                 MOVE EN-DR-STEP(WS-D) TO WS-T
+                 ADD WS-T TO WS-NIDX
+             ELSE
+                 CALL "L32-LOCATE" USING WS-NX WS-NY WS-NZ WS-NCOL WS-NSID WS-NIDX
+             END-IF
+             MOVE WS-C0 TO WS-STORES
+             IF WS-NSID > 0
+                 MOVE LY-WP(WS-K, WS-NSID) TO WS-STORES
+             END-IF
+             MOVE WS-C0 TO WS-NS
              IF WS-STORES = 1
-                 CALL "L32-GET-STORED" USING L-K WS-NX WS-NY WS-NZ WS-NS
+                 SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-NSID)
+                 MOVE EN-NB-BYTE(WS-NIDX + 1) TO WS-Q
+                 IF EN-NB-ODD(WS-NIDX + 1) = 0
+                     MOVE EN-NV-LOW(LW-B(WS-Q) + 1) TO WS-NS
+                 ELSE
+                     MOVE EN-NV-HIGH(LW-B(WS-Q) + 1) TO WS-NS
+                 END-IF
              END-IF
              IF WS-NS > 0
                  IF WS-NS <= WS-LIMIT
-                     MOVE 0 TO WS-E
-                     IF L-K = 1
-                         CALL "L32-EMISSION" USING WS-NX WS-NY WS-NZ WS-E
+                     MOVE WS-C0 TO WS-E
+                     IF WS-K = 1
+                         MOVE WS-NSID TO WS-REL
+                         MOVE EN-COLBASE(WS-NCOL) TO WS-T
+                         SUBTRACT WS-T FROM WS-REL
+                         IF EN-AVAIL(WS-NCOL) = 1 AND WS-REL >= 2 AND WS-REL <= WS-TOPREL
+                             SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-NCOL)
+                             MOVE EN-T4096(WS-REL - 1) TO WS-CELL
+                             ADD WS-NIDX TO WS-CELL
+                             MOVE CE-STATE(WS-CELL) TO WS-S-LOW
+                             MOVE WS-C0 TO WS-NSTATE
+                             IF EN-ISAIR(WS-S + 1) = 0
+                                 MOVE WS-S TO WS-NSTATE
+                                 ADD EN-STBASE TO WS-NSTATE
+                             END-IF
+                         ELSE
+                             CALL "L32-STATE-AT" USING WS-NX WS-NY WS-NZ WS-NSTATE
+                         END-IF
+                         MOVE EN-EMIT(WS-NSTATE + 1) TO WS-E
+                         IF WS-E > 0
+                             CALL "L32-EMISSION" USING WS-NX WS-NY WS-NZ WS-E
+                         END-IF
                      END-IF
-                     CALL "L32-SET-STORED" USING L-K WS-NX WS-NY WS-NZ WS-ZERO
+                     IF EN-NB-INNER(WS-NIDX + 1) = 1
+                         IF EN-NB-ODD(WS-NIDX + 1) = 0
+                             MOVE EN-NV-KEEPH(LW-B(WS-Q) + 1) TO WS-V
+                         ELSE
+                             MOVE EN-NV-KEEPL(LW-B(WS-Q) + 1) TO WS-V
+                         END-IF
+                         MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
+                         MOVE WS-C1 TO LY-CH(WS-K, WS-NSID)
+                         MOVE WS-C1 TO LY-AF(WS-K, WS-NSID)
+                     ELSE
+                         CALL "L32-SET-STORED" USING WS-K WS-NX WS-NY WS-NZ WS-C0
+                     END-IF
                      IF WS-E < WS-NS
-                         MOVE 2 TO WS-KIND
-                         CALL "L32-ENTRY" USING WS-KIND WS-NS WS-ZERO WS-OPP WS-ENTRY
-                         CALL "L32-PUSH-DEC" USING L-K WS-NX WS-NY WS-NZ WS-ENTRY
+                         MOVE WS-NS TO WS-ENTRY
+                         ADD 1008 TO WS-ENTRY
+                         MOVE EN-DR-OPPBIT(WS-D) TO WS-T
+                         SUBTRACT WS-T FROM WS-ENTRY
+                         CALL "L32-PUSH-DEC" USING WS-K WS-NX WS-NY WS-NZ WS-ENTRY
                      END-IF
                      IF WS-E > 0
-                         CALL "L32-STATE-AT" USING WS-NX WS-NY WS-NZ WS-NSTATE
                          CALL "L32-IS-EMPTY-SHAPE" USING WS-NSTATE WS-EMPTY
-                         MOVE 3 TO WS-KIND
-                         CALL "L32-ENTRY" USING WS-KIND WS-E WS-EMPTY WS-ZERO WS-ENTRY
-                         CALL "L32-PUSH-INC" USING L-K WS-NX WS-NY WS-NZ WS-ENTRY
+                         CALL "L32-ENTRY" USING WS-KIND WS-E WS-EMPTY WS-C0 WS-ENTRY
+                         CALL "L32-PUSH-INC" USING WS-K WS-NX WS-NY WS-NZ WS-ENTRY
                      END-IF
-                     IF L-K = 2
-                         CALL "L32-FROM-EMPTY" USING WS-NX WS-NY WS-NZ WS-D WS-NS WS-DECREASE WS-KE
+                     IF WS-K = 2 AND WS-KE > 0
+                         MOVE WS-D TO WS-D0
+                         SUBTRACT 1 FROM WS-D0
+                         CALL "L32-FROM-EMPTY" USING WS-NX WS-NY WS-NZ WS-D0 WS-NS WS-DECREASE WS-KE
                      END-IF
                  ELSE
-                     MOVE 5 TO WS-KIND
-                     CALL "L32-ENTRY" USING WS-KIND WS-NS WS-ZERO WS-OPP WS-ENTRY
-                     CALL "L32-PUSH-INC" USING L-K WS-NX WS-NY WS-NZ WS-ENTRY
+                     MOVE WS-NS TO WS-ENTRY
+                     MOVE EN-DR-OPPBIT(WS-D) TO WS-T
+                     ADD WS-T TO WS-ENTRY
+                     CALL "L32-PUSH-INC" USING WS-K WS-NX WS-NY WS-NZ WS-ENTRY
                  END-IF
              END-IF
          END-IF
+         ADD 1 TO WS-D
      END-PERFORM
      GOBACK.
  END PROGRAM L32-PROP-DEC.
@@ -447,6 +647,8 @@
 *> USING layer; gives the number of queue pairs processed: runLightUpdates (4): checkNode for every position of the check set, then the set is
 *> cleared; the decrease queue is drained, then the increase queue (an emission entry first raises the stored level to its from level; the entry
 *> is processed only when the stored level equals the from level); then markNewInconsistencies and swapSectionMap (6.3, 6.4).
+*> The from level of an entry is its low four bits (EN-TL16 of its low byte) and an entry from emission is 2048 or more (3); the stored level is read here from the
+*> working layer of the cell's section (core/copy/L32.cpy EN-NB, EN-NV).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
@@ -456,64 +658,80 @@
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
  01 WS-E                   BINARY-LONG.
+ 01 WS-E-R REDEFINES WS-E.
+    05 WS-EB               BINARY-CHAR UNSIGNED.
  01 WS-FROM                BINARY-LONG.
- 01 WS-BITS                BINARY-LONG.
- 01 WS-EMPTY               BINARY-LONG.
- 01 WS-EMISSION            BINARY-LONG.
  01 WS-LEVEL               BINARY-LONG.
  01 WS-STORES              BINARY-LONG.
+ 01 WS-COL                 BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-INDEX               BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-K                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  01 L-COUNT                BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-COUNT.
+     MOVE L-K TO WS-K
      MOVE 0 TO L-COUNT
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > QU-CK-N(L-K)
-         MOVE QU-CKX(L-K, WS-I) TO WS-X
-         MOVE QU-CKY(L-K, WS-I) TO WS-Y
-         MOVE QU-CKZ(L-K, WS-I) TO WS-Z
-         IF L-K = 1
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > QU-CK-N(WS-K)
+         MOVE QU-CKX(WS-K, WS-I) TO WS-X
+         MOVE QU-CKY(WS-K, WS-I) TO WS-Y
+         MOVE QU-CKZ(WS-K, WS-I) TO WS-Z
+         IF WS-K = 1
              CALL "L32-BLOCK-CHECK" USING WS-X WS-Y WS-Z
          ELSE
              CALL "L32-SKY-CHECK" USING WS-X WS-Y WS-Z
          END-IF
      END-PERFORM
-     MOVE 0 TO QU-CK-N(L-K)
-     PERFORM UNTIL QU-DEC-HEAD(L-K) > QU-DEC-TAIL(L-K)
-         MOVE QU-DEC-HEAD(L-K) TO WS-H
-         MOVE QU-DEC-X(L-K, WS-H) TO WS-X
-         MOVE QU-DEC-Y(L-K, WS-H) TO WS-Y
-         MOVE QU-DEC-Z(L-K, WS-H) TO WS-Z
-         MOVE QU-DEC-E(L-K, WS-H) TO WS-E
-         ADD 1 TO QU-DEC-HEAD(L-K)
+     MOVE 0 TO QU-CK-N(WS-K)
+     PERFORM UNTIL QU-DEC-HEAD(WS-K) > QU-DEC-TAIL(WS-K)
+         MOVE QU-DEC-HEAD(WS-K) TO WS-H
+         MOVE QU-DEC-X(WS-K, WS-H) TO WS-X
+         MOVE QU-DEC-Y(WS-K, WS-H) TO WS-Y
+         MOVE QU-DEC-Z(WS-K, WS-H) TO WS-Z
+         MOVE QU-DEC-E(WS-K, WS-H) TO WS-E
+         ADD 1 TO QU-DEC-HEAD(WS-K)
          ADD 1 TO L-COUNT
-         CALL "L32-PROP-DEC" USING L-K WS-X WS-Y WS-Z WS-E
+         CALL "L32-PROP-DEC" USING WS-K WS-X WS-Y WS-Z WS-E
      END-PERFORM
-     MOVE 1 TO QU-DEC-HEAD(L-K)
-     MOVE 0 TO QU-DEC-TAIL(L-K)
-     PERFORM UNTIL QU-INC-HEAD(L-K) > QU-INC-TAIL(L-K)
-         MOVE QU-INC-HEAD(L-K) TO WS-H
-         MOVE QU-INC-X(L-K, WS-H) TO WS-X
-         MOVE QU-INC-Y(L-K, WS-H) TO WS-Y
-         MOVE QU-INC-Z(L-K, WS-H) TO WS-Z
-         MOVE QU-INC-E(L-K, WS-H) TO WS-E
-         ADD 1 TO QU-INC-HEAD(L-K)
+     MOVE 1 TO QU-DEC-HEAD(WS-K)
+     MOVE 0 TO QU-DEC-TAIL(WS-K)
+     PERFORM UNTIL QU-INC-HEAD(WS-K) > QU-INC-TAIL(WS-K)
+         MOVE QU-INC-HEAD(WS-K) TO WS-H
+         MOVE QU-INC-X(WS-K, WS-H) TO WS-X
+         MOVE QU-INC-Y(WS-K, WS-H) TO WS-Y
+         MOVE QU-INC-Z(WS-K, WS-H) TO WS-Z
+         MOVE QU-INC-E(WS-K, WS-H) TO WS-E
+         ADD 1 TO QU-INC-HEAD(WS-K)
          ADD 1 TO L-COUNT
-         CALL "L32-ENTRY-DECODE" USING WS-E WS-FROM WS-BITS WS-EMPTY WS-EMISSION
-         CALL "L32-GET-STORED" USING L-K WS-X WS-Y WS-Z WS-LEVEL
-         IF WS-EMISSION = 1 AND WS-LEVEL < WS-FROM
-             CALL "L32-STORES" USING L-K WS-X WS-Y WS-Z WS-STORES
-             IF WS-STORES = 1
-                 CALL "L32-SET-STORED" USING L-K WS-X WS-Y WS-Z WS-FROM
-                 MOVE WS-FROM TO WS-LEVEL
+         MOVE EN-TL16(WS-EB + 1) TO WS-FROM
+         CALL "L32-LOCATE" USING WS-X WS-Y WS-Z WS-COL WS-SID WS-INDEX
+         MOVE WS-C0 TO WS-LEVEL WS-STORES
+         IF WS-SID > 0
+             MOVE LY-WP(WS-K, WS-SID) TO WS-STORES
+         END-IF
+         IF WS-STORES = 1
+             SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-SID)
+             MOVE EN-NB-BYTE(WS-INDEX + 1) TO WS-Q
+             IF EN-NB-ODD(WS-INDEX + 1) = 0
+                 MOVE EN-NV-LOW(LW-B(WS-Q) + 1) TO WS-LEVEL
+             ELSE
+                 MOVE EN-NV-HIGH(LW-B(WS-Q) + 1) TO WS-LEVEL
              END-IF
          END-IF
+         IF WS-E >= 2048 AND WS-LEVEL < WS-FROM AND WS-STORES = 1
+             CALL "L32-SET-STORED" USING WS-K WS-X WS-Y WS-Z WS-FROM
+             MOVE WS-FROM TO WS-LEVEL
+         END-IF
          IF WS-LEVEL = WS-FROM
-             CALL "L32-PROP-INC" USING L-K WS-X WS-Y WS-Z WS-E WS-LEVEL
+             CALL "L32-PROP-INC" USING WS-K WS-X WS-Y WS-Z WS-E WS-LEVEL WS-COL WS-SID WS-INDEX
          END-IF
      END-PERFORM
-     MOVE 1 TO QU-INC-HEAD(L-K)
-     MOVE 0 TO QU-INC-TAIL(L-K)
-     CALL "L32-STORAGE-FINISH" USING L-K
+     MOVE 1 TO QU-INC-HEAD(WS-K)
+     MOVE 0 TO QU-INC-TAIL(WS-K)
+     CALL "L32-STORAGE-FINISH" USING WS-K
      GOBACK.
  END PROGRAM L32-RUN-UPDATES.
 
