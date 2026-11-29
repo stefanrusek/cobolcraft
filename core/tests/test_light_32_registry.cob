@@ -26,6 +26,8 @@
  01 WS-SHOW                PIC -(9)9.
  01 WS-PTR                 BINARY-LONG.
  01 WS-F                   BINARY-LONG.
+ 01 WS-NEW-BLOCK           BINARY-LONG.
+ 01 WS-NEW-STATE           BINARY-LONG.
  PROCEDURE DIVISION.
      MOVE "T" TO TL-MODE
      MOVE SPACES TO WS-ENV
@@ -117,6 +119,61 @@
      MOVE "0 1 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
      PERFORM SHOW-STATE
 
+*>   A plant of two cells keeps the full-cube outline (24 part 5: DoublePlantBlock and TallFlowerBlock have no shape override) and is a VegetationBlock
+*>   (24 part 5: "DoublePlantBlock extends VegetationBlock and TallFlowerBlock extends DoublePlantBlock"), so skylight propagates down while its fluid is empty (32 section 7).
+     MOVE "minecraft:tall_grass" TO WS-KEY
+     MOVE "half=lower" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 tall grass: dampening 0 (a VegetationBlock through DoublePlantBlock, full outline), cannot occlude" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:sunflower" TO WS-KEY
+     MOVE "half=upper" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 sunflower: dampening 0 (a VegetationBlock through TallFlowerBlock), cannot occlude" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:tall_seagrass" TO WS-KEY
+     MOVE "half=lower" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 tall seagrass: dampening 1 (a DoublePlantBlock whose fluid is always water)" TO TL-CASE
+     MOVE "0 1 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:soul_sand" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     MOVE "acceptance US12 32§2 soul sand: dampening 15, full faces (24 part 3: the occlusion shape is its full outline)" TO TL-CASE
+     MOVE "0 15 1 0 15 15 15 15 15 15 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:red_stained_glass" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     MOVE "acceptance US12 32§7 stained glass: dampening 0 (TransparentBlock, 24 part 3 light table), cannot occlude" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:copper_grate" TO WS-KEY
+     MOVE "waterlogged=false" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 copper grate: dampening 0 (TransparentBlock is the parent of the grate classes, 24 part 8)" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:firefly_bush" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     MOVE "acceptance US12 32§7 firefly bush: dampening 0 (a VegetationBlock with a full outline, 24 part 8)" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     CALL "BLOCKS-STATE-OF" USING WS-KEY WS-PAIRS WS-STATE
+     COMPUTE WS-ENGINE = WS-STATE + 3
+     MOVE EN-EMIT(WS-ENGINE) TO WS-SHOW
+     MOVE SPACES TO TL-EXPECTED
+     STRING FUNCTION TRIM(WS-SHOW) " 0 0 0 0 0 0 0 0 0 " DELIMITED BY SIZE INTO TL-EXPECTED
+     PERFORM SHOW-STATE
+
+     MOVE "minecraft:pitcher_plant" TO WS-KEY
+     MOVE "half=lower" TO WS-PAIRS
+     MOVE "acceptance US12 32§7 pitcher plant: dampening 0 (a DoublePlantBlock with the full outline, 24 part 6)" TO TL-CASE
+     MOVE "0 0 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     PERFORM SHOW-STATE
+
      MOVE "minecraft:air" TO WS-KEY
      MOVE SPACES TO WS-PAIRS
      CALL "BLOCKS-STATE-OF" USING WS-KEY WS-PAIRS WS-STATE
@@ -162,12 +219,42 @@
      STRING FUNCTION TRIM(WS-SHOW) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
      MOVE "15/24/-4" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   States the core's block table holds after the content set's (a block a test installs, as acc_us12_worldsim_play installs its water): the engine takes their emission and
+*>   dampening from the table (CB-S-LIGHT, CB-S-DAMP), an opaque block (CB-OPAQUE) being a full cube of dampening 15.
+     COMPUTE WS-NEW-BLOCK = CB-BLOCK-COUNT + 1
+     MOVE CB-STATE-COUNT TO WS-NEW-STATE
+     MOVE 0 TO CB-OPAQUE(WS-NEW-BLOCK)
+     COMPUTE CB-S-BLOCK(WS-NEW-STATE + 1) = WS-NEW-BLOCK - 1
+     MOVE 9 TO CB-S-LIGHT(WS-NEW-STATE + 1)
+     MOVE 1 TO CB-S-DAMP(WS-NEW-STATE + 1)
+     ADD 1 TO WS-NEW-BLOCK
+     MOVE 1 TO CB-OPAQUE(WS-NEW-BLOCK)
+     COMPUTE CB-S-BLOCK(WS-NEW-STATE + 2) = WS-NEW-BLOCK - 1
+     MOVE 0 TO CB-S-LIGHT(WS-NEW-STATE + 2)
+     MOVE 0 TO CB-S-DAMP(WS-NEW-STATE + 2)
+     ADD 2 TO CB-BLOCK-COUNT
+     ADD 2 TO CB-STATE-COUNT
+     CALL "L32-LOAD-REGISTRY"
+     MOVE "acceptance US12 32§2 a state of the block table after the content set's: emission and dampening of the table (9, 1), cannot occlude" TO TL-CASE
+     MOVE "9 1 0 0 0 0 0 0 0 0 " TO TL-EXPECTED
+     COMPUTE WS-ENGINE = WS-NEW-STATE + 3
+     PERFORM SHOW-ENGINE
+     MOVE "acceptance US12 32§2 an opaque block of the table after the content set's: dampening 15, full faces" TO TL-CASE
+     MOVE "0 15 1 0 15 15 15 15 15 15 " TO TL-EXPECTED
+     COMPUTE WS-ENGINE = WS-NEW-STATE + 4
+     PERFORM SHOW-ENGINE
      STOP RUN.
 
 *> Shows emission, dampening, canOcclude, useShape and the six face masks of the engine state of WS-KEY / WS-PAIRS.
  SHOW-STATE.
      CALL "BLOCKS-STATE-OF" USING WS-KEY WS-PAIRS WS-STATE
      COMPUTE WS-ENGINE = WS-STATE + 3
+     PERFORM SHOW-ENGINE
+     .
+
+*> The same of the engine state table row WS-ENGINE.
+ SHOW-ENGINE.
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-PTR
      MOVE EN-EMIT(WS-ENGINE) TO WS-SHOW

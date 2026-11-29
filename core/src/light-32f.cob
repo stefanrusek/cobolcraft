@@ -210,6 +210,12 @@
              MOVE WS-ROW TO CT-BLOCK-ROW
              MOVE CT-BR-CLASS TO WS-CLASS
              MOVE CT-BR-KEY TO WS-KEY
+*>           the 16 stained glass rows carry no class name in the content set; their class is StainedGlassBlock (24 part 3, block 289)
+             MOVE 0 TO WS-HITS
+             INSPECT WS-KEY TALLYING WS-HITS FOR ALL "_stained_glass "
+             IF WS-CLASS = SPACES AND WS-HITS > 0
+                 MOVE "StainedGlassBlock" TO WS-CLASS
+             END-IF
              MOVE SPACES TO WS-NAMES
              STRING " " CT-BR-PROPS " " DELIMITED BY SIZE INTO WS-NAMES
              MOVE 0 TO WS-HAS-PROPS WS-HITS
@@ -290,6 +296,23 @@
              END-PERFORM
              COMPUTE WS-STATE = WS-LAST + 1
          END-IF
+     END-PERFORM
+*>   the states the core's block table holds after the content set's (a block installed in the table only): emission and dampening as the table gives them, an opaque
+*>   block a full cube of dampening 15
+     PERFORM VARYING WS-S FROM CT-STATE-COUNT BY 1 UNTIL WS-S >= CB-STATE-COUNT OR WS-S >= 40000
+         MOVE CB-S-BLOCK(WS-S + 1) TO WS-ID
+         MOVE CB-OPAQUE(WS-ID + 1) TO WS-OCC
+         MOVE CB-S-LIGHT(WS-S + 1) TO WS-EMIT
+         MOVE CB-S-DAMP(WS-S + 1) TO WS-DAMP
+         MOVE LOW-VALUES TO WS-FACES
+         IF WS-OCC = 1
+             MOVE 15 TO WS-DAMP WS-FA1 WS-FA2 WS-FA3 WS-FA4 WS-FA5 WS-FA6
+         END-IF
+         MOVE 0 TO WS-USE
+         COMPUTE WS-ENGINE = WS-S + 2
+         CALL "L32-DEFINE-STATE" USING WS-ENGINE WS-EMIT WS-DAMP WS-OCC WS-USE
+             WS-FA1 WS-FA2 WS-FA3 WS-FA4 WS-FA5 WS-FA6
+         MOVE 0 TO EN-ISAIR(WS-S + 1)
      END-PERFORM
      MOVE 2 TO EN-STBASE
      MOVE 0 TO EN-AIRSTATE

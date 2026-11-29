@@ -39,12 +39,22 @@
     05 FILLER              PIC X(32) VALUE "StonecutterBlock".
     05 FILLER              PIC X(32) VALUE "PistonHeadBlock".
     05 FILLER              PIC X(32) VALUE "PistonBaseBlock".
+*>  Subclasses that inherit an override and keep a full-cube outline, so the default rule would differ: DoublePlantBlock extends VegetationBlock, TallFlowerBlock extends
+*>  DoublePlantBlock (24 part 5), PitcherCropBlock extends DoublePlantBlock (24 part 6), FireflyBushBlock is a VegetationBlock (24 part 8); TransparentBlock is the parent
+*>  of the copper grate classes (24 part 8) and of stained glass (24 part 3, the light table: 0 by TransparentBlock.propagatesSkylightDown).
+    05 FILLER              PIC X(32) VALUE "DoublePlantBlock".
+    05 FILLER              PIC X(32) VALUE "TallFlowerBlock".
+    05 FILLER              PIC X(32) VALUE "PitcherCropBlock".
+    05 FILLER              PIC X(32) VALUE "FireflyBushBlock".
+    05 FILLER              PIC X(32) VALUE "WeatheringCopperGrateBlock".
+    05 FILLER              PIC X(32) VALUE "WaterloggedTransparentBlock".
+    05 FILLER              PIC X(32) VALUE "StainedGlassBlock".
  01 WS-NAME-TABLE REDEFINES WS-NAMES.
-    05 WS-NAME             PIC X(32) OCCURS 31 TIMES.
+    05 WS-NAME             PIC X(32) OCCURS 38 TIMES.
  01 WS-CATS.
-    05 FILLER              PIC X(31) VALUE "1233344444555566788888888888889".
+    05 FILLER              PIC X(38) VALUE "12333444445555667888888888888895555444".
  01 WS-CAT-TABLE REDEFINES WS-CATS.
-    05 WS-CAT              PIC 9 OCCURS 31 TIMES.
+    05 WS-CAT              PIC 9 OCCURS 38 TIMES.
  01 WS-I                   BINARY-LONG.
  01 WS-CATEGORY            BINARY-LONG.
  01 WS-OVERRIDE            BINARY-LONG.
@@ -62,7 +72,7 @@
  PROCEDURE DIVISION USING L-CLASS L-SOLID L-PROP-DEFAULT L-FLUID-EMPTY L-WATERLOGGED L-DOUBLE L-EXTENDED
          L-DAMPENING L-PROPAGATES L-USE-SHAPE.
      MOVE 0 TO WS-CATEGORY
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 31
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 38
          IF L-CLASS = WS-NAME(WS-I)
              MOVE WS-CAT(WS-I) TO WS-CATEGORY
          END-IF
