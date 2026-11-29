@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0080
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
