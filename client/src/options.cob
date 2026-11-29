@@ -655,6 +655,7 @@
  01 WS-S                   FLOAT-LONG.
  01 WS-CULL                BINARY-LONG.
  01 WS-MODE                BINARY-LONG.
+ 01 WS-AO                  BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -688,6 +689,17 @@
      END-IF
      IF WS-CULL NOT = CL-LEAVES-CULL
          MOVE WS-CULL TO CL-LEAVES-CULL
+         CALL "WORLD-DIRTY-ALL" USING CLIENT-STATE
+     END-IF
+*>   ao (smooth lighting; 12 section 1.2): off, every block takes the flat path; a change meshes every loaded section again (CC-0067).
+     MOVE "ao" TO WS-KEY
+     CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
+     MOVE 1 TO WS-AO
+     IF WS-VALUE(1:5) = "false"
+         MOVE 0 TO WS-AO
+     END-IF
+     IF WS-AO NOT = CL-AO
+         MOVE WS-AO TO CL-AO
          CALL "WORLD-DIRTY-ALL" USING CLIENT-STATE
      END-IF
 *>   gamma (the brightness option; 12 section 1.8 step 9): 0 to 1, kept in thousandths for the light map (CC-0067).

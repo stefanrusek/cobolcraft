@@ -26,6 +26,10 @@
  01 WS-POPPY               BINARY-LONG.
  01 WS-GLOW                BINARY-LONG.
  01 WS-TORCH               BINARY-LONG.
+ 01 WS-COBBLE              BINARY-LONG.
+ 01 WS-MID                 PIC X(80).
+ 01 WS-MID-LENGTH          BINARY-LONG.
+ COPY CLMODEL.
  01 WS-KEYSTR              PIC X(112).
  01 WS-ID                  BINARY-LONG.
  01 WS-STATUS              BINARY-LONG.
@@ -363,6 +367,180 @@
      MOVE 5 TO WS-CY
      MOVE 13.5 TO WS-CZ
      MOVE "1 000 240 255 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+
+*>   FR-001, the face tables of 12 section 1.1 by the dimension type's cardinal_light (PL-CARDINAL: 0 default, 1 nether): a stone block in the
+*>   open at (8, 8, 8). Shade in 255ths: 0.5 is 128, 0.6 is 153, 0.8 is 204, 0.9 is 230, 1.0 is 255.
+     MOVE WS-STONE TO WS-STATE
+     MOVE 8 TO WS-X WS-Y WS-Z
+     PERFORM PUT-CELL
+     MOVE 1 TO CL-LIGHT-MODE
+     MOVE 0 TO PL-CARDINAL
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "cardinal default: the down face of the block in the open (8, 8, 8) has shade 128 (0.5)"
+         TO TL-CASE
+     MOVE 8 TO WS-FX
+     MOVE 8 TO WS-FY
+     MOVE 8 TO WS-FZ
+     MOVE 8.5 TO WS-CX
+     MOVE 8 TO WS-CY
+     MOVE 8.5 TO WS-CZ
+     MOVE "1 000 240 128 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE 1 TO PL-CARDINAL
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "cardinal nether: the down face of the block in the open has shade 230 (0.9)"
+         TO TL-CASE
+     MOVE 8 TO WS-FX
+     MOVE 8 TO WS-FY
+     MOVE 8 TO WS-FZ
+     MOVE 8.5 TO WS-CX
+     MOVE 8 TO WS-CY
+     MOVE 8.5 TO WS-CZ
+     MOVE "1 000 240 230 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "cardinal nether: the up face of the ground block (7, 4, 7) has shade 230 (0.9)"
+         TO TL-CASE
+     MOVE 7 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 7 TO WS-FZ
+     MOVE 7.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 7.5 TO WS-CZ
+     MOVE "1 000 240 230 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "cardinal nether: the north face of the block in the open keeps shade 204 (0.8)"
+         TO TL-CASE
+     MOVE 8 TO WS-FX
+     MOVE 8 TO WS-FY
+     MOVE 8 TO WS-FZ
+     MOVE 8.5 TO WS-CX
+     MOVE 8.5 TO WS-CY
+     MOVE 8 TO WS-CZ
+     MOVE "1 000 240 204 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "cardinal nether: the west face of the block in the open keeps shade 153 (0.6)"
+         TO TL-CASE
+     MOVE 8 TO WS-FX
+     MOVE 8 TO WS-FY
+     MOVE 8 TO WS-FZ
+     MOVE 8 TO WS-CX
+     MOVE 8.5 TO WS-CY
+     MOVE 8.5 TO WS-CZ
+     MOVE "1 000 240 153 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "cardinal nether: glowstone on the flat path, the up face has shade 230"
+         TO TL-CASE
+     MOVE 14 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 13 TO WS-FZ
+     MOVE 13.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 13.5 TO WS-CZ
+     MOVE "1 240 240 230 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE 0 TO CL-LIGHT-MODE
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "cardinal nether in the beta mode: the down face keeps the beta factor, shade 128"
+         TO TL-CASE
+     MOVE 8 TO WS-FX
+     MOVE 8 TO WS-FY
+     MOVE 8 TO WS-FZ
+     MOVE 8.5 TO WS-CX
+     MOVE 8 TO WS-CY
+     MOVE 8.5 TO WS-CZ
+     MOVE "1 000 240 128 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE 0 TO PL-CARDINAL
+*>   FR-002, the ao option (12 section 1.2: smooth lighting only while the option is on; CL-AO): off, every block takes the flat path of 1.6,
+*>   and the emission floor of 1.4 stays.
+     MOVE 1 TO CL-LIGHT-MODE
+     MOVE 0 TO CL-AO
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "ao off: the ground beside a wall, top face of (5, 4, 5), east corner (6, 5, 5): one light for the face and no occlusion"
+         TO TL-CASE
+     MOVE 6 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 5 TO WS-FZ
+     MOVE 5.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 5.5 TO WS-CZ
+     MOVE "1 000 240 255 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "ao off: glowstone keeps its emission as the least block light: block 240"
+         TO TL-CASE
+     MOVE 14 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 13 TO WS-FZ
+     MOVE 13.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 13.5 TO WS-CZ
+     MOVE "1 240 240 255 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE 1 TO CL-AO
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "ao on again: the east corner (6, 5, 5) of that face has occlusion 204"
+         TO TL-CASE
+     MOVE 6 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 5 TO WS-FZ
+     MOVE 5.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 5.5 TO WS-CZ
+     MOVE "1 000 240 255 204" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+
+*>   FR-002, the model key ambientocclusion (08 section 5.1; 12 section 1.2): the cobblestone of the fixture pack has a model whose parent
+*>   says false. The ground block (6, 4, 13) is cobblestone with a stone wall east of the cell above it; the stone ground north of it,
+*>   (6, 4, 12), shares the corner (7, 5, 13).
+     MOVE "ambientocclusion: named false by the model, false from the parent, absent in the whole chain (true)" TO TL-CASE
+     MOVE "11 11 00" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE "block/noao" TO WS-MID
+     MOVE 10 TO WS-MID-LENGTH
+     CALL "MODEL-RESOLVE" USING CLIENT-STATE WS-MID WS-MID-LENGTH MODEL-RESOLVED
+     STRING MR-AO-NAMED MR-NOAO DELIMITED BY SIZE INTO TL-OBSERVED(1:2)
+     MOVE "block/cobblestone" TO WS-MID
+     MOVE 17 TO WS-MID-LENGTH
+     CALL "MODEL-RESOLVE" USING CLIENT-STATE WS-MID WS-MID-LENGTH MODEL-RESOLVED
+     STRING MR-AO-NAMED MR-NOAO DELIMITED BY SIZE INTO TL-OBSERVED(4:2)
+     MOVE "block/stone" TO WS-MID
+     MOVE 11 TO WS-MID-LENGTH
+     CALL "MODEL-RESOLVE" USING CLIENT-STATE WS-MID WS-MID-LENGTH MODEL-RESOLVED
+     STRING MR-AO-NAMED MR-NOAO DELIMITED BY SIZE INTO TL-OBSERVED(7:2)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "cobblestone" TO WS-KEYSTR
+     CALL "CONTENT-BLOCK-BY-KEY" USING WS-KEYSTR WS-ID WS-BLOCK-ROW WS-STATUS
+     CALL "CONTENT-STATE-DEFAULT" USING WS-ID WS-COBBLE WS-STATUS
+     MOVE WS-COBBLE TO WS-STATE
+     MOVE 6 TO WS-X
+     MOVE 4 TO WS-Y
+     MOVE 13 TO WS-Z
+     PERFORM PUT-CELL
+     MOVE WS-STONE TO WS-STATE
+     MOVE 7 TO WS-X
+     MOVE 5 TO WS-Y
+     PERFORM PUT-CELL
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
+     MOVE "ambientocclusion false: the top face of the cobblestone (6, 4, 13), corner (7, 5, 13) beside the wall: flat, occlusion 255"
+         TO TL-CASE
+     MOVE 7 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 13 TO WS-FZ
+     MOVE 6.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 13.5 TO WS-CZ
+     MOVE "1 000 240 255 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "ambientocclusion true: the top face of the stone (6, 4, 12), the same corner (7, 5, 13): occlusion 204"
+         TO TL-CASE
+     MOVE 7 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 13 TO WS-FZ
+     MOVE 6.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 12.5 TO WS-CZ
+     MOVE "1 000 240 255 204" TO TL-EXPECTED
      PERFORM READ-VERTEX
      STOP RUN.
 

@@ -35,6 +35,7 @@
  WORKING-STORAGE SECTION.
  COPY CELLS.
  01 WS-READY               BINARY-LONG VALUE 0.
+ 01 WS-CARD-FOR            BINARY-LONG VALUE -1.         *> the face table WS-SKYTERM holds (L-CARD)
  01 K-0                    BINARY-LONG VALUE 0.
  01 K-1                    BINARY-LONG VALUE 1.
  01 K-5                    BINARY-LONG VALUE 5.
@@ -207,6 +208,7 @@
  01 L-ROWS9.
     05 L-R9                BINARY-LONG OCCURS 9 TIMES.
     05 L-GEN               BINARY-LONG.
+    05 L-CARD              BINARY-LONG.                  *> the face table (12 section 1.1): 0 default, 1 nether (down and up 0.9: 230 of 255)
  01 L-HEIGHT               BINARY-LONG.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
@@ -299,7 +301,6 @@
              END-PERFORM
              PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4
                  COMPUTE WS-OCC255(WS-I + 1) = 255 - 51 * WS-I
-                 COMPUTE WS-SKYTERM(WS-F, WS-I + 1) = 0 - 1 - WS-SHADE255(WS-F) - 256 * WS-OCC255(WS-I + 1)
              END-PERFORM
          END-PERFORM
          PERFORM VARYING WS-G FROM 1 BY 1 UNTIL WS-G > 4
@@ -340,6 +341,20 @@
              MOVE WS-REM TO WS-LOW(WS-K + 1)
          END-PERFORM
          MOVE 1 TO WS-READY
+     END-IF
+*>   The sky terms of the face table in use.
+     IF L-CARD NOT = WS-CARD-FOR
+         MOVE 128 TO WS-SHADE255(1)
+         MOVE 255 TO WS-SHADE255(2)
+         IF L-CARD = 1
+             MOVE 230 TO WS-SHADE255(1) WS-SHADE255(2)
+         END-IF
+         PERFORM VARYING WS-F FROM 1 BY 1 UNTIL WS-F > 6
+             PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4
+                 COMPUTE WS-SKYTERM(WS-F, WS-I + 1) = 0 - 1 - WS-SHADE255(WS-F) - 256 * WS-OCC255(WS-I + 1)
+             END-PERFORM
+         END-PERFORM
+         MOVE L-CARD TO WS-CARD-FOR
      END-IF
 
 *>   The samples: each cell from WS-PAD, read from the world the first time this meshing asks for it.

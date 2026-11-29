@@ -24,6 +24,7 @@
  01 WS-ACTION              BINARY-LONG.
  01 WS-ARG                 BINARY-LONG.
  01 WS-D1                  PIC 9(5).
+ 01 WS-D4                  PIC 9(4).
  01 WS-BEFORE.
     05 WS-B-VALUE          PIC X(64) OCCURS 161 TIMES.
  01 WS-FILE-TEXT           PIC X(16384).
@@ -129,6 +130,54 @@
      MOVE 21070 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = WS-TURN * 100000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0067 FR-005 and FR-002: the brightness option (gamma) and the smooth lighting option (ao) are on the screen and applied at once.
+     MOVE "T" TO TL-MODE
+     MOVE "gamma" TO WS-NAME
+     PERFORM FIND-ROW
+     COMPUTE OP-PAGE = (WS-ROW - 1) / 7
+     CALL "SCREEN-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0067 FR-005 the options screen shows the brightness option with its default: gamma: 0.5, applied as 500 thousandths"
+         TO TL-CASE
+     MOVE "gamma: 0.5 0500" TO TL-EXPECTED
+     PERFORM SHOW-BUTTON
+     MOVE CL-GAMMA TO WS-D4
+     MOVE SPACES TO WS-LINE-VALUE
+     STRING FUNCTION TRIM(TL-OBSERVED) " " WS-D4 DELIMITED BY SIZE INTO WS-LINE-VALUE
+     MOVE WS-LINE-VALUE TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "CLICK-OPTION" USING CLIENT-STATE WS-ROW
+     CALL "SCREEN-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0067 FR-005 a click on gamma (0.5, step 0.1) shows gamma: 0.60 and applies 600 thousandths at once"
+         TO TL-CASE
+     MOVE "gamma: 0.60 0600" TO TL-EXPECTED
+     PERFORM SHOW-BUTTON
+     MOVE CL-GAMMA TO WS-D4
+     MOVE SPACES TO WS-LINE-VALUE
+     STRING FUNCTION TRIM(TL-OBSERVED) " " WS-D4 DELIMITED BY SIZE INTO WS-LINE-VALUE
+     MOVE WS-LINE-VALUE TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "ao" TO WS-NAME
+     PERFORM FIND-ROW
+     MOVE CL-AO TO WS-D4
+     CALL "CLICK-OPTION" USING CLIENT-STATE WS-ROW
+     CALL "SCREEN-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0067 FR-002 smooth lighting is on by default (1); a click on ao shows ao: false and turns it off (0) at once"
+         TO TL-CASE
+     MOVE "0001 ao: false 0000" TO TL-EXPECTED
+     PERFORM SHOW-BUTTON
+     MOVE SPACES TO WS-LINE-VALUE
+     STRING WS-D4 " " FUNCTION TRIM(TL-OBSERVED) " " DELIMITED BY SIZE INTO WS-LINE-VALUE
+     MOVE CL-AO TO WS-D4
+     MOVE WS-D4 TO WS-LINE-VALUE(16:4)
+     MOVE WS-LINE-VALUE TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "CLICK-OPTION" USING CLIENT-STATE WS-ROW
+     MOVE "acceptance CC-0067 FR-002 a second click on ao turns smooth lighting on again (1)" TO TL-CASE
+     MOVE "0001" TO TL-EXPECTED
+     MOVE CL-AO TO WS-D4
+     MOVE WS-D4 TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "N" TO TL-MODE
      MOVE "guiScale" TO WS-NAME
      PERFORM FIND-ROW
      MOVE "1" TO WS-BIG
@@ -295,6 +344,15 @@
      MOVE SM-SCREEN TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
+
+ SHOW-BUTTON.
+*>   The text of the button of the option of WS-ROW on the page shown.
+     MOVE SPACES TO TL-OBSERVED
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > SM-WIDGET-COUNT
+         IF SM-W-ACTION(WS-I) = ACT-OPTION AND SM-W-ARG(WS-I) = WS-ROW
+             MOVE SM-W-TEXT(WS-I)(1:SM-W-LENGTH(WS-I)) TO TL-OBSERVED
+         END-IF
+     END-PERFORM.
 
  FIND-ROW.
      MOVE 0 TO WS-ROW

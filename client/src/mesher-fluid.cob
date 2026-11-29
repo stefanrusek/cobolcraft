@@ -498,6 +498,15 @@
 *>               A lit vertex (CC-0066; shim-abi section 9): the light levels, the face shade and no occlusion.
                  COMPUTE FO-BRIGHT(FO-COUNT) = WS-BLOCK * 16 + WS-SKY * 4096
                  COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-F) * 255
+*>               The nether face table of the vanilla and vibrant modes (12 section 1.1; 29a section 10.4): the top and the bottom 0.9, a side
+*>               up x its own factor.
+                 IF CL-LIGHT-MODE NOT = 0 AND PL-CARDINAL = 1
+                     IF WS-F < 3
+                         MOVE 230 TO WS-SHADE255
+                     ELSE
+                         COMPUTE WS-SHADE255 ROUNDED = 0.9 * WS-FACTOR(WS-F) * 255
+                     END-IF
+                 END-IF
                  COMPUTE FO-SKY(FO-COUNT) = 0 - 65281 - WS-SHADE255
                  MOVE WS-TR TO FO-R(FO-COUNT)
                  MOVE WS-TG TO FO-G(FO-COUNT)
