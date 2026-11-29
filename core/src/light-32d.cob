@@ -587,6 +587,7 @@
      SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
      MOVE ALL X"FF" TO LW-D
      MOVE 1 TO LY-CH(L-K, WS-SID)
+     CALL "L32-TOUCH" USING L-K WS-SID
      PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
          PERFORM VARYING WS-DY FROM -1 BY 1 UNTIL WS-DY > 1
              PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
@@ -596,6 +597,7 @@
                  CALL "L32-SECTION-ID" USING WS-X WS-Y WS-Z WS-SID WS-COL
                  IF WS-SID > 0
                      MOVE 1 TO LY-AF(L-K, WS-SID)
+                     CALL "L32-TOUCH" USING L-K WS-SID
                  END-IF
              END-PERFORM
          END-PERFORM
@@ -817,6 +819,7 @@
                  END-PERFORM
                  IF WS-WROTE = 1
                      MOVE 1 TO LY-CH(WS-LAYER, WS-SID)
+                     CALL "L32-TOUCH" USING WS-LAYER WS-SID
                      PERFORM VARYING WS-A FROM -1 BY 1 UNTIL WS-A > 1
                          PERFORM VARYING WS-B FROM -1 BY 1 UNTIL WS-B > 1
                              COMPUTE WS-K = (WS-A + 1) * 3 + WS-B + 2
@@ -827,11 +830,13 @@
                                  CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
                                  IF WS-NSID > 0
                                      MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                     CALL "L32-TOUCH" USING WS-LAYER WS-NSID
                                  END-IF
                                  COMPUTE WS-SY = WS-SEC + 1
                                  CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
                                  IF WS-NSID > 0
                                      MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                     CALL "L32-TOUCH" USING WS-LAYER WS-NSID
                                  END-IF
                              END-IF
                              IF WS-MBOT(WS-K) = 1
@@ -839,6 +844,7 @@
                                  CALL "L32-SECTION-ID" USING WS-SX WS-SY WS-SZ WS-NSID WS-NC
                                  IF WS-NSID > 0
                                      MOVE 1 TO LY-AF(WS-LAYER, WS-NSID)
+                                     CALL "L32-TOUCH" USING WS-LAYER WS-NSID
                                  END-IF
                              END-IF
                          END-PERFORM
@@ -863,6 +869,7 @@
  WORKING-STORAGE SECTION.
  COPY L32.
  01 WS-COL                 BINARY-LONG.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
  01 WS-MINV                BINARY-LONG VALUE -2147483648.
  01 WS-TOP                 BINARY-LONG.
  01 WS-BOTTOM              BINARY-LONG.
@@ -915,6 +922,7 @@
                      SET ADDRESS OF LW-LAYER TO LY-WA(2, WS-SID)
                      MOVE ALL X"FF" TO LW-D
                      MOVE 1 TO LY-CH(2, WS-SID)
+                     CALL "L32-TOUCH" USING WS-TWO WS-SID
                  END-IF
                  SUBTRACT 1 FROM WS-SEC
              END-PERFORM

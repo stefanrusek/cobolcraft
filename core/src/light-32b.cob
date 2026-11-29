@@ -155,6 +155,9 @@
      MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
      MOVE WS-C1 TO LY-CH(WS-K, WS-SID)
      MOVE WS-C1 TO LY-AF(WS-K, WS-SID)
+     IF EN-TC-F(WS-K, WS-COL) = 0
+         CALL "L32-TOUCH" USING WS-K WS-SID
+     END-IF
      MOVE WS-C0 TO WS-XLO WS-XHI WS-YLO WS-YHI WS-ZLO WS-ZHI
      MOVE EN-TL16(L-XB + 1) TO WS-LC
      IF WS-LC = 0
@@ -192,6 +195,9 @@
                  CALL "L32-LOCATE" USING WS-X WS-Y WS-Z WS-COL WS-SID WS-INDEX
                  IF WS-SID > 0
                      MOVE WS-C1 TO LY-AF(WS-K, WS-SID)
+                     IF EN-TC-F(WS-K, WS-COL) = 0
+                         CALL "L32-TOUCH" USING WS-K WS-SID
+                     END-IF
                  END-IF
              END-PERFORM
          END-PERFORM
@@ -355,6 +361,7 @@
                  CALL "L32-CREATE-LAYER" USING L-K L-SID L-COL L-SY
                  MOVE 1 TO LY-WP(L-K, L-SID)
                  MOVE 1 TO LY-CH(L-K, L-SID)
+                 CALL "L32-TOUCH" USING L-K L-SID
                  CALL "L32-NODE-ADDED" USING L-K L-COL L-SY
                  PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
                      PERFORM VARYING WS-DY FROM -1 BY 1 UNTIL WS-DY > 1
@@ -365,6 +372,7 @@
                              CALL "L32-SECTION-ID" USING WS-X WS-Y WS-Z WS-NSID WS-NCOL
                              IF WS-NSID > 0
                                  MOVE 1 TO LY-AF(L-K, WS-NSID)
+                                 CALL "L32-TOUCH" USING L-K WS-NSID
                              END-IF
                          END-PERFORM
                      END-PERFORM
@@ -373,6 +381,7 @@
              WHEN L-NEW = 0
                  MOVE 1 TO LY-PR(L-K, L-SID)
                  MOVE 1 TO LY-INCONS(L-K)
+                 CALL "L32-TOUCH" USING L-K L-SID
          END-EVALUATE
      END-IF
      GOBACK.
@@ -524,18 +533,54 @@
          END-PERFORM
          MOVE 1 TO LY-QP(L-K, WS-SID)
          MOVE 1 TO LY-INCONS(L-K)
+         CALL "L32-TOUCH" USING L-K WS-SID
      END-IF
      GOBACK.
  END PROGRAM L32-QUEUE-DATA.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-TOUCH.
+*> USING layer, section id: notes the section's column for the storage's next L32-STORAGE-FINISH (EN-TC), once.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-COL                 BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-K                    BINARY-LONG.
+ 01 L-SID                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-K L-SID.
+     MOVE L-K TO WS-K
+     MOVE L-SID TO WS-COL
+     SUBTRACT 1 FROM WS-COL
+     DIVIDE WS-COL BY 26 GIVING WS-COL
+     ADD 1 TO WS-COL
+     IF EN-TC-F(WS-K, WS-COL) = 0
+         MOVE 1 TO EN-TC-F(WS-K, WS-COL)
+         ADD 1 TO EN-TC-N(WS-K)
+         MOVE EN-TC-N(WS-K) TO WS-N
+         MOVE WS-COL TO EN-TC-COL(WS-K, WS-N)
+     END-IF
+     GOBACK.
+ END PROGRAM L32-TOUCH.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-STORAGE-FINISH.
 *> USING layer: the end of runLightUpdates for one storage: markNewInconsistencies when hasInconsistencies is set (6.3), then swapSectionMap
 *> (6.4): publish the working map when a section changed, then notify every section of the affected set once.
 *> Every section published here is noted in EN-SP-S and its column in EN-SP-COL, for L32-STORE-TOUCHED (light-32g.cob).
+*> Only the columns noted since the last call (EN-TC, L32-TOUCH) are looked at, in ascending order as a walk over every column would meet them; the published top of
+*> every column (LY-VTOP) still follows its working top whenever a section changed.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-S                   BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-COL                 BINARY-LONG.
  01 WS-SY                  BINARY-LONG.
@@ -543,83 +588,119 @@
  LINKAGE SECTION.
  01 L-K                    BINARY-LONG.
  PROCEDURE DIVISION USING L-K.
-     IF LY-INCONS(L-K) = 1
-         MOVE 0 TO LY-INCONS(L-K)
-         PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
-             IF LY-PR(L-K, WS-SID) = 1
-                 COMPUTE WS-COL = (WS-SID - 1) / 26 + 1
-                 IF LY-RETAIN(L-K, WS-COL) = 1
-                     IF LY-QP(L-K, WS-SID) NOT = 1 AND LY-WP(L-K, WS-SID) = 1
-                         SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
-                         CALL "L32-QLAYER" USING L-K WS-SID
-                         SET ADDRESS OF LQ-LAYER TO LY-QA(L-K, WS-SID)
-                         MOVE LW-D TO LQ-D
+     MOVE L-K TO WS-K
+     MOVE EN-TC-N(WS-K) TO WS-N
+     PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-N
+         MOVE EN-TC-COL(WS-K, WS-I) TO WS-V
+         MOVE WS-I TO WS-J
+         PERFORM UNTIL WS-J < 2 OR EN-TC-COL(WS-K, WS-J - 1) < WS-V
+             MOVE EN-TC-COL(WS-K, WS-J - 1) TO EN-TC-COL(WS-K, WS-J)
+             SUBTRACT 1 FROM WS-J
+         END-PERFORM
+         MOVE WS-V TO EN-TC-COL(WS-K, WS-J)
+     END-PERFORM
+     IF LY-INCONS(WS-K) = 1
+         MOVE 0 TO LY-INCONS(WS-K)
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+             MOVE EN-TC-COL(WS-K, WS-I) TO WS-COL
+             MOVE EN-COLBASE(WS-COL) TO WS-SID
+             PERFORM 26 TIMES
+                 ADD 1 TO WS-SID
+                 IF LY-PR(WS-K, WS-SID) = 1
+                     IF LY-RETAIN(WS-K, WS-COL) = 1
+                         IF LY-QP(WS-K, WS-SID) NOT = 1 AND LY-WP(WS-K, WS-SID) = 1
+                             SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-SID)
+                             CALL "L32-QLAYER" USING WS-K WS-SID
+                             SET ADDRESS OF LQ-LAYER TO LY-QA(WS-K, WS-SID)
+                             MOVE LW-D TO LQ-D
+                         END-IF
+                         MOVE 1 TO LY-QP(WS-K, WS-SID)
+                     ELSE
+                         MOVE 0 TO LY-QP(WS-K, WS-SID)
                      END-IF
-                     MOVE 1 TO LY-QP(L-K, WS-SID)
-                 ELSE
-                     MOVE 0 TO LY-QP(L-K, WS-SID)
+                     MOVE 0 TO LY-WP(WS-K, WS-SID)
                  END-IF
-                 MOVE 0 TO LY-WP(L-K, WS-SID)
-             END-IF
+             END-PERFORM
          END-PERFORM
-         PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
-             IF LY-PR(L-K, WS-SID) = 1
-                 COMPUTE WS-COL = (WS-SID - 1) / 26 + 1
-                 COMPUTE WS-SY = WS-SID - (WS-COL - 1) * 26 + EN-LOWL - 1
-                 CALL "L32-NODE-REMOVED" USING L-K WS-COL WS-SY
-                 MOVE 1 TO LY-CH(L-K, WS-SID)
-                 MOVE 0 TO LY-PR(L-K, WS-SID)
-             END-IF
-         END-PERFORM
-         PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
-             IF LY-QP(L-K, WS-SID) NOT = 0 AND LY-WP(L-K, WS-SID) = 1
-                 IF LY-QP(L-K, WS-SID) = 1
-                     CALL "L32-QLAYER" USING L-K WS-SID
-                     SET ADDRESS OF LQ-LAYER TO LY-QA(L-K, WS-SID)
-                     SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
-                     MOVE LQ-D TO LW-D
-                     MOVE 1 TO LY-CH(L-K, WS-SID)
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+             MOVE EN-TC-COL(WS-K, WS-I) TO WS-COL
+             MOVE EN-COLBASE(WS-COL) TO WS-SID
+             MOVE EN-LOWL TO WS-SY
+             PERFORM 26 TIMES
+                 ADD 1 TO WS-SID
+                 IF LY-PR(WS-K, WS-SID) = 1
+                     CALL "L32-NODE-REMOVED" USING WS-K WS-COL WS-SY
+                     MOVE 1 TO LY-CH(WS-K, WS-SID)
+                     MOVE 0 TO LY-PR(WS-K, WS-SID)
                  END-IF
-                 MOVE 0 TO LY-QP(L-K, WS-SID)
-             END-IF
+                 ADD 1 TO WS-SY
+             END-PERFORM
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+             MOVE EN-TC-COL(WS-K, WS-I) TO WS-COL
+             MOVE EN-COLBASE(WS-COL) TO WS-SID
+             PERFORM 26 TIMES
+                 ADD 1 TO WS-SID
+                 IF LY-QP(WS-K, WS-SID) NOT = 0 AND LY-WP(WS-K, WS-SID) = 1
+                     IF LY-QP(WS-K, WS-SID) = 1
+                         CALL "L32-QLAYER" USING WS-K WS-SID
+                         SET ADDRESS OF LQ-LAYER TO LY-QA(WS-K, WS-SID)
+                         SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-SID)
+                         MOVE LQ-D TO LW-D
+                         MOVE 1 TO LY-CH(WS-K, WS-SID)
+                     END-IF
+                     MOVE 0 TO LY-QP(WS-K, WS-SID)
+                 END-IF
+             END-PERFORM
          END-PERFORM
      END-IF
      MOVE 0 TO WS-ANY
-     PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
-         IF LY-CH(L-K, WS-SID) = 1
-             MOVE 1 TO WS-ANY
-             MOVE 1 TO EN-SP-S(L-K, WS-SID)
-             COMPUTE WS-COL = (WS-SID - 1) / 26 + 1
-             IF EN-SP-C(WS-COL) = 0
-                 MOVE 1 TO EN-SP-C(WS-COL)
-                 ADD 1 TO EN-SP-N
-                 MOVE WS-COL TO EN-SP-COL(EN-SP-N)
-             END-IF
-             MOVE LY-WP(L-K, WS-SID) TO LY-VP(L-K, WS-SID)
-             IF LY-WP(L-K, WS-SID) = 1
-                 IF LY-VA(L-K, WS-SID) = NULL
-                     ALLOCATE 2048 CHARACTERS RETURNING LY-VA(L-K, WS-SID)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+         MOVE EN-TC-COL(WS-K, WS-I) TO WS-COL
+         MOVE EN-COLBASE(WS-COL) TO WS-SID
+         PERFORM 26 TIMES
+             ADD 1 TO WS-SID
+             IF LY-CH(WS-K, WS-SID) = 1
+                 MOVE 1 TO WS-ANY
+                 MOVE 1 TO EN-SP-S(WS-K, WS-SID)
+                 IF EN-SP-C(WS-COL) = 0
+                     MOVE 1 TO EN-SP-C(WS-COL)
+                     ADD 1 TO EN-SP-N
+                     MOVE WS-COL TO EN-SP-COL(EN-SP-N)
                  END-IF
-                 SET ADDRESS OF LW-LAYER TO LY-WA(L-K, WS-SID)
-                 SET ADDRESS OF LV-LAYER TO LY-VA(L-K, WS-SID)
-                 MOVE LW-D TO LV-D
+                 MOVE LY-WP(WS-K, WS-SID) TO LY-VP(WS-K, WS-SID)
+                 IF LY-WP(WS-K, WS-SID) = 1
+                     IF LY-VA(WS-K, WS-SID) = NULL
+                         ALLOCATE 2048 CHARACTERS RETURNING LY-VA(WS-K, WS-SID)
+                     END-IF
+                     SET ADDRESS OF LW-LAYER TO LY-WA(WS-K, WS-SID)
+                     SET ADDRESS OF LV-LAYER TO LY-VA(WS-K, WS-SID)
+                     MOVE LW-D TO LV-D
+                 END-IF
+                 MOVE 0 TO LY-CH(WS-K, WS-SID)
              END-IF
-             MOVE 0 TO LY-CH(L-K, WS-SID)
-         END-IF
+         END-PERFORM
      END-PERFORM
      IF WS-ANY = 1
          PERFORM VARYING WS-COL FROM 1 BY 1 UNTIL WS-COL > EN-MAXCOL
-             MOVE LY-TOP(L-K, WS-COL) TO LY-VTOP(L-K, WS-COL)
-             MOVE LY-TOPSET(L-K, WS-COL) TO LY-VTOPSET(L-K, WS-COL)
+             MOVE LY-TOP(WS-K, WS-COL) TO LY-VTOP(WS-K, WS-COL)
+             MOVE LY-TOPSET(WS-K, WS-COL) TO LY-VTOPSET(WS-K, WS-COL)
          END-PERFORM
-         MOVE LY-LOWEST(L-K) TO LY-VLOWEST(L-K)
+         MOVE LY-LOWEST(WS-K) TO LY-VLOWEST(WS-K)
      END-IF
-     PERFORM VARYING WS-SID FROM 1 BY 1 UNTIL WS-SID > EN-MAXCOL * 26
-         IF LY-AF(L-K, WS-SID) = 1
-             ADD 1 TO LY-NOTIFY(L-K, WS-SID)
-             MOVE 0 TO LY-AF(L-K, WS-SID)
-         END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+         MOVE EN-TC-COL(WS-K, WS-I) TO WS-COL
+         MOVE EN-COLBASE(WS-COL) TO WS-SID
+         PERFORM 26 TIMES
+             ADD 1 TO WS-SID
+             IF LY-AF(WS-K, WS-SID) = 1
+                 ADD 1 TO LY-NOTIFY(WS-K, WS-SID)
+                 MOVE 0 TO LY-AF(WS-K, WS-SID)
+             END-IF
+         END-PERFORM
+         MOVE 0 TO EN-TC-F(WS-K, WS-COL)
      END-PERFORM
+     MOVE 0 TO EN-TC-N(WS-K)
      GOBACK.
  END PROGRAM L32-STORAGE-FINISH.
 

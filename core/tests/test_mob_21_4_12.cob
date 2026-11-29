@@ -122,7 +122,7 @@
      MOVE WS-OK TO TL-OBSERVED-N
      PERFORM CHECK-N
      CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-CELL WS-BZ WS-SAND
-*>   Since lane genlimits (T33320) the sky light of a cell is read with the sideways spread (LIGHT-SKY-SPREAD): a cell under a roof with open sides is lit by the sky beside it, as in
+*>   The stored sky light of a cell holds the sideways spread (docs/protocol/32-light-engine.md 5.2): a cell under a roof with open sides is lit by the sky beside it, as in
 *>   the game. A cell shut in by a roof and four walls of sand stays dark.
      COMPUTE WS-CELL = WS-SEA + 3
      CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-CELL WS-BZ WS-SAND

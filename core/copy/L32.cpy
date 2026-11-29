@@ -102,6 +102,12 @@
        10 EN-SP-C              BINARY-CHAR UNSIGNED OCCURS 4096 TIMES.
        10 EN-SP                OCCURS 2 TIMES.
           15 EN-SP-S           BINARY-CHAR UNSIGNED OCCURS 106496 TIMES.
+*> The columns a storage's next L32-STORAGE-FINISH has to look at (each once, EN-TC-F 1): a column is noted (L32-TOUCH) whenever one of its sections is marked changed (LY-CH),
+*> affected (LY-AF) or pending removal (LY-PR), gets queued data (LY-QP) or gets a working layer (LY-WP), so the end of a run follows the sections touched, not the chunks loaded.
+    05 EN-TC                   OCCURS 2 TIMES.
+       10 EN-TC-N              BINARY-LONG.
+       10 EN-TC-COL            BINARY-LONG OCCURS 4096 TIMES.
+       10 EN-TC-F              BINARY-LONG OCCURS 4096 TIMES.
     05 EN-LY                   OCCURS 2 TIMES.
        10 LY-STATE             BINARY-LONG OCCURS 106496 TIMES.
        10 LY-WP                BINARY-LONG OCCURS 106496 TIMES.

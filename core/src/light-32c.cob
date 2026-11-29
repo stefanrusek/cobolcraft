@@ -422,6 +422,9 @@
                                  MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
                                  MOVE WS-C1 TO LY-CH(WS-K, WS-NSID)
                                  MOVE WS-C1 TO LY-AF(WS-K, WS-NSID)
+                                 IF EN-TC-F(WS-K, WS-NCOL) = 0
+                                     CALL "L32-TOUCH" USING WS-K WS-NSID
+                                 END-IF
                              ELSE
                                  CALL "L32-SET-STORED" USING WS-K WS-NX WS-NY WS-NZ WS-NEW
                              END-IF
@@ -609,6 +612,9 @@
                          MOVE EN-NV-CHAR(WS-V + 1) TO LW-C(WS-Q)
                          MOVE WS-C1 TO LY-CH(WS-K, WS-NSID)
                          MOVE WS-C1 TO LY-AF(WS-K, WS-NSID)
+                         IF EN-TC-F(WS-K, WS-NCOL) = 0
+                             CALL "L32-TOUCH" USING WS-K WS-NSID
+                         END-IF
                      ELSE
                          CALL "L32-SET-STORED" USING WS-K WS-NX WS-NY WS-NZ WS-C0
                      END-IF
