@@ -243,7 +243,11 @@
                              IF NOT (WS-VF(4) >= 0 AND WS-VF(4) <= 1 AND WS-VF(5) >= 0 AND WS-VF(5) <= 1)
                                  ADD 1 TO WS-BAD-UV
                              END-IF
-                             IF NOT (WS-VF(6) >= 0 AND WS-VF(6) <= 1 AND WS-VF(7) >= 0 AND WS-VF(7) <= 1 AND WS-VF(8) >= 0 AND WS-VF(8) <= 1
+*>                           A lit vertex (CC-0066, shim-abi section 9: a negative sky term) holds block light + 256 x sky light (0 to 240 each) in its
+*>                           brightness and -(1 + shade + 256 x occlusion) (0 to 255 each) in its sky term.
+                             IF NOT (((WS-VF(8) >= 0 AND WS-VF(8) <= 1 AND WS-VF(6) >= 0 AND WS-VF(6) <= 1)
+                                     OR (WS-VF(8) <= -1 AND WS-VF(8) >= -65536 AND WS-VF(6) >= 0 AND WS-VF(6) <= 61680))
+                                     AND WS-VF(7) >= 0 AND WS-VF(7) <= 1
                                      AND WS-VF(9) >= 0 AND WS-VF(9) <= 1 AND WS-VF(10) >= 0 AND WS-VF(10) <= 1 AND WS-VF(11) >= 0 AND WS-VF(11) <= 1)
                                  ADD 1 TO WS-BAD-TERM
                                  IF WS-BAD-TERM <= 5

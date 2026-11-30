@@ -317,6 +317,7 @@
  78 CL-PUMP-DEBT-MS         VALUE 250.  *> owed time SP-PUMP keeps after those ticks; more is dropped
  78 CL-MESH-BUDGET-US       VALUE 4000. *> microseconds of meshing per frame (MESH-DIRTY)
  78 CL-MESH-URGENT          VALUE 8.    *> sections a frame meshes at once for block changes, whatever the credit (MESH-DIRTY)
+ 78 CL-CMP-QUIET-MS         VALUE 2000. *> milliseconds of the frame clock without a section waiting for meshing before a picture of light-shots.cob is taken
  78 CL-MESH-CREDIT-US       VALUE 7000. *> microseconds of meshing credit each frame earns, and the most it keeps (MB-CREDIT)
  78 CL-MESH-BOOST-US        VALUE 14000. *> the same while a section within CL-MESH-NEAR chunks of the player has never been meshed (a hole in the view: MB-BOOSTED)
  78 CL-MESH-NEAR            VALUE 36.   *> squared distance in chunks (6 chunks) within which a never meshed section boosts the credit and the frame budget (x 2)

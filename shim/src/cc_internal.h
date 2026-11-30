@@ -108,6 +108,14 @@ struct cc_vk_state {
     uint32_t image_index;
     int stale;
     texture_t textures[7];
+    /* The shared light pipeline (CC-0066): set 1 of the pipeline layout, one per frame slot, holds the light map and the parameter block. */
+    VkDescriptorSetLayout frame_layout;
+    VkDescriptorSet frame_set[CC_VK_FRAMES];
+    VkBuffer param_buffer[CC_VK_FRAMES];
+    VkDeviceMemory param_memory[CC_VK_FRAMES];
+    float params[CC_VK_PARAMS]; /* cc_vk_params: copied into the slot's buffer at cc_vk_frame_begin */
+    texture_t lightmap;         /* cc_vk_lightmap (16 x 16, one level; set and pixels unused) */
+    VkSampler linear_sampler;   /* linear, clamp-to-edge: the light map */
     mesh_t meshes[CC_MESH_SLOT_MAX + 1];
     garbage_t *garbage;
     size_t garbage_count, garbage_cap;

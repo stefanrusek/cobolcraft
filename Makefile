@@ -1,6 +1,6 @@
 # Top-level commands (contracts/test-harness.md §1). Every output goes under build/.
 #   make bootstrap       check prerequisites, create build/, compile shaders
-#   make / make build    build/bin/cobolcraft and build/bin/cobolcraft-server (-debug)
+#   make / make build    build/bin/cobolcraft and build/bin/cobolcraft-server (-debug; the shim's C at -O2)
 #   make build RELEASE=1 the same non-debug with -O2, under build/release/bin (gates and coverage stay -debug)
 #   make test            build and run every package's test programs, then the Convergence tests
 #                        (tests/convergence: cross-package acceptance tests)

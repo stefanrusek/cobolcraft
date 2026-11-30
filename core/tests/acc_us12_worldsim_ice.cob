@@ -62,6 +62,12 @@
      MOVE 0 TO WS-SOLID
      PERFORM INSTALL
      MOVE WS-BASE TO WS-SNOW
+*>   The chunks Alice has in view at chunk (-6, 0) with view distance 2 are loaded, as they are for a player who walked there (33 section 2.2: these are the chunks that tick).
+     PERFORM VARYING WS-X FROM -8 BY 1 UNTIL WS-X > -4
+         PERFORM VARYING WS-Z FROM -2 BY 1 UNTIL WS-Z > 2
+             CALL "WORLD-CHUNK" USING WS-DIM WS-X WS-Z WS-K
+         END-PERFORM
+     END-PERFORM
 *>   A platform at y 190 over chunk (-6, 0), water sources on every second cell at y 191 (written without hooks, so nothing flows).
      PERFORM VARYING WS-X FROM -96 BY 1 UNTIL WS-X > -81
          PERFORM VARYING WS-Z FROM 0 BY 1 UNTIL WS-Z > 15

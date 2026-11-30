@@ -29,6 +29,8 @@
  01 WS-VT-OK               BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
+     MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
@@ -79,6 +81,7 @@
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3)
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entities render a loose_item has no entity boxes (it is a ground item) and draws "
          & "nothing in the entity mesh" TO TL-CASE
      MOVE "N" TO TL-MODE
@@ -89,10 +92,13 @@
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      MOVE 0 TO SK-U
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
-     MOVE "entities render an operator in the dark is shaded 0.1 (the floor), 36 vertices"
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): a lit vertex has no floor of 0.1 of its own (the light map gives
+*>   the least brightness), so no light reads 0 here.
+     MOVE "entities render CC-0069: an operator in the dark is a lit vertex of light 0 (read 0.00), 36 vertices"
          TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "36 0.10" TO TL-EXPECTED
+     MOVE "36 0.00" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      COMPUTE WS-EB ROUNDED = RL-EN-B(1)
      MOVE SPACES TO TL-OBSERVED
@@ -116,6 +122,7 @@
      MOVE 1 TO RL-CULL-PLANE(1)
      MOVE 1000 TO WS-EYE(1)
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entities render an operator wholly behind a frustum plane is not meshed (0 vertices)" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 0 TO TL-EXPECTED-N
@@ -123,6 +130,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE -1000 TO WS-EYE(1)
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entities render an operator in front of every frustum plane is meshed (36 vertices)" TO TL-CASE
      MOVE 36 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -130,6 +138,7 @@
      MOVE 0 TO RL-CULL-ON
      MOVE 1000 TO WS-EYE(1)
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entities render with no frustum set the operator is meshed wherever the eye is (36 vertices)" TO TL-CASE
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

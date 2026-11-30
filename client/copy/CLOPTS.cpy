@@ -1,7 +1,7 @@
 *> Option table of options.txt (docs/protocol/13-client-gameplay-and-controls.md 7.1, 7.2, 7.4; contract/fixtures/client/options-default.txt):
 *> every line after the pack lists in the order the file is written. Row: name, kind (B boolean, I integer, F float, J quoted name, S raw text,
 *> K key name), minimum and maximum (I and F), default text (the stored form), the allowed quoted names of J separated by |.
- 78 OT-COUNT               VALUE 160.
+ 78 OT-COUNT               VALUE 161.
  01 OT-DATA.
     05 FILLER PIC X(40) VALUE "graphicsPreset".
     05 FILLER PIC X(1) VALUE "J".
@@ -963,8 +963,15 @@
     05 FILLER PIC X(8) VALUE ' '.
     05 FILLER PIC X(48) VALUE 'false'.
     05 FILLER PIC X(48) VALUE " ".
+*> CobolCraft's own option (CC-0066), written after the options of 13 section 7: the lighting mode.
+    05 FILLER PIC X(40) VALUE "lightingMode".
+    05 FILLER PIC X(1) VALUE "J".
+    05 FILLER PIC X(8) VALUE ' '.
+    05 FILLER PIC X(8) VALUE ' '.
+    05 FILLER PIC X(48) VALUE '"vanilla"'.
+    05 FILLER PIC X(48) VALUE '"beta"|"vanilla"|"vibrant"'.
  01 OT-TABLE REDEFINES OT-DATA.
-    05 OT-ROW OCCURS 160 TIMES.
+    05 OT-ROW OCCURS 161 TIMES.
        10 OT-NAME         PIC X(40).
        10 OT-KIND         PIC X(1).
        10 OT-MIN          PIC X(8).

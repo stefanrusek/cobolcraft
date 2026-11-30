@@ -35,6 +35,11 @@
  78 CC-TEX-PARTICLES        VALUE 4.   *> particle atlas
  78 CC-TEX-GLINT            VALUE 5.   *> enchantment glint texture (repeat wrap)
  78 CC-TEX-GLINT-ARMOR      VALUE 6.   *> armour glint texture (repeat wrap)
+*> Lighting modes (CC-0066): float 1 of the parameter block of cc_vk_params (CC-VK-PARAMS floats).
+ 78 CC-VK-PARAMS            VALUE 64.
+ 78 CC-LIGHT-BETA           VALUE 0.
+ 78 CC-LIGHT-VANILLA        VALUE 1.
+ 78 CC-LIGHT-VIBRANT        VALUE 2.
 
 *> Texture wrap modes of cc_vk_texture_wrap (§9).
  78 CC-WRAP-CLAMP           VALUE 0.   *> clamp-to-edge (the default)
@@ -139,6 +144,8 @@
 
 *> Vertex (§9): 11 x float32 = 44 bytes. Colour drawn = texel x (CC-VX-R, G, B) x max(CC-VX-BRIGHTNESS,
 *> CC-VX-SKY x daylight); an untinted vertex has tint 1 1 1, one that ignores the daylight has sky 0.
+*> A lit vertex (CC-0066) has a negative CC-VX-SKY: CC-VX-BRIGHTNESS = block light + 256 x sky light (0 to 240 each) and
+*> CC-VX-SKY = -(1 + shade + 256 x occlusion) (0 to 255 each); the world shaders combine them by the lighting mode.
  01 CC-VERTEX.
     05 CC-VX-X              FLOAT-SHORT.
     05 CC-VX-Y              FLOAT-SHORT.

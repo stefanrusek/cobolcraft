@@ -67,6 +67,9 @@
     05 FILLER              BINARY-LONG VALUE 2.
  01 WS-STATE-TABLE REDEFINES WS-STATES.
     05 WS-FRICTION-STATE   BINARY-LONG OCCURS 6 TIMES.
+ 01 WS-LOAD-CX             BINARY-LONG VALUE 3.
+ 01 WS-LOAD-CZ             BINARY-LONG VALUE 1.
+ 01 WS-LOAD-ROW            BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 2 TO CS-VIEW-DISTANCE
@@ -472,6 +475,8 @@
      PERFORM SET-BLOCK
 
 *>   A cell of an unloaded chunk counts as solid: blocked at the chunk border.
+*>   Chunk (3, 1) is outside the view and is loaded here; chunk (4, 1) stays unloaded.
+     CALL "WORLD-CHUNK-LOAD" USING WS-DIM WS-LOAD-CX WS-LOAD-CZ WS-LOAD-ROW
      MOVE 63.5 TO WS-X
      MOVE 105.5 TO WS-Y
      MOVE 20.5 TO WS-Z

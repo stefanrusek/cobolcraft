@@ -552,6 +552,7 @@
          MOVE WS-GL-OUT(1) TO WS-BLOCK
      END-IF
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
 *>   The creeper's swell scale (34-6 2): k = swell / 28, f = 1 + sin(100 k) k / 100, c = clamp(k, 0, 1): x and z (1 + c^4 0.4) f, y (1 + c^4 0.1) / f.
      MOVE 1 TO WS-HOOK-X WS-HOOK-Y
 *>   The setupAnim program of the row; an armor row (code A) is posed as the mob that wears it (its own row, or the baby row of a baby).
@@ -1461,6 +1462,8 @@
      MOVE WS-BLOCK TO WS-IV(1)
      CALL "EF9-ORB-LIGHT" USING WS-I WS-O
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-OV(1)) / 15
+     MOVE WS-OV(1) TO WS-BLOCK
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
      COMPUTE WS-T = CL-NOW-MS / 50
      MOVE WS-T TO WS-IV(1)
      CALL "EF9-ORB-COLOR" USING WS-I WS-O
@@ -1586,6 +1589,7 @@
      COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(L-ROW))
      CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE WS-SKY WS-BLOCK
      COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15, 0.1)
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
 *>   Quads 1 to 6: shaft plane 1 (front, back), shaft plane 2 (front, back), fletching (front, back).
      PERFORM VARYING WS-Q FROM 1 BY 1 UNTIL WS-Q > 6
          COMPUTE WS-KIND = FUNCTION INTEGER((WS-Q + 1) / 2)

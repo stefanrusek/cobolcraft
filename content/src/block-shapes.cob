@@ -296,7 +296,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. BSH-SPECIAL.
 *> USING which (BINARY-LONG: 1 collision, 2 outline), code (PIC X(12)): the shape of a coded family (51 section 3.2: ST stairs, DR doors,
-*> TD trapdoors, FN fences, GT fence gates, WL walls, PN panes and bars, ML vines and lichen, CH chests, BD beds, CP chorus plants, MC moss carpets) from the properties of the current state,
+*> TD trapdoors, FN fences, GT fence gates, WL walls, PN panes and bars, ML vines and lichen, FR fire, CH chests, BD beds, CP chorus plants, MC moss carpets) from the properties of the current state,
 *> appended to BSC-SHAPE.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -551,8 +551,8 @@
                      CALL "BSH-ADD-BOXES" USING WS-TEXT WS-ZERO WS-NO-MIRROR
                  END-IF
              END-IF
-         WHEN "ML"
-*>           No collision; the outline is a one pixel sheet on every set face, the full cube when none is set.
+         WHEN "ML" WHEN "FR"
+*>           No collision; the outline is a one pixel sheet on every set face; when none is set the full cube (ML), the flat sheet for fire (FR, 51 R-D22).
              IF L-WHICH = 2
                  PERFORM VARYING WS-SIDE FROM 1 BY 1 UNTIL WS-SIDE > 6
                      MOVE WS-FACE-NAME(WS-SIDE) TO WS-NAME
@@ -564,6 +564,9 @@
                  END-PERFORM
                  IF BSC-N = 0
                      MOVE "0 0 0 16 16 16" TO WS-TEXT
+                     IF L-CODE = "FR"
+                         MOVE WS-FACE-BOX(6) TO WS-TEXT
+                     END-IF
                      CALL "BSH-ADD-BOXES" USING WS-TEXT WS-ZERO WS-NO-MIRROR
                  END-IF
              END-IF

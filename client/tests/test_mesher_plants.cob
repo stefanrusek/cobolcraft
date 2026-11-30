@@ -1,7 +1,7 @@
 *> Implementation test of the light a mesh face reads from a cell that lets light through (lane bugblack; the black squares of the try14 screenshots were faces at the 0.10 floor,
 *> 0.1 x the grass colour: faces whose looked-into cell read sky 0 and block 0). A greystone column under a cell of lucite (state 12, not opaque: a stand-in for a plant or a path
-*> cell): the top face of the column and the side face of a neighbouring column that look into the lucite cell are lit by the open sky (1.00 on top, 0.60 on a side, whose fixed shade is 0.6), whether the core stored the sky light of
-*> that cell as 0 (the client's stopgap assumes 15 above the column's surface) or as the 15 the core stores now (light.cob LIGHT-SKY by the dampening of the cells); a stored 14 (a leaf
+*> cell): the top face of the column and the side face of a neighbouring column that look into the lucite cell are lit by the open sky (1.00 on top, 0.60 on a side, whose fixed shade is 0.6), when the core stored the sky light of
+*> that cell as 15; with no sky light stored the faces are at the 0.10 floor (the client reads the stored level, CC-0068 FR-004); a stored 14 (a leaf
 *> above it) is used as it is, 14 / 15.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MESHER-PLANTS.
@@ -18,6 +18,8 @@
  01 WS-LY                  BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The light of a face as one value is the beta lighting mode (CC-0067: the vanilla mode lights corner by corner, test_mesher_smooth).
+     MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      CALL "ATLAS-BUILD" USING CLIENT-STATE
      CALL "MODELS-BAKE" USING CLIENT-STATE
@@ -37,9 +39,9 @@
      CALL "MESH-DIRTY" USING CLIENT-STATE WS-ONE
 
      MOVE "T" TO TL-MODE
-     MOVE "mesher-plants given a lucite cell above a column and no sky light data when meshed then the faces that look into it are lit, not 0.10"
+     MOVE "mesher-plants given a lucite cell above a column and no sky light data when meshed then the faces that look into it are at the 0.10 floor"
          TO TL-CASE
-     MOVE "1.00 0.60" TO TL-EXPECTED
+     MOVE "0.10 0.10" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      CALL "TEST-FACE" USING CLIENT-STATE WS-ROW "01.5 10.0 01.5 0" TL-OBSERVED
      CALL "TEST-FACE" USING CLIENT-STATE WS-ROW "02.0 10.5 01.5 0" TL-OBSERVED
@@ -138,10 +140,7 @@
              WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
      END-IF
 *>   The drawn brightness: the shader's max(brightness, sky x daylight) at this state's daylight.
-     COMPUTE WS-SKY = WS-SKY * SK-U / 1000
-     IF WS-SKY > WS-B
-         MOVE WS-SKY TO WS-B
-     END-IF
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      COMPUTE WS-E ROUNDED = WS-B
      IF WS-FOUND = 1
          STRING FUNCTION TRIM(L-TEXT) " " WS-E DELIMITED BY SIZE INTO L-TEXT
