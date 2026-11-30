@@ -265,8 +265,8 @@
      MOVE 0 TO PL-HAS-SKY
      MOVE 0 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1, knee 0.75, threshold 0.9, bloom 0.40, emission from 13/15, gain 1, power 2; shading off" TO TL-CASE
-     MOVE "1000 750 900 400 867 1000 2000 0" TO TL-EXPECTED
+     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1, knee 0.75, threshold 0.9, bloom 0.60, emission from 13/15, gain 1, power 1; shading off" TO TL-CASE
+     MOVE "1000 750 900 600 867 1000 1000 0" TO TL-EXPECTED
      PERFORM SHOW-TONE
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -274,7 +274,7 @@
      MOVE 1000 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
      MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.12); the light from below is 0.55 x (1.00, 0.92, 0.80)" TO TL-CASE
-     MOVE "1000 750 900 120 867 1000 2000 1 550 506 440" TO TL-EXPECTED
+     MOVE "1000 750 900 120 867 1000 1000 1 550 506 440" TO TL-EXPECTED
      PERFORM SHOW-TONE
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(41) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(42) * 1000

@@ -43,17 +43,17 @@
  78 VB-SKY-LOW              VALUE 0.
  78 VB-SKY-HIGH             VALUE 15.
 *> The HDR picture (the world is drawn into a float target; ambient + direct may exceed 1) and its way to the window: the exposure
-*> (a factor), and the knee of the tone curve (values up to the knee are kept, values above it approach 1: knee + (1 - knee) x
-*> (1 - exp(-(x - knee) / (1 - knee)))).
+*> (a factor), and the knee of the tone curve (a colour whose largest channel is up to the knee is kept; above it the colour is scaled
+*> so that the largest channel x becomes knee + (1 - knee) x (1 - exp(-(x - knee) / (1 - knee))), which approaches 1).
  78 VB-EXPOSURE             VALUE 1.
  78 VB-TONE-KNEE            VALUE 0.75.
 *> Bloom: what a colour channel exceeds the threshold by is spread around it and added back times the strength; the strength at full
 *> daylight and with no daylight (between them by the daylight factor).
  78 VB-BLOOM-THRESHOLD      VALUE 0.9.
  78 VB-BLOOM-DAY            VALUE 0.12.
- 78 VB-BLOOM-NIGHT          VALUE 0.40.
+ 78 VB-BLOOM-NIGHT          VALUE 0.60.
 *> Emission: a lit face whose own block light is above VB-EMIT-LOW (of 15; a light source's faces carry its emission level, 12 section
 *> 1.4) is drawn brighter by its colour x VB-EMIT-GAIN x ((level - low) / (15 - low)) to the power VB-EMIT-POWER.
  78 VB-EMIT-LOW             VALUE 13.
  78 VB-EMIT-GAIN            VALUE 1.
- 78 VB-EMIT-POWER           VALUE 2.
+ 78 VB-EMIT-POWER           VALUE 1.

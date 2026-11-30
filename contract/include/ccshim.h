@@ -294,8 +294,8 @@ void cc_vk_fullscreen(int32_t source);
  * before averaged the same way; then from the smallest upwards each target has the next smaller one added to it, filtered over four
  * linear taps one texel of the smaller target apart. Anywhere else cc_vk_bloom is fatal; a draw after it and before the final pass is
  * fatal like any draw after the main pass ended.
- * cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass writes the tone-mapped picture: per channel
- * curve((hdr + strength x bloom target 1, sampled linearly) x exposure) with curve(x) = x up to the knee k and
+ * cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass writes the tone-mapped picture: c = (hdr + strength x bloom target 1, sampled
+ * linearly) x exposure, m its largest channel, colour = c x curve(m) / m (the hue is kept) with curve(x) = x up to the knee k and
  * k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it, alpha 1; the bloom term is left out in a frame without cc_vk_bloom. The values
  * come from the parameter block of the frame: float 44 exposure, 45 knee, 46 threshold, 47 strength. cc_vk_frame_end of a frame whose
  * last pass is the HDR pass runs the final pass with cc_vk_fullscreen(CC_SOURCE_HDR).

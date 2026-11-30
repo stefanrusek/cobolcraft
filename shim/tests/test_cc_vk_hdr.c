@@ -1,7 +1,7 @@
 /* Implementation test of the HDR pass, the bloom chain and the final pass's glint pipeline (CC-0071; shim-abi section 9) against the
  * real GPU. CC_PASS_HDR is the main pass on a float colour target (values above 1 are kept); cc_vk_bloom spreads what exceeds the
  * threshold (float 46 of the parameter block) over the frame's bloom targets; cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass
- * writes curve((hdr + strength x bloom) x exposure), curve(x) = x up to the knee k and k + (1 - k)(1 - exp(-(x - k) / (1 - k)))
+ * scales c = (hdr + strength x bloom) x exposure by curve(m) / m, m its largest channel, curve(x) = x up to the knee k and k + (1 - k)(1 - exp(-(x - k) / (1 - k)))
  * above it (floats 44 exposure, 45 knee, 47 strength). The final pass draws CC_PIPE_UI and CC_PIPE_GLINT over that. */
 #include <stdio.h>
 #include <string.h>
@@ -151,10 +151,10 @@ int main(void) {
     quad(1, 0.25f, 2, 0.5f, 0.25f);
     tone(1, 0.5f, 100, 0);
     for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px2);
-    tl_int("test cc_vk hdr a value of 2 in the HDR target is tone-mapped to 0.975, 0.5 and 0.25 stay (F98040)", 1, near(px, 249, 128, 64));
+    tl_int("test cc_vk hdr the colour (2, 0.5, 0.25) of the HDR target is scaled so that 2 becomes 0.975 (F93E1F)", 1, near(px, 249, 62, 31));
     tone(0.5f, 0.5f, 100, 0);
     hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px2);
-    tl_int("test cc_vk hdr with exposure 0.5 the value 2 is tone-mapped as 1 (0.816), 0.5 as 0.25 (D04020)", 1, near(px, 208, 64, 32));
+    tl_int("test cc_vk hdr with exposure 0.5 it is scaled as (1, 0.25, 0.125): 1 becomes 0.816 (D0341A)", 1, near(px, 208, 52, 26));
 
     /* A frame that ends after the HDR pass: cc_vk_frame_end runs the final pass with the tone-mapped copy. */
     cc_vk_frame_begin(BLACK);
@@ -163,7 +163,7 @@ int main(void) {
     cc_vk_submit();
     pixel_at(0.5, 0.5, px);
     cc_vk_present();
-    tl_int("test cc_vk hdr a frame that ends after the HDR pass is tone-mapped into the window (D04020)", 1, near(px, 208, 64, 32));
+    tl_int("test cc_vk hdr a frame that ends after the HDR pass is tone-mapped into the window (D0341A)", 1, near(px, 208, 52, 26));
 
     /* Bloom: a small quad of value 8 on black. Just outside it the picture is brighter than far away with the chain, black without. */
     quad(1, 0.25f, 8, 8, 8);

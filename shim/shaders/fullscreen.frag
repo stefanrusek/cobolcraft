@@ -7,8 +7,8 @@
 //   texel size in floats 2 and 3), each channel min(max(c - threshold, 0), 16) (threshold = float 46 of the parameter block);
 // 3 a step down: the same average, unchanged;
 // 4 a step up: four linear taps one source texel from the centre, averaged (the pipeline adds it to the target);
-// 5 the HDR target tone-mapped: per channel curve((hdr + strength x bloom) x exposure), curve(x) = x up to the knee k and
-//   k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it; the bloom (set 1 binding 3, linear) only when float 4 is 1; floats 44 exposure,
+// 5 the HDR target tone-mapped: c = (hdr + strength x bloom) x exposure, m its largest channel; the colour is c x curve(m) / m (the hue
+//   is kept), curve(x) = x up to the knee k and k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it; the bloom (set 1 binding 3, linear) only when float 4 is 1; floats 44 exposure,
 //   45 knee, 47 strength of the parameter block; alpha 1.
 layout(push_constant) uniform Push { float kind; float texel_x; float texel_y; float bloom; } push;
 layout(set = 0, binding = 0) uniform sampler2D source;
@@ -37,7 +37,8 @@ void main() {
         if (push.bloom > 0.5) c += params.p[11].w * texture(bloom_map, in_uv).rgb;
         c = max(c * params.p[11].x, 0.0);
         float k = params.p[11].y;
-        vec3 over = k + (1.0 - k) * (1.0 - exp(-(c - k) / max(1.0 - k, 1e-4)));
-        out_colour = vec4(mix(c, over, step(k, c)), 1.0);
+        float m = max(c.r, max(c.g, c.b));
+        float over = k + (1.0 - k) * (1.0 - exp(-(m - k) / max(1.0 - k, 1e-4)));
+        out_colour = vec4(m > k ? c * (over / m) : c, 1.0);
     }
 }
