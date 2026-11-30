@@ -19,7 +19,7 @@ implementation:
 # CC-0082: Redundant expensive tests are purged by fixed rules and unit tests carry the coverage
 
 ## Summary
-The more expensive a test is to run, the more important it needs to be. Tier 3 tests (world-opening and convergence tests) that are redundant are deleted by four fixed rules, with no operator review of each test. Lines that tier 1 no longer covers after the purge get unit tests. Operator decision of 2026-11-29 (D4).
+The more expensive a test is to run, the more important it needs to be. Tier 3 tests (spawn-area and convergence tests) that are redundant are deleted by four fixed rules, with no operator review of each test. Tests of world generation move down to the generator-only fixture of CC-0081. Lines that tier 1 and tier 2 no longer cover after the purge get unit tests. The purge runs in two rounds. Operator decisions of 2026-11-29 (D4) and 2026-11-30.
 
 ## User Stories
 
@@ -28,6 +28,12 @@ The more expensive a test is to run, the more important it needs to be. Tier 3 t
 - When one of the four rules below applies to it
 - Then I delete it, or rewrite it as a unit test where the rule says so
 - And I do not ask the operator to review that test
+
+### As a Contributor, I want world generation tests on the fixture
+- Given a test whose subject is world generation (terrain, structures or biomes for a seed)
+- When the purge reaches it
+- Then I rewrite it on the generator-only fixture of CC-0081, as a tier 1 unit test
+- And if it generates many chunks I cut the chunk count, or justify tier 3 in its header line
 
 ### As a Contributor, I want a log of what the purge deleted
 - Given the purge commit or commits
@@ -38,7 +44,7 @@ The more expensive a test is to run, the more important it needs to be. Tier 3 t
 ### As a Contributor, I want coverage to stay complete after the purge
 - Given the lines that only a deleted test covered
 - When the purge is done
-- Then unit tests cover those lines
+- Then unit tests cover those lines, unless a tier 2 test covers them
 - And the 100 % line rule holds on tier 1 and tier 2 runs
 
 ## Functional Requirements
@@ -46,16 +52,15 @@ The more expensive a test is to run, the more important it needs to be. Tier 3 t
 - FR-002: Delete a world-opening test when rule 2 applies: it is a duplicate. Another test opens the same world settings and asserts the same thing. The faster one is kept.
 - FR-003: Rule 3, wrong level: when every assertion of a world-opening test reads internal tables of a single program, rewrite it as a unit test of that program. Delete it instead if a unit test already covers it.
 - FR-004: Delete a world-opening test when rule 4 applies: it is unstable for no reason. It is statistical, its threshold is not justified by a doc, and it fails at random. Examples: `acc_bugslimes_day`, `acc_bugslimes_cycle`.
-- FR-005: Always keep a test whose subject is world generation itself (terrain, structures or biomes for a seed). Always keep a save-reopen-compare test.
+- FR-005: Always keep these tier 3 tests: the spawn search itself, save-reopen-compare tests, and convergence with the client (the last still subject to rules 1, 2 and 4). A test whose subject is world generation (terrain, structures or biomes for a seed) is not on this list. It moves down to the fixture under rule 3 (wrong level): rewrite it on the generator-only fixture of CC-0081.
+- FR-005a: A tier 1 test that generates many chunks is subject to the tier 1 time budget (CC-0081 FR-008). Cut its chunk count, or justify tier 3 in its header line.
 - FR-006: Convergence tests are subject to rules 1, 2 and 4 only.
 - FR-007: The purge commit or commits list every deleted test with the rule applied. This is a log, not a review.
-- FR-008: Lines left uncovered by tier 1 after the purge get unit tests (backfill).
+- FR-008: Lines left uncovered by tier 1 and tier 2 after the purge get unit tests (backfill). A line covered only by a tier 2 test needs no unit test.
 - FR-009: Moving small-area behaviour tests to tier 2 is CC-0085, not this ticket.
+- FR-010: The purge runs in two rounds. Round 1, now, applies rules 1, 2 and 4 and the rewrite on the fixture, with rule 1 citing unit tests only. Round 2 applies the move-to-tier-2 rule when tier 2 exists (CC-0084, CC-0085).
 
 ## Open questions
-- Rule 1 names tier 2 tests, which do not exist until CC-0084 is done. Before that, rule 1 can cite unit tests only. Whether the purge waits for tier 2 or runs in two rounds is not decided.
-- The keep rule (FR-005) says world generation tests stay, but tier 3 does not count for coverage. Whether the world generation lines are then covered by unit tests of the generator programs is not decided. The backfill (FR-008) says lines uncovered by tier 1 get unit tests, which would cover them.
-- FR-008 says "uncovered by tier 1". Coverage also counts tier 2 (CC-0081). Whether a line covered only by a tier 2 test needs a unit test is not decided.
 - Rule 4 depends on whether a threshold is "justified by a doc". Who decides that when a doc is silent is not stated. By the rule, an unjustified threshold means delete.
 
 ## Notes
