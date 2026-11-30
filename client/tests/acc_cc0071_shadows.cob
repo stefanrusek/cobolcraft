@@ -130,6 +130,13 @@
          ADD 1 TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0071 shadows: Given the morning Then the frame has draws for the second shadow map, at least as many as for the first" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF RL-SH-FAR-COUNT >= RL-SH-COUNT AND RL-SH-FAR-COUNT > 0
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "acceptance CC-0071 shadows: Given vibrant in the morning Then the ground west of the pillar (its shadow) is at most 0.8 of the ground east of it" TO TL-CASE
      MOVE "morning/vibrant.png" TO WS-PIC-A WS-PIC-B
      MOVE RECT-WEST TO WS-RECT-A

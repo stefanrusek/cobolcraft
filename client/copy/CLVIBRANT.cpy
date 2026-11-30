@@ -6,6 +6,9 @@
  78 VB-SHADOW-HALF          VALUE 64.
  78 VB-SHADOW-SIZE          VALUE 2048.
  78 VB-SHADOW-DEPTH         VALUE 256.
+*> The second shadow map (as many texels, the same depth range): the half extent of its square around the eye, in blocks. Inside the
+*> first map the first decides (towards its edge it goes over to the second); beyond it the second does.
+ 78 VB-SHADOW-FAR-HALF      VALUE 128.
 *> The depth bias of the shadow test: a constant part in texels of the map; a texel of the filter where the face's own plane is nearer
 *> to the light than at the fragment is compared with the plane's depth there, times VB-BIAS-SLOPE; the plane's depth change from one
 *> texel to the next counts as at most VB-BIAS-SLOPE-MAX texels.

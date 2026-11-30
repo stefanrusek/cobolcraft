@@ -675,7 +675,8 @@ static void create_layouts(void) {
     };
     check(vkCreateDescriptorSetLayout(cc_vk_state.device, &set_info, NULL, &cc_vk_state.set_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
     /* Set 1 (one per frame slot): the light map, read by the vertex stage, the parameter block and the slot's shadow target (CC-0070). */
-    VkDescriptorSetLayoutBinding frame_bindings[4] = {
+    VkDescriptorSetLayoutBinding frame_bindings[5] = {
+        {.binding = 4, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT}, /* CC-0071: the slot's second shadow target */
         {.binding = 3, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT}, /* CC-0071: the slot's first bloom target */
         {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_VERTEX_BIT},
         {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
@@ -683,7 +684,7 @@ static void create_layouts(void) {
     };
     VkDescriptorSetLayoutCreateInfo frame_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 4,
+        .bindingCount = 5,
         .pBindings = frame_bindings,
     };
     check(vkCreateDescriptorSetLayout(cc_vk_state.device, &frame_info, NULL, &cc_vk_state.frame_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
@@ -697,7 +698,7 @@ static void create_layouts(void) {
         .pPushConstantRanges = &push,
     };
     check(vkCreatePipelineLayout(cc_vk_state.device, &layout_info, NULL, &cc_vk_state.layout), "cc_vk_init: vkCreatePipelineLayout failed");
-    VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS + (8 + CC_VK_BLOOM_LEVELS) * CC_VK_FRAMES}, {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CC_VK_FRAMES}}; /* per slot: light map, shadow target, first bloom target, four source sets, the bloom sets, the set of the light in the air */
+    VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS + (9 + CC_VK_BLOOM_LEVELS) * CC_VK_FRAMES}, {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CC_VK_FRAMES}}; /* per slot: light map, the two shadow targets, first bloom target, four source sets, the bloom sets, the set of the light in the air */
     VkDescriptorPoolCreateInfo pool_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
         .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
@@ -914,6 +915,9 @@ static void create_shadow_targets(void) {
         t->shadow = device_image(VK_FORMAT_D32_SFLOAT, CC_VK_SHADOW_SIZE, CC_VK_SHADOW_SIZE, 1, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->shadow_memory);
         t->shadow_view = image_view(t->shadow, VK_FORMAT_D32_SFLOAT, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
         t->shadow_fb = framebuffer(CC_PASS_SHADOW, 1, &t->shadow_view, CC_VK_SHADOW_SIZE, CC_VK_SHADOW_SIZE);
+        t->shadow_far = device_image(VK_FORMAT_D32_SFLOAT, CC_VK_SHADOW_SIZE, CC_VK_SHADOW_SIZE, 1, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->shadow_far_memory);
+        t->shadow_far_view = image_view(t->shadow_far, VK_FORMAT_D32_SFLOAT, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
+        t->shadow_far_fb = framebuffer(CC_PASS_SHADOW, 1, &t->shadow_far_view, CC_VK_SHADOW_SIZE, CC_VK_SHADOW_SIZE);
         VkImageMemoryBarrier b = {
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
             .dstAccessMask = VK_ACCESS_SHADER_READ_BIT,
@@ -924,6 +928,8 @@ static void create_shadow_targets(void) {
             .image = t->shadow,
             .subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1},
         };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, NULL, 0, NULL, 1, &b);
+        b.image = t->shadow_far;
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, NULL, 0, NULL, 1, &b);
         VkDescriptorSetLayout layouts[4] = {cc_vk_state.set_layout, cc_vk_state.set_layout, cc_vk_state.set_layout, cc_vk_state.set_layout};
         _Static_assert(CC_VK_BLOOM_LEVELS == 4, "the bloom sets are allocated four at a time");
@@ -1349,6 +1355,7 @@ static VkDescriptorSet bound_set;
 static int pass_open, pass_last;
 static int bloom_done; /* CC-0071: the frame ran cc_vk_bloom */
 static int volume_done; /* CC-0071: the frame ran cc_vk_volume */
+static int shadow_far; /* CC-0071: the frame's shadow pass draws into the second shadow target (cc_vk_shadow_cascade) */
 static VkExtent2D pass_extent;
 static float frame_clear[4];
 
@@ -1364,7 +1371,7 @@ static void pass_start(int pass, const float *clear_rgba) {
     VkRenderPassBeginInfo info = {
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
         .renderPass = cc_vk_state.render_pass[pass],
-        .framebuffer = pass == CC_PASS_SHADOW ? t->shadow_fb : pass == CC_PASS_MAIN ? t->main_fb : pass == CC_PASS_HDR ? t->hdr_fb : cc_vk_state.framebuffers[cc_vk_state.image_index],
+        .framebuffer = pass == CC_PASS_SHADOW ? (shadow_far ? t->shadow_far_fb : t->shadow_fb) : pass == CC_PASS_MAIN ? t->main_fb : pass == CC_PASS_HDR ? t->hdr_fb : cc_vk_state.framebuffers[cc_vk_state.image_index],
         .renderArea = {{0, 0}, pass_extent},
         .clearValueCount = 2,
         .pClearValues = clear,
@@ -1444,6 +1451,15 @@ void cc_vk_bloom(void) {
         vkCmdEndRenderPass(cmd);
     }
     bloom_done = 1;
+}
+
+/* The second shadow map of the frame (shim-abi section 9; CC-0071): ends the shadow pass on the slot's first shadow target and begins
+ * it again on the second (cleared): the draws up to the next pass go there. */
+void cc_vk_shadow_cascade(void) {
+    if (pass_open != CC_PASS_SHADOW || shadow_far) cc_fatal("cc_vk_shadow_cascade: not in the frame's shadow pass, or twice");
+    vkCmdEndRenderPass(FRAME_CMD);
+    shadow_far = 1;
+    pass_start(CC_PASS_SHADOW, frame_clear);
 }
 
 /* The light in the air of the frame (shim-abi section 9; CC-0071): ends the open HDR pass, draws the air's light and haze from the
@@ -1528,6 +1544,7 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     /* No pass yet: the caller begins them (cc_vk_pass_begin), or the first draw begins the main pass with this clear colour. */
     memcpy(frame_clear, clear_rgba, sizeof frame_clear);
     pass_open = pass_last = -1;
+    shadow_far = 0;
     bloom_done = 0;
     volume_done = 0;
     /* The slot's set 1: the parameters and the light map as they are now (the slot's earlier frame has finished, so both may be rewritten). */
@@ -1539,7 +1556,10 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     VkDescriptorBufferInfo param_info = {cc_vk_state.param_buffer[slot], 0, sizeof cc_vk_state.params};
     VkDescriptorImageInfo shadow_image = {cc_vk_state.sampler, cc_vk_state.target[slot].shadow_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
     VkDescriptorImageInfo bloom_image = {cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? cc_vk_state.target[slot].bloom_view[0] : cc_vk_state.target[slot].colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}; /* without the float targets the binding names the colour target (fullscreen.frag declares it; nothing samples it then) */
-    VkWriteDescriptorSet writes[4] = {
+    VkDescriptorImageInfo shadow_far_image = {cc_vk_state.sampler, cc_vk_state.target[slot].shadow_far_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
+    VkWriteDescriptorSet writes[5] = {
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 4, .descriptorCount = 1,
+         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &shadow_far_image},
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 3, .descriptorCount = 1,
          .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &bloom_image},
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 2, .descriptorCount = 1,
@@ -1549,7 +1569,7 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 1, .descriptorCount = 1,
          .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .pBufferInfo = &param_info},
     };
-    vkUpdateDescriptorSets(cc_vk_state.device, 4, writes, 0, NULL);
+    vkUpdateDescriptorSets(cc_vk_state.device, 5, writes, 0, NULL);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, cc_vk_state.layout, 1, 1, &cc_vk_state.frame_set[slot], 0, NULL);
     bound_pipeline = -1;
     bound_set = VK_NULL_HANDLE;
@@ -1764,6 +1784,10 @@ void cc_vk_shutdown(void) {
     for (uint32_t i = 0; i < CC_VK_FRAMES; i++) {
         target_t *t = &cc_vk_state.target[i];
         vkDestroyFramebuffer(cc_vk_state.device, t->shadow_fb, NULL);
+        vkDestroyFramebuffer(cc_vk_state.device, t->shadow_far_fb, NULL);
+        vkDestroyImageView(cc_vk_state.device, t->shadow_far_view, NULL);
+        vkDestroyImage(cc_vk_state.device, t->shadow_far, NULL);
+        vkFreeMemory(cc_vk_state.device, t->shadow_far_memory, NULL);
         vkDestroyImageView(cc_vk_state.device, t->shadow_view, NULL);
         vkDestroyImage(cc_vk_state.device, t->shadow, NULL);
         vkFreeMemory(cc_vk_state.device, t->shadow_memory, NULL);

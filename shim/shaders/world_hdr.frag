@@ -22,8 +22,12 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map. The ambient is
 // mix(p[10].rgb, p[3].rgb, (1 + N . up) / 2), up the world's up direction in view space (the fog's). In the HDR pass the colour is stored
 // as computed (it may exceed 1).
+// The second shadow map (CC-0071; set 1 binding 4, cc_vk_shadow_cascade) while p[1].w is above 0: inside the first map the first
+// decides, going over to the second between p[3].w of the first map's half extent and its edge; outside it the second decides, and the
+// fade to 1 is at the second map's edge.
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
 layout(set = 1, binding = 2) uniform sampler2D shadow_map;
+layout(set = 1, binding = 4) uniform sampler2D shadow_far;
 layout(location = 0) in vec2 in_uv;
 layout(location = 1) in vec3 in_light;
 layout(location = 2) in float in_alpha;
@@ -34,20 +38,10 @@ layout(location = 6) in float in_emit;
 layout(location = 7) in vec2 in_sun;
 layout(location = 0) out vec4 out_colour;
 
-vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
-    mat4 to_map = mat4(params.p[5], params.p[6], params.p[7], params.p[8]);
-    vec4 clip = to_map * vec4(view, 1.0);
-    float edge = max(abs(clip.x), abs(clip.y));
-    if (edge >= 1.0 || clip.z <= 0.0 || clip.z >= 1.0) return vec2(1.0, 1.0);
-    ivec2 size = textureSize(shadow_map, 0);
-    // The face's plane in the map: its depth changes by `plane` from one texel to the next (the map's axes are at right angles:
-    // rows 1 to 3 of the matrix are the gradients of the map's x, y and depth).
-    vec3 r1 = vec3(to_map[0][0], to_map[1][0], to_map[2][0]);
-    vec3 r2 = vec3(to_map[0][1], to_map[1][1], to_map[2][1]);
-    float l1 = length(r1);
-    float texel_depth = 2.0 / float(size.x) * length(vec3(to_map[0][2], to_map[1][2], to_map[2][2])) / l1;
-    vec2 slope = vec2(dot(n, r1), dot(n, r2)) / (l1 * max(nl, 1e-4));
-    slope *= min(1.0, params.p[9].z / max(length(slope), 1e-6));
+// The share of the 3 x 3 texels round `clip` of `map` that are lit (see the head of the file); `slope` the face's plane in texels of
+// depth a texel.
+float map_lit(sampler2D map, vec3 clip, vec2 slope, float texel_depth) {
+    ivec2 size = textureSize(map, 0);
     vec2 plane = slope * texel_depth * params.p[4].w;
     float reference = clip.z - params.p[2].w;
     vec2 s = (clip.xy * 0.5 + 0.5) * vec2(size);
@@ -60,11 +54,38 @@ vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
         for (int i = 0; i < 3; i++) {
             vec2 at = base + vec2(i, j);
             float nearer = min(dot(plane, at + 0.5 - s), 0.0);
-            lit += texelFetch(shadow_map, clamp(ivec2(at), ivec2(0), size - 1), 0).r >= reference + nearer ? wx[i] * wy[j] : 0.0;
+            lit += texelFetch(map, clamp(ivec2(at), ivec2(0), size - 1), 0).r >= reference + nearer ? wx[i] * wy[j] : 0.0;
         }
     }
+    return lit / 4.0;
+}
+
+vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
+    mat4 to_map = mat4(params.p[5], params.p[6], params.p[7], params.p[8]);
+    vec3 clip = (to_map * vec4(view, 1.0)).xyz;
+    if (clip.z <= 0.0 || clip.z >= 1.0) return vec2(1.0, 1.0);
+    // The face's plane in the map: its depth changes by `slope` texels of depth from one texel to the next (the map's axes are at
+    // right angles: rows 1 to 3 of the matrix are the gradients of the map's x, y and depth).
+    vec3 r1 = vec3(to_map[0][0], to_map[1][0], to_map[2][0]);
+    vec3 r2 = vec3(to_map[0][1], to_map[1][1], to_map[2][1]);
+    float l1 = length(r1);
+    float texel_depth = 2.0 / float(textureSize(shadow_map, 0).x) * length(vec3(to_map[0][2], to_map[1][2], to_map[2][2])) / l1;
+    vec2 slope = vec2(dot(n, r1), dot(n, r2)) / (l1 * max(nl, 1e-4));
+    slope *= min(1.0, params.p[9].z / max(length(slope), 1e-6));
     float start = params.p[3].w;
-    return vec2(lit / 4.0, clamp((edge - start) / (1.0 - start), 0.0, 1.0));
+    float edge = max(abs(clip.x), abs(clip.y));
+    float scale = params.p[1].w;
+    if (scale <= 0.0) {
+        if (edge >= 1.0) return vec2(1.0, 1.0);
+        return vec2(map_lit(shadow_map, clip, slope, texel_depth), clamp((edge - start) / (1.0 - start), 0.0, 1.0));
+    }
+    // The second map (CC-0071): the first map's clip coordinates x p[1].w + p[0].zw; a texel of it is 1 / p[1].w of the first's.
+    vec3 far_clip = vec3(clip.xy * scale + params.p[0].zw, clip.z);
+    float far_edge = max(abs(far_clip.x), abs(far_clip.y));
+    float far_lit = far_edge < 1.0 ? map_lit(shadow_far, far_clip, slope, texel_depth / scale) : 1.0;
+    float far_fade = clamp((far_edge - start) / (1.0 - start), 0.0, 1.0);
+    if (edge >= 1.0) return vec2(far_lit, far_fade);
+    return vec2(mix(map_lit(shadow_map, clip, slope, texel_depth), far_lit, clamp((edge - start) / (1.0 - start), 0.0, 1.0)), far_fade);
 }
 
 void main() {

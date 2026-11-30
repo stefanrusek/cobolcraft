@@ -1607,6 +1607,13 @@
           15 RL-SH-SLOT      BINARY-LONG.
           15 RL-SH-TEX       BINARY-LONG.
           15 RL-SH-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
+*>     The second shadow map (CC-0071): its matrix (as RL-SH-LIGHT, VB-SHADOW-FAR-HALF blocks each way) and its draws.
+       10 RL-SH-FAR-LIGHT OCCURS 16 TIMES FLOAT-LONG.
+       10 RL-SH-FAR-COUNT    BINARY-LONG.
+       10 RL-SH-FAR-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS
+          15 RL-SH-FAR-SLOT  BINARY-LONG.
+          15 RL-SH-FAR-TEX   BINARY-LONG.
+          15 RL-SH-FAR-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
        10 RL-EN-VERTEX OCCURS 49152 TIMES.
           15 RL-EN-X         FLOAT-SHORT.
           15 RL-EN-Y         FLOAT-SHORT.

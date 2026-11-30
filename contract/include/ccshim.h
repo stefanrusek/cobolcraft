@@ -316,6 +316,9 @@ void cc_vk_bloom(void);
  * and its depth cleared, and writes target x alpha + rgb of the half-size picture (four linear taps) into the HDR target. The draws
  * that follow in the pass (the hand) are drawn over it. */
 void cc_vk_volume(void);
+/* CC-0071: inside the frame's shadow pass, at most once: the draws that follow go to the slot's second shadow target (the vibrant
+ * mode's shadows beyond the first map; world_hdr.frag reads it through set 1 binding 4). Anywhere else fatal. */
+void cc_vk_shadow_cascade(void);
 
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in

@@ -76,7 +76,10 @@ typedef struct {
  * shadow pass's depth (CC_VK_SHADOW_SIZE squared, made once). source_set[CC_SOURCE_*] samples each for cc_vk_fullscreen. */
 typedef struct {
     VkImage colour, depth, shadow;
-    VkDeviceMemory colour_memory, depth_memory, shadow_memory;
+    VkDeviceMemory colour_memory, depth_memory, shadow_memory, shadow_far_memory;
+    VkImage shadow_far; /* CC-0071: the second shadow map (cc_vk_shadow_cascade), as large as the first */
+    VkImageView shadow_far_view;
+    VkFramebuffer shadow_far_fb;
     VkImageView colour_view, depth_view, shadow_view;
     VkFramebuffer main_fb, shadow_fb;
     VkDescriptorSet source_set[4];

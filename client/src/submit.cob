@@ -128,7 +128,7 @@
 *>   what it is made from changed. Both are read by the shim at cc_vk_frame_begin.
      MOVE CL-LIGHT-MODE TO WS-PARAM(1)
 *>   The vibrant mode's part of the block (CC-0071; VIBRANT-FRAME: all zero in the other modes).
-     PERFORM VARYING WS-I FROM 5 BY 1 UNTIL WS-I > CC-VK-PARAMS
+     PERFORM VARYING WS-I FROM 3 BY 1 UNTIL WS-I > CC-VK-PARAMS
          MOVE RL-VB-PARAM(WS-I) TO WS-PARAM(WS-I)
      END-PERFORM
      CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
@@ -171,6 +171,12 @@
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
                      CALL STATIC "cc_vk_draw" USING BY VALUE RL-SH-SLOT(WS-I) BY VALUE CC-PIPE-DEPTH
                          BY VALUE RL-SH-TEX(WS-I) BY REFERENCE RL-SH-MATRIX(WS-I, 1)
+                 END-PERFORM
+*>               The second shadow map (shadows beyond the first map's reach).
+                 CALL STATIC "cc_vk_shadow_cascade"
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-FAR-COUNT
+                     CALL STATIC "cc_vk_draw" USING BY VALUE RL-SH-FAR-SLOT(WS-I) BY VALUE CC-PIPE-DEPTH
+                         BY VALUE RL-SH-FAR-TEX(WS-I) BY REFERENCE RL-SH-FAR-MATRIX(WS-I, 1)
                  END-PERFORM
              END-IF
 *>           The world and the hand are drawn into the HDR target (CC-0071). The hand stays there: it needs the depth target (its depth

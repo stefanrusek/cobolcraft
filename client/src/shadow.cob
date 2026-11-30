@@ -159,6 +159,7 @@
 *> USING CLIENT-STATE, world shown (BINARY-LONG, 1 = the world is drawn this frame), projection x view (16 FLOAT-LONG, column-major), eye
 *> (3 FLOAT-LONG, world): empties the frame's shadow pass and the mode's parameters; in the vibrant mode, with the world shown in a
 *> dimension with sky light, sets the parameters (RL-VB-PARAM, the floats of the parameter block, 1 the first):
+*>   3, 4 and 8 the second shadow map's place against the first (clip x and y of the first x float 8 + floats 3 and 4);
 *>   5 = 1 (the mode's shading is on), 6 = 1 (the weight of the mode's sky part; the direct light's strength is in 17 to 19), 7 the gain of the cosine (VIBRANT-TONE); 9 to 11 the direction towards the light and 12 the constant depth
 *>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the factor on the
 *>   depth of the face's own plane in the shadow test; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
@@ -187,6 +188,9 @@
  01 WS-CENTRE-TABLE.
     05 WS-CENTRE           FLOAT-LONG OCCURS 2 TIMES.
  01 WS-HALF                FLOAT-LONG VALUE VB-SHADOW-HALF.
+ 01 WS-FAR-HALF            FLOAT-LONG VALUE VB-SHADOW-FAR-HALF.
+ 01 WS-FAR-CENTRE-TABLE.
+    05 WS-FAR-CENTRE       FLOAT-LONG OCCURS 2 TIMES.
  01 WS-SIZE                BINARY-LONG VALUE VB-SHADOW-SIZE.
  01 WS-DEPTH               FLOAT-LONG VALUE VB-SHADOW-DEPTH.
  01 WS-STRENGTH            FLOAT-LONG.
@@ -208,7 +212,7 @@
  01 L-EYE-TABLE.
     05 L-EYE               FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION USING CLIENT-STATE L-WORLD L-PV-TABLE L-EYE-TABLE.
-     MOVE 0 TO RL-SH-ON RL-SH-COUNT RL-SH-STRENGTH
+     MOVE 0 TO RL-SH-ON RL-SH-COUNT RL-SH-STRENGTH RL-SH-FAR-COUNT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CC-VK-PARAMS
          MOVE 0 TO RL-VB-PARAM(WS-I)
      END-PERFORM
@@ -247,6 +251,16 @@
      END-PERFORM
      MOVE WS-CENTRE(1) TO RL-SH-CENTRE(1)
      MOVE WS-CENTRE(2) TO RL-SH-CENTRE(2)
+*>   The second map: the same axes, its own half extent and snapped centre. Its clip x and y are the first map's x float 8 (the ratio
+*>   of the half extents) + floats 3 and 4 (the centres' difference in its half extents).
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-FAR-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-FAR-CENTRE-TABLE
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
+         MOVE WS-LIGHT(WS-I) TO RL-SH-FAR-LIGHT(WS-I)
+         MOVE RL-SH-LIGHT(WS-I) TO WS-LIGHT(WS-I)
+     END-PERFORM
+     COMPUTE RL-VB-PARAM(3) = (WS-CENTRE(1) - WS-FAR-CENTRE(1)) / WS-FAR-HALF
+     COMPUTE RL-VB-PARAM(4) = (WS-CENTRE(2) - WS-FAR-CENTRE(2)) / WS-FAR-HALF
+     COMPUTE RL-VB-PARAM(8) = WS-HALF / WS-FAR-HALF
      CALL "VIBRANT-TONE" USING CLIENT-STATE WS-STRENGTH WS-TONE-TABLE
      IF WS-STRENGTH > 0
          MOVE 1 TO RL-SH-ON
@@ -320,7 +334,8 @@
  PROGRAM-ID. SHADOW-SECTION.
 *> USING CLIENT-STATE, mesh slot (BINARY-LONG), the offsets of the section's lowest corner from the eye (x, y, z: FLOAT-LONG): appends the
 *> section's draw to the shadow pass (the block atlas; matrix light x the translation by the offsets) when the section's centre is within
-*> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes, and the list has room.
+*> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes, and the list has room;
+*> and to the second map's list (RL-SH-FAR-DRAW) by the same test with that map's matrix and half extent.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -337,6 +352,25 @@
  01 L-OFF-Y                FLOAT-LONG.
  01 L-OFF-Z                FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-SLOT L-OFF-X L-OFF-Y L-OFF-Z.
+*>   The second map first (CC-0071): the same test with its matrix and half extent, into its own list.
+     COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-FAR-HALF
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
+         COMPUTE WS-CLIP(WS-R) = RL-SH-FAR-LIGHT(WS-R) * L-OFF-X + RL-SH-FAR-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-FAR-LIGHT(8 + WS-R) * L-OFF-Z
+             + RL-SH-FAR-LIGHT(12 + WS-R)
+     END-PERFORM
+     IF FUNCTION ABS(WS-CLIP(1) + 8 * (RL-SH-FAR-LIGHT(1) + RL-SH-FAR-LIGHT(5) + RL-SH-FAR-LIGHT(9))) <= WS-REACH
+         AND FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-FAR-LIGHT(2) + RL-SH-FAR-LIGHT(6) + RL-SH-FAR-LIGHT(10))) <= WS-REACH
+         AND RL-SH-FAR-COUNT < CL-MAX-SHADOW-DRAWS
+         ADD 1 TO RL-SH-FAR-COUNT
+         MOVE L-SLOT TO RL-SH-FAR-SLOT(RL-SH-FAR-COUNT)
+         MOVE CC-TEX-BLOCKS TO RL-SH-FAR-TEX(RL-SH-FAR-COUNT)
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 12
+             MOVE RL-SH-FAR-LIGHT(WS-I) TO RL-SH-FAR-MATRIX(RL-SH-FAR-COUNT, WS-I)
+         END-PERFORM
+         PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
+             MOVE WS-CLIP(WS-R) TO RL-SH-FAR-MATRIX(RL-SH-FAR-COUNT, 12 + WS-R)
+         END-PERFORM
+     END-IF
      IF RL-SH-COUNT >= CL-MAX-SHADOW-DRAWS
          GOBACK
      END-IF
@@ -367,7 +401,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SHADOW-EYE-DRAW.
 *> USING CLIENT-STATE, mesh slot, texture (BINARY-LONG each): appends the draw of a mesh built eye-relative to the shadow pass (the light's
-*> matrix as it is) when the frame has a shadow pass and the list has room.
+*> matrix as it is) when the frame has a shadow pass and the list has room, and likewise to the second map's list with its matrix.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -377,6 +411,14 @@
  01 L-SLOT                 BINARY-LONG.
  01 L-TEX                  BINARY-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-SLOT L-TEX.
+     IF RL-SH-ON = 1 AND RL-SH-FAR-COUNT < CL-MAX-SHADOW-DRAWS
+         ADD 1 TO RL-SH-FAR-COUNT
+         MOVE L-SLOT TO RL-SH-FAR-SLOT(RL-SH-FAR-COUNT)
+         MOVE L-TEX TO RL-SH-FAR-TEX(RL-SH-FAR-COUNT)
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
+             MOVE RL-SH-FAR-LIGHT(WS-I) TO RL-SH-FAR-MATRIX(RL-SH-FAR-COUNT, WS-I)
+         END-PERFORM
+     END-IF
      IF RL-SH-ON = 0 OR RL-SH-COUNT >= CL-MAX-SHADOW-DRAWS
          GOBACK
      END-IF

@@ -212,6 +212,8 @@
 *>                   bloom chain; cc_vk_fullscreen with CC-SOURCE-HDR tone-maps into the window (parameter floats 45 to 48, 1 the first)
 *>                   CALL STATIC "cc_vk_volume" inside the HDR pass, at most once: the light in the air (parameter floats 44 and 53 to 64, 1 the
 *>                   first) is added to the HDR picture and the pass goes on with its depth cleared (the hand follows it)
+*>                   CALL STATIC "cc_vk_shadow_cascade" inside the shadow pass, at most once: the draws that follow go to the second
+*>                   shadow map (parameter floats 3, 4 and 8, 1 the first: its place against the first map)
 *>                   A frame that calls none of them is drawn into the main pass and copied to the window by cc_vk_frame_end.
 *>   Diagnostics:    CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-xxx   (CC_GPU_STATS=1: the frame phase being entered; 0 ends the phase)
 *>   Screenshot:     CALL STATIC "cc_vk_screenshot" USING BY REFERENCE PATH-Z RETURNING RC   (CC-AGAIN: one still waiting)
