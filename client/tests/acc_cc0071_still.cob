@@ -46,7 +46,7 @@
  01 WS-KIND                PIC X(8) VALUE SPACES.     *> the mode of png_region.py: still or shift
  01 WS-T                   BINARY-LONG.
  01 WS-DIGIT               PIC 9.
- 01 WS-STEPS               BINARY-LONG.
+
  01 WS-DIR-X               FLOAT-LONG.
  01 WS-ARGS                PIC X(200).
  78 RECT-EDGE              VALUE "345 230 160 20".
@@ -75,7 +75,6 @@
      MOVE 1 TO TL-EXPECTED-N
      MOVE WS-JOINED TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-
 
 *>   The scene: the player to the place far from the world's origin, the platform under them, the ledge.
      MOVE LOW-VALUES TO WS-LINE
