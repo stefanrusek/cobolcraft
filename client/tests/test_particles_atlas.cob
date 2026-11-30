@@ -4,8 +4,8 @@
 *> definition that is not JSON and sweep_attack with an empty list; the other wired types have no
 *> definition. A sprite whose image or definition is missing is the 16 x 16 missing texture. The sprites
 *> are stacked in registry order of the wired types (angry_villager 0, cloud 11, crit 13 with two,
-*> damage_indicator 14, enchanted_hit 25, explosion 30, heart 55, large_smoke 65, poof 69, smoke 72,
-*> white_smoke 73, sneeze 74, spit 75, sweep_attack 77): 13 types of 16 rows and crit of 24, 232 rows, 32 wide.
+*> damage_indicator 14, enchanted_hit 25, explosion 30, the six falling leaves 41 to 46 (CC-0080), heart 55, large_smoke 65, poof 69, smoke 72,
+*> white_smoke 73, sneeze 74, spit 75, sweep_attack 77): 19 types of 16 rows and crit of 24, 328 rows, 32 wide.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-PARTICLES-ATLAS.
  DATA DIVISION.
@@ -30,10 +30,10 @@
  PROCEDURE DIVISION.
      CALL "TEST-PACK-START" USING CLIENT-STATE WS-DIR WS-DIR-LENGTH WS-NAMES
      CALL "TEST-PACK-ENABLE" USING CLIENT-STATE WS-IDS
-     MOVE "test particles atlas the stacked sprites are 32 wide and 232 high, 15 sprites, upload marked"
+     MOVE "test particles atlas the stacked sprites are 32 wide and 328 high, 21 sprites, upload marked"
          TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 32232151 TO TL-EXPECTED-N
+     MOVE 32328211 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PRA-W * 1000000 + PRA-H * 1000 + PRA-SPRITES * 10 + AT-UPLOAD(5)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test particles atlas crit has two sprites of 32 x 16 and 16 x 8 at rows 32 and 48" TO TL-CASE

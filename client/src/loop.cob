@@ -288,6 +288,10 @@
          CALL "HUD-TICK" USING CLIENT-STATE
          CALL "CREATIVE-TICK" USING CLIENT-STATE
          CALL "SMITH-CYCLE-TICK" USING CLIENT-STATE
+*>       The animate tick comes before the particle engine tick (42-6 section 1.1; CC-0080).
+         IF PL-LOADED = 1
+             CALL "ANIMATE-TICK" USING CLIENT-STATE
+         END-IF
          CALL "PARTICLES-TICK" USING CLIENT-STATE
          CALL "PORTAL-BE-TICK" USING CLIENT-STATE
 *>       The portal process, and the End's flash clock (39 section 9, 38 section 11).
