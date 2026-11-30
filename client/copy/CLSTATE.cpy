@@ -1602,6 +1602,7 @@
        10 RL-SH-DIR OCCURS 3 TIMES FLOAT-LONG.      *> the unit direction towards the sun or the moon, world axes
        10 RL-SH-LIGHT OCCURS 16 TIMES FLOAT-LONG.   *> eye-relative world to the shadow map's clip space, column-major (SHADOW-MATRIX)
        10 RL-SH-CENTRE OCCURS 2 TIMES FLOAT-LONG.   *> the snapped centre of the map from the eye along the map's two axes
+       10 RL-SH-HALF2        FLOAT-LONG.     *> the first map's half extent along its second axis, blocks (VIBRANT-FRAME; the second map's is this x VB-SHADOW-FAR-HALF / VB-SHADOW-HALF)
        10 RL-SH-PLANE        FLOAT-LONG.     *> the height of the ground the map's grid is fixed to: the player's feet when they last stood on the ground (VIBRANT-FRAME)
        10 RL-VB-PARAM OCCURS 64 TIMES FLOAT-SHORT.   *> the parameter block of the vibrant mode (floats 5 to 40, VIBRANT-FRAME)
        10 RL-SH-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS

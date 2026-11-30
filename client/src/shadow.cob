@@ -268,6 +268,7 @@
      END-PERFORM
      COMPUTE WS-HALF2 = WS-HALF * FUNCTION MAX(WS-STRETCH * WS-DIR(2), 1 / WS-ROOT)
      COMPUTE WS-FAR-HALF2 = WS-HALF2 * WS-FAR-HALF / WS-HALF
+     MOVE WS-HALF2 TO RL-SH-HALF2
      COMPUTE WS-SHIFT = RL-SH-PLANE * WS-DIR(1)
      CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-CENTRE-TABLE WS-HALF2 WS-SHIFT
      MOVE WS-STRENGTH TO RL-SH-STRENGTH
@@ -363,7 +364,7 @@
 *> USING CLIENT-STATE, mesh slot (BINARY-LONG), the offsets of the section's lowest corner from the eye (x, y, z: FLOAT-LONG): appends the
 *> section's draw to the shadow pass (the block atlas; matrix light x the translation by the offsets) when the section's centre is within
 *> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes (each axis with
-*> its own half extent: 1 / the length of the matrix's row), and the list has room;
+*> its own half extent: the second axis's is RL-SH-HALF2), and the list has room;
 *> and to the second map's list (RL-SH-FAR-DRAW) by the same test with that map's matrix and half extent.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -384,7 +385,7 @@
  PROCEDURE DIVISION USING CLIENT-STATE L-SLOT L-OFF-X L-OFF-Y L-OFF-Z.
 *>   The second map first (CC-0071): the same test with its matrix and half extent, into its own list.
      COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-FAR-HALF
-     COMPUTE WS-REACH2 = 1 + 14 * FUNCTION SQRT(RL-SH-FAR-LIGHT(2) ** 2 + RL-SH-FAR-LIGHT(6) ** 2 + RL-SH-FAR-LIGHT(10) ** 2)
+     COMPUTE WS-REACH2 = 1 + 14 * VB-SHADOW-HALF / (RL-SH-HALF2 * VB-SHADOW-FAR-HALF)
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
          COMPUTE WS-CLIP(WS-R) = RL-SH-FAR-LIGHT(WS-R) * L-OFF-X + RL-SH-FAR-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-FAR-LIGHT(8 + WS-R) * L-OFF-Z
              + RL-SH-FAR-LIGHT(12 + WS-R)
@@ -407,7 +408,7 @@
      END-IF
 *>   The centre in clip space: inside while both coordinates are within 1 + 14 / half extent.
      COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-HALF
-     COMPUTE WS-REACH2 = 1 + 14 * FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2 + RL-SH-LIGHT(10) ** 2)
+     COMPUTE WS-REACH2 = 1 + 14 / RL-SH-HALF2
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
          COMPUTE WS-CLIP(WS-R) = RL-SH-LIGHT(WS-R) * L-OFF-X + RL-SH-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-LIGHT(8 + WS-R) * L-OFF-Z
              + RL-SH-LIGHT(12 + WS-R)
