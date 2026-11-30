@@ -786,6 +786,8 @@
      MOVE 0 TO WR-URGENT(L-ROW, L-S)
      MOVE 1 TO WR-UPLOAD(L-ROW, L-S)
      MOVE 1 TO WR-MESHED(L-ROW, L-S)
+*>   The translucent quads are in the mesher's order (RENDER-LIST-BUILD sorts them for the eye; CC-0091).
+     MOVE 0 TO WR-TR-SORTED(L-ROW, L-S)
      GOBACK.
 
  END PROGRAM MESH-SECTION.
