@@ -31,10 +31,12 @@
  78 CC-PIPE-DEPTH           VALUE 7.
  78 CC-PASS-SHADOW          VALUE 0.
  78 CC-PASS-MAIN            VALUE 1.
- 78 CC-PASS-FINAL           VALUE 2.
+ 78 CC-PASS-HDR             VALUE 2.
+ 78 CC-PASS-FINAL           VALUE 3.
  78 CC-SOURCE-COLOUR        VALUE 0.
  78 CC-SOURCE-DEPTH         VALUE 1.
  78 CC-SOURCE-SHADOW        VALUE 2.
+ 78 CC-SOURCE-HDR           VALUE 3.
  78 CC-VIEW-NONE            VALUE 0.
  78 CC-VIEW-NORMAL          VALUE 1.
  78 CC-VIEW-SHADOW          VALUE 2.
@@ -204,6 +206,8 @@
 *>   Passes (CC-0070): CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-xxx BY REFERENCE clear (4 FLOAT-SHORT)   (order shadow, main, final; each at most once)
 *>                   CALL STATIC "cc_vk_pass_end"
 *>                   CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-xxx   (in the final pass: the frame's target over the whole window)
+*>   HDR (CC-0071):  CC-PASS-HDR is the main pass on a float target (a frame has one of the two); CALL STATIC "cc_vk_bloom" after it runs the
+*>                   bloom chain; cc_vk_fullscreen with CC-SOURCE-HDR tone-maps into the window (parameter floats 45 to 48, 1 the first)
 *>                   A frame that calls none of them is drawn into the main pass and copied to the window by cc_vk_frame_end.
 *>   Diagnostics:    CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-xxx   (CC_GPU_STATS=1: the frame phase being entered; 0 ends the phase)
 *>   Screenshot:     CALL STATIC "cc_vk_screenshot" USING BY REFERENCE PATH-Z RETURNING RC   (CC-AGAIN: one still waiting)

@@ -10,10 +10,14 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CCSHIM.
+ COPY CLCONST.
  01 WS-I                   BINARY-LONG.
  01 WS-RC                  BINARY-LONG.
  01 WS-TEX                 BINARY-LONG.
  01 WS-S                   BINARY-LONG.
+ 01 WS-UI                  BINARY-LONG VALUE 1.
+ 01 WS-LAST                BINARY-LONG.
+ 01 WS-SLOT                BINARY-LONG.
  01 WS-WRAP                BINARY-LONG.
  01 WS-DAYLIGHT            FLOAT-SHORT.
  01 WS-CLEAR               FLOAT-SHORT OCCURS 4 TIMES.
@@ -152,7 +156,7 @@
          MOVE WS-GV TO WS-GLINT-UV(2)
          CALL STATIC "cc_vk_glint_offset" USING BY REFERENCE WS-GLINT-UV(1)
 *>       The vibrant mode names the frame's passes (CC-0071; shim-abi section 9): the shadow pass (the sections and figures around the eye
-*>       seen from the light, depth only) while the frame has a direct light, then the main pass. The other modes name none.
+*>       seen from the light, depth only) while the frame has a direct light, then the HDR pass. The other modes name none.
          IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
              IF RL-SH-ON = 1
                  CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-SHADOW BY REFERENCE RL-CLEAR(1)
@@ -161,11 +165,32 @@
                          BY VALUE RL-SH-TEX(WS-I) BY REFERENCE RL-SH-MATRIX(WS-I, 1)
                  END-PERFORM
              END-IF
-             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-MAIN BY REFERENCE RL-CLEAR(1)
+*>           The world and the hand are drawn into the HDR target (CC-0071). The hand stays there: it needs the depth target (its depth
+*>           clear) and takes the world's light and tone curve.
+             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-HDR BY REFERENCE RL-CLEAR(1)
+             MOVE 0 TO WS-UI
          END-IF
-         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-DRAW-COUNT
+*>       The UI of the vibrant mode (from the UI mesh's draw to the end of the list) is drawn in the final pass, over the tone-mapped
+*>       picture: before it (or at the end of a list without a UI draw: the comparison pictures) come the bloom chain (when the frame has
+*>       a bloom strength), then the final pass and the HDR target into it.
+         COMPUTE WS-LAST = RL-DRAW-COUNT + 1
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-LAST
+             MOVE MESH-SLOT-UI TO WS-SLOT
+             IF WS-I <= RL-DRAW-COUNT
+                 MOVE RL-D-SLOT(WS-I) TO WS-SLOT
+             END-IF
+             IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT AND WS-UI = 0 AND WS-SLOT = MESH-SLOT-UI
+                 MOVE 1 TO WS-UI
+                 IF RL-VB-PARAM(48) > 0
+                     CALL STATIC "cc_vk_bloom"
+                 END-IF
+                 CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-FINAL BY REFERENCE RL-CLEAR(1)
+                 CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-HDR
+             END-IF
 *>           Slot -1 is a depth clear, slot -2 sets the fog of the draws that follow from the record's first 13 matrix floats (the clouds' fog range).
              EVALUATE TRUE
+                 WHEN WS-I > RL-DRAW-COUNT
+                     CONTINUE
                  WHEN RL-D-SLOT(WS-I) = -1
                      CALL STATIC "cc_vk_clear_depth"
                  WHEN RL-D-SLOT(WS-I) = -2
@@ -175,11 +200,6 @@
                          BY VALUE RL-D-TEX(WS-I) BY REFERENCE RL-D-MATRIX(WS-I, 1)
              END-EVALUATE
          END-PERFORM
-*>       The final pass of the vibrant mode: the main pass's colour over the whole window.
-         IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
-             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-FINAL BY REFERENCE RL-CLEAR(1)
-             CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-COLOUR
-         END-IF
          CALL STATIC "cc_vk_frame_end"
          MOVE 1 TO L-PRESENTED
      END-IF

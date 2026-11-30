@@ -256,13 +256,42 @@
      MOVE "vibrant frame: with no world shown there is no shadow pass and the parameters are zero" TO TL-CASE
      COMPUTE TL-OBSERVED-N = RL-SH-ON * 10 + RL-VB-PARAM(5)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0071, HDR: the tone and bloom parameters (floats 45 to 51) are set whenever the mode is vibrant.
+     MOVE "vibrant frame: with no world shown the tone curve is the identity (exposure 1, knee 1), no bloom, no emission gain" TO TL-CASE
+     MOVE 110 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = RL-VB-PARAM(45) * 100 + RL-VB-PARAM(46) * 10 + RL-VB-PARAM(48) * 1000 + RL-VB-PARAM(50)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO WS-WORLD
+     MOVE 0 TO PL-HAS-SKY
+     MOVE 0 TO SK-U
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1, knee 0.75, threshold 0.9, bloom 0.40, emission from 13/15, gain 1, power 2; shading off" TO TL-CASE
+     MOVE "1000 750 900 400 867 1000 2000 0" TO TL-EXPECTED
+     PERFORM SHOW-TONE
+     MOVE "T" TO TL-MODE
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO PL-HAS-SKY
+     MOVE 1000 TO SK-U
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.12); the light from below is 0.55 x (1.00, 0.92, 0.80)" TO TL-CASE
+     MOVE "1000 750 900 120 867 1000 2000 1 550 506 440" TO TL-EXPECTED
+     PERFORM SHOW-TONE
+     COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(41) * 1000
+     COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(42) * 1000
+     COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(43) * 1000
+     STRING " " FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     MOVE "T" TO TL-MODE
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE 0 TO WS-WORLD
 *>   Noon, the camera looking along +Z with p00 = 1 and p11 = -1: the view position is (-x, y, z) of the point given from the eye, so
 *>   the light (0, 1, 0) is (0, 1, 0) there, and the view position (0, -5, 0) (5 under the eye) is the map's centre at depth 261/512.
      MOVE 1 TO WS-WORLD
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
      MOVE "vibrant frame: at noon in the vibrant mode: on, strength 1, light (0, 1, 0) in view space, the sun's tint, a shadow pass" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "1 1000 0 1000 0 520 447 328 1" TO TL-EXPECTED
+     MOVE "1 1000 0 1000 0 850 765 595 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-R
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
@@ -294,9 +323,9 @@
      PERFORM SHOW-VIEW
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.52 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
+     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.85 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 300416458520 TO TL-EXPECTED-N
+     MOVE 300680748850 TO TL-EXPECTED-N
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(17) * 1000
      COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(18) * 1000
@@ -352,6 +381,17 @@
      MOVE SPACES TO TL-OBSERVED
      STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+
+*> The tone part of the parameter block as text: floats 45 to 49 in thousandths, 50, 51 in thousandths, then float 5.
+ SHOW-TONE.
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-R
+     PERFORM VARYING WS-I FROM 45 BY 1 UNTIL WS-I > 51
+         COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(WS-I) * 1000
+         STRING FUNCTION TRIM(WS-E(1)) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     END-PERFORM
+     COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(5)
+     STRING FUNCTION TRIM(WS-E(1)) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R.
 
  SHOW-SUN.
      COMPUTE WS-E(1) ROUNDED = WS-DIR(1) * 1000

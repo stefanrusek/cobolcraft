@@ -98,7 +98,10 @@
 *>   5 = 1 (the mode's shading is on), 6 the direct light's strength, 7 the gain of the cosine; 9 to 11 the direction towards the light and 12 the constant depth
 *>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the depth bias per
 *>   slope; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
-*>   39 the largest slope.
+*>   39 the largest slope; 41 to 43 the light from below (level x tint);
+*> in the vibrant mode in every case (CC-0071, the HDR picture): 45 the exposure and 46 the knee of the tone curve (both 1 with no world
+*> shown), and with a world shown 47 the bloom threshold, 48 the bloom strength (between the night's and the day's by the daylight
+*> SK-U), 49 the emission's lower level (of 1), 50 its gain, 51 its power.
 *> and, when the strength is above 0, the shadow pass (RL-SH-ON 1, RL-SH-LIGHT, RL-SH-CENTRE, RL-SH-DIR).
 *> The fragment shader's view position of a point p given from the eye is F p with the rows (row 1 of projection x view) / p00, (row 2) /
 *> p11 and row 4 (world.vert); F is a rotation A and a translation t, so the matrix is light x F inverse = light x (A transposed, - A
@@ -139,9 +142,27 @@
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CC-VK-PARAMS
          MOVE 0 TO RL-VB-PARAM(WS-I)
      END-PERFORM
-     IF CL-LIGHT-MODE NOT = CC-LIGHT-VIBRANT OR L-WORLD NOT = 1 OR PL-HAS-SKY NOT = 1
+     IF CL-LIGHT-MODE NOT = CC-LIGHT-VIBRANT
          GOBACK
      END-IF
+*>   The way from the HDR target to the window: without a world the identity (exposure 1, knee 1, no bloom).
+     MOVE 1 TO RL-VB-PARAM(45) RL-VB-PARAM(46)
+     IF L-WORLD NOT = 1
+         GOBACK
+     END-IF
+     MOVE VB-EXPOSURE TO RL-VB-PARAM(45)
+     MOVE VB-TONE-KNEE TO RL-VB-PARAM(46)
+     MOVE VB-BLOOM-THRESHOLD TO RL-VB-PARAM(47)
+     COMPUTE RL-VB-PARAM(48) = VB-BLOOM-NIGHT + (VB-BLOOM-DAY - VB-BLOOM-NIGHT) * SK-U / 1000
+     COMPUTE RL-VB-PARAM(49) = VB-EMIT-LOW / 15
+     MOVE VB-EMIT-GAIN TO RL-VB-PARAM(50)
+     MOVE VB-EMIT-POWER TO RL-VB-PARAM(51)
+     IF PL-HAS-SKY NOT = 1
+         GOBACK
+     END-IF
+     COMPUTE RL-VB-PARAM(41) = VB-BOUNCE-LEVEL * VB-BOUNCE-R
+     COMPUTE RL-VB-PARAM(42) = VB-BOUNCE-LEVEL * VB-BOUNCE-G
+     COMPUTE RL-VB-PARAM(43) = VB-BOUNCE-LEVEL * VB-BOUNCE-B
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
      MOVE 0 TO WS-SIDE(1) WS-SIDE(2)
      MOVE 1 TO WS-SIDE(3)

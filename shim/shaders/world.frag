@@ -11,11 +11,13 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // from the screen-space derivatives of the view position) as rgb = normal / 2 + 0.5; 2 the depth of the shadow target at the vertex's
 // texture coordinate as a grey. Both diagnostic views write alpha 1 and no fog.
 // CC-0071, the vibrant mode: where the vertex hands on a sky part (in_sky.rgb, the shade in in_sky.a), the light becomes
-// light + sky part x (ambient + direct x min(max(N . L, 0) x p[1].z, 1) x visibility - shade): N the face normal on the eye's side, L the direction towards the sun or
+// light + emission (in_emit) + sky part x (ambient + direct x min(max(N . L, 0) x p[1].z, 1) x visibility - shade): N the face normal on the eye's side, L the direction towards the sun or
 // the moon in view space (p[2].xyz), ambient p[3].rgb, direct p[4].rgb. The visibility is the shadow test: the view position through the
 // matrix p[5] to p[8] into the shadow map's clip space; depth - bias (p[2].w + p[4].w x min(tan of the angle between N and L, p[9].z))
 // against the map over 4 x 4 texels, weighted (1 - f, 1, 1, f) along each axis (f the position between texels), a 3 x 3 texel box filter that
-// moves smoothly; it fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map.
+// moves smoothly; it fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map. The ambient is
+// mix(p[10].rgb, p[3].rgb, (1 + N . up) / 2), up the world's up direction in view space (the fog's). In the HDR pass the colour is stored
+// as computed (it may exceed 1).
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
 layout(set = 1, binding = 2) uniform sampler2D shadow_map;
 layout(location = 0) in vec2 in_uv;
@@ -24,6 +26,7 @@ layout(location = 2) in float in_alpha;
 layout(location = 3) in vec3 in_tint;
 layout(location = 4) in vec3 in_view;
 layout(location = 5) in vec4 in_sky;
+layout(location = 6) in float in_emit;
 layout(location = 0) out vec4 out_colour;
 
 float shadow_visibility(vec3 view, float nl) {
@@ -74,12 +77,15 @@ void main() {
     float e2 = push.rd_end;
     float v2 = cyl <= s2 ? 0.0 : (cyl >= e2 ? 1.0 : (cyl - s2) / (e2 - s2));
     vec3 normal = -normalize(cross(dFdx(in_view), dFdy(in_view)));
-    vec3 light = in_light;
+    vec3 light = in_light + in_emit;
     if (in_sky.r + in_sky.g + in_sky.b > 0.0) {
         // In the coordinates of the view position (z the depth into the picture) the face's side towards the eye is -normal.
         float nl = dot(-normal, params.p[2].xyz);
         float direct = nl > 0.0 ? min(nl * params.p[1].z, 1.0) * shadow_visibility(in_view, nl) : 0.0;
-        light += in_sky.rgb * (params.p[3].rgb + params.p[4].rgb * direct - in_sky.a);
+        // The ambient part by the face: the sky's (p[3]) on a face that looks up, the light from below (p[10]) on one that looks down.
+        float up = dot(-normal, vec3(push.up_x, push.up_y, push.up_z));
+        vec3 ambient = mix(params.p[10].rgb, params.p[3].rgb, clamp(up * 0.5 + 0.5, 0.0, 1.0));
+        light += in_sky.rgb * (ambient + params.p[4].rgb * direct - in_sky.a);
     }
     vec3 colour = texel.rgb * in_tint * light;
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);

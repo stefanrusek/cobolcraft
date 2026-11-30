@@ -89,6 +89,12 @@
      PERFORM RUN-FILL
      MOVE "7 41 7 7 41 7 cobolcraft:glowtube[lit=true]" TO WS-A
      PERFORM RUN-FILL
+     MOVE "20 40 20 30 46 30 cobolcraft:greystone" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "21 41 21 29 45 29 cobolcraft:void" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "25 43 30 25 43 30 cobolcraft:glowtube[lit=true]" TO WS-A
+     PERFORM RUN-FILL
      MOVE 1 TO CL-CAM-SET
      COMPUTE CL-CAM-X = WS-BX + 0.5
      COMPUTE CL-CAM-Y = WS-BY + 52
@@ -167,11 +173,11 @@
      MOVE RECT-EAST TO WS-RECT-B
      MOVE "970 1030" TO WS-RANGE
      PERFORM RUN-COMPARE
-     MOVE "acceptance CC-0071 shadows: Given noon Then vibrant's sunlit ground is brighter than vanilla's, by 1 to 12 %" TO TL-CASE
+     MOVE "acceptance CC-0071 shadows: Given noon Then vibrant's sunlit ground is brighter than vanilla's, by 10 to 40 %" TO TL-CASE
      MOVE "noon/vibrant.png" TO WS-PIC-A
      MOVE "noon/vanilla.png" TO WS-PIC-B
      MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
-     MOVE "1010 1120" TO WS-RANGE
+     MOVE "1100 1400" TO WS-RANGE
      PERFORM RUN-COMPARE
      MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (at most 0.8)" TO TL-CASE
      MOVE "morning/vibrant.png" TO WS-PIC-A
@@ -179,7 +185,31 @@
      MOVE "0 800" TO WS-RANGE
      PERFORM RUN-COMPARE
 
-*>   The closed room: no sky light, so vibrant draws what vanilla draws.
+*>   CC-0071, bloom: a closed hall (no sky light) with a lit glowtube in the middle of its far wall, 7.5 blocks in front of the camera
+*>   (a block is 45.7 pixels there: the glowtube's face is the pixels 404 to 450 about the picture's centre). In vibrant the wall just
+*>   beside the glowtube is brighter than in vanilla (the glow), far from it the wall is as in vanilla.
+     MOVE 0 TO CL-CAM-PITCH
+     COMPUTE CL-CAM-X = WS-BX + 25.5
+     COMPUTE CL-CAM-Y = WS-BY + 43.5
+     COMPUTE CL-CAM-Z = WS-BZ + 22.5
+     MOVE "hall" TO WS-RUN
+     MOVE 18000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 bloom: Given a lit glowtube in a dark hall Then in vibrant the wall just beside it is brighter than in vanilla by 8 % or more at night" TO TL-CASE
+     MOVE "hall/vibrant.png" TO WS-PIC-A
+     MOVE "hall/vanilla.png" TO WS-PIC-B
+     MOVE "455 230 8 20" TO WS-RECT-A WS-RECT-B
+     MOVE "1080 100000" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 bloom: Given the hall Then four blocks from the glowtube the vibrant wall is as bright as vanilla's (within 6 %)" TO TL-CASE
+     MOVE "640 230 20 20" TO WS-RECT-A WS-RECT-B
+     MOVE "940 1060" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 bloom: Given the hall Then the glowtube's face is at least as bright in vibrant as in vanilla" TO TL-CASE
+     MOVE "417 230 20 20" TO WS-RECT-A WS-RECT-B
+     MOVE "1000 100000" TO WS-RANGE
+     PERFORM RUN-COMPARE
+*>   The closed room: no sky light, so vibrant draws the wall about as vanilla draws it (the tone curve and the emission aside).
      COMPUTE CL-CAM-X = WS-BX + 8.5
      COMPUTE CL-CAM-Y = WS-BY + 42.5
      COMPUTE CL-CAM-Z = WS-BZ + 8.5
@@ -188,10 +218,12 @@
      MOVE 6000 TO WS-TIME
      MOVE 1 TO CL-SHOT-EXIT
      PERFORM RUN-SHOTS
-     MOVE "acceptance CC-0071 shadows: Given a closed room without sky light Then the vibrant picture is the vanilla picture, byte for byte" TO TL-CASE
-     MOVE LOW-VALUES TO WS-COMMAND
-     STRING "cmp -s " WS-DIR(1:WS-DIR-LENGTH) "/room/vanilla.png " WS-DIR(1:WS-DIR-LENGTH) "/room/vibrant.png" DELIMITED BY SIZE INTO WS-COMMAND
-     PERFORM RUN-COMMAND
+     MOVE "acceptance CC-0071 shadows: Given a closed room without sky light Then the vibrant wall keeps vanilla's brightness (within 12 %)" TO TL-CASE
+     MOVE "room/vibrant.png" TO WS-PIC-A
+     MOVE "room/vanilla.png" TO WS-PIC-B
+     MOVE "360 230 20 20" TO WS-RECT-A WS-RECT-B
+     MOVE "880 1120" TO WS-RANGE
+     PERFORM RUN-COMPARE
      MOVE "acceptance CC-0071 shadows: Given the room Then it is lit (the glowtube): the wall is brighter than 1/10 of the sunlit ground at noon" TO TL-CASE
      MOVE "room/vibrant.png" TO WS-PIC-A
      MOVE "noon/vanilla.png" TO WS-PIC-B

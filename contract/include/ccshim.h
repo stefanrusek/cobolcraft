@@ -253,7 +253,7 @@ void cc_vk_params(const float *values);
 /* §9 addition (CC-0070, the renderer with several passes). A frame has up to three passes, begun in this order, each at most once:
  * CC_PASS_SHADOW draws depth only into a square target of CC_VK_SHADOW_SIZE pixels a side (pipeline CC_PIPE_DEPTH only), CC_PASS_MAIN
  * draws into an offscreen colour and depth target of the window's extent (the pipelines 0 to 6), CC_PASS_FINAL draws into the window
- * (cc_vk_fullscreen and CC_PIPE_UI only; no depth). Every frame in flight has its own three targets. cc_vk_pass_begin ends the pass that
+ * (cc_vk_fullscreen, CC_PIPE_UI and, since CC-0071, CC_PIPE_GLINT; no depth). Every frame in flight has its own three targets. cc_vk_pass_begin ends the pass that
  * is open and begins `pass`, clearing its colour to clear_rgba and its depth to 1; a pass out of order or begun twice is fatal. The
  * final pass begun before the main pass runs an empty main pass first. cc_vk_pass_end ends the open pass (nothing when none is open).
  * A draw or cc_vk_clear_depth while no pass has been begun, or after only the shadow pass, begins the main pass with the clear colour of
@@ -270,10 +270,12 @@ void cc_vk_params(const float *values);
 #define CC_PIPE_DEPTH     7
 #define CC_PASS_SHADOW    0
 #define CC_PASS_MAIN      1
-#define CC_PASS_FINAL     2
+#define CC_PASS_HDR       2
+#define CC_PASS_FINAL     3
 #define CC_SOURCE_COLOUR  0
 #define CC_SOURCE_DEPTH   1
 #define CC_SOURCE_SHADOW  2
+#define CC_SOURCE_HDR     3
 #define CC_VIEW_NONE      0
 #define CC_VIEW_NORMAL    1
 #define CC_VIEW_SHADOW    2
@@ -281,6 +283,26 @@ void cc_vk_params(const float *values);
 void cc_vk_pass_begin(int32_t pass, const float clear_rgba[4]);
 void cc_vk_pass_end(void);
 void cc_vk_fullscreen(int32_t source);
+
+/* §9 addition (CC-0071, the HDR pass, the bloom chain and the UI in the final pass). CC_PASS_HDR is the main pass on a float colour
+ * target (R16G16B16A16_SFLOAT, window extent; the same depth target and the same pipelines 0 to 6 as CC_PASS_MAIN): colours are stored
+ * as the shaders compute them, values above 1 included. A frame has the main pass or the HDR pass: beginning one after the other is
+ * fatal. Every frame in flight has its own HDR target and CC_VK_BLOOM_LEVELS bloom targets (float, each half the extent of the one
+ * before, the first half the window's). cc_vk_init is fatal when the device cannot draw into, blend into and sample that format linearly.
+ * cc_vk_bloom, after the frame's HDR pass (it ends it) and at most once, runs the bloom chain: target 1 = the HDR colour averaged over
+ * 4 x 4 texels, each channel reduced by the threshold (min(max(c - threshold, 0), 16)); targets 2 to CC_VK_BLOOM_LEVELS = the target
+ * before averaged the same way; then from the smallest upwards each target has the next smaller one added to it, filtered over four
+ * linear taps one texel of the smaller target apart. Anywhere else cc_vk_bloom is fatal; a draw after it and before the final pass is
+ * fatal like any draw after the main pass ended.
+ * cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass writes the tone-mapped picture: per channel
+ * curve((hdr + strength x bloom target 1, sampled linearly) x exposure) with curve(x) = x up to the knee k and
+ * k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it, alpha 1; the bloom term is left out in a frame without cc_vk_bloom. The values
+ * come from the parameter block of the frame: float 44 exposure, 45 knee, 46 threshold, 47 strength. cc_vk_frame_end of a frame whose
+ * last pass is the HDR pass runs the final pass with cc_vk_fullscreen(CC_SOURCE_HDR).
+ * The final pass also has CC_PIPE_GLINT (no depth target: every fragment passes), so a UI with glint draws can be drawn there, over
+ * the tone-mapped picture and untouched by it. */
+#define CC_VK_BLOOM_LEVELS 4
+void cc_vk_bloom(void);
 
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in
