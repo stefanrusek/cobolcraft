@@ -11,7 +11,7 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // from the screen-space derivatives of the view position) as rgb = normal / 2 + 0.5; 2 the depth of the shadow target at the vertex's
 // texture coordinate as a grey. Both diagnostic views write alpha 1 and no fog.
 // CC-0071, the vibrant mode: where the vertex hands on a sky part (in_sky.rgb, the shade in in_sky.a), the light becomes
-// light + sky part x (ambient + direct x max(N . L, 0) x visibility - shade): N the face normal on the eye's side, L the direction towards the sun or
+// light + sky part x (ambient + direct x min(max(N . L, 0) x p[1].z, 1) x visibility - shade): N the face normal on the eye's side, L the direction towards the sun or
 // the moon in view space (p[2].xyz), ambient p[3].rgb, direct p[4].rgb. The visibility is the shadow test: the view position through the
 // matrix p[5] to p[8] into the shadow map's clip space; depth - bias (p[2].w + p[4].w x min(tan of the angle between N and L, p[9].z))
 // against the map over 4 x 4 texels, weighted (1 - f, 1, 1, f) along each axis (f the position between texels), a 3 x 3 texel box filter that
@@ -78,7 +78,7 @@ void main() {
     if (in_sky.r + in_sky.g + in_sky.b > 0.0) {
         // In the coordinates of the view position (z the depth into the picture) the face's side towards the eye is -normal.
         float nl = dot(-normal, params.p[2].xyz);
-        float direct = nl > 0.0 ? nl * shadow_visibility(in_view, nl) : 0.0;
+        float direct = nl > 0.0 ? min(nl * params.p[1].z, 1.0) * shadow_visibility(in_view, nl) : 0.0;
         light += in_sky.rgb * (params.p[3].rgb + params.p[4].rgb * direct - in_sky.a);
     }
     vec3 colour = texel.rgb * in_tint * light;

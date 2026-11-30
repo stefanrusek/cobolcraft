@@ -19,17 +19,20 @@
  78 VB-MOON-STRENGTH        VALUE 0.3.
 *> The sky light of a face is split: the ambient part (what a shadow keeps) and the direct part (times the cosine between the face normal
 *> and the light, times the shadow test): each a level and a tint (red, green, blue).
- 78 VB-AMBIENT-LEVEL        VALUE 0.55.
- 78 VB-AMBIENT-R            VALUE 0.80.
- 78 VB-AMBIENT-G            VALUE 0.90.
+ 78 VB-AMBIENT-LEVEL        VALUE 0.64.
+ 78 VB-AMBIENT-R            VALUE 0.86.
+ 78 VB-AMBIENT-G            VALUE 0.93.
  78 VB-AMBIENT-B            VALUE 1.00.
- 78 VB-DIRECT-LEVEL         VALUE 0.62.
+ 78 VB-DIRECT-LEVEL         VALUE 0.52.
  78 VB-SUN-R                VALUE 1.00.
- 78 VB-SUN-G                VALUE 0.92.
- 78 VB-SUN-B                VALUE 0.78.
+ 78 VB-SUN-G                VALUE 0.86.
+ 78 VB-SUN-B                VALUE 0.63.
  78 VB-MOON-R               VALUE 0.80.
  78 VB-MOON-G               VALUE 0.88.
  78 VB-MOON-B               VALUE 1.00.
+*> The direct part is not the plain cosine: it is min(1, cosine x VB-DIRECT-GAIN), so a face the light meets at more than about 24 degrees
+*> is fully lit and the ground keeps its brightness while the sun is low.
+ 78 VB-DIRECT-GAIN          VALUE 2.5.
 *> The sky light levels (of 15) between which a face counts as open to the sky (0 below the first, fully from the second).
  78 VB-SKY-LOW              VALUE 0.
  78 VB-SKY-HIGH             VALUE 15.

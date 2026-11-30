@@ -262,7 +262,7 @@
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
      MOVE "vibrant frame: at noon in the vibrant mode: on, strength 1, light (0, 1, 0) in view space, the sun's tint, a shadow pass" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "1 1000 0 1000 0 620 570 484 1" TO TL-EXPECTED
+     MOVE "1 1000 0 1000 0 520 447 328 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-R
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
@@ -294,9 +294,9 @@
      PERFORM SHOW-VIEW
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.62 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
+     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.52 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 300496546620 TO TL-EXPECTED-N
+     MOVE 300416458520 TO TL-EXPECTED-N
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(17) * 1000
      COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(18) * 1000

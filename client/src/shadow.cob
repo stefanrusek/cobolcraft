@@ -95,7 +95,7 @@
 *> USING CLIENT-STATE, world shown (BINARY-LONG, 1 = the world is drawn this frame), projection x view (16 FLOAT-LONG, column-major), eye
 *> (3 FLOAT-LONG, world): empties the frame's shadow pass and the mode's parameters; in the vibrant mode, with the world shown in a
 *> dimension with sky light, sets the parameters (RL-VB-PARAM, the floats of the parameter block, 1 the first):
-*>   5 = 1 (the mode's shading is on), 6 the direct light's strength; 9 to 11 the direction towards the light and 12 the constant depth
+*>   5 = 1 (the mode's shading is on), 6 the direct light's strength, 7 the gain of the cosine; 9 to 11 the direction towards the light and 12 the constant depth
 *>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the depth bias per
 *>   slope; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
 *>   39 the largest slope.
@@ -178,6 +178,7 @@
      END-PERFORM
      MOVE 1 TO RL-VB-PARAM(5)
      MOVE WS-STRENGTH TO RL-VB-PARAM(6)
+     MOVE VB-DIRECT-GAIN TO RL-VB-PARAM(7)
      COMPUTE WS-TEXEL-DEPTH = (2 * WS-HALF / WS-SIZE) / (2 * WS-DEPTH)
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 3
          COMPUTE RL-VB-PARAM(8 + WS-R) = WS-A(WS-R * 3 - 2) * WS-DIR(1) + WS-A(WS-R * 3 - 1) * WS-DIR(2) + WS-A(WS-R * 3) * WS-DIR(3)
