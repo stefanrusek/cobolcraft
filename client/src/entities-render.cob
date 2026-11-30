@@ -227,9 +227,6 @@
  01 WS-DY                  FLOAT-LONG.
  01 WS-DZ                  FLOAT-LONG.
  01 WS-DOT                 FLOAT-LONG.
- 01 WS-SH-X                FLOAT-LONG.
- 01 WS-SH-Y                FLOAT-LONG.
- COPY CLVIBRANT.
  01 WS-FZERO               FLOAT-LONG VALUE 0.
  01 WS-BOX.
     05 WS-CORNER           FLOAT-LONG OCCURS 6 TIMES.
@@ -285,14 +282,9 @@
                  END-IF
              END-PERFORM
 *>           The vibrant mode's shadow pass draws this mesh from the light (CC-0071): an entity outside the view stays in the mesh while
-*>           it is inside the shadow map (within the map's half extent plus the sphere's 6 blocks along both of the map's axes), so that
-*>           its shadow falls into the view.
+*>           its shadow can fall into the view (SHADOW-ENTITY).
              IF WS-SEEN = 0 AND RL-SH-ON = 1
-                 COMPUTE WS-SH-X = RL-SH-LIGHT(1) * WS-DX + RL-SH-LIGHT(5) * WS-DY + RL-SH-LIGHT(9) * WS-DZ + RL-SH-LIGHT(13)
-                 COMPUTE WS-SH-Y = RL-SH-LIGHT(2) * WS-DX + RL-SH-LIGHT(6) * WS-DY + RL-SH-LIGHT(10) * WS-DZ + RL-SH-LIGHT(14)
-                 IF FUNCTION ABS(WS-SH-X) <= 1 + 6 / VB-SHADOW-HALF AND FUNCTION ABS(WS-SH-Y) <= 1 + 6 / VB-SHADOW-HALF
-                     MOVE 1 TO WS-SEEN
-                 END-IF
+                 CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-DX WS-DY WS-DZ WS-SEEN
              END-IF
          END-IF
          IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "end_crystal" AND EN-BP(WS-R) = 1

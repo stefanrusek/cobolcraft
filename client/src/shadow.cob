@@ -293,6 +293,7 @@
      CALL "VIBRANT-TONE" USING CLIENT-STATE WS-STRENGTH WS-TONE-TABLE
      IF WS-STRENGTH > 0
          MOVE 1 TO RL-SH-ON
+         CALL "SHADOW-PREPARE" USING CLIENT-STATE
          MOVE WS-TONE(8) TO RL-VB-PARAM(53)
          MOVE VB-AIR-FORWARD TO RL-VB-PARAM(54)
          MOVE VB-AIR-OPEN TO RL-VB-PARAM(44)
@@ -360,22 +361,57 @@
  END PROGRAM VIBRANT-FRAME.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. SHADOW-PREPARE.
+*> USING CLIENT-STATE: what SHADOW-SECTION needs of the frame's two shadow matrices (RL-SH-LIGHT, RL-SH-FAR-LIGHT) and of the first map's
+*> half extent along its second axis (RL-SH-HALF2), worked out once a frame: RL-SH-SHORT, RL-SH-FAR-SHORT, RL-SH-MID, RL-SH-REACH and
+*> RL-SH-REACH-LOW. A section's centre is inside a map while both clip coordinates are within 1 + 14 / the axis's half extent (14
+*> blocks: half the section's diagonal).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLVIBRANT.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 12
+         MOVE RL-SH-LIGHT(WS-I) TO RL-SH-SHORT(WS-I)
+         MOVE RL-SH-FAR-LIGHT(WS-I) TO RL-SH-FAR-SHORT(WS-I)
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 2
+         COMPUTE RL-SH-MID(WS-I) = RL-SH-LIGHT(12 + WS-I) + 8 * (RL-SH-LIGHT(WS-I) + RL-SH-LIGHT(4 + WS-I) + RL-SH-LIGHT(8 + WS-I))
+         COMPUTE RL-SH-MID(2 + WS-I) = RL-SH-FAR-LIGHT(12 + WS-I)
+             + 8 * (RL-SH-FAR-LIGHT(WS-I) + RL-SH-FAR-LIGHT(4 + WS-I) + RL-SH-FAR-LIGHT(8 + WS-I))
+     END-PERFORM
+     COMPUTE RL-SH-REACH(1) = (1 + 14 / VB-SHADOW-HALF) * 65536
+     COMPUTE RL-SH-REACH(2) = (1 + 14 / RL-SH-HALF2) * 65536
+     COMPUTE RL-SH-REACH(3) = (1 + 14 / VB-SHADOW-FAR-HALF) * 65536
+     COMPUTE RL-SH-REACH(4) = (1 + 14 * VB-SHADOW-HALF / (RL-SH-HALF2 * VB-SHADOW-FAR-HALF)) * 65536
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
+         COMPUTE RL-SH-REACH-LOW(WS-I) = 0 - RL-SH-REACH(WS-I)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM SHADOW-PREPARE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. SHADOW-SECTION.
 *> USING CLIENT-STATE, mesh slot (BINARY-LONG), the offsets of the section's lowest corner from the eye (x, y, z: FLOAT-LONG): appends the
 *> section's draw to the shadow pass (the block atlas; matrix light x the translation by the offsets) when the section's centre is within
 *> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes (each axis with
 *> its own half extent: the second axis's is RL-SH-HALF2), and the list has room;
 *> and to the second map's list (RL-SH-FAR-DRAW) by the same test with that map's matrix and half extent.
+*> The frame's part of the work is SHADOW-PREPARE's (run after the matrices are set): the centre's clip coordinate is compared as a whole
+*> number of 1/65536 (RL-SH-REACH), one axis at a time, and the matrix's first 12 numbers are copied as single floats (RL-SH-SHORT).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
- COPY CLVIBRANT.
  COPY CCSHIM.
- 01 WS-CLIP                FLOAT-LONG OCCURS 4 TIMES.
- 01 WS-REACH               FLOAT-LONG.
- 01 WS-REACH2              FLOAT-LONG.
+ 01 WS-AT                  BINARY-LONG.
+ 01 WS-HIGH                BINARY-LONG.
+ 01 WS-LOW                 BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
  01 WS-I                   BINARY-LONG.
+ 01 K-1                    BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-SLOT                 BINARY-LONG.
@@ -383,53 +419,94 @@
  01 L-OFF-Y                FLOAT-LONG.
  01 L-OFF-Z                FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-SLOT L-OFF-X L-OFF-Y L-OFF-Z.
-*>   The second map first (CC-0071): the same test with its matrix and half extent, into its own list.
-     COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-FAR-HALF
-     COMPUTE WS-REACH2 = 1 + 14 * VB-SHADOW-HALF / (RL-SH-HALF2 * VB-SHADOW-FAR-HALF)
-     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
-         COMPUTE WS-CLIP(WS-R) = RL-SH-FAR-LIGHT(WS-R) * L-OFF-X + RL-SH-FAR-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-FAR-LIGHT(8 + WS-R) * L-OFF-Z
-             + RL-SH-FAR-LIGHT(12 + WS-R)
-     END-PERFORM
-     IF FUNCTION ABS(WS-CLIP(1) + 8 * (RL-SH-FAR-LIGHT(1) + RL-SH-FAR-LIGHT(5) + RL-SH-FAR-LIGHT(9))) <= WS-REACH
-         AND FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-FAR-LIGHT(2) + RL-SH-FAR-LIGHT(6) + RL-SH-FAR-LIGHT(10))) <= WS-REACH2
-         AND RL-SH-FAR-COUNT < CL-MAX-SHADOW-DRAWS
-         ADD 1 TO RL-SH-FAR-COUNT
-         MOVE L-SLOT TO RL-SH-FAR-SLOT(RL-SH-FAR-COUNT)
-         MOVE CC-TEX-BLOCKS TO RL-SH-FAR-TEX(RL-SH-FAR-COUNT)
-         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 12
-             MOVE RL-SH-FAR-LIGHT(WS-I) TO RL-SH-FAR-MATRIX(RL-SH-FAR-COUNT, WS-I)
-         END-PERFORM
-         PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
-             MOVE WS-CLIP(WS-R) TO RL-SH-FAR-MATRIX(RL-SH-FAR-COUNT, 12 + WS-R)
-         END-PERFORM
+*>   The second map first (CC-0071), into its own list.
+     MOVE RL-SH-REACH(3) TO WS-HIGH
+     MOVE RL-SH-REACH-LOW(3) TO WS-LOW
+     COMPUTE WS-AT = (RL-SH-FAR-LIGHT(1) * L-OFF-X + RL-SH-FAR-LIGHT(5) * L-OFF-Y + RL-SH-FAR-LIGHT(9) * L-OFF-Z + RL-SH-MID(3)) * 65536
+     IF WS-AT <= WS-HIGH AND WS-AT >= WS-LOW AND RL-SH-FAR-COUNT < CL-MAX-SHADOW-DRAWS
+         MOVE RL-SH-REACH(4) TO WS-HIGH
+         MOVE RL-SH-REACH-LOW(4) TO WS-LOW
+         COMPUTE WS-AT = (RL-SH-FAR-LIGHT(2) * L-OFF-X + RL-SH-FAR-LIGHT(6) * L-OFF-Y + RL-SH-FAR-LIGHT(10) * L-OFF-Z + RL-SH-MID(4)) * 65536
+         IF WS-AT <= WS-HIGH AND WS-AT >= WS-LOW
+             ADD 1 TO RL-SH-FAR-COUNT
+             MOVE RL-SH-FAR-COUNT TO WS-N
+             MOVE L-SLOT TO RL-SH-FAR-SLOT(WS-N)
+             MOVE CC-TEX-BLOCKS TO RL-SH-FAR-TEX(WS-N)
+             PERFORM VARYING WS-I FROM K-1 BY 1 UNTIL WS-I > 12
+                 MOVE RL-SH-FAR-SHORT(WS-I) TO RL-SH-FAR-MATRIX(WS-N, WS-I)
+             END-PERFORM
+             PERFORM VARYING WS-R FROM K-1 BY 1 UNTIL WS-R > 4
+                 COMPUTE RL-SH-FAR-MATRIX(WS-N, 12 + WS-R) = RL-SH-FAR-LIGHT(WS-R) * L-OFF-X + RL-SH-FAR-LIGHT(4 + WS-R) * L-OFF-Y
+                     + RL-SH-FAR-LIGHT(8 + WS-R) * L-OFF-Z + RL-SH-FAR-LIGHT(12 + WS-R)
+             END-PERFORM
+         END-IF
      END-IF
      IF RL-SH-COUNT >= CL-MAX-SHADOW-DRAWS
          GOBACK
      END-IF
-*>   The centre in clip space: inside while both coordinates are within 1 + 14 / half extent.
-     COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-HALF
-     COMPUTE WS-REACH2 = 1 + 14 / RL-SH-HALF2
-     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
-         COMPUTE WS-CLIP(WS-R) = RL-SH-LIGHT(WS-R) * L-OFF-X + RL-SH-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-LIGHT(8 + WS-R) * L-OFF-Z
-             + RL-SH-LIGHT(12 + WS-R)
-     END-PERFORM
-     IF FUNCTION ABS(WS-CLIP(1) + 8 * (RL-SH-LIGHT(1) + RL-SH-LIGHT(5) + RL-SH-LIGHT(9))) > WS-REACH
+     MOVE RL-SH-REACH(1) TO WS-HIGH
+     MOVE RL-SH-REACH-LOW(1) TO WS-LOW
+     COMPUTE WS-AT = (RL-SH-LIGHT(1) * L-OFF-X + RL-SH-LIGHT(5) * L-OFF-Y + RL-SH-LIGHT(9) * L-OFF-Z + RL-SH-MID(1)) * 65536
+     IF WS-AT > WS-HIGH OR WS-AT < WS-LOW
          GOBACK
      END-IF
-     IF FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-LIGHT(2) + RL-SH-LIGHT(6) + RL-SH-LIGHT(10))) > WS-REACH2
+     MOVE RL-SH-REACH(2) TO WS-HIGH
+     MOVE RL-SH-REACH-LOW(2) TO WS-LOW
+     COMPUTE WS-AT = (RL-SH-LIGHT(2) * L-OFF-X + RL-SH-LIGHT(6) * L-OFF-Y + RL-SH-LIGHT(10) * L-OFF-Z + RL-SH-MID(2)) * 65536
+     IF WS-AT > WS-HIGH OR WS-AT < WS-LOW
          GOBACK
      END-IF
      ADD 1 TO RL-SH-COUNT
-     MOVE L-SLOT TO RL-SH-SLOT(RL-SH-COUNT)
-     MOVE CC-TEX-BLOCKS TO RL-SH-TEX(RL-SH-COUNT)
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 12
-         MOVE RL-SH-LIGHT(WS-I) TO RL-SH-MATRIX(RL-SH-COUNT, WS-I)
+     MOVE RL-SH-COUNT TO WS-N
+     MOVE L-SLOT TO RL-SH-SLOT(WS-N)
+     MOVE CC-TEX-BLOCKS TO RL-SH-TEX(WS-N)
+     PERFORM VARYING WS-I FROM K-1 BY 1 UNTIL WS-I > 12
+         MOVE RL-SH-SHORT(WS-I) TO RL-SH-MATRIX(WS-N, WS-I)
      END-PERFORM
-     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
-         MOVE WS-CLIP(WS-R) TO RL-SH-MATRIX(RL-SH-COUNT, 12 + WS-R)
+     PERFORM VARYING WS-R FROM K-1 BY 1 UNTIL WS-R > 4
+         COMPUTE RL-SH-MATRIX(WS-N, 12 + WS-R) = RL-SH-LIGHT(WS-R) * L-OFF-X + RL-SH-LIGHT(4 + WS-R) * L-OFF-Y
+             + RL-SH-LIGHT(8 + WS-R) * L-OFF-Z + RL-SH-LIGHT(12 + WS-R)
      END-PERFORM
      GOBACK.
  END PROGRAM SHADOW-SECTION.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. SHADOW-ENTITY.
+*> USING CLIENT-STATE, a point from the eye (x, y, z: FLOAT-LONG; an entity's feet and a block above them), answer out (BINARY-LONG):
+*> 1 when a figure there that is outside the view (ENTITIES-MESH: a sphere of 6 blocks round the point) stays in the entity mesh for
+*> the shadow pass, else 0. It stays while the sphere is inside the first shadow map (within the map's half extent plus 6 blocks along
+*> both of the map's axes) and the sphere, moved VB-ENTITY-REACH blocks along the light's way, is not wholly behind one plane of the
+*> view (RL-CULL-PLANE) both where it is and where it ends: a shadow that cannot reach the view costs no mesh.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLVIBRANT.
+ 01 WS-AT                  FLOAT-LONG.
+ 01 WS-END                 FLOAT-LONG.
+ 01 WS-FZERO               FLOAT-LONG VALUE 0.
+ 01 WS-P                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-DX                   FLOAT-LONG.
+ 01 L-DY                   FLOAT-LONG.
+ 01 L-DZ                   FLOAT-LONG.
+ 01 L-SEEN                 BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-DX L-DY L-DZ L-SEEN.
+     MOVE 0 TO L-SEEN
+     PERFORM VARYING WS-P FROM 0 BY 3 UNTIL WS-P > 9
+         COMPUTE WS-AT = RL-CULL-PLANE(WS-P + 1) * L-DX + RL-CULL-PLANE(WS-P + 2) * L-DY + RL-CULL-PLANE(WS-P + 3) * L-DZ + 6
+         COMPUTE WS-END = WS-AT - VB-ENTITY-REACH * (RL-CULL-PLANE(WS-P + 1) * RL-SH-DIR(1) + RL-CULL-PLANE(WS-P + 2) * RL-SH-DIR(2)
+             + RL-CULL-PLANE(WS-P + 3) * RL-SH-DIR(3))
+         IF WS-AT < WS-FZERO AND WS-END < WS-FZERO
+             GOBACK
+         END-IF
+     END-PERFORM
+     COMPUTE WS-AT = RL-SH-LIGHT(1) * L-DX + RL-SH-LIGHT(5) * L-DY + RL-SH-LIGHT(9) * L-DZ + RL-SH-LIGHT(13)
+     COMPUTE WS-END = RL-SH-LIGHT(2) * L-DX + RL-SH-LIGHT(6) * L-DY + RL-SH-LIGHT(10) * L-DZ + RL-SH-LIGHT(14)
+     IF FUNCTION ABS(WS-AT) <= 1 + 6 / VB-SHADOW-HALF AND FUNCTION ABS(WS-END) <= 1 + 6 / VB-SHADOW-HALF
+         MOVE 1 TO L-SEEN
+     END-IF
+     GOBACK.
+ END PROGRAM SHADOW-ENTITY.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SHADOW-EYE-DRAW.

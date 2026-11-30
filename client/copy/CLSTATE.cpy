@@ -1616,6 +1616,15 @@
           15 RL-SH-FAR-SLOT  BINARY-LONG.
           15 RL-SH-FAR-TEX   BINARY-LONG.
           15 RL-SH-FAR-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
+*>     What SHADOW-SECTION needs of the two maps, worked out once a frame (SHADOW-PREPARE; CC-0071): the first 12 numbers of each matrix as
+*>     the draws hold them; per map and axis (the first map's two axes, then the second's) the section centre's part of the clip
+*>     coordinate (the matrix's fourth column + 8 x the sum of the axis's row) and the reach of a section's centre and its negative in
+*>     1/65536 of the clip space.
+       10 RL-SH-SHORT OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-SH-FAR-SHORT OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-SH-MID OCCURS 4 TIMES FLOAT-LONG.
+       10 RL-SH-REACH OCCURS 4 TIMES BINARY-LONG.
+       10 RL-SH-REACH-LOW OCCURS 4 TIMES BINARY-LONG.
        10 RL-EN-VERTEX OCCURS 49152 TIMES.
           15 RL-EN-X         FLOAT-SHORT.
           15 RL-EN-Y         FLOAT-SHORT.

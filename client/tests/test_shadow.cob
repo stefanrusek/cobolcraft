@@ -198,6 +198,71 @@
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
          MOVE WS-M(WS-R) TO RL-SH-FAR-LIGHT(WS-R)
      END-PERFORM
+     CALL "SHADOW-PREPARE" USING CLIENT-STATE
+     MOVE "shadow prepare: the reach of a section's centre in 1/65536 of the clip space: (1 + 14 / 64) and (1 + 14 / 128) x 65536 along both axes, the low ends their negatives" TO TL-CASE
+     MOVE "79872 79872 72704 72704 -79872 -79872 -72704 -72704" TO TL-EXPECTED
+     MOVE "T" TO TL-MODE
+     MOVE SPACES TO TL-OBSERVED
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
+         MOVE RL-SH-REACH(WS-R) TO WS-E(WS-R)
+     END-PERFORM
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " FUNCTION TRIM(WS-E(4)) " " DELIMITED BY SIZE INTO TL-OBSERVED
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
+         MOVE RL-SH-REACH-LOW(WS-R) TO WS-E(WS-R)
+     END-PERFORM
+     STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " FUNCTION TRIM(WS-E(4)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "shadow prepare: the first 12 numbers of each matrix as single floats (x 1000: 1/64 and 1/128 are 15.625 and 7.8125 along the first axis), the centre's part 8 x the axis's row" TO TL-CASE
+     MOVE "16 8 125 63" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 0 TO WS-CY
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 12
+         COMPUTE WS-CY = WS-CY + FUNCTION ABS(RL-SH-SHORT(WS-R) - RL-SH-LIGHT(WS-R)) + FUNCTION ABS(RL-SH-FAR-SHORT(WS-R) - RL-SH-FAR-LIGHT(WS-R))
+     END-PERFORM
+     COMPUTE WS-E(1) ROUNDED = (FUNCTION ABS(RL-SH-SHORT(1)) + FUNCTION ABS(RL-SH-SHORT(5)) + FUNCTION ABS(RL-SH-SHORT(9))) * 1000 + WS-CY * 1000000
+     COMPUTE WS-E(2) ROUNDED = (FUNCTION ABS(RL-SH-FAR-SHORT(1)) + FUNCTION ABS(RL-SH-FAR-SHORT(5)) + FUNCTION ABS(RL-SH-FAR-SHORT(9))) * 1000
+     COMPUTE WS-E(3) ROUNDED = FUNCTION ABS(RL-SH-MID(1) - RL-SH-LIGHT(13)) * 1000
+     COMPUTE WS-E(4) ROUNDED = FUNCTION ABS(RL-SH-MID(3) - RL-SH-FAR-LIGHT(13)) * 1000
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " FUNCTION TRIM(WS-E(4)) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   An entity outside the view (SHADOW-ENTITY; the point is given from the eye): the view looks along +z, each of its four planes
+*>   45 degrees from the axis. Light overhead: a figure 20 blocks behind the eye at its height casts no shadow into the view; one 40
+*>   blocks up and 10 ahead (above the view) does: 64 blocks down the light's way it is inside; the same figure 80 blocks ahead is
+*>   outside the first map (64 + 6 blocks). The light low in the west (towards -x): the figure behind the eye still casts none (its
+*>   shadow runs east, behind the right plane); a figure 30 blocks west and 10 ahead (left of the view) casts one into the view.
+     MOVE 0 TO RL-CULL-PLANE(1) RL-CULL-PLANE(2) RL-CULL-PLANE(3) RL-CULL-PLANE(4) RL-CULL-PLANE(5) RL-CULL-PLANE(6)
+         RL-CULL-PLANE(7) RL-CULL-PLANE(8) RL-CULL-PLANE(9) RL-CULL-PLANE(10) RL-CULL-PLANE(11) RL-CULL-PLANE(12)
+     MOVE 0.70710678 TO RL-CULL-PLANE(1) RL-CULL-PLANE(3) RL-CULL-PLANE(6) RL-CULL-PLANE(8) RL-CULL-PLANE(9) RL-CULL-PLANE(12)
+     MOVE -0.70710678 TO RL-CULL-PLANE(4) RL-CULL-PLANE(11)
+     MOVE 0 TO RL-SH-DIR(1) RL-SH-DIR(3)
+     MOVE 1 TO RL-SH-DIR(2)
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 0 TO WS-OX WS-OY
+     MOVE -20 TO WS-OZ
+     CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-OX WS-OY WS-OZ WS-SLOT
+     MOVE WS-SLOT TO WS-E(1)
+     MOVE 40 TO WS-OY
+     MOVE 10 TO WS-OZ
+     CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-OX WS-OY WS-OZ WS-SLOT
+     MOVE WS-SLOT TO WS-E(2)
+     MOVE 80 TO WS-OZ
+     CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-OX WS-OY WS-OZ WS-SLOT
+     MOVE WS-SLOT TO WS-E(3)
+     STRING FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-E(3)) " " DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE -1 TO RL-SH-DIR(1)
+     MOVE 0 TO RL-SH-DIR(2)
+     MOVE 0 TO WS-OY
+     MOVE -20 TO WS-OZ
+     CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-OX WS-OY WS-OZ WS-SLOT
+     MOVE WS-SLOT TO WS-E(1)
+     MOVE -30 TO WS-OX
+     MOVE 10 TO WS-OZ
+     CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-OX WS-OY WS-OZ WS-SLOT
+     MOVE WS-SLOT TO WS-E(2)
+     STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-E(1)) " " FUNCTION TRIM(WS-E(2)) DELIMITED BY SIZE INTO TL-OBSERVED
+     MOVE "shadow entity: light overhead: behind the eye 0, above the view 1, outside the first map 0; light in the west: behind the eye 0, left of the view 1" TO TL-CASE
+     MOVE "0 1 0 0 1" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RL-SH-COUNT RL-SH-FAR-COUNT
      MOVE 77 TO WS-SLOT
      MOVE 32 TO WS-OX
@@ -584,6 +649,7 @@
          MOVE WS-M(WS-R) TO RL-SH-LIGHT(WS-R)
      END-PERFORM
      MOVE 128 TO RL-SH-HALF2
+     CALL "SHADOW-PREPARE" USING CLIENT-STATE
      MOVE 0 TO RL-SH-COUNT RL-SH-FAR-COUNT
      MOVE 142 TO WS-OX
      MOVE -8 TO WS-OY WS-OZ
