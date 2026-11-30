@@ -19,7 +19,7 @@ implementation:
 # CC-0084: In-game tests run from test blocks on one server and one superflat world
 
 ## Summary
-Tier 2 tests start one dedicated server on a new superflat world and drive it through its console. A test is a `test_instance` JSON file and a structure template `.nbt` file, both committed to the repo. A test runs with `/execute positioned <x> <y> <z> run test run <id>`. This ticket is the first version: block-based tests only. Operator decision of 2026-11-29 (D5). Reference: `docs/protocol/55-game-test-framework.md` (§4, §5, §6) and `docs/protocol/31-block-entities-6-command-structure-jigsaw-test.md` §9.
+Tier 2 tests (tier 2 of the four tiers in CC-0081) start one dedicated server on a new superflat world and drive it through its console. A test is a `test_instance` JSON file and a structure template `.nbt` file, both committed to the repo. A test runs with `/execute positioned <x> <y> <z> run test run <id>`. This ticket is the first version: block-based tests only. Operator decision of 2026-11-29 (D5). Reference: `docs/protocol/55-game-test-framework.md` (§4, §5, §6) and `docs/protocol/31-block-entities-6-command-structure-jigsaw-test.md` §9.
 
 ## User Stories
 
@@ -59,7 +59,7 @@ Tier 2 tests start one dedicated server on a new superflat world and drive it th
 - FR-011: The other `/test` subcommands are not part of this ticket (CC-0088).
 
 ## Open questions
-- Tests share one world, so per-world state can make them interfere: mob cap, weather and time. Doc 55 batches and environments handle time and weather. Mob-cap tests may need their own batch or stay in tier 3. This is a known risk, not a decision.
+- Tests share one world, so per-world state can make them interfere: mob cap, weather and time. Doc 55 batches and environments handle time and weather. Mob-cap tests may need their own batch or stay in tier 4. This is a known risk, not a decision.
 - FR-009 is conditional ("when a test needs a player"). No test in this ticket is known to need one, so it is not decided whether `/player` is built in this ticket.
 - The format of the console channel of FR-010 and how it is gated as dev-only are not decided.
 - Where the test files live in the repo is not decided.
