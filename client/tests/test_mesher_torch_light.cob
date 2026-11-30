@@ -138,9 +138,11 @@
      MOVE 36 TO TL-EXPECTED-N
      MOVE WS-VERTS TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-*>   The bottom quad of the standing torch lies flat on the border of its cell, so it keeps the light of the stone floor it is flush with (0): the six vertices nobody sees.
-     MOVE "mesher torch light only the bottom quad of a standing torch (flush with the floor) is dim" TO TL-CASE
-     MOVE 6 TO TL-EXPECTED-N
+*>   The bottom quad of the standing torch lies flat on the border of its cell, so it reads the light of the stone floor it is flush with (0); the torch's
+*>   emission is its least block light (12 section 1.4), in the beta mode too (CC-0069; operator, 2026-11-29: beta differs from vanilla by the lack of
+*>   smoothing), so it is not dim either.
+     MOVE "mesher torch light CC-0069: no quad of a standing torch is dim: the bottom quad has the torch's emission as its least light" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
      MOVE WS-DIM TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.

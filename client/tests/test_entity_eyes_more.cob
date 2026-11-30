@@ -31,7 +31,7 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
-     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
      MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
@@ -53,6 +53,7 @@
          MOVE 1 TO WS-ID
          CALL "MM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
          CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+         CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
          MOVE WS-KEY TO WS-KEY24
          CALL "ENTITY-MODEL-FIND" USING WS-KEY24 WS-MODEL
          CALL "ENTITY-MODEL-BUILD" USING EMM-MODEL WS-MODEL WS-STATUS
@@ -150,3 +151,5 @@
      GOBACK.
  END PROGRAM MM-SPAWN.
 
+
+ COPY CLTEST.

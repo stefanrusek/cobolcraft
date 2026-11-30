@@ -760,10 +760,93 @@
  END PROGRAM TEST-MESH-VERTEX.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-LIT-SCALARS.
+*> USING CLIENT-STATE: reads the entity mesh, the ground item mesh, the hand mesh and the arm mesh as one number a vertex. Entities, items and the hand are
+*> lit vertices in every lighting mode (CC-0067 FR-006; CC-0069 for the beta mode; lit.cob): the marked vertices are finished first (LIT-FLUSH,
+*> LIT-FLUSH-HAND), then every lit vertex (a negative sky float; shim-abi section 9) is rewritten in place as brightness = shade x max(block light,
+*> sky light x daylight) / 15 (the daylight SK-U thousandths; the shade in 255ths) with a sky term of 0. That is the tests' linear reading of the vertex's
+*> shade and light levels, not what the light map draws; there is no floor in it. A vertex that is not a lit vertex stays as it is.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-B                   FLOAT-SHORT.
+ 01 WS-SKY                 FLOAT-SHORT.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     CALL "LIT-FLUSH" USING CLIENT-STATE
+     CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-EN-COUNT
+         IF RL-EN-SKY(WS-I) < 0
+             MOVE RL-EN-B(WS-I) TO WS-B
+             MOVE RL-EN-SKY(WS-I) TO WS-SKY
+             CALL "TEST-LIT-SCALAR" USING CLIENT-STATE WS-B WS-SKY
+             MOVE WS-B TO RL-EN-B(WS-I)
+             MOVE 0 TO RL-EN-SKY(WS-I)
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-GI-COUNT
+         IF RL-GI-SKY(WS-I) < 0
+             MOVE RL-GI-B(WS-I) TO WS-B
+             MOVE RL-GI-SKY(WS-I) TO WS-SKY
+             CALL "TEST-LIT-SCALAR" USING CLIENT-STATE WS-B WS-SKY
+             MOVE WS-B TO RL-GI-B(WS-I)
+             MOVE 0 TO RL-GI-SKY(WS-I)
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-HAND-COUNT
+         IF RL-HAND-SKY(WS-I) < 0
+             MOVE RL-HAND-B(WS-I) TO WS-B
+             MOVE RL-HAND-SKY(WS-I) TO WS-SKY
+             CALL "TEST-LIT-SCALAR" USING CLIENT-STATE WS-B WS-SKY
+             MOVE WS-B TO RL-HAND-B(WS-I)
+             MOVE 0 TO RL-HAND-SKY(WS-I)
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-HA-COUNT
+         IF RL-HA-SKY(WS-I) < 0
+             MOVE RL-HA-B(WS-I) TO WS-B
+             MOVE RL-HA-SKY(WS-I) TO WS-SKY
+             CALL "TEST-LIT-SCALAR" USING CLIENT-STATE WS-B WS-SKY
+             MOVE WS-B TO RL-HA-B(WS-I)
+             MOVE 0 TO RL-HA-SKY(WS-I)
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM TEST-LIT-SCALARS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-LIT-SCALAR.
+*> USING CLIENT-STATE, brightness float (in: block x 16 + 256 x sky x 16; out: the linear reading), sky float (-(1 + shade + 256 x occlusion)) of a lit
+*> vertex: shade x max(block, sky x SK-U / 1000) / 15.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-PACKED              BINARY-LONG.
+ 01 WS-OCC                 BINARY-LONG.
+ 01 WS-SHADE               BINARY-LONG.
+ 01 WS-LEVELS              BINARY-LONG.
+ 01 WS-SKY16               BINARY-LONG.
+ 01 WS-BLOCK16             BINARY-LONG.
+ 01 WS-LIGHT               FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-B                    FLOAT-SHORT.
+ 01 L-SKY                  FLOAT-SHORT.
+ PROCEDURE DIVISION USING CLIENT-STATE L-B L-SKY.
+     COMPUTE WS-PACKED = 0 - L-SKY - 1
+     DIVIDE WS-PACKED BY 256 GIVING WS-OCC REMAINDER WS-SHADE
+     COMPUTE WS-LEVELS = L-B
+     DIVIDE WS-LEVELS BY 256 GIVING WS-SKY16 REMAINDER WS-BLOCK16
+     COMPUTE WS-LIGHT = FUNCTION MAX(WS-BLOCK16, WS-SKY16 * SK-U / 1000) / 240
+     COMPUTE L-B = WS-SHADE / 255 * WS-LIGHT
+     GOBACK.
+ END PROGRAM TEST-LIT-SCALAR.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MESH-FACE.
 *> As TEST-MESH-VERTEX, but only brightness out: the drawn brightness at full daylight, max(brightness, sky). A lit vertex (CC-0066, shim-abi
 *> section 9: a negative sky float; brightness = block + 256 x sky in 0 to 240, sky = -(1 + shade + 256 x occlusion) in 0 to 255) is decoded
-*> the way the world shader draws it in the beta mode: max(max(shade x block, 0.1), shade x sky).
+*> linearly, as the client drew before the light map: max(max(shade x block, 0.1), shade x sky) (the tests' reading, not what the light map draws).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-PACKED              BINARY-LONG.

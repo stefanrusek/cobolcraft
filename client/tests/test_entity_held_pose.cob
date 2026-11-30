@@ -54,7 +54,7 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
-     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
      MOVE 0 TO CL-LIGHT-MODE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      ADD 1 TO PK-COUNT
@@ -147,6 +147,7 @@
      CALL "MM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      MOVE WS-STICK TO EN-EQ(1, 1) EN-EQ(1, 2)
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a zombie with items in both hands has both frames" TO TL-CASE
      MOVE 2 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = EN-HAND-FOK(1, 1) + EN-HAND-FOK(1, 2)
@@ -181,6 +182,7 @@
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      CALL "GROUND-ITEMS-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      IF RL-GI-COUNT = 24
          MOVE 1 TO TL-OBSERVED-N
      END-IF
@@ -204,6 +206,7 @@
      MOVE 1 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a stick in the right hand: 12 vertices" TO TL-CASE
      MOVE 12 TO TL-EXPECTED-N
      MOVE RL-GI-COUNT TO TL-OBSERVED-N
@@ -223,9 +226,11 @@
      MOVE 0.1625 TO WS-EX(12)
      PERFORM CHECK-VERTICES
      MOVE 1 TO TL-EXPECTED-N
-     MOVE "T28400 the held stick is lit between 0.1 and 1" TO TL-CASE
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): a lit vertex has no floor of 0.1 of its own (the light map gives
+*>   the least brightness), so no light reads 0 here.
+     MOVE "T28400 CC-0069: the held stick is lit between 0 and 1" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
-     IF RL-GI-B(1) >= 0.0999 AND RL-GI-B(1) <= 1.0001 AND RL-GI-A(1) = 1
+     IF RL-GI-B(1) >= 0 AND RL-GI-B(1) <= 1.0001 AND RL-GI-A(1) = 1
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -233,6 +238,7 @@
      MOVE 2 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a stick in the left hand follows its own thirdperson_lefthand entry" TO WS-NAME
      MOVE 1.03594 TO WS-EX(1)
      MOVE 1.69812 TO WS-EX(2)
@@ -252,6 +258,7 @@
      MOVE 1 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a baby holds the item at (0, 1, -4.5) / 16" TO WS-NAME
      MOVE 1.275 TO WS-EX(1)
      MOVE 1.20156 TO WS-EX(2)
@@ -272,6 +279,7 @@
      MOVE 1 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a stone block is a cube of 36 vertices" TO TL-CASE
      MOVE 36 TO TL-EXPECTED-N
      MOVE RL-GI-COUNT TO TL-OBSERVED-N
@@ -291,6 +299,7 @@
      MOVE 2 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a stone in the left hand takes the right entry mirrored (rotation y negated)" TO WS-NAME
      MOVE 1.32767 TO WS-EX(1)
      MOVE 1.44389 TO WS-EX(2)
@@ -307,6 +316,7 @@
      MOVE 1 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 an item with no entry takes the default (0, 3, 1) / 0.55: the stick's first vertex" TO WS-NAME
      MOVE 1.2125 TO WS-EX(1)
      MOVE 1.54531 TO WS-EX(2)
@@ -321,6 +331,7 @@
      MOVE WS-CHEST TO WS-ITEM
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a code-drawn (special) item is not drawn" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE RL-GI-COUNT TO TL-OBSERVED-N
@@ -331,6 +342,7 @@
      MOVE 1 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a stand-in block item is the cube with the default (75, 45, 0) / 0.375: 36 vertices" TO TL-CASE
      MOVE 36 TO TL-EXPECTED-N
      MOVE RL-GI-COUNT TO TL-OBSERVED-N
@@ -349,6 +361,7 @@
      MOVE 2 TO WS-HAND
      MOVE 0 TO RL-GI-COUNT
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 the stand-in cube in the left hand takes the mirrored default (rotation y -45)" TO WS-NAME
      MOVE 1.32767 TO WS-EX(1)
      MOVE 1.44389 TO WS-EX(2)
@@ -364,6 +377,7 @@
      COMPUTE RL-GI-COUNT = CL-MAX-GI-VERTICES - 30
      MOVE 1 TO WS-HAND
      CALL "ENTITY-HELD-POSED" USING CLIENT-STATE WS-ID WS-HAND WS-ITEM WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "T28400 a cube that does not fit the vertex budget is not drawn" TO TL-CASE
      COMPUTE TL-EXPECTED-N = CL-MAX-GI-VERTICES - 30
      MOVE RL-GI-COUNT TO TL-OBSERVED-N

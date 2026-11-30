@@ -1,7 +1,8 @@
 *> Implementation test of the smooth lighting of the vanilla lighting mode (CC-0067 FR-002, FR-003, FR-008; mesher-smooth.cob; 12 sections
 *> 1.2 to 1.7 and the worked examples V2 to V5 of section 9): a stone floor (cells y 0 to 4) of one row under full sky light, the stone
 *> itself without light, meshed in the vanilla mode. A vertex is read as block light and sky light (0 to 240), shade and occlusion (0 to
-*> 255) of the lit vertex (shim-abi section 9). The beta mode keeps one light for the face and no occlusion.
+*> 255) of the lit vertex (shim-abi section 9). The beta mode keeps one light for the face and no occlusion, and follows the vanilla mode
+*> in the rest (CC-0069).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MESHER-SMOOTH.
  DATA DIVISION.
@@ -358,7 +359,9 @@
      MOVE 10.5 TO WS-CZ
      MOVE "1 000 240 255 255" TO TL-EXPECTED
      PERFORM READ-VERTEX
-     MOVE "smooth beta mode: glowstone has no emission floor: its top face has the stored block light 0"
+*>   CC-0069 (operator, 2026-11-29: "the main difference between beta and vanila is the lack of smoothing, each face is lit evenly"): what is not
+*>   smoothing follows the vanilla mode, so the emission floor of 12 section 1.4 holds in the beta mode too.
+     MOVE "smooth beta mode CC-0069: glowstone has the emission floor of 1.4 as in the vanilla mode: its top face has block light 240"
          TO TL-CASE
      MOVE 14 TO WS-FX
      MOVE 5 TO WS-FY
@@ -366,6 +369,16 @@
      MOVE 13.5 TO WS-CX
      MOVE 5 TO WS-CY
      MOVE 13.5 TO WS-CZ
+     MOVE "1 240 240 255 255" TO TL-EXPECTED
+     PERFORM READ-VERTEX
+     MOVE "smooth beta mode CC-0069: the west corner (5, 5, 5) of the top face beside the wall has the same light as the east corner"
+         TO TL-CASE
+     MOVE 5 TO WS-FX
+     MOVE 5 TO WS-FY
+     MOVE 5 TO WS-FZ
+     MOVE 5.5 TO WS-CX
+     MOVE 5 TO WS-CY
+     MOVE 5.5 TO WS-CZ
      MOVE "1 000 240 255 255" TO TL-EXPECTED
      PERFORM READ-VERTEX
 
@@ -441,7 +454,8 @@
      PERFORM READ-VERTEX
      MOVE 0 TO CL-LIGHT-MODE
      CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-ONE
-     MOVE "cardinal nether in the beta mode: the down face keeps the beta factor, shade 128"
+*>   CC-0069: the face table follows the vanilla mode (12 section 1.1).
+     MOVE "cardinal nether in the beta mode CC-0069: the down face has the nether table's 0.9 as in the vanilla mode, shade 230"
          TO TL-CASE
      MOVE 8 TO WS-FX
      MOVE 8 TO WS-FY
@@ -449,7 +463,7 @@
      MOVE 8.5 TO WS-CX
      MOVE 8 TO WS-CY
      MOVE 8.5 TO WS-CZ
-     MOVE "1 000 240 128 255" TO TL-EXPECTED
+     MOVE "1 000 240 230 255" TO TL-EXPECTED
      PERFORM READ-VERTEX
      MOVE 0 TO PL-CARDINAL
 *>   FR-002, the ao option (12 section 1.2: smooth lighting only while the option is on; CL-AO): off, every block takes the flat path of 1.6,

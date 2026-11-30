@@ -1,3 +1,4 @@
+*> Taken again for CC-0069 (the beta mode lights entities through the light map as the vanilla mode does): the digest is the one the code before that change (origin/006-lighting 1c55e0d5) gives in the vanilla mode, 7113183111394237865 (measured there with this test set to the vanilla mode), so the beta mode makes the vertices the vanilla mode made, byte for byte.
 *> Taken again for CC-0015 (d271886c, the player model drawn at the 0.9375 scale of doc 12 section 7.3 step 4): compared with the code before that change, row by row (one row per batch, all four states), only the player rows differ, with the same 216 vertices each, every position at 0.9375 times its old offset from the entity (within 2e-6) and every texture coordinate unchanged; the code before the change still made the previous digest 1871543665946725500.
 *> Taken again at the merge of the p70 chain (batch16c2): the entity table grew by 14 models (item frames, minecarts, trident, wind charges, leash knot, cushion, spectral arrow) and the dragon draws more, so the entity atlas is taller (every later model's v is a different fraction); a comparison with the code before the merge of every model alone (same vertex counts except the dragon's extra 1440) and of the first vertices of the orb and the arrow showed only v moving.
 *> Equivalence test of the entity mesh (lane perfframe): the vertices ENTITIES-MESH makes for every entity model of the table that has an entity type, in four
@@ -61,7 +62,8 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
-     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+*>   The beta mode. Its vertices hold the marks of LIGHT-MARK as in the other modes (CC-0069; operator, 2026-11-29: beta differs from vanilla by the lack
+*>   of smoothing).
      MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
@@ -179,7 +181,7 @@
      MOVE "test entities digest: the digest of the entity mesh of every model in four states is the one taken before the optimisations" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
-     MOVE "4072936942103741491" TO TL-EXPECTED
+     MOVE "7113183111394237865" TO TL-EXPECTED
      MOVE WS-DIGEST TO WS-D20
      MOVE FUNCTION TRIM(WS-D20) TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
