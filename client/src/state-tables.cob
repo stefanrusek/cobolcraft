@@ -90,6 +90,10 @@
  01 WS-M-HONEY             PIC 9.
  01 WS-M-OVL               PIC 9.
  01 WS-M-LEAF              PIC 9.
+ 01 WS-M-FORCE-ON          BINARY-LONG.
+ 01 WS-M-FORCE-OFF         BINARY-LONG.
+ 01 WS-M-DYNAMIC           BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
  01 WS-M-WL                PIC 9.
  01 WS-M-FLUID             PIC 9.
  01 WS-M-BASE              BINARY-LONG.
@@ -113,7 +117,7 @@
      CALL "STATE-LIMIT" USING WS-LIMIT
      MOVE FUNCTION MIN(WS-LIMIT, CL-MAX-STATES) TO ST-COUNT
      PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > CL-MAX-STATES
-         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S) ST-EMIT(WS-S) ST-DARK(WS-S)
+         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SOLID(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S) ST-EMIT(WS-S) ST-DARK(WS-S)
      END-PERFORM
 *>   A state that does not occlude: its faces need the whole neighbour face to hide them (class 1) and hide nothing (class 2).
      PERFORM VARYING WS-AT FROM 1 BY 1 UNTIL WS-AT > 393222
@@ -159,6 +163,10 @@
                  IF WS-HITS > 0
                      MOVE 1 TO WS-M-OVL
                  END-IF
+*>               The builder flags that decide isSolid before the shape does (24 part 1 section 5.2, the first matching row wins): forceSolidOn, forceSolidOff, dynamicShape.
+                 MOVE 0 TO WS-M-FORCE-ON WS-M-FORCE-OFF WS-M-DYNAMIC
+                 INSPECT CT-BR-FLAGS TALLYING WS-M-FORCE-ON FOR ALL "forceSolidOn" WS-M-FORCE-OFF FOR ALL "forceSolidOff"
+                     WS-M-DYNAMIC FOR ALL "dynamicShape"
                  MOVE 0 TO WS-HITS
                  INSPECT CT-BR-CLASS TALLYING WS-HITS FOR ALL "Leaves"
                  MOVE 0 TO WS-M-LEAF
@@ -267,6 +275,10 @@
                  END-IF
              END-IF
              MOVE WS-FLUID TO ST-FLUID(WS-S)
+*>           isSolid (24 part 1 section 5.2), from the block's flags and the state's collision shape.
+             MOVE BSH-COLL(WS-S) TO WS-SHAPE
+             CALL "STATE-SOLID-OF" USING WS-M-FORCE-ON WS-M-FORCE-OFF WS-M-DYNAMIC WS-SHAPE WS-SOLID
+             MOVE WS-SOLID TO ST-SOLID(WS-S)
 *>           The classes that take the overlay sprite of the water beside them (29a 10.3).
              IF WS-M-OVL = 1
                  MOVE 1 TO ST-OVERLAY(WS-S)
@@ -291,7 +303,7 @@
              IF WS-CODE >= 65
                  COMPUTE ST-BLOCK(WS-S) = WS-CODE - 55
              END-IF
-             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S)
+             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S) ST-SOLID(WS-S)
              COMPUTE ST-LIKE(WS-S) = 1 - CL-BS-OPAQUE(WS-S)
 *>           The light a stand-in state gives off (standin-content section 1.1: the lit glowtube 15, the goto_pad 6, every other state 0).
              EVALUATE CL-BS-TEXT(WS-S)
@@ -380,3 +392,47 @@
      END-IF
      GOBACK.
  END PROGRAM STATE-ROW-OPAQUE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. STATE-SOLID-OF.
+*> USING the counts of the words forceSolidOn, forceSolidOff and dynamicShape in the block's flags, the collision shape id of the state (CTBSHAPE.cpy), solid out
+*> (BINARY-LONG): isSolid of 24 part 1 section 5.2, the first matching row: forced on 1; forced off 0; a dynamic shape (no shape cache) 0; an empty collision shape 0;
+*> the mean of the three edges of the shape's bounding box at least 35/48 of a block 1; the box a block high or more 1; else 0. The boxes are in thousandths of a
+*> pixel (16000 a block), so the mean is at least 35/48 when the three edges sum to 35000.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-B                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-LOW                 BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-HIGH                BINARY-LONG OCCURS 3 TIMES.
+ LINKAGE SECTION.
+ 01 L-ON                   BINARY-LONG.
+ 01 L-OFF                  BINARY-LONG.
+ 01 L-DYNAMIC              BINARY-LONG.
+ 01 L-SHAPE                BINARY-LONG.
+ 01 L-SOLID                BINARY-LONG.
+ PROCEDURE DIVISION USING L-ON L-OFF L-DYNAMIC L-SHAPE L-SOLID.
+     MOVE 0 TO L-SOLID
+     IF L-ON > 0
+         MOVE 1 TO L-SOLID
+         GOBACK
+     END-IF
+     IF L-OFF > 0 OR L-DYNAMIC > 0 OR L-SHAPE = 0
+         GOBACK
+     END-IF
+     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 3
+         MOVE BSH-V(L-SHAPE + 1, 1, WS-K) TO WS-LOW(WS-K)
+         MOVE BSH-V(L-SHAPE + 1, 1, WS-K + 3) TO WS-HIGH(WS-K)
+     END-PERFORM
+     PERFORM VARYING WS-B FROM 2 BY 1 UNTIL WS-B > BSH-N(L-SHAPE + 1)
+         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 3
+             MOVE FUNCTION MIN(WS-LOW(WS-K), BSH-V(L-SHAPE + 1, WS-B, WS-K)) TO WS-LOW(WS-K)
+             MOVE FUNCTION MAX(WS-HIGH(WS-K), BSH-V(L-SHAPE + 1, WS-B, WS-K + 3)) TO WS-HIGH(WS-K)
+         END-PERFORM
+     END-PERFORM
+     IF WS-HIGH(1) - WS-LOW(1) + WS-HIGH(2) - WS-LOW(2) + WS-HIGH(3) - WS-LOW(3) >= 35000 OR WS-HIGH(2) - WS-LOW(2) >= 16000
+         MOVE 1 TO L-SOLID
+     END-IF
+     GOBACK.
+ END PROGRAM STATE-SOLID-OF.

@@ -1,3 +1,4 @@
+*> Taken again for CC-0091 (010-lane-icefaces): ST-STATE has the new column ST-SOLID (isSolid of every state, read by the fluid mesher).
 *> Taken again at the recovery of lane p70f (006-lane-recovery): the block shapes round R4 (hopper, cauldrons, piston heads, sculk shrieker outline, cake, shulker lid ids, 16 boxes) change the
 *> outline shape ids and face classes that ST-STATE holds.
 *> Lane bugleaves moved leaves from ST-LIKE to the new ST-LEAF column of ST-STATE, so the digest below was taken again after that change (batch16b merge).
@@ -21,7 +22,7 @@
  01 WS-T1                  BINARY-DOUBLE.
  01 WS-US                  BINARY-DOUBLE.
  01 WS-E                   PIC Z(19)9.
- 01 WS-EXPECT              PIC X(24) VALUE "1539648153".
+ 01 WS-EXPECT              PIC X(24) VALUE "130760603".
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
      MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
