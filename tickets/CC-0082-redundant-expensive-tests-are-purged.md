@@ -19,7 +19,7 @@ implementation:
 # CC-0082: Redundant expensive tests are purged by fixed rules and unit tests carry the coverage
 
 ## Summary
-The more expensive a test is to run, the more important it needs to be. World-opening tests (tier 3 cheap-world and tier 4 expensive end-to-end) that are redundant are deleted by four fixed rules, with no operator review of each test. Tests of world generation move down to the generator-only fixture of CC-0081. Lines that tier 1 and tier 2 no longer cover after the purge get unit tests. The purge runs in two rounds. Operator decisions of 2026-11-29 (D4) and 2026-11-30. Tiers are those of CC-0081 (four tiers).
+The more expensive a test is to run, the more important it needs to be. World-opening tests (tier 3 cheap-world and tier 4 expensive end-to-end) that are redundant are deleted by four fixed rules, with no operator review of each test. Tests of world generation move down to the generator-only fixture of CC-0081. Lines that tiers 1 to 3 no longer cover after the purge get unit tests. The purge runs in two rounds. Operator decisions of 2026-11-29 (D4) and 2026-11-30. Tiers are those of CC-0081 (four tiers).
 
 ## User Stories
 

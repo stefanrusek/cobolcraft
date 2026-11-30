@@ -12,7 +12,7 @@ relations:
   relates_to: [CC-0080]
   supersedes: []
 implementation:
-  branch:
+  branch: claude/gate-performance-optimization-6gg3ms
   pr:
 ---
 
