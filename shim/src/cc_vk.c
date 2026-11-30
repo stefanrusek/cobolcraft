@@ -838,11 +838,13 @@ static void create_pipeline(int pass, int p, VkShaderModule vert, VkShaderModule
 
 static void create_pipelines(void) {
     VkShaderModule world_vert = shader(spv_world_vert, sizeof spv_world_vert);
-    VkShaderModule world_frag = shader(spv_world_frag, sizeof spv_world_frag);
+    VkShaderModule main_frag = shader(spv_world_frag, sizeof spv_world_frag);
+    VkShaderModule hdr_frag = shader(spv_world_hdr_frag, sizeof spv_world_hdr_frag); /* CC-0071: the vibrant shading is the HDR pass's alone */
     VkShaderModule crumble_frag = shader(spv_crumble_frag, sizeof spv_crumble_frag);
     VkShaderModule ui_vert = shader(spv_ui_vert, sizeof spv_ui_vert);
     VkShaderModule ui_frag = shader(spv_ui_frag, sizeof spv_ui_frag);
     for (int pass = CC_PASS_MAIN; pass <= CC_PASS_HDR; pass++) { /* the main pass and its float twin (CC-0071) */
+        VkShaderModule world_frag = pass == CC_PASS_HDR ? hdr_frag : main_frag;
         create_pipeline(pass, CC_PIPE_OPAQUE, world_vert, world_frag);
         create_pipeline(pass, CC_PIPE_TRANSLUCENT, world_vert, world_frag);
         create_pipeline(pass, CC_PIPE_UI, ui_vert, ui_frag);
@@ -860,7 +862,7 @@ static void create_pipelines(void) {
     create_pipeline(CC_PASS_FINAL, CC_PIPE_FULLSCREEN, fullscreen_vert, fullscreen_frag);
     /* CC-0071: the glint of the UI's item icons in the final pass; the bloom chain's pipelines (one render pass serves both ways: the
      * two differ only in what they keep of the target). */
-    create_pipeline(CC_PASS_FINAL, CC_PIPE_GLINT, world_vert, world_frag);
+    create_pipeline(CC_PASS_FINAL, CC_PIPE_GLINT, world_vert, main_frag);
     create_pipeline(CC_PASS_BLOOM, CC_PIPE_FULLSCREEN, fullscreen_vert, fullscreen_frag);
     create_pipeline(CC_PASS_BLOOM, CC_PIPE_FULLSCREEN_ADD, fullscreen_vert, fullscreen_frag);
     create_pipeline(CC_PASS_HDR, CC_PIPE_FULLSCREEN_ADD, fullscreen_vert, fullscreen_frag); /* cc_vk_volume adds the light in the air */
@@ -870,7 +872,8 @@ static void create_pipelines(void) {
     vkDestroyShaderModule(cc_vk_state.device, fullscreen_frag, NULL);
     vkDestroyShaderModule(cc_vk_state.device, crumble_frag, NULL);
     vkDestroyShaderModule(cc_vk_state.device, world_vert, NULL);
-    vkDestroyShaderModule(cc_vk_state.device, world_frag, NULL);
+    vkDestroyShaderModule(cc_vk_state.device, main_frag, NULL);
+    vkDestroyShaderModule(cc_vk_state.device, hdr_frag, NULL);
     vkDestroyShaderModule(cc_vk_state.device, ui_vert, NULL);
     vkDestroyShaderModule(cc_vk_state.device, ui_frag, NULL);
 }

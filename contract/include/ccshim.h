@@ -285,7 +285,9 @@ void cc_vk_pass_end(void);
 void cc_vk_fullscreen(int32_t source);
 
 /* §9 addition (CC-0071, the HDR pass, the bloom chain and the UI in the final pass). CC_PASS_HDR is the main pass on a float colour
- * target (R16G16B16A16_SFLOAT, window extent; the same depth target and the same pipelines 0 to 6 as CC_PASS_MAIN): colours are stored
+ * target (R16G16B16A16_SFLOAT, window extent; the same depth target and the same pipelines 0 to 6 as CC_PASS_MAIN, with the fragment
+ * shader world_hdr.frag in place of world.frag: the vibrant shading is in the HDR pass only, and the main pass's shader is the one
+ * from before CC-0071): colours are stored
  * as the shaders compute them, values above 1 included. A frame has the main pass or the HDR pass: beginning one after the other is
  * fatal. Every frame in flight has its own HDR target and CC_VK_BLOOM_LEVELS bloom targets (float, each half the extent of the one
  * before, the first half the window's), and the target of cc_vk_volume. These float targets exist only while they are switched on:

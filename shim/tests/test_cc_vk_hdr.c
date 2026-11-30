@@ -92,6 +92,17 @@ static void quad(int slot, float z, float r, float g, float b) {
     cc_vk_mesh(slot, mesh, 6);
 }
 
+/* Slot `slot`: the quad as lit vertices (CC-0066: block light 240, no sky light, shade and occlusion 255), white, at depth z. */
+static void lit_quad(int slot, float z) {
+    static const float c[6][2] = {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}};
+    float mesh[6 * 11];
+    for (int i = 0; i < 6; i++) {
+        float v[11] = {c[i][0], c[i][1], z, c[i][0] + 0.5f, c[i][1] + 0.5f, 240, 1, -(1 + 255 + 256 * 255), 1, 1, 1};
+        memcpy(mesh + i * 11, v, sizeof v);
+    }
+    cc_vk_mesh(slot, mesh, 6);
+}
+
 static void tone(float exposure, float knee, float threshold, float strength) {
     params[44] = exposure;
     params[45] = knee;
@@ -354,12 +365,45 @@ int main(void) {
     }
     tl_str("test cc_vk hdr after a resize without float targets the main pass shows its quad (FF0000FF)", "FF0000FF", px);
     tl_int("test cc_vk hdr the resize made no float target", 0, float_targets());
+    /* The main pass (the beta and vanilla modes) has the world shader of the lane before CC-0071: what the vibrant mode adds (here the
+     * emission, gain float 49) is the HDR pass's alone. A lit quad on a light map of half grey: in the main pass the gain changes nothing. */
+    static uint8_t grey[16 * 16 * 4];
+    memset(grey, 128, sizeof grey);
+    cc_vk_lightmap(grey);
+    lit_quad(1, 0.25f);
+    params[0] = 1; params[48] = 0; params[49] = 4; params[50] = 1;
+    cc_vk_params(params);
+    for (int f = 0; f < 3; f++) {
+        cc_vk_frame_begin(BLACK);
+        cc_vk_draw(1, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, IDENTITY);
+        cc_vk_submit();
+        pixel_at(0.5, 0.5, px);
+        cc_vk_present();
+    }
+    params[49] = 0;
+    cc_vk_params(params);
+    for (int f = 0; f < 3; f++) {
+        cc_vk_frame_begin(BLACK);
+        cc_vk_draw(1, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, IDENTITY);
+        cc_vk_submit();
+        pixel_at(0.5, 0.5, px2);
+        cc_vk_present();
+    }
+    tl_str("test cc_vk hdr in the main pass a lit quad is the same with the emission gain 4 and 0 (the main pass has no vibrant shading)", px2, px);
+    tl_int("test cc_vk hdr that quad shows the light map's half grey (red under 200 of 255)", 1, red_of(px2) < 200);
     glfwGetFramebufferSize(cc_win_window, &fw, &fh);
     tl_int("test cc_vk hdr switched on after the resize the bytes are those of the new extent", float_bytes(fw, fh), cc_vk_hdr_targets(1));
     quad(1, 0.25f, 2, 0.5f, 0.25f);
     tone(1, 0.5f, 100, 0);
     for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px2);
     tl_int("test cc_vk hdr switched on again the HDR pass shows (2, 0.5, 0.25) as F93E1F", 1, near(px, 249, 62, 31));
+    lit_quad(1, 0.25f);
+    tone(1, 1, 100, 0);
+    for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px2, px3);
+    params[49] = 4;
+    cc_vk_params(params);
+    for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px3);
+    tl_int("test cc_vk hdr in the HDR pass the emission gain 4 makes the lit quad brighter (red above the gain 0 picture's by more than 40)", 1, red_of(px) > red_of(px2) + 40);
 
     cc_vk_shutdown();
     cc_win_close();
