@@ -322,6 +322,10 @@
  78 CL-TSORT-QUADS          VALUE 2048.
  78 CL-TSORT-MOVE-SQ        VALUE 1.
  78 CL-TSORT-FAR            VALUE 16.
+*> The sections a frame may sort (with CL-TSORT-QUADS: whichever is reached first), and the places per quad a sort by insertion may move quads before the
+*> radix sort takes over (translucent-sort.cob).
+ 78 CL-TSORT-SECTIONS       VALUE 8.
+ 78 CL-TSORT-SHIFTS         VALUE 8.
  78 CL-MESH-URGENT          VALUE 8.    *> sections a frame meshes at once for block changes, whatever the credit (MESH-DIRTY)
  78 CL-CMP-QUIET-MS         VALUE 2000. *> milliseconds of the frame clock without a section waiting for meshing before a picture of light-shots.cob is taken
  78 CL-MESH-CREDIT-US       VALUE 7000. *> microseconds of meshing credit each frame earns, and the most it keeps (MB-CREDIT)

@@ -1579,10 +1579,11 @@
        10 MB-WAITING         BINARY-LONG.    *> candidates of the last MESH-DIRTY that were never meshed (at most the candidate count: the list was full when it is that)
 *>  ---- order of the translucent quads inside a section (client/src/translucent-sort.cob, RENDER-LIST-BUILD; CC-0091) ----
     05 TS-STATE.
-       10 TS-BUDGET          BINARY-LONG.    *> quads a frame may sort: sections are sorted, nearest first, while fewer than this many quads were sorted in the frame (CL-INIT: CL-TSORT-QUADS)
+       10 TS-BUDGET          BINARY-LONG.    *> quads a frame may sort: sections are sorted, nearest first, while fewer than this many quads and fewer than TS-SECTION-BUDGET sections were sorted in the frame (CL-INIT: CL-TSORT-QUADS)
        10 TS-SECTIONS        BINARY-LONG.    *> sections sorted by the last RENDER-LIST-BUILD
        10 TS-QUADS           BINARY-LONG.    *> their quads
        10 TS-MOVED           BINARY-LONG.    *> those of them whose order changed
+       10 TS-SECTION-BUDGET  BINARY-LONG.    *> sections a frame may sort (CL-INIT: CL-TSORT-SECTIONS)
 *>  ---- render list (data-model §13): built each frame, submitted through cc_vk_* ----
     05 RL-STATE.
        10 RL-CLEAR OCCURS 4 TIMES FLOAT-SHORT.

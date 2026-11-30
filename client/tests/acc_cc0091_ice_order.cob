@@ -343,6 +343,27 @@
      MOVE "000 000 1 1" TO TL-EXPECTED
      PERFORM SHOW-BUDGET
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The sections a frame may sort (TS-SECTION-BUDGET; CL-INIT gives CL-TSORT-SECTIONS).
+     MOVE "acceptance CC-0091 Given a started client When a frame sorts Then it may sort CL-TSORT-SECTIONS (8) sections (budget, constant)" TO TL-CASE
+     MOVE "008 008" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE TS-SECTION-BUDGET TO WS-N3
+     MOVE CL-TSORT-SECTIONS TO WS-N3B
+     STRING WS-N3 " " WS-N3B DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE CL-TSORT-QUADS TO TS-BUDGET
+     MOVE 1 TO TS-SECTION-BUDGET
+     MOVE 0 TO WR-TR-SORTED(WS-ROW, 1) WR-TR-SORTED(WS-FAR-ROW, 1)
+     CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0091 Given two sections to sort and a budget of 1 section When the frame is built Then only the nearest is sorted (sections, quads, near sorted, far sorted)" TO TL-CASE
+     MOVE "001 099 1 0" TO TL-EXPECTED
+     PERFORM SHOW-BUDGET
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0091 Given the far section left over by the section budget When the next frame is built Then it is sorted (sections, quads, near sorted, far sorted)" TO TL-CASE
+     MOVE "001 006 1 1" TO TL-EXPECTED
+     PERFORM SHOW-BUDGET
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO CT-OPEN
      STOP RUN.
 

@@ -540,11 +540,11 @@
      END-PERFORM
 *>   The order of the quads inside those sections (CC-0091; translucent-sort.cob): back to front for this eye. A section is sorted when its mesh is new
 *>   (WR-TR-SORTED 0) or the eye has moved since its last sort by CL-TSORT-MOVE-SQ (a block) and by its distance / CL-TSORT-FAR (a far section's order
-*>   changes less for the same move); the nearest first, until the frame has sorted TS-BUDGET quads: the others keep the order they have and are done in a
+*>   changes less for the same move); the nearest first, until the frame has sorted TS-BUDGET quads or TS-SECTION-BUDGET sections: the others keep the order they have and are done in a
 *>   later frame. The mesh is sorted where it lies, so it is uploaded again only when its order changed and neither this frame's list nor a later one
 *>   (WR-UPLOAD) carries it anyway.
      MOVE 0 TO TS-SECTIONS TS-QUADS TS-MOVED
-     PERFORM VARYING WS-I FROM WS-TCOUNT BY -1 UNTIL WS-I < 1 OR TS-QUADS >= TS-BUDGET
+     PERFORM VARYING WS-I FROM WS-TCOUNT BY -1 UNTIL WS-I < 1 OR TS-QUADS >= TS-BUDGET OR TS-SECTIONS >= TS-SECTION-BUDGET
          MOVE WS-TROW(WS-I) TO WS-R
          MOVE WS-TSEC(WS-I) TO WS-S
          COMPUTE WS-TS-EX = 0 - WS-RW-OFF-X(WS-R)

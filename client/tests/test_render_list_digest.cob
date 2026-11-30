@@ -4,6 +4,11 @@
 *> (slot, pipeline, texture and the 16 floats of the matrix; the draw count) and the upload slots and counts are digested (CRC-32, summed with the frame as weight).
 *> The digest was taken from the code before the lane's changes and must stay the same byte for byte: the render list is the same list. The cost of a frame is shown
 *> (PERF) and has to stay within a bound the code before the changes did not keep.
+*> CC-0091: RENDER-LIST-BUILD puts the quads of a section's translucent mesh back to front for the eye (translucent-sort.cob), so it reads and reorders the
+*> vertices at WR-TR-ADDR; before, it only passed the address on. Every translucent mesh of the replica is therefore memory of its own of its whole size, with a quad
+*> centre per quad from a fixed hash (the opaque meshes, which are not read, keep the dummy). The 60 frames are run twice from the same start: with the sort
+*> off (TS-BUDGET 0), where the draws and the uploads have the digests taken before the optimisations, and with the budget CL-INIT sets, where the draws have that
+*> digest again (the order inside a mesh is not part of a draw record), sections were sorted, and the CPU time has to stay within the bound.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-RENDER-LIST-DIGEST.
  DATA DIVISION.
@@ -41,10 +46,39 @@
  01 WS-D9                  PIC Z(8)9.
  01 WS-D9B                 PIC Z(8)9.
  01 WS-DUMMY               PIC X(64).
- 01 WS-YAW                 FLOAT-LONG.
- 01 WS-PITCH               FLOAT-LONG.
+ 01 WS-PASS                BINARY-LONG.
+ 01 WS-P-RESULTS.
+    05 WS-P-RESULT OCCURS 2 TIMES.
+       10 WS-P-DIGEST      BINARY-DOUBLE UNSIGNED.
+       10 WS-P-UPLOADS     BINARY-DOUBLE UNSIGNED.
+       10 WS-P-US          BINARY-DOUBLE.
+       10 WS-P-SORTED      BINARY-DOUBLE.
+       10 WS-P-MOVED       BINARY-DOUBLE.
+ 01 WS-SORTED              BINARY-DOUBLE.
+ 01 WS-MOVED               BINARY-DOUBLE.
+ 01 WS-BUDGET              BINARY-LONG.
+ 01 WS-MESH-BYTES          BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-V                   BINARY-LONG.
+ 01 WS-QUADS               BINARY-LONG.
+ 01 WS-PTRS.
+    05 WS-PTR-ROW OCCURS 625 TIMES.
+       10 WS-PTR           USAGE POINTER OCCURS CL-MAX-SECTIONS TIMES.
+*> A translucent mesh (44 bytes a vertex, the position first; 120 vertices at most here).
+ 01 B-TMESH BASED.
+    05 B-TV OCCURS 120 TIMES.
+       10 B-TX             FLOAT-SHORT.
+       10 B-TY             FLOAT-SHORT.
+       10 B-TZ             FLOAT-SHORT.
+       10 FILLER           PIC X(32).
  PROCEDURE DIVISION.
+     PERFORM VARYING WS-PASS FROM 1 BY 1 UNTIL WS-PASS > 2
      CALL "CL-INIT" USING CLIENT-STATE
+     MOVE TS-BUDGET TO WS-BUDGET
+     IF WS-PASS = 1
+         MOVE 0 TO TS-BUDGET
+     END-IF
+     MOVE 0 TO WS-DIGEST WS-UPLOADS WS-US WS-SORTED WS-MOVED WS-DRAWS WS-MAX-DRAWS
      MOVE 800 TO IN-WIN-W
      MOVE 600 TO IN-WIN-H
      MOVE 256 TO PL-HEIGHT
@@ -83,6 +117,24 @@
                  END-IF
                  SET WR-OP-ADDR(WS-R, WS-S) TO ADDRESS OF WS-DUMMY
                  SET WR-TR-ADDR(WS-R, WS-S) TO ADDRESS OF WS-DUMMY
+                 IF WR-TR-COUNT(WS-R, WS-S) > 0
+                     IF WS-PASS = 1
+                         COMPUTE WS-MESH-BYTES = WR-TR-COUNT(WS-R, WS-S) * 44
+                         ALLOCATE WS-MESH-BYTES CHARACTERS INITIALIZED RETURNING WS-PTR(WS-R, WS-S)
+                     END-IF
+                     SET WR-TR-ADDR(WS-R, WS-S) TO WS-PTR(WS-R, WS-S)
+                     SET ADDRESS OF B-TMESH TO WS-PTR(WS-R, WS-S)
+                     COMPUTE WS-QUADS = WR-TR-COUNT(WS-R, WS-S) / 6
+                     PERFORM VARYING WS-Q FROM 0 BY 1 UNTIL WS-Q >= WS-QUADS
+                         COMPUTE WS-V = WS-Q * 6 + 1
+                         COMPUTE B-TX(WS-V) = FUNCTION MOD(WS-Q * 7 + WS-R * 3 + WS-S, 16)
+                         COMPUTE B-TY(WS-V) = FUNCTION MOD(WS-Q * 5 + WS-R + WS-S * 2, 16)
+                         COMPUTE B-TZ(WS-V) = FUNCTION MOD(WS-Q * 11 + WS-R * 5 + WS-S * 3, 16)
+                         COMPUTE B-TX(WS-V + 2) = B-TX(WS-V) + 1
+                         MOVE B-TY(WS-V) TO B-TY(WS-V + 2)
+                         COMPUTE B-TZ(WS-V + 2) = B-TZ(WS-V) + 1
+                     END-PERFORM
+                 END-IF
              END-PERFORM
          END-PERFORM
      END-PERFORM
@@ -111,6 +163,8 @@
          CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
          CALL STATIC "clock" RETURNING WS-T1
          COMPUTE WS-US = WS-US + WS-T1 - WS-T0
+         ADD TS-SECTIONS TO WS-SORTED
+         ADD TS-MOVED TO WS-MOVED
          COMPUTE WS-BYTES = RL-DRAW-COUNT * 76
          ADD RL-DRAW-COUNT TO WS-DRAWS
          IF RL-DRAW-COUNT > WS-MAX-DRAWS
@@ -129,6 +183,22 @@
          CALL STATIC "crc32" USING BY VALUE WS-ZERO BY REFERENCE RL-FOG(1) BY VALUE WS-L52 RETURNING WS-CRC
          COMPUTE WS-DIGEST = FUNCTION MOD(WS-DIGEST + WS-CRC * WS-WEIGHT, 9223372036854775783)
      END-PERFORM
+     MOVE WS-DIGEST TO WS-P-DIGEST(WS-PASS)
+     MOVE WS-UPLOADS TO WS-P-UPLOADS(WS-PASS)
+     MOVE WS-US TO WS-P-US(WS-PASS)
+     MOVE WS-SORTED TO WS-P-SORTED(WS-PASS)
+     MOVE WS-MOVED TO WS-P-MOVED(WS-PASS)
+     MOVE WS-US TO WS-D19
+     MOVE WS-FRAMES TO WS-D9
+     MOVE WS-SORTED TO WS-D9B
+     DISPLAY "PERF render-list us for " WS-D9 " frames, pass " WS-PASS " (1 sort off, 2 on): " WS-D19 " sections sorted " WS-D9B
+     MOVE WS-MOVED TO WS-D9B
+     DISPLAY "of them changed order " WS-D9B
+     MOVE WS-DIGEST TO WS-D19
+     DISPLAY "DIGEST render list " WS-D19
+     MOVE WS-UPLOADS TO WS-D19
+     DISPLAY "DIGEST uploads " WS-D19
+     END-PERFORM
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "RLD_REPEAT"
      IF WS-ENV NOT = SPACES
@@ -143,15 +213,10 @@
              CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
          END-PERFORM
      END-PERFORM
-     MOVE WS-US TO WS-D19
-     MOVE WS-FRAMES TO WS-D9
-     DISPLAY "PERF render-list us for " WS-D9 " frames: " WS-D19
      MOVE WS-DRAWS TO WS-D19
      DISPLAY "draw records " WS-D19
-     MOVE WS-DIGEST TO WS-D19
-     DISPLAY "DIGEST render list " WS-D19
-     MOVE WS-UPLOADS TO WS-D19
-     DISPLAY "DIGEST uploads " WS-D19
+     MOVE WS-P-DIGEST(1) TO WS-DIGEST
+     MOVE WS-P-UPLOADS(1) TO WS-UPLOADS
      MOVE "T" TO TL-MODE
      MOVE "test render list digest: the draw records of 60 views of a 625-chunk replica have the digest taken before the optimisations" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
@@ -164,6 +229,20 @@
      MOVE "95926626320" TO TL-EXPECTED
      MOVE WS-UPLOADS TO WS-D19
      MOVE FUNCTION TRIM(WS-D19) TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "test render list digest: with the translucent sort on, the draw records have the same digest (CC-0091)" TO TL-CASE
+     MOVE SPACES TO TL-EXPECTED TL-OBSERVED
+     MOVE "6945433695109576613" TO TL-EXPECTED
+     MOVE WS-P-DIGEST(2) TO WS-D19
+     MOVE FUNCTION TRIM(WS-D19) TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "test render list digest: with the sort off no section is sorted, with it on sections are sorted and some change order (CC-0091)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-P-SORTED(1) = 0 AND WS-P-SORTED(2) > 0 AND WS-P-MOVED(2) > 0
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test render list digest: 60 frames of 625 chunk rows take less than 250 ms of CPU time (6.6 ms a frame before the optimisations)" TO TL-CASE
      MOVE "N" TO TL-MODE
