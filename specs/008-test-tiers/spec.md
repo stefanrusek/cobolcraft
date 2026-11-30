@@ -4,14 +4,18 @@
 
 **Created**: 2026-11-30
 
-**Status**: Draft
+**Status**: Draft, awaiting operator approval
 
 **Ticket**: CC-0081
 
 **Input**: CC-0081, with the operator decisions of 2026-11-30: four tiers; a 30 s budget for tier 1 and tier 3
 programs; stop times for hung programs; a program that runs zero cases fails unless it prints a skip line with a
 reason; the 100 % coverage rule enforced over tiers 1 to 3 from the start; a measuring task for the unit tier's build
-and start-up cost; the runner fault with shared sandboxes fixed.
+and start-up cost; the runner fault with shared sandboxes fixed. Revised with these operator decisions of 2026-11-30:
+the coverage transition is a shrinking baseline; existing programs get one standard header line per mechanical class
+in bulk; tier 4 follows the world's cost only (a save-and-reopen test on a world with no standard spawn area is tier 3);
+the programs that print one PASS line when the exported data pack is missing become explicit skips that fail a gate
+run; the 60 s enforced limit stays as an assumption for the operator to confirm.
 
 ## Background *(non-normative)*
 
@@ -26,9 +30,21 @@ Measured 2026-11-28 to 2026-11-30 (details in CC-0081 Notes):
 - If only the programs that open no world count for coverage, 68,141 production lines are uncovered. If the 871
   cheap-world programs count too, 5,863 lines are uncovered (core 4,515, shim 984, client 263, server 82, extract 10,
   formats 7, content 2).
-- Two test programs ran 38 minutes without being stopped. `acc_f2us1_real_data` reports passed 0, failed 0, exit 0
-  when `COBOLCRAFT_GENERATED` is not set. A second `runtests.py` call in a build root deletes the sandboxes of the
-  first.
+- Two test programs ran 38 minutes without being stopped. A second `runtests.py` call in a build root deletes the
+  sandboxes of the first.
+- Silent skips. Research on the Mac found 61 core programs (40 directly, 21 through `core/tests/PORTALTEST.cpy`) that
+  print one PASS line and stop when the exported data pack is missing (`vanilla-data/pack.mcmeta` under
+  `CC_GENERATED_DIR` or `COBOLCRAFT_GENERATED`; default `/tmp/cc-test/generated`). 461 assertion call sites collapse
+  into those 61 passes, and `tools/runtests.py` does not count them. Constitution 4.1 forbids skip mechanisms, so this
+  is a standing violation. A grep of `core/tests` on 2026-11-30 finds the shared patterns: the check
+  `CBL_CHECK_FILE_EXIST` on `.../vanilla-data/pack.mcmeta` followed by a one-case "no generated packs here, skipped"
+  assertion and `STOP RUN`, written out in each program (191 programs have the check; 246 programs carry the case text
+  `no generated packs here, skipped`), and `PT-OPEN` / `PT-OPEN-IN` in `core/tests/PORTALTEST.cpy`, which does the same
+  check and returns a skip flag that 64 programs test (61 of them with that case text). The two counts differ from the
+  Mac research, and the plan reconciles them by running every program with the data directory pointed at an empty
+  folder. `acc_f2us1_real_data` is one case of the same problem, with passed 0, failed 0, exit 0.
+- Coverage today: 5,863 production lines are uncovered over tiers 1 to 3. This spec records them in a shrinking
+  baseline at the switch (FR-019) instead of failing the gate on them.
 - `core/tests/GENFIXTURE.cpy` (`TEST-GEN-FIXTURE`) is the nearest thing to a generator fixture today. It still opens a
   world through `TEST-OPEN-WORLD`.
 
@@ -55,12 +71,15 @@ them.
 2. **Given** a tier 2, tier 3 or tier 4 program with no header line giving a reason, **When** lint runs, **Then** lint
    fails and names the program.
 3. **Given** a tier 1 program, **When** lint runs, **Then** it needs no header line.
+4. **Given** an existing program above tier 1 that carries the standard header line of its mechanical class (FR-020),
+   **When** lint runs, **Then** lint accepts it, and the runner or lint can count the programs that still carry a
+   standard line.
 
 ---
 
 ### User Story 2 - The gate counts coverage from tiers 1 to 3 only (Priority: P1)
 
-A Contributor runs the full gate. Tiers 1 and 3 run on the instrumented build and the coverage check judges them.
+A Contributor runs the full gate. Tiers 1 and 3 run on the instrumented build and the coverage check judges them against the baseline of FR-019.
 Tier 4 runs on the normal build and reports pass or fail. Tier 2 has a slot that is empty until CC-0084.
 
 **Why this priority**: This is the gate change that makes the gate cheaper without dropping the 100 % rule.
@@ -152,12 +171,16 @@ it, the report names it as failed and says stopped for time, and the run goes on
 ### User Story 6 - A program that runs no cases does not pass (Priority: P1)
 
 A program that reports no cases fails, unless it printed an explicit skip line with a reason through the test
-library. The runner lists every skip with its reason. In a gate run any skip fails the gate.
+library. The runner lists every skip with its reason. In a gate run any skip fails the gate. This covers the programs
+that print one PASS line and stop when the exported data pack is missing (see Background): each becomes an explicit
+skip.
 
-**Why this priority**: A program that tests nothing and passes hides a gap. `acc_f2us1_real_data` is the known case.
+**Why this priority**: A program that tests nothing and passes hides a gap. The data-pack programs are the known
+case, and `acc_f2us1_real_data` is another.
 
-**Independent Test**: Run `acc_f2us1_real_data` without `COBOLCRAFT_GENERATED`. It fails, or (if changed to print a
-skip line) it is listed as skipped with its reason, and a gate run that contains it fails.
+**Independent Test**: Point the data directory (`CC_GENERATED_DIR` / `COBOLCRAFT_GENERATED`) at an empty folder and run
+the programs of the data-pack check. Every one is listed as skipped with its reason, none passes silently, and a gate
+run that contains them fails.
 
 **Acceptance Scenarios**:
 
@@ -168,6 +191,12 @@ skip line) it is listed as skipped with its reason, and a gate run that contains
 3. **Given** a gate run, **When** any program skipped, **Then** the gate fails.
 4. **Given** a program that prints a skip line and also runs cases, **When** the runner reads the result, **Then**
    the skip is still listed.
+5. **Given** the data directory points at an empty folder, **When** a program that checks for
+   `vanilla-data/pack.mcmeta` runs (directly, or through `PT-OPEN` / `PT-OPEN-IN` in `core/tests/PORTALTEST.cpy`),
+   **Then** it skips through the test library helper, the summary lists it with the reason "data pack missing", and it
+   does not count as a pass.
+6. **Given** a gate run with the data directory pointed at an empty folder, **When** it ends, **Then** the gate fails
+   and the report lists every such program as skipped.
 
 ---
 
@@ -222,10 +251,46 @@ ticket exists that cites them.
 2. **Given** the measurement, **When** the task ends, **Then** a new ticket for the fix exists with the numbers, and
    no test, build or helper was changed by this ticket for that purpose.
 
+---
+
+### User Story 10 - The coverage rule holds from the switch through a shrinking baseline (Priority: P1)
+
+At the switch, the production lines that tiers 1 to 3 leave uncovered are recorded in a committed baseline file. The
+coverage check fails only on an uncovered line that is not in the baseline. An entry may be removed and never added.
+CC-0082 drives the baseline to empty. The 100 % rule is fully met when the file is empty and removed.
+
+**Why this priority**: It lets the gate enforce the rule from the start without failing on the known gap, and it makes
+the gap only able to shrink.
+
+**Independent Test**: Run the gate with the baseline in place. The coverage check passes. Add a new production line no
+tier 1 to 3 program executes. It fails. Add an entry for that line to the baseline. The baseline check fails.
+
+**Acceptance Scenarios**:
+
+1. **Given** the committed baseline and no change to coverage, **When** the gate's coverage check runs, **Then** it
+   passes.
+2. **Given** a new production line that tiers 1 to 3 do not execute and that is not in the baseline, **When** the
+   check runs, **Then** it fails and names the line.
+3. **Given** a baseline that has an entry the merge base did not have, **When** the check (a tool or lint check) runs,
+   **Then** it fails and names the added entry.
+4. **Given** a baseline entry whose line is now covered or no longer exists, **When** the check runs, **Then** it
+   fails and says the entry must be removed.
+5. **Given** a gate run, **When** the report is printed, **Then** it shows the baseline's line count.
+6. **Given** a baseline that is empty, **When** the gate runs, **Then** the file is expected to be removed, and the
+   rule is met with no baseline.
+
+---
+
 ### Edge Cases
 
-- A program matches both a tier 3 and a tier 4 rule (for example a NOSPAWN program that also saves and reopens a
-  world). It is tier 4.
+- A program matches both a tier 3 and a tier 4 rule (for example it opens a standard world with no stand-in and also a
+  superflat one). It is tier 4.
+- A program saves a world and opens the saved folder again to compare, on a world with no standard spawn area (for
+  example superflat, or a standard world with `NOSPAWN.cpy`). It is tier 3. The tier follows the world's cost only.
+- A baseline entry is a line that an unrelated edit moves. The check matches entries so that such an edit does not
+  invalidate them (see Assumptions), and an entry whose line is gone must be removed.
+- A change removes a baseline entry and adds a new uncovered line in the same file. The new line is not in the
+  baseline, so the check fails.
 - A program opens a standard world, then interposes `WORLDSIM-NEW-WORLD-SPAWN` through `NOSPAWN.cpy`. It is tier 3,
   not tier 4.
 - A program opens no world and runs more than 30 s. It is over budget like any tier 1 program.
@@ -249,24 +314,25 @@ ticket exists that cites them.
   - Tier 2, in-game: test blocks on one dedicated server and one superflat world (CC-0084); counts for coverage. No
     program is in it until CC-0084.
   - Tier 3, cheap-world: opens a world and generates no standard spawn area; counts for coverage; budget 30 s.
-  - Tier 4, expensive end-to-end: generates a standard-world spawn area, is the single-player host, is a
-    save-reopen-compare test, or is a convergence test with the client; runs on the normal (uninstrumented) build;
-    pass or fail; never counts for coverage.
-- **FR-002 (tier 4 rule)**: A program is tier 4 if any of these holds in its source: (a) it calls `TEST-OPEN-WORLD`,
-  `TEST-OPEN-WORLD-IN`, `PT-OPEN`, `PT-OPEN-IN` or `CORE-WORLD-OPEN` with world type standard and does not interpose
-  `WORLDSIM-NEW-WORLD-SPAWN`; (b) it uses the single-player host (`SP-OPEN`, `CV-HOST-OPEN`); (c) it saves a world and
-  opens the saved folder again to compare; (d) it is in the `convergence` package. The plan lists the exact source
-  patterns. The rule is mechanical.
+  - Tier 4, expensive end-to-end: generates a standard-world spawn area, is the single-player host, or is a
+    convergence test with the client; runs on the normal (uninstrumented) build; pass or fail; never counts for
+    coverage.
+- **FR-002 (tier 4 rule)**: The tier follows the world's cost only. A program is tier 4 if and only if one of these
+  holds in its source: (a) standard-world spawn-area generation: it calls `TEST-OPEN-WORLD`, `TEST-OPEN-WORLD-IN`,
+  `PT-OPEN`, `PT-OPEN-IN` or `CORE-WORLD-OPEN` with world type standard and does not interpose
+  `WORLDSIM-NEW-WORLD-SPAWN`; (b) it uses the single-player host (`SP-OPEN`, `CV-HOST-OPEN`); (c) it is in the
+  `convergence` package. A save-and-reopen test on a world with no standard spawn area is tier 3. The plan lists the
+  exact source patterns. The rule is mechanical.
 - **FR-003 (tier 3 rule)**: A program that is not tier 4 and opens a world is tier 3. This covers a superflat world,
   the fast `cobolcraft` world type, a standard world with `core/tests/NOSPAWN.cpy` interposed, and the programs that
   use `TEST-GEN-FIXTURE` today (the predecessor pattern of the fixture).
 - **FR-004 (tier 1 rule)**: A program that opens no world is tier 1. A program that uses the generator-only fixture
   (FR-007) is tier 1. Tier 2 programs are the ones CC-0084 defines; this spec only reserves the tier.
 - **FR-005 (coverage over tiers 1 to 3)**: The 100 % line rule of constitution 4.2 stays and is enforced over tiers 1
-  to 3 from the start. It is not suspended. Tier 4 programs add nothing to coverage, and their objects are not read by
-  the coverage check.
+  to 3 from the start. It is not suspended. The transition is the baseline of FR-019. Tier 4 programs add nothing to
+  coverage, and their objects are not read by the coverage check.
 - **FR-006 (gate phases)**: `make gate`, `make coverage` and every `make gate-<package>` run these phases and report
-  each with its own time: (1) tiers 1 and 3 on the instrumented build, then the coverage check; (2) tier 2 (empty
+  each with its own time: (1) tiers 1 and 3 on the instrumented build, then the coverage check against the baseline (FR-019); (2) tier 2 (empty
   until CC-0084; the report names it and says it has no program); (3) tier 4 on the normal build. The gate fails if
   any phase fails. A phase failing does not stop the report of the others.
 - **FR-007 (generator-only fixture)**: A test fixture sets up the generator for a seed and generates the chunks a test
@@ -275,7 +341,7 @@ ticket exists that cites them.
   The rest of the migration is CC-0082.
 - **FR-008 (header line and lint)**: Every tier 2, tier 3 and tier 4 program has a header line saying why it cannot be
   a cheaper tier. Lint rejects such a program without it and names the program. Lint needs no line in a tier 1
-  program.
+  program. Lint treats the standard line of FR-020 as a valid header line.
 - **FR-009 (time budget)**: A tier 1 or tier 3 program has a budget of 30 s, measured on the reference Mac (M4 Pro,
   quiet). The gate enforces it with a margin so a loaded machine does not fail the gate: a program fails the gate when
   its time in the gate run is above 60 s (twice the budget); a program above 30 s and up to 60 s is listed as over
@@ -286,7 +352,12 @@ ticket exists that cites them.
   for time and gives the limit. An environment switch lowers the limits so the stop can be tested.
 - **FR-011 (zero cases and skips)**: A program that runs zero cases fails, unless it printed an explicit skip line with
   a reason through the test library. The test library gets one helper for that. The runner lists every skip with its
-  reason in the summary. In a gate run any skip fails the gate.
+  reason in the summary. In a gate run any skip fails the gate. Every program that prints one PASS line and stops
+  when the exported data pack is missing becomes an explicit skip through that helper. The shared places are the
+  data-pack check written out in the tests (`CBL_CHECK_FILE_EXIST` on `vanilla-data/pack.mcmeta` under
+  `CC_GENERATED_DIR` / `COBOLCRAFT_GENERATED`, then the case text "no generated packs here, skipped") and `PT-OPEN` /
+  `PT-OPEN-IN` in `core/tests/PORTALTEST.cpy`. The plan changes the shared check or the helper so the programs need no
+  edit each where it can, lists these skips in the summary, and a gate run that has one fails.
 - **FR-012 (sandbox fault)**: A runner call must not delete the sandboxes of another call in the same build root. Each
   call makes and removes only its own. Two concurrent calls with `--jobs` above 1 both finish.
 - **FR-013 (conversion candidates)**: The runner flags every tier 3 program as a candidate for conversion to tier 2
@@ -295,7 +366,8 @@ ticket exists that cites them.
   programs, their summed time and the phase's wall time. The `--times` output carries the tier.
 - **FR-015 (constitution and skill text)**: The constitution (Testing, 4.1 and 4.2) and the `cobolcraft-cobol` skill
   say: a test goes in the cheapest tier that can express it; the four tiers; coverage counts tiers 1 to 3; every program
-  above tier 1 carries the header line; a skip is allowed only as the explicit line of FR-011. The constitution change
+  above tier 1 carries the header line; a skip is allowed only as the explicit line of FR-011; the coverage transition is the shrinking baseline of FR-019.
+  The constitution change
   is an amendment (see Assumptions).
 - **FR-016 (measuring task)**: One task inside this ticket profiles where a typical unit program's time goes (process
   start, content table loading, the assertions) and what the test build costs on the reference Mac. The result goes in
@@ -304,11 +376,23 @@ ticket exists that cites them.
 - **FR-017 (documentation)**: The `tools/runtests.py` module text, `tools/coverage.py` module text, the Makefile
   comments at the gate targets, and the test harness contract
   (`specs/001-cobolcraft-complete/contracts/test-harness.md` and its delta) describe the tiers, the phases, the budget,
-  the stop times and the skip rule.
+  the stop times, the skip rule and the baseline.
 - **FR-018 (test infrastructure only)**: The runner, lint, the test library, the fixture and the Makefile are test
   infrastructure (constitution 4.2). This ticket adds no production code. It must work on the reference Mac.
 
-Out of scope, with the ticket that owns each: the purge of redundant tests and the coverage backfill (CC-0082);
+- **FR-019 (coverage baseline)**: At the switch, the production lines that tiers 1 to 3 leave uncovered are recorded
+  in a committed baseline file. The plan picks its path and format. The coverage check fails only on an uncovered
+  line that is not in the baseline. An entry may be removed and never added: a tool or lint check rejects a baseline
+  that grew versus the merge base. An entry whose line is now covered or gone must be removed, and the check says so.
+  The baseline's line count is printed in the gate report. CC-0082 drives the baseline to empty. The 100 % rule is
+  fully met when the file is empty and removed.
+- **FR-020 (standard header line)**: A script adds one standard header line per mechanical class to the existing
+  programs above tier 1, in bulk. The wording marks it as a standard, unreviewed reason. CC-0082 deletes the test,
+  moves it down, or replaces the line with a real reason. Lint treats the standard line as valid. The runner or lint
+  can count the programs that still carry a standard line.
+
+Out of scope, with the ticket that owns each: the purge of redundant tests, the coverage backfill that empties the baseline, and the replacement of each standard
+header line (CC-0082);
 affected-test selection (CC-0083); tier 2 itself, the dedicated server harness and test blocks (CC-0084); converting
 tier 3 programs to tier 2 (CC-0085); the full migration of generation tests to the fixture (CC-0082); the fix for the
 unit tier's start-up cost (a new ticket, from FR-016).
@@ -321,6 +405,8 @@ unit tier's start-up cost (a new ticket, from FR-016).
 - **Skip line**: a line a program prints through the test library, with a reason, when it runs no cases on purpose.
 - **Generator-only fixture**: test code that sets up the generator for a seed and generates named chunks, with no
   world.
+- **Coverage baseline**: a committed file of the uncovered production lines at the switch. It can only shrink.
+- **Standard header line**: a bulk-added header line per mechanical class, marked as an unreviewed reason.
 - **Conversion candidate**: a tier 3 program flagged for a later move to tier 2.
 
 ## Success Criteria *(mandatory)*
@@ -335,31 +421,37 @@ unit tier's start-up cost (a new ticket, from FR-016).
 - **SC-003**: A program that sleeps forever is stopped at its limit plus no more than 10 s (limits lowered by the
   test switch), counted as failed, reported as stopped for time, and the other queued programs still run.
 - **SC-004**: A program with passed 0 and failed 0 and no skip line fails. A program with a skip line is listed with
-  its reason in the summary, and a gate run that contains it fails.
+  its reason in the summary, and a gate run that contains it fails. With the data directory pointed at an empty
+  folder, every program that checks for the data pack is listed as skipped, none passes silently, and a gate run
+  fails.
 - **SC-005**: Two `runtests.py` calls with `--jobs 2` started in one build root within 5 s of each other, over at least
   20 programs each, both finish with every program passed.
-- **SC-006**: Lint passes over the whole tree after the header lines are added (0 rejections), and fails on a
-  program above tier 1 with its header line removed.
+- **SC-006**: Lint passes over the whole tree after the standard header lines are added (0 rejections), and fails on
+  a program above tier 1 with its header line removed. The count of programs still carrying a standard line is
+  printed and is the number CC-0082 drives to zero.
 - **SC-007**: Every test program has exactly one tier, and the list of tier 4 programs equals the list found by an
   independent search of the sources for the patterns of FR-002 (0 differences). The conversion candidate list equals
   the tier 3 list.
 - **SC-008**: At least three world generation tests run on the fixture. Each is tier 1, passes, creates no world
   folder, takes under 30 s, and leaves no production line uncovered that it covered before.
-- **SC-009**: A production line executed only by a tier 4 program is reported by the coverage check as uncovered. The
-  coverage check's gap over tiers 1 to 3 is printed as a count, and the first full gate run records it (measured
-  gap before this work: about 5,900 lines).
+- **SC-009**: A production line executed only by a tier 4 program is reported by the coverage check as uncovered
+  unless it is in the baseline. The first full gate run records the baseline (measured gap before this work: about
+  5,900 lines).
 - **SC-010**: The CC-0081 Notes hold the measuring task's numbers (process start, content table loading, assertion
   time, test build time) and a new ticket for the fix exists and cites them.
 - **SC-011**: A reviewer reading the constitution and the `cobolcraft-cobol` skill finds the cheapest-tier rule, the
   four tiers, the coverage scope and the skip rule in each.
+- **SC-012**: The gate's coverage check passes with the baseline. Adding a new uncovered line fails it. Adding an
+  entry to the baseline fails the baseline check. An entry whose line is covered or gone fails it with a message to
+  remove the entry. The baseline's line count is printed in the gate report.
 
 ## Assumptions
 
 - The constitution change in FR-015 is an amendment. The operator approves it with this spec. It also narrows the rule
   in 4.1 that forbids skip mechanisms: a skip is allowed only as the explicit, listed line of FR-011, and it fails a
   gate run.
-- The enforced limit is twice the budget (60 s). This margin is an assumption of this spec, to be confirmed or changed
-  by the operator after SC-001 shows how far a loaded machine goes over.
+- The enforced limit is twice the budget (60 s). This margin is an assumption of this spec, to be confirmed by the
+  operator, who may change it after SC-001 shows how far a loaded machine goes over.
 - The budget is checked against the time of the program in the gate's own instrumented run on a quiet reference Mac,
   not against an uninstrumented run. The instrumented build is slower, so the budget is, if anything, stricter than
   30 s of plain run time.
@@ -368,18 +460,18 @@ unit tier's start-up cost (a new ticket, from FR-016).
 - A program that matches rules of two tiers takes the more expensive one.
 - The coverage no longer includes the instrumented objects of the convergence programs. The coverage gap measurement
   of 2026-11-30 already leaves them out.
-- The 5,900-line gap makes the gate fail the coverage check until CC-0082 backfills unit tests. This is the intended
-  result of enforcing the rule from the start, not a defect of this ticket. The ticket's own success criteria do not
-  need a passing coverage check.
+- The coverage transition is the shrinking baseline of FR-019, not a failing check. The gate's coverage check passes
+  at the switch. The plan picks the baseline's path and format. The baseline names lines by file and line, and the
+  check matches them so that unrelated edits do not break them as well as is practical (for example by also keeping
+  the text of the line or its enclosing paragraph and re-finding the entry by it). The plan decides the matching and
+  states its limits. Where an entry cannot be matched, the check says so and the entry is removed or re-recorded by
+  a removal only, never by an addition.
 - The reference Mac is the operator's M4 Pro. Times from the Linux container are context only.
 - The tools package and the Python and shell tests under it have no tier here.
-- `acc_f2us1_real_data` is the first program to print a skip line, or to be fixed to run its cases, when
-  `COBOLCRAFT_GENERATED` is missing. The gate sets that variable, so it does not skip in a gate run.
+- Every program that checks for the exported data pack (the pattern of Background) prints an explicit skip line when
+  the pack is missing, and `acc_f2us1_real_data` is handled the same way. The gate sets the data directory, so none of
+  them skip in a normal gate run. A gate run that has a skip fails.
+- A committed stand-in data pack so these programs run anywhere is out of scope. It is an operator decision
+  (constitution: test doubles for external dependencies).
+- The standard header lines are added by a script in one bulk commit. The reviewed reasons are CC-0082's work.
 - Test-only environment switches (lowered stop limits) are test infrastructure and add no production code.
-
-## Open Questions
-
-- [NEEDS CLARIFICATION: Lint rejects a tier 2 to 4 program without a header line (FR-008), and about 985 existing
-  programs have none. Does the ticket add a real reason to each, or one standard reason per mechanical class (for
-  example "opens a world with the stand-in, no standard spawn area") that is added in bulk and refined in CC-0082? The
-  default if the operator does not say: a standard line per class, added in bulk.]
