@@ -297,7 +297,7 @@ void cc_vk_fullscreen(int32_t source);
  * cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass writes the tone-mapped picture: c = (hdr + strength x bloom target 1, sampled
  * linearly) x exposure, m its largest channel, colour = c x curve(m) / m (the hue is kept) with curve(x) = x up to the knee k and
  * k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it, alpha 1; the bloom term is left out in a frame without cc_vk_bloom. The values
- * come from the parameter block of the frame: float 44 exposure, 45 knee, 46 threshold, 47 strength. cc_vk_frame_end of a frame whose
+ * come from the parameter block of the frame: float 44 exposure, 45 knee, 46 threshold, 47 strength, 51 saturation (added to 1). cc_vk_frame_end of a frame whose
  * last pass is the HDR pass runs the final pass with cc_vk_fullscreen(CC_SOURCE_HDR).
  * The final pass also has CC_PIPE_GLINT (no depth target: every fragment passes), so a UI with glint draws can be drawn there, over
  * the tone-mapped picture and untouched by it. */
@@ -305,7 +305,7 @@ void cc_vk_fullscreen(int32_t source);
 void cc_vk_bloom(void);
 /* §9 addition (CC-0071, the light in the air). cc_vk_volume, inside the frame's HDR pass and at most once (anywhere else fatal): ends
  * the pass, draws the light the air scatters and its haze from the frame's depth target and shadow target into a float target of half
- * the window's extent (parameter floats 52 to 63, 0 the first; fullscreen.frag kind 6), takes the HDR pass up again with its colour kept
+ * the window's extent (parameter floats 43 and 52 to 63, 0 the first; fullscreen.frag kind 6), takes the HDR pass up again with its colour kept
  * and its depth cleared, and writes target x alpha + rgb of the half-size picture (four linear taps) into the HDR target. The draws
  * that follow in the pass (the hand) are drawn over it. */
 void cc_vk_volume(void);

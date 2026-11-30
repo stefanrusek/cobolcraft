@@ -11,7 +11,7 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // from the screen-space derivatives of the view position) as rgb = normal / 2 + 0.5; 2 the depth of the shadow target at the vertex's
 // texture coordinate as a grey. Both diagnostic views write alpha 1 and no fog.
 // CC-0071, the vibrant mode: where the vertex hands on a sky part (in_sky.rgb, the shade in in_sky.a), the light becomes
-// light + emission (in_emit) + sky part x (ambient + direct x min(max(N . L, 0) x p[1].z, 1) x visibility - shade): N the face normal on the eye's side, L the direction towards the sun or
+// light + emission (in_emit) + sky part x (ambient - shade) + in_sun.x x direct x min(max(N . L, 0) x p[1].z, 1) x mix(visibility x clamp(in_sun.y / p[9].w, 0, 1), sky access of in_sun.y, edge fade) (the direct light is not scaled by the light map; in_sun.y the vertex's sky level): N the face normal on the eye's side, L the direction towards the sun or
 // the moon in view space (p[2].xyz), ambient p[3].rgb, direct p[4].rgb. The visibility is the shadow test: the view position through the
 // matrix p[5] to p[8] into the shadow map's clip space; depth - bias (p[2].w + p[4].w x min(tan of the angle between N and L, p[9].z))
 // against the map over 4 x 4 texels, weighted (1 - f, 1, 1, f) along each axis (f the position between texels), a 3 x 3 texel box filter that
@@ -27,12 +27,13 @@ layout(location = 3) in vec3 in_tint;
 layout(location = 4) in vec3 in_view;
 layout(location = 5) in vec4 in_sky;
 layout(location = 6) in float in_emit;
+layout(location = 7) in vec2 in_sun;
 layout(location = 0) out vec4 out_colour;
 
-float shadow_visibility(vec3 view, float nl) {
+vec2 shadow_visibility(vec3 view, float nl) {
     vec4 clip = mat4(params.p[5], params.p[6], params.p[7], params.p[8]) * vec4(view, 1.0);
     float edge = max(abs(clip.x), abs(clip.y));
-    if (edge >= 1.0 || clip.z <= 0.0 || clip.z >= 1.0) return 1.0;
+    if (edge >= 1.0 || clip.z <= 0.0 || clip.z >= 1.0) return vec2(1.0, 1.0);
     float slope = min(sqrt(max(1.0 - nl * nl, 0.0)) / max(nl, 1e-4), params.p[9].z);
     float reference = clip.z - params.p[2].w - params.p[4].w * slope;
     ivec2 size = textureSize(shadow_map, 0);
@@ -49,7 +50,7 @@ float shadow_visibility(vec3 view, float nl) {
         }
     }
     float start = params.p[3].w;
-    return mix(lit / 9.0, 1.0, clamp((edge - start) / (1.0 - start), 0.0, 1.0));
+    return vec2(lit / 9.0, clamp((edge - start) / (1.0 - start), 0.0, 1.0));
 }
 
 void main() {
@@ -79,14 +80,20 @@ void main() {
     vec3 normal = -normalize(cross(dFdx(in_view), dFdy(in_view)));
     vec3 light = in_light;
     if (in_emit > 0.0) light += in_emit; // only the vibrant mode hands on an emission: the other modes' light is in_light itself
-    if (in_sky.r + in_sky.g + in_sky.b > 0.0) {
+    if (in_sun.x > 0.0) {
         // In the coordinates of the view position (z the depth into the picture) the face's side towards the eye is -normal.
         float nl = dot(-normal, params.p[2].xyz);
-        float direct = nl > 0.0 ? min(nl * params.p[1].z, 1.0) * shadow_visibility(in_view, nl) : 0.0;
+        float direct = 0.0;
+        if (nl > 0.0) {
+            vec2 seen = shadow_visibility(in_view, nl);
+            float near = clamp(in_sun.y / params.p[9].w, 0.0, 1.0);
+            float far = clamp((in_sun.y - params.p[9].x) / (params.p[9].y - params.p[9].x), 0.0, 1.0);
+            direct = min(nl * params.p[1].z, 1.0) * mix(seen.x * near, far, seen.y);
+        }
         // The ambient part by the face: the sky's (p[3]) on a face that looks up, the light from below (p[10]) on one that looks down.
         float up = dot(-normal, vec3(push.up_x, push.up_y, push.up_z));
         vec3 ambient = mix(params.p[10].rgb, params.p[3].rgb, clamp(up * 0.5 + 0.5, 0.0, 1.0));
-        light += in_sky.rgb * (ambient + params.p[4].rgb * direct - in_sky.a);
+        light += in_sky.rgb * (ambient - in_sky.a) + in_sun.x * params.p[4].rgb * direct;
     }
     vec3 colour = texel.rgb * in_tint * light;
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);

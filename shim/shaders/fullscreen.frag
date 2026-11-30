@@ -8,7 +8,7 @@
 //   parameter block): what is spread keeps the colour's hue;
 // 3 a step down: the same average, unchanged;
 // 4 a step up: four linear taps one source texel from the centre, averaged (the pipeline adds it to the target);
-// 5 the HDR target tone-mapped: c = (hdr + strength x bloom) x exposure, m its largest channel; the colour is c x curve(m) / m (the hue
+// 5 the HDR target tone-mapped: c = (hdr + strength x bloom) x exposure, moved away from its grey (luma) by 1 + float 51, m its largest channel; the colour is c x curve(m) / m (the hue
 //   is kept), curve(x) = x up to the knee k and k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it; the bloom (set 1 binding 3, linear) only when float 4 is 1; floats 44 exposure,
 //   45 knee, 47 strength of the parameter block; alpha 1;
 // 6 the light in the air (CC-0071, cc_vk_volume; the source is the frame's depth target): the view position of the pixel from its depth
@@ -16,7 +16,7 @@
 //   blocks, 24 steps along it (the first moved by a per-pixel fraction of a step), each lit when its place in the shadow map (the matrix
 //   p[5] to p[8], constant bias p[2].w) is not behind the map's depth or outside the map; lit = the lit share. rgb = direct light
 //   (p[4].rgb) x float 52 x (1 + float 53 x max(cos of the angle between the ray and the light, 0) to the power 8) x (1 - exp(-4 x lit
-//   x ray length / float 55)) + haze colour (floats 60 to 62) x (1 - t), alpha = t = exp(-float 54 x lit x min(distance, float 63)) (t = 1 where the
+//   x ray length / float 55)) x (float 43 + (1 - float 43) x (1 - lit) cubed) + haze colour (floats 60 to 62) x (1 - t), alpha = t = exp(-float 54 x lit x min(distance, float 63)) (t = 1 where the
 //   depth is 1: the sky);
 // 7 the light in the air added to the HDR target: the average of four linear taps of the source one source texel from the centre,
 //   alpha too (the pipeline writes source rgb + target x source alpha).
@@ -68,13 +68,15 @@ void main() {
             lit += !inside || texture(shadow_map, c.xy * 0.5 + 0.5).r >= c.z - params.p[2].w ? 1.0 / 24.0 : 0.0;
         }
         float forward = pow(max(dot(ray, params.p[2].xyz), 0.0), 8.0);
-        float scatter = params.p[13].x * (1.0 + params.p[13].y * forward) * (1.0 - exp(-4.0 * lit * reach / params.p[13].w));
+        float beam = params.p[10].w + (1.0 - params.p[10].w) * (1.0 - lit) * (1.0 - lit) * (1.0 - lit);
+        float scatter = params.p[13].x * beam * (1.0 + params.p[13].y * forward) * (1.0 - exp(-4.0 * lit * reach / params.p[13].w));
         float t = depth >= 1.0 ? 1.0 : exp(-params.p[13].z * lit * min(dist, params.p[15].w));
         out_colour = vec4(params.p[4].rgb * scatter + params.p[15].rgb * (1.0 - t), t);
     } else {
         vec3 c = texelFetch(source, ivec2(gl_FragCoord.xy), 0).rgb;
         if (push.bloom > 0.5) c += params.p[11].w * texture(bloom_map, in_uv).rgb;
         c = max(c * params.p[11].x, 0.0);
+        c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.0 + params.p[12].w), 0.0);
         float k = params.p[11].y;
         float m = max(c.r, max(c.g, c.b));
         float over = k + (1.0 - k) * (1.0 - exp(-(m - k) / max(1.0 - k, 1e-4)));

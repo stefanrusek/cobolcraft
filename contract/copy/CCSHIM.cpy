@@ -208,7 +208,7 @@
 *>                   CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-xxx   (in the final pass: the frame's target over the whole window)
 *>   HDR (CC-0071):  CC-PASS-HDR is the main pass on a float target (a frame has one of the two); CALL STATIC "cc_vk_bloom" after it runs the
 *>                   bloom chain; cc_vk_fullscreen with CC-SOURCE-HDR tone-maps into the window (parameter floats 45 to 48, 1 the first)
-*>                   CALL STATIC "cc_vk_volume" inside the HDR pass, at most once: the light in the air (parameter floats 53 to 64, 1 the
+*>                   CALL STATIC "cc_vk_volume" inside the HDR pass, at most once: the light in the air (parameter floats 44 and 53 to 64, 1 the
 *>                   first) is added to the HDR picture and the pass goes on with its depth cleared (the hand follows it)
 *>                   A frame that calls none of them is drawn into the main pass and copied to the window by cc_vk_frame_end.
 *>   Diagnostics:    CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-xxx   (CC_GPU_STATS=1: the frame phase being entered; 0 ends the phase)

@@ -197,6 +197,18 @@ int main(void) {
     cc_vk_present();
     tl_int("test cc_vk hdr a frame that ends after the HDR pass is tone-mapped into the window (D0341A)", 1, near(px, 208, 52, 26));
 
+    /* Saturation (float 51): the colour is moved away from its grey (luma 0.2126, 0.7152, 0.0722) by 1 + the value before the tone
+     * curve. (0.5, 0.25, 0.25) has the luma 0.303: with 0.5 it becomes (0.598, 0.223, 0.223) = (153, 57, 57). */
+    quad(1, 0.25f, 0.5f, 0.25f, 0.25f);
+    tone(1, 100, 100, 0);
+    params[51] = 0.5f;
+    cc_vk_params(params);
+    hdr_frame(SMALL, 0, 0, 0.5, 0.5, px, px2);
+    tl_int("test cc_vk hdr the saturation 0.5 moves (0.5, 0.25, 0.25) away from its grey to (153, 57, 57)", 1, near(px, 153, 57, 57));
+    params[51] = 0;
+    cc_vk_params(params);
+    hdr_frame(SMALL, 0, 0, 0.5, 0.5, px, px2);
+    tl_int("test cc_vk hdr with the saturation 0 the colour is kept (128, 64, 64)", 1, near(px, 128, 64, 64));
     /* Bloom: a small quad of value 8 on black. Just outside it the picture is brighter than far away with the chain, black without. */
     quad(1, 0.25f, 8, 8, 8);
     quad(2, 0.25f, 0, 0, 1);
@@ -226,12 +238,12 @@ int main(void) {
     /* The light in the air (cc_vk_volume). The view position of a pixel is (ndc x w, ndc y w, w) with w = 1 / depth (floats 56 to 59:
      * 1, 1, 0, 1); the matrix to the shadow map (floats 20 to 35) keeps x and y and puts every place at depth 0.5; the shadow pass
      * draws a quad at depth 0.25 over the map's left half: the air left of the eye's axis is in shadow, the air right of it is lit.
-     * Direct light (1, 0.5, 0.25) (floats 16 to 18), strength 0.5, no forward term, reach 1: lit air along the whole reach adds
-     * 0.5 x (1 - exp(-4)) = 0.491 of it: (0.491, 0.245, 0.123). */
+     * Direct light (1, 0.5, 0.25) (floats 16 to 18), strength 0.5, no forward term, reach 1, the open air's share 1 (float 43): lit
+     * air along the whole reach adds 0.5 x (1 - exp(-4)) = 0.491 of it: (0.491, 0.245, 0.123). */
     memset(params, 0, sizeof params);
     params[16] = 1; params[17] = 0.5f; params[18] = 0.25f;
     params[20] = 1; params[25] = 1; params[34] = 0.5f; params[35] = 1;
-    params[52] = 0.5f; params[55] = 1;
+    params[43] = 1; params[52] = 0.5f; params[55] = 1;
     params[56] = 1; params[57] = 1; params[58] = 0; params[59] = 1;
     params[62] = 1; params[63] = 100;
     tone(1, 100, 100, 0);
@@ -247,6 +259,24 @@ int main(void) {
     tl_str("test cc_vk volume air in the shadow of the map's left half stays black", "000000FF", px);
     air_frame(0, 0, 0, 0, 0.75, 0.5, px2, px3);
     tl_str("test cc_vk volume a frame without cc_vk_volume has no light in the air", "000000FF", px2);
+    /* The beam's weight: the light is times share + (1 - share) x (1 - lit share) cubed. With the share 0.25 the wholly lit way
+     * keeps a quarter (0.123 of the red: 31 of 255). With the map moved 0.2236 to the right (float 32) the way at ndc x 0.5 (x from 0
+     * to 0.447) is half in the shadow: with the share 0 it gets 0.5 x 0.125 x (1 - exp(-2)) = 0.054 (14 of 255; the lit share is
+     * 0.5 within a step of 24, so 8 to 20), with the share 1 eight times that. */
+    params[43] = 0.25f;
+    cc_vk_params(params);
+    air_frame(0, 1, 0, 0, 0.75, 0.5, px, px3);
+    tl_int("test cc_vk volume with the open air's share 0.25 the wholly lit way keeps a quarter of the light (1F1008)", 1, about(px, 31, 16, 8));
+    params[43] = 0; params[32] = -0.2236f;
+    cc_vk_params(params);
+    air_frame(0, 1, 0, 0, 0.75, 0.5, px, px3);
+    tl_int("test cc_vk volume with the share 0 a way half in the shadow gets the light x (1 - 0.5) cubed (red 8 to 20 of 255)", 1, red_of(px) >= 8 && red_of(px) <= 20);
+    params[43] = 1;
+    cc_vk_params(params);
+    air_frame(0, 1, 0, 0, 0.75, 0.5, px2, px3);
+    tl_int("test cc_vk volume with the share 1 the same way gets the light of its lit half (red 95 to 125 of 255)", 1, red_of(px2) >= 95 && red_of(px2) <= 125);
+    params[32] = 0;
+    cc_vk_params(params);
     /* Forward term: weight 1 doubles the light along the light's direction (0, 0, 1) at the centre's right neighbour (cosine near 1). */
     params[10] = 1; params[53] = 1;
     cc_vk_params(params);

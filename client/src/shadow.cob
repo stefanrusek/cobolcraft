@@ -94,8 +94,8 @@
  PROGRAM-ID. VIBRANT-TONE.
 *> USING CLIENT-STATE (SKY-ANGLES run), strength (FLOAT-LONG, of VIBRANT-SUN), tone out (8 FLOAT-LONG): 1 to 3 the direct part (level x
 *> tint x strength; the sun's tint by its elevation sine s: the horizon tint at 0, gold at VB-WARM-LOW, the noon tint from VB-WARM-HIGH;
-*> the moon's tint while the sun is below the horizon), 4 to 6 the ambient part (level x tint, towards the twilight level and tint by
-*> max(0, 1 - |s| / VB-TWILIGHT-SPAN)), 7 the gain of the cosine (VB-DIRECT-GAIN / max(|s|, VB-GAIN-FLOOR)), 8 the strength of the light
+*> the moon's tint while the sun is below the horizon), 4 to 6 the ambient part (level x tint: the day's with the sun up, the night's
+*> with it down, each towards the twilight level and tint by max(0, 1 - |s| / VB-TWILIGHT-SPAN)), 7 the gain of the cosine (VB-DIRECT-GAIN / max(|s|, VB-GAIN-FLOOR)), 8 the strength of the light
 *> in the air (VB-AIR-NOON + (VB-AIR-LOW - VB-AIR-NOON) x (1 - |s|) squared, times VB-AIR-MOON for the moon).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -105,6 +105,7 @@
  01 WS-T                   FLOAT-LONG.
  01 WS-LEVEL               FLOAT-LONG.
  01 WS-TINT                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-BASE                FLOAT-LONG OCCURS 4 TIMES.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-STRENGTH             FLOAT-LONG.
@@ -134,10 +135,21 @@
      COMPUTE L-TONE(2) = VB-DIRECT-LEVEL * WS-TINT(2) * L-STRENGTH
      COMPUTE L-TONE(3) = VB-DIRECT-LEVEL * WS-TINT(3) * L-STRENGTH
      COMPUTE WS-T = FUNCTION MAX(0, 1 - FUNCTION ABS(WS-S) / VB-TWILIGHT-SPAN)
-     COMPUTE WS-LEVEL = VB-AMBIENT-LEVEL + (VB-TWILIGHT-LEVEL - VB-AMBIENT-LEVEL) * WS-T
-     COMPUTE L-TONE(4) = WS-LEVEL * (VB-AMBIENT-R + (VB-TWILIGHT-R - VB-AMBIENT-R) * WS-T)
-     COMPUTE L-TONE(5) = WS-LEVEL * (VB-AMBIENT-G + (VB-TWILIGHT-G - VB-AMBIENT-G) * WS-T)
-     COMPUTE L-TONE(6) = WS-LEVEL * (VB-AMBIENT-B + (VB-TWILIGHT-B - VB-AMBIENT-B) * WS-T)
+     IF WS-S < 0
+         MOVE VB-NIGHT-LEVEL TO WS-BASE(4)
+         MOVE VB-NIGHT-R TO WS-BASE(1)
+         MOVE VB-NIGHT-G TO WS-BASE(2)
+         MOVE VB-NIGHT-B TO WS-BASE(3)
+     ELSE
+         MOVE VB-AMBIENT-LEVEL TO WS-BASE(4)
+         MOVE VB-AMBIENT-R TO WS-BASE(1)
+         MOVE VB-AMBIENT-G TO WS-BASE(2)
+         MOVE VB-AMBIENT-B TO WS-BASE(3)
+     END-IF
+     COMPUTE WS-LEVEL = WS-BASE(4) + (VB-TWILIGHT-LEVEL - WS-BASE(4)) * WS-T
+     COMPUTE L-TONE(4) = WS-LEVEL * (WS-BASE(1) + (VB-TWILIGHT-R - WS-BASE(1)) * WS-T)
+     COMPUTE L-TONE(5) = WS-LEVEL * (WS-BASE(2) + (VB-TWILIGHT-G - WS-BASE(2)) * WS-T)
+     COMPUTE L-TONE(6) = WS-LEVEL * (WS-BASE(3) + (VB-TWILIGHT-B - WS-BASE(3)) * WS-T)
      COMPUTE L-TONE(7) = VB-DIRECT-GAIN / FUNCTION MAX(FUNCTION ABS(WS-S), VB-GAIN-FLOOR)
      GOBACK.
  END PROGRAM VIBRANT-TONE.
@@ -150,12 +162,13 @@
 *>   5 = 1 (the mode's shading is on), 6 = 1 (the weight of the mode's sky part; the direct light's strength is in 17 to 19), 7 the gain of the cosine (VIBRANT-TONE); 9 to 11 the direction towards the light and 12 the constant depth
 *>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the depth bias per
 *>   slope; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
-*>   39 the largest slope; 41 to 43 the light from below (level x tint);
+*>   39 the largest slope, 40 the sky light level (of 1) from which the direct light inside the map is full; 41 to 43 the light from
+*>   below (level x tint);
 *> in the vibrant mode in every case (CC-0071, the HDR picture): 45 the exposure and 46 the knee of the tone curve (both 1 with no world
 *> shown), and with a world shown 47 the bloom threshold, 48 the bloom strength (between the night's and the day's by the daylight
-*> SK-U), 49 the emission's lower level (of 1), 50 its gain, 51 its power.
+*> SK-U), 49 the emission's lower level (of 1), 50 its gain, 51 its power, 52 the saturation (added to 1).
 *> and, when the strength is above 0, the shadow pass (RL-SH-ON 1, RL-SH-LIGHT, RL-SH-CENTRE, RL-SH-DIR) and the light in the air
-*> (cc_vk_volume, fullscreen.frag kind 6): 53 its strength (VIBRANT-TONE), 54 the forward weight, 55 the haze density (x min(1, strength
+*> (cc_vk_volume, fullscreen.frag kind 6): 44 the share a wholly lit way keeps, 53 its strength (VIBRANT-TONE), 54 the forward weight, 55 the haze density (x min(1, strength
 *> x VB-HAZE-FADE)), 56 the reach of the march, 57 and 58 the projection's focal terms, 59 and 60 the projection's depth terms (view
 *> depth = float 60 / (depth + float 59)), 61 to 63 the haze colour (the frame's fog colour), 64 the haze's reach.
 *> The fragment shader's view position of a point p given from the eye is F p with the rows (row 1 of projection x view) / p00, (row 2) /
@@ -214,6 +227,7 @@
      COMPUTE RL-VB-PARAM(49) = VB-EMIT-LOW / 15
      MOVE VB-EMIT-GAIN TO RL-VB-PARAM(50)
      MOVE VB-EMIT-POWER TO RL-VB-PARAM(51)
+     MOVE VB-SATURATION TO RL-VB-PARAM(52)
      IF PL-HAS-SKY NOT = 1
          GOBACK
      END-IF
@@ -238,6 +252,7 @@
          MOVE 1 TO RL-SH-ON
          MOVE WS-TONE(8) TO RL-VB-PARAM(53)
          MOVE VB-AIR-FORWARD TO RL-VB-PARAM(54)
+         MOVE VB-AIR-OPEN TO RL-VB-PARAM(44)
          COMPUTE RL-VB-PARAM(55) = VB-HAZE-DENSITY * FUNCTION MIN(1, WS-STRENGTH * VB-HAZE-FADE)
          MOVE VB-AIR-REACH TO RL-VB-PARAM(56)
          MOVE RL-PROJ(1) TO RL-VB-PARAM(57)
@@ -297,6 +312,7 @@
      COMPUTE RL-VB-PARAM(37) = VB-SKY-LOW / 15
      COMPUTE RL-VB-PARAM(38) = VB-SKY-HIGH / 15
      MOVE VB-BIAS-SLOPE-MAX TO RL-VB-PARAM(39)
+     COMPUTE RL-VB-PARAM(40) = VB-SUN-SKY / 15
      GOBACK.
  END PROGRAM VIBRANT-FRAME.
 

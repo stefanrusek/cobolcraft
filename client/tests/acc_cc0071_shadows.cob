@@ -163,6 +163,23 @@
      MOVE "970 1030" TO WS-RANGE
      PERFORM RUN-COMPARE
 
+*>   Dusk: the light map's daylight has fallen, the sun is still above the horizon: the direct light and its shadow stay.
+     MOVE "dusk" TO WS-RUN
+     MOVE 12000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given vibrant at dusk (tick 12000) Then the ground east of the pillar (its shadow) is at most 0.65 of the ground west of it" TO TL-CASE
+     MOVE "dusk/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE RECT-EAST TO WS-RECT-A
+     MOVE RECT-WEST TO WS-RECT-B
+     MOVE "0 650" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given dusk Then vibrant's sunlit ground is brighter than vanilla's, by 30 % or more" TO TL-CASE
+     MOVE "dusk/vibrant.png" TO WS-PIC-A
+     MOVE "dusk/vanilla.png" TO WS-PIC-B
+     MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
+     MOVE "1300 9999" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
 *>   Noon: the shadow is under the pillar; the lit ground is not darker than vanilla's, and not the same.
      MOVE "noon" TO WS-RUN
      MOVE 6000 TO WS-TIME
@@ -179,10 +196,10 @@
      MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
      MOVE "1100 1400" TO WS-RANGE
      PERFORM RUN-COMPARE
-     MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (0.7 to 0.9 of it)" TO TL-CASE
+     MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (0.5 to 0.8 of it)" TO TL-CASE
      MOVE "morning/vibrant.png" TO WS-PIC-A
      MOVE "morning/vanilla.png" TO WS-PIC-B
-     MOVE "700 900" TO WS-RANGE
+     MOVE "500 800" TO WS-RANGE
      PERFORM RUN-COMPARE
 
 *>   CC-0071, bloom: a closed hall (no sky light) with a lit glowtube in the middle of its far wall, 7.5 blocks in front of the camera

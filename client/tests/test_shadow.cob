@@ -128,13 +128,13 @@
      PERFORM SHOW-SUN
      MOVE 85 TO SK-SUN-ANGLE
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
-     MOVE "vibrant sun: 5 degrees up (sine 0.0872) the strength is in the fade ((0.0872 - 0.01) / 0.11 = 0.701)" TO TL-CASE
-     MOVE "-996 87 0 701" TO TL-EXPECTED
+     MOVE "vibrant sun: 5 degrees up (sine 0.0872) the strength is in the fade ((0.0872 - 0.02) / 0.12 = 0.560)" TO TL-CASE
+     MOVE "-996 87 0 560" TO TL-EXPECTED
      PERFORM SHOW-SUN
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
-     MOVE "vibrant sun: at midnight (angle 180) the moon is straight up with the moon's strength 0.3" TO TL-CASE
-     MOVE "0 1000 0 300" TO TL-EXPECTED
+     MOVE "vibrant sun: at midnight (angle 180) the moon is straight up with the moon's strength 0.12" TO TL-CASE
+     MOVE "0 1000 0 120" TO TL-EXPECTED
      PERFORM SHOW-SUN
      MOVE 0 TO SK-SUN-ANGLE
      MOVE 0.25 TO SK-BODY-ALPHA
@@ -146,22 +146,27 @@
 *>   The tone of the light by the sun's height (VIBRANT-TONE): direct rgb, ambient rgb, the cosine's gain (x 1000), the air's strength (x 10000).
      MOVE 0 TO SK-SUN-ANGLE
      MOVE 1 TO WS-STRENGTH
-     MOVE "vibrant tone: at noon direct 0.62 x (1.00, 0.95, 0.84), ambient 0.80 x (0.84, 0.92, 1.00), gain 2.5, air 0.02" TO TL-CASE
-     MOVE "620 589 521 672 736 800 2500 200" TO TL-EXPECTED
+     MOVE "vibrant tone: at noon direct 0.80 x (1.00, 0.94, 0.82), ambient 0.66 x (0.72, 0.84, 1.00), gain 2.5, air 0.70" TO TL-CASE
+     MOVE "800 752 656 475 554 660 2500 7000" TO TL-EXPECTED
      PERFORM SHOW-LIGHT-TONE
      MOVE 70 TO SK-SUN-ANGLE
-     MOVE "vibrant tone: 20 degrees up (sine 0.342) the tint is between gold and noon (0.084 of the way), gain 2.5 / 0.342, air 0.02 + 0.20 x 0.658 squared" TO TL-CASE
-     MOVE "620 470 271 672 736 800 7310 1066" TO TL-EXPECTED
+     MOVE "vibrant tone: 20 degrees up (sine 0.342) the tint is between gold and noon (0.321 of the way), gain 2.5 / 0.342, air 0.70 + 1.10 x 0.658 squared" TO TL-CASE
+     MOVE "800 665 455 475 554 660 7310 11762" TO TL-EXPECTED
      PERFORM SHOW-LIGHT-TONE
      MOVE 85 TO SK-SUN-ANGLE
      MOVE 0.70142 TO WS-STRENGTH
-     MOVE "vibrant tone: 5 degrees up the tint is between horizon and gold (0.291), the ambient 0.709 towards twilight 0.90 x (0.88, 0.76, 1.00), gain 2.5 / 0.30" TO TL-CASE
-     MOVE "435 232 106 756 702 871 8333 1867" TO TL-EXPECTED
+     MOVE "vibrant tone: 5 degrees up the tint is between horizon and gold (0.396), the ambient 0.709 towards twilight 0.95 x (1.00, 0.90, 0.78), gain 2.5 / 0.30" TO TL-CASE
+     MOVE "561 377 185 795 764 731 8333 16166" TO TL-EXPECTED
+     PERFORM SHOW-LIGHT-TONE
+     MOVE 100 TO SK-SUN-ANGLE
+     MOVE 0.3 TO WS-STRENGTH
+     MOVE "vibrant tone: the sun 10 degrees down: the moon's tint 0.80 x 0.3 x (0.60, 0.75, 1.00), the night's ambient 0.90 x (0.70, 0.82, 1.00) 0.421 towards twilight" TO TL-CASE
+     MOVE "144 180 240 761 786 836 8333 3628" TO TL-EXPECTED
      PERFORM SHOW-LIGHT-TONE
      MOVE 180 TO SK-SUN-ANGLE
-     MOVE 0.3 TO WS-STRENGTH
-     MOVE "vibrant tone: at midnight the moon's tint 0.62 x 0.3 x (0.80, 0.88, 1.00), the day's ambient, gain 2.5, air 0.02 x 0.25" TO TL-CASE
-     MOVE "149 164 186 672 736 800 2500 50" TO TL-EXPECTED
+     MOVE 0.12 TO WS-STRENGTH
+     MOVE "vibrant tone: at midnight the moon's tint 0.80 x 0.12 x (0.60, 0.75, 1.00), the night's ambient 0.90 x (0.70, 0.82, 1.00), gain 2.5, air 0.70 x 0.25" TO TL-CASE
+     MOVE "58 72 96 630 738 900 2500 1750" TO TL-EXPECTED
      PERFORM SHOW-LIGHT-TONE
 
 *>   The shadow pass's section draws: light overhead, the eye at the origin; a section is 16 blocks, its lowest corner given from the eye.
@@ -288,16 +293,16 @@
      MOVE 0 TO PL-HAS-SKY
      MOVE 0 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1.05, knee 0.95, threshold 1, bloom 0.60, emission from 12/15, gain 2, power 1; shading off" TO TL-CASE
-     MOVE "1050 950 1000 600 800 2000 1000 0" TO TL-EXPECTED
+     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1.00, knee 0.85, threshold 1, bloom 0.60, emission from 13/15, gain 3, power 3; shading off" TO TL-CASE
+     MOVE "1000 850 1000 600 867 3000 3000 0" TO TL-EXPECTED
      PERFORM SHOW-TONE
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 1 TO PL-HAS-SKY
      MOVE 1000 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.15); the light from below is 0.70 x (1.00, 0.94, 0.84)" TO TL-CASE
-     MOVE "1050 950 1000 150 800 2000 1000 1 700 658 588" TO TL-EXPECTED
+     MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.15); the light from below is 0.60 x (1.00, 0.92, 0.80)" TO TL-CASE
+     MOVE "1000 850 1000 150 867 3000 3000 1 600 552 480" TO TL-EXPECTED
      PERFORM SHOW-TONE
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(41) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(42) * 1000
@@ -317,9 +322,9 @@
      MOVE 0.5 TO RL-FOG(2)
      MOVE 0.75 TO RL-FOG(3)
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at noon the light in the air: strength 0.02, forward 3, haze 0.0016, reach 48, the projection's terms, the fog colour, haze reach 256 (x 10000)" TO TL-CASE
+     MOVE "vibrant frame: at noon the light in the air: strength 0.70, forward 1.5, haze 0.0016, reach 48, the projection's terms, the fog colour, haze reach 256 (x 10000)" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "200 30000 16 480000 10000 -10000 -5000 -500 2500 5000 7500 2560000 " TO TL-EXPECTED
+     MOVE "7000 15000 16 480000 10000 -10000 -5000 -500 2500 5000 7500 2560000 " TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-R
      PERFORM VARYING WS-I FROM 53 BY 1 UNTIL WS-I > 64
@@ -327,9 +332,18 @@
          STRING FUNCTION TRIM(WS-E(1)) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
      END-PERFORM
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "vibrant frame: at noon in the vibrant mode: on, weight 1, light (0, 1, 0) in view space, the sun's direct part 0.62 x (1.00, 0.95, 0.84), a shadow pass" TO TL-CASE
+     MOVE "vibrant frame: the saturation 0.15 (float 52), the direct light's sky level 3/15 (float 40), the open air's share 0.05 (float 44) (x 1000)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 150200050 TO TL-EXPECTED-N
+     COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(52) * 1000
+     COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(40) * 1000
+     COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(44) * 1000
+     COMPUTE TL-OBSERVED-N = FUNCTION NUMVAL(WS-E(1)) * 1000000 + FUNCTION NUMVAL(WS-E(2)) * 1000 + FUNCTION NUMVAL(WS-E(3))
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "T" TO TL-MODE
-     MOVE "1 1000 0 1000 0 620 589 521 1" TO TL-EXPECTED
+     MOVE "vibrant frame: at noon in the vibrant mode: on, weight 1, light (0, 1, 0) in view space, the sun's direct part 0.80 x (1.00, 0.94, 0.82), a shadow pass" TO TL-CASE
+     MOVE "T" TO TL-MODE
+     MOVE "1 1000 0 1000 0 800 752 656 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-R
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
@@ -361,9 +375,9 @@
      PERFORM SHOW-VIEW
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at midnight the light is the moon: weight 1, the direct part 0.62 x 0.3 x (0.80, 0.88, 1.00)" TO TL-CASE
+     MOVE "vibrant frame: at midnight the light is the moon: weight 1, the direct part 0.80 x 0.12 x (0.60, 0.75, 1.00)" TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 1000149164186 TO TL-EXPECTED-N
+     MOVE 1000058072096 TO TL-EXPECTED-N
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(17) * 1000
      COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(18) * 1000
