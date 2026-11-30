@@ -81,6 +81,8 @@ project: CobolCraft
 | [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
 | [CC-0078](../CC-0078-exporter-takes-the-launcher-assets-folder-for-sound.md) | The extraction tool takes the launcher's assets folder and writes the game's sound data into the generated tree | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ### implementing
 
