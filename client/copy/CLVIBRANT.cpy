@@ -9,6 +9,11 @@
 *> The second shadow map (as many texels, the same depth range): the half extent of its square around the eye, in blocks. Inside the
 *> first map the first decides (towards its edge it goes over to the second); beyond it the second does.
  78 VB-SHADOW-FAR-HALF      VALUE 128.
+*> The shadow stands still (VIBRANT-FRAME): along the axis that turns with the sun the map's half extent is the half extent above x a
+*> stretch x the light's height (the sine of its elevation); the stretch is a power of VB-SHADOW-STRETCH that stops growing at
+*> VB-SHADOW-STRETCH-MAX, so a texel is a fixed part of a block of level ground between two changes of the stretch.
+ 78 VB-SHADOW-STRETCH       VALUE 1.41421356.
+ 78 VB-SHADOW-STRETCH-MAX   VALUE 64.
 *> The depth bias of the shadow test: a constant part in texels of the map; a texel of the filter where the face's own plane is nearer
 *> to the light than at the fragment is compared with the plane's depth there, times VB-BIAS-SLOPE; the plane's depth change from one
 *> texel to the next counts as at most VB-BIAS-SLOPE-MAX texels.

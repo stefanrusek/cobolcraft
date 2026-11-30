@@ -40,11 +40,24 @@
  01 WS-I                   BINARY-LONG.
  01 WS-PV-TABLE.
     05 WS-PV               FLOAT-LONG OCCURS 16 TIMES.
+ 01 WS-ZERO                FLOAT-LONG VALUE 0.
+ 01 WS-SAME                FLOAT-LONG VALUE 64.
+ 01 WS-FAR-SAME            FLOAT-LONG VALUE 128.
+ 01 WS-HALF2               FLOAT-LONG.
+ 01 WS-SHIFT               FLOAT-LONG.
+ 01 WS-T                   BINARY-LONG.
+ 01 WS-BACK                BINARY-LONG.
+ 01 WS-TEXEL               BINARY-LONG.
+ 01 WS-CY                  FLOAT-LONG.
+ 01 WS-XE                  FLOAT-LONG.
+ 01 WS-XE-PREV             FLOAT-LONG.
+ 01 WS-XE-FIRST            FLOAT-LONG.
+ 01 WS-KEPT                FLOAT-LONG.
  PROCEDURE DIVISION.
 *>   The light straight overhead, the map's first axis along +Z: the second axis is +X.
      MOVE 0 TO WS-DIR(1) WS-DIR(3) WS-SIDE(1) WS-SIDE(2) WS-EYE(1) WS-EYE(2) WS-EYE(3)
      MOVE 1 TO WS-DIR(2) WS-SIDE(3)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      MOVE "shadow matrix: a point 5 below the eye, straight under the light, is the map's centre (texel 1024 1024), depth 261/512" TO TL-CASE
      MOVE 0 TO WS-P(1) WS-P(3)
      MOVE -5 TO WS-P(2)
@@ -63,19 +76,19 @@
      PERFORM SHOW-TEXEL
 *>   Snapping: the eye moves 0.03 along +X (under a texel, 0.0625): the world point (0, -5, 0) keeps its texel.
      MOVE 0.03 TO WS-EYE(1)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      MOVE "shadow matrix: the eye moved 0.03 (less than a texel): the world point keeps its texel 1024 1024" TO TL-CASE
      MOVE -5 TO WS-P(2)
      MOVE "1024000 1024000 509766" TO TL-EXPECTED
      PERFORM SHOW-TEXEL
      MOVE 0.07 TO WS-EYE(1)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      MOVE "shadow matrix: the eye moved 0.07 (over a texel): the world point moves one whole texel (1024 1023)" TO TL-CASE
      MOVE "1024000 1023000 509766" TO TL-EXPECTED
      PERFORM SHOW-TEXEL
      MOVE 1000000.1125 TO WS-EYE(1)
      MOVE -2000000.49 TO WS-EYE(3)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      MOVE "shadow matrix: far from the origin the world point (1000000, -5, -2000000) is still on whole texels (1032 1023)" TO TL-CASE
      MOVE 1000000 TO WS-P(1)
      MOVE -2000000 TO WS-P(3)
@@ -92,7 +105,7 @@
      MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3)
      MOVE 0.6 TO WS-DIR(1)
      MOVE 0.8 TO WS-DIR(2)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      MOVE "shadow matrix: light from (0.6, 0.8, 0): the point (6, 8, 0) towards the light stays at the centre, 10 nearer (246/512)" TO TL-CASE
      MOVE 6 TO WS-P(1)
      MOVE 8 TO WS-P(2)
@@ -174,13 +187,13 @@
      MOVE 1 TO SK-BODY-ALPHA
      MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3) WS-DIR(1) WS-DIR(3)
      MOVE 1 TO WS-DIR(2)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-SAME WS-ZERO
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
          MOVE WS-M(WS-R) TO RL-SH-LIGHT(WS-R)
      END-PERFORM
      MOVE WS-CENTRE(1) TO RL-SH-CENTRE(1)
      MOVE WS-CENTRE(2) TO RL-SH-CENTRE(2)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-FAR-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-FAR-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-FAR-SAME WS-ZERO
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
          MOVE WS-M(WS-R) TO RL-SH-FAR-LIGHT(WS-R)
      END-PERFORM
@@ -444,6 +457,140 @@
      MOVE "vibrant frame: with the sun on the horizon the mode is on with no direct part, and the frame has no shadow pass and no light in the air" TO TL-CASE
      MOVE 10 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = RL-VB-PARAM(5) * 10 + RL-SH-ON + RL-VB-PARAM(17) * 1000 + RL-VB-PARAM(56) + RL-VB-PARAM(53) * 1000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The shadow stands still (CC-0071, eighth stage). The afternoon sun at 35 degrees from overhead, the player's feet on the ground at
+*>   height 200 far from the world's origin, the eye still; a caster's edge at (1003.37, 201): its place in the map rounded to a texel
+*>   boundary, and from there along the light down to the ground at 200, is the shadow edge's x. Over 40 ticks (0.015 degrees each) the
+*>   true edge moves 0.0153 block to the east; a texel of the map is 0.0625 x 1.4142 block of the ground there.
+     MOVE 1 TO SK-BODY-ALPHA
+     MOVE 1000.3 TO WS-EYE(1)
+     MOVE 201.62 TO WS-EYE(2)
+     MOVE 1000.7 TO WS-EYE(3)
+     MOVE 200 TO PL-Y
+     MOVE 1 TO PL-ON-GROUND
+     MOVE 0 TO WS-BACK
+     PERFORM VARYING WS-T FROM 0 BY 1 UNTIL WS-T > 39
+         COMPUTE SK-SUN-ANGLE = 35 + 0.015 * WS-T
+         CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+         COMPUTE WS-CY = RL-SH-LIGHT(2) * (1003.37 - WS-EYE(1)) + RL-SH-LIGHT(6) * (201 - WS-EYE(2)) + RL-SH-LIGHT(14)
+         COMPUTE WS-TEXEL = FUNCTION INTEGER((WS-CY * 0.5 + 0.5) * 2048 + 0.5)
+         COMPUTE WS-XE = WS-EYE(1) + (WS-TEXEL / 1024 - 1 - RL-SH-LIGHT(6) * (200 - WS-EYE(2)) - RL-SH-LIGHT(14)) / RL-SH-LIGHT(2)
+         IF WS-T = 0
+             MOVE WS-XE TO WS-XE-FIRST
+         ELSE
+             IF WS-XE < WS-XE-PREV - 0.000001
+                 ADD 1 TO WS-BACK
+             END-IF
+         END-IF
+         MOVE WS-XE TO WS-XE-PREV
+     END-PERFORM
+     MOVE "vibrant frame: a still eye, 40 ticks of the afternoon: the edge of a one-block caster's shadow on the player's ground never steps back (0 of 39 steps)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-BACK TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: over the 40 ticks the edge moves east by no more than the sun's own 0.0153 block and one texel of the ground (0.0884): 0 to 1037 (x 10000)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-XE - WS-XE-FIRST >= -0.000001 AND WS-XE - WS-XE-FIRST <= 0.1037
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: the map's second half extent is 64 x the stretch x the light's height: 73.61 blocks at 35.585 degrees (stretch 1.4142), a ground texel 0.0884 block" TO TL-CASE
+     MOVE 7361 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = 100 / FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: the second map's clip place of a point is the first's x float 8 + floats 3 and 4 along both axes (differences 0, x 1000000)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE WS-CLIP(1) = RL-SH-LIGHT(1) * 5 + RL-SH-LIGHT(5) * -3 + RL-SH-LIGHT(9) * 7 + RL-SH-LIGHT(13)
+     COMPUTE WS-CLIP(2) = RL-SH-LIGHT(2) * 5 + RL-SH-LIGHT(6) * -3 + RL-SH-LIGHT(10) * 7 + RL-SH-LIGHT(14)
+     COMPUTE WS-P(1) = RL-SH-FAR-LIGHT(1) * 5 + RL-SH-FAR-LIGHT(5) * -3 + RL-SH-FAR-LIGHT(9) * 7 + RL-SH-FAR-LIGHT(13)
+     COMPUTE WS-P(2) = RL-SH-FAR-LIGHT(2) * 5 + RL-SH-FAR-LIGHT(6) * -3 + RL-SH-FAR-LIGHT(10) * 7 + RL-SH-FAR-LIGHT(14)
+     COMPUTE TL-OBSERVED-N ROUNDED = FUNCTION ABS(WS-P(1) - WS-CLIP(1) * RL-VB-PARAM(8) - RL-VB-PARAM(3)) * 1000000
+         + FUNCTION ABS(WS-P(2) - WS-CLIP(2) * RL-VB-PARAM(8) - RL-VB-PARAM(4)) * 1000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The ground the grid is fixed to is where the player last stood: in the air the plane is kept, on new ground it follows.
+     MOVE RL-SH-LIGHT(14) TO WS-KEPT
+     MOVE 207 TO PL-Y
+     MOVE 0 TO PL-ON-GROUND
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: with the player in the air (feet at 207) the grid keeps the ground they left (plane 200, the matrix unchanged)" TO TL-CASE
+     MOVE 200000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-SH-PLANE * 1000 + FUNCTION ABS(RL-SH-LIGHT(14) - WS-KEPT) * 1000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO PL-ON-GROUND
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "vibrant frame: once the player stands at 207 the grid is fixed to that ground (plane 207)" TO TL-CASE
+     MOVE 207000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-SH-PLANE * 1000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: the second half extent at noon is 64 blocks (stretch 1), with the light on the horizon 64 x 0.8409 (the stretch's limit): 6400 5382" TO TL-CASE
+     MOVE 64005382 TO TL-EXPECTED-N
+     MOVE 0 TO SK-SUN-ANGLE
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     COMPUTE WS-E(1) ROUNDED = 100 / FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2)
+     MOVE 90 TO SK-SUN-ANGLE
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     COMPUTE WS-E(2) ROUNDED = 100 / FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2)
+     COMPUTE TL-OBSERVED-N = FUNCTION NUMVAL(WS-E(1)) * 10000 + FUNCTION NUMVAL(WS-E(2))
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   Where the stretch changes (the light's height 0.8409: between 32.75 and 32.77 degrees) the grid changes once: the same edge on the
+*>   player's ground (plane 200 again) moves by less than a texel of the coarser grid (0.0884 block).
+     MOVE 200 TO PL-Y
+     PERFORM VARYING WS-T FROM 0 BY 1 UNTIL WS-T > 1
+         COMPUTE SK-SUN-ANGLE = 32.75 + 0.02 * WS-T
+         CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+         COMPUTE WS-CY = RL-SH-LIGHT(2) * (1003.37 - WS-EYE(1)) + RL-SH-LIGHT(6) * (201 - WS-EYE(2)) + RL-SH-LIGHT(14)
+         COMPUTE WS-TEXEL = FUNCTION INTEGER((WS-CY * 0.5 + 0.5) * 2048 + 0.5)
+         MOVE WS-XE TO WS-XE-PREV
+         COMPUTE WS-XE = WS-EYE(1) + (WS-TEXEL / 1024 - 1 - RL-SH-LIGHT(6) * (200 - WS-EYE(2)) - RL-SH-LIGHT(14)) / RL-SH-LIGHT(2)
+         COMPUTE WS-E(WS-T + 1) ROUNDED = 100 / FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2)
+     END-PERFORM
+     MOVE "vibrant frame: across the change of the stretch (second half extents 53.83 and 76.11) the edge on the player's ground moves less than 0.0884 block" TO TL-CASE
+     MOVE 538376111 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = FUNCTION NUMVAL(WS-E(1)) * 100000 + FUNCTION NUMVAL(WS-E(2)) * 10
+     IF FUNCTION ABS(WS-XE - WS-XE-PREV) < 0.0884
+         ADD 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   SHADOW-MATRIX with its own second half extent and a shift of the grid: light from (-0.6, 0.8, 0), second half extent 64 x 0.8 (a
+*>   texel is 1/16 block of level ground along X), the grid fixed to the ground at 200 (shift 200 x -0.6): the ground point
+*>   (1003.0625, 200) is on a texel boundary, 25 texels from the centre (1049), whatever the eye's place.
+     MOVE -0.6 TO WS-DIR(1)
+     MOVE 0.8 TO WS-DIR(2)
+     MOVE 0 TO WS-DIR(3) WS-SIDE(1) WS-SIDE(2)
+     MOVE 1 TO WS-SIDE(3)
+     MOVE 1000.3 TO WS-EYE(1)
+     MOVE 201.62 TO WS-EYE(2)
+     MOVE 0 TO WS-EYE(3)
+     MOVE 51.2 TO WS-HALF2
+     MOVE -120 TO WS-SHIFT
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-HALF2 WS-SHIFT
+     MOVE "shadow matrix: second half extent 51.2, grid fixed to the ground at 200: the ground point (1003.0625, 200) is the texel boundary 1049 (x 1000: 1049000)" TO TL-CASE
+     MOVE 1049000 TO TL-EXPECTED-N
+     COMPUTE WS-CY = WS-M(2) * (1003.0625 - WS-EYE(1)) + WS-M(6) * (200 - WS-EYE(2)) + WS-M(14)
+     COMPUTE TL-OBSERVED-N ROUNDED = (WS-CY * 0.5 + 0.5) * 2048 * 1000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   SHADOW-SECTION's reach along the second axis follows that axis's own half extent: with the second half extent 128 a section whose
+*>   centre is 150 blocks along it is outside (reach 128 + 14), one 140 blocks along it inside.
+     MOVE 0 TO WS-EYE(1) WS-EYE(2) WS-EYE(3) WS-DIR(1) WS-DIR(3)
+     MOVE 1 TO WS-DIR(2)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE WS-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-M-TABLE WS-CENTRE-TABLE WS-FAR-SAME WS-ZERO
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 16
+         MOVE WS-M(WS-R) TO RL-SH-LIGHT(WS-R)
+     END-PERFORM
+     MOVE 0 TO RL-SH-COUNT RL-SH-FAR-COUNT
+     MOVE 142 TO WS-OX
+     MOVE -8 TO WS-OY WS-OZ
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE 132 TO WS-OX
+     CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ
+     MOVE "shadow section: with the second half extent 128 a section 150 blocks along the second axis is not drawn, one 140 blocks along it is (count 1)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE RL-SH-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RETURN-CODE
      STOP RUN.

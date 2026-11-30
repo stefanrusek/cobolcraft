@@ -6,6 +6,14 @@ Exit status 0 when low <= 1000 x mean(A rectangle) / mean(B rectangle) <= high, 
 Usage: png_region.py bands A.png x y w h B.png x y w h low high
 The banding of A against B along the rectangle's width: for every pixel column the ratio mean(A column) / mean(B column) (B a picture of
 the same view with even light: the texture's own pattern cancels); the measure is 1000 x (largest - smallest ratio) / mean ratio.
+Usage: png_region.py still DIR x y w h back total NAME NAME ...
+The place of a shadow's edge that crosses the rectangle from top to bottom (lit on one side, shadowed on the other), in each of the
+runs DIR/NAME (pictures vibrant.png and vanilla.png): the column ratios vibrant / vanilla, scaled so that the median of the rectangle's
+first eighth is 0 and that of its last eighth 1, clipped to 0 to 1 and summed, give the edge's distance from the rectangle's right
+side in pixels (of a picture 854 wide). Exit status 0 when the edge never moves against its overall direction by more than `back` and
+moves by at most `total` between the first and the last run (both in hundredths of a pixel); the places are printed.
+Usage: png_region.py shift DIR x y w h low high NAME-A NAME-B
+Exit status 0 when low <= the edge's place in B minus that in A <= high (hundredths of a pixel).
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -81,9 +89,41 @@ def bands(argv):
     return 0 if int(argv[11]) <= measure <= int(argv[12]) else 1
 
 
+def edge(folder, name, rect):
+    a = columns("%s/%s/vibrant.png" % (folder, name), *rect)
+    b = columns("%s/%s/vanilla.png" % (folder, name), *rect)
+    ratios = [p / max(q, 1e-9) for p, q in zip(a, b)]
+    part = max(len(ratios) // 8, 1)
+    low = sorted(ratios[:part])[part // 2]
+    high = sorted(ratios[-part:])[part // 2]
+    span = high - low if abs(high - low) > 1e-9 else 1e-9
+    return sum(min(max((r - low) / span, 0.0), 1.0) for r in ratios) * rect[2] / len(ratios)
+
+
+def still(argv):
+    rect = list(map(int, argv[2:6]))
+    places = [edge(argv[1], name, rect) for name in argv[8:]]
+    steps = [q - p for p, q in zip(places, places[1:])]
+    total = places[-1] - places[0]
+    back = max([-s if total >= 0 else s for s in steps] + [0.0])
+    print("still places %s back %.2f total %.2f" % (" ".join("%.2f" % p for p in places), back, total))
+    return 0 if back * 100 <= int(argv[6]) and abs(total) * 100 <= int(argv[7]) else 1
+
+
+def shift(argv):
+    rect = list(map(int, argv[2:6]))
+    moved = edge(argv[1], argv[9], rect) - edge(argv[1], argv[8], rect)
+    print("shift %.2f" % moved)
+    return 0 if int(argv[6]) <= moved * 100 <= int(argv[7]) else 1
+
+
 def main(argv):
     if argv[1] == "bands":
         return bands(argv[1:])
+    if argv[1] == "still":
+        return still(argv[1:])
+    if argv[1] == "shift":
+        return shift(argv[1:])
     a = mean(argv[1], *map(int, argv[2:6]))
     b = mean(argv[6], *map(int, argv[7:11]))
     ratio = 1000 * a / max(b, 1e-9)

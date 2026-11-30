@@ -10,10 +10,12 @@
  PROGRAM-ID. SHADOW-MATRIX.
 *> USING direction (3 FLOAT-LONG: the unit vector towards the light), side (3 FLOAT-LONG: a unit vector at right angles to it, the map's
 *> first axis; the second is direction x side), eye (3 FLOAT-LONG, world), half extent (FLOAT-LONG, blocks), map size (BINARY-LONG,
-*> texels), depth range (FLOAT-LONG, blocks each way), matrix out (16 FLOAT-LONG, column-major), centre out (2 FLOAT-LONG).
-*> The matrix takes a point p given from the eye to clip space: x = (p . side - cx) / half, y = (p . second - cy) / half,
-*> depth = (range - p . direction) / (2 range), where (cx, cy) is the centre: with texel = 2 half / size, floor(eye . axis / texel) x texel
-*> - eye . axis for each axis (0 down to minus one texel).
+*> texels), depth range (FLOAT-LONG, blocks each way), matrix out (16 FLOAT-LONG, column-major), centre out (2 FLOAT-LONG), the half
+*> extent along the second axis (FLOAT-LONG, blocks), the shift of the second axis's grid (FLOAT-LONG, blocks).
+*> The matrix takes a point p given from the eye to clip space: x = (p . side - cx) / half, y = (p . second - cy) / second half,
+*> depth = (range - p . direction) / (2 range), where (cx, cy) is the centre: with texel = 2 half / size (of each axis),
+*> floor(a / texel) x texel - a for each axis (0 down to minus one texel), a being eye . side on the first axis and eye . second + the
+*> shift on the second: the second axis's texel boundaries are the points with p . second + shift a whole number of texels.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-SECOND              FLOAT-LONG OCCURS 3 TIMES.
@@ -34,23 +36,26 @@
     05 L-OUT               FLOAT-LONG OCCURS 16 TIMES.
  01 L-CENTRE-TABLE.
     05 L-CENTRE            FLOAT-LONG OCCURS 2 TIMES.
- PROCEDURE DIVISION USING L-DIR-TABLE L-SIDE-TABLE L-EYE-TABLE L-HALF L-SIZE L-DEPTH L-OUT-TABLE L-CENTRE-TABLE.
+ 01 L-HALF2                FLOAT-LONG.
+ 01 L-SHIFT                FLOAT-LONG.
+ PROCEDURE DIVISION USING L-DIR-TABLE L-SIDE-TABLE L-EYE-TABLE L-HALF L-SIZE L-DEPTH L-OUT-TABLE L-CENTRE-TABLE L-HALF2 L-SHIFT.
      COMPUTE WS-SECOND(1) = L-DIR(2) * L-SIDE(3) - L-DIR(3) * L-SIDE(2)
      COMPUTE WS-SECOND(2) = L-DIR(3) * L-SIDE(1) - L-DIR(1) * L-SIDE(3)
      COMPUTE WS-SECOND(3) = L-DIR(1) * L-SIDE(2) - L-DIR(2) * L-SIDE(1)
      COMPUTE WS-TEXEL = 2 * L-HALF / L-SIZE
      COMPUTE WS-ALONG = L-EYE(1) * L-SIDE(1) + L-EYE(2) * L-SIDE(2) + L-EYE(3) * L-SIDE(3)
      COMPUTE L-CENTRE(1) = FUNCTION INTEGER(WS-ALONG / WS-TEXEL) * WS-TEXEL - WS-ALONG
-     COMPUTE WS-ALONG = L-EYE(1) * WS-SECOND(1) + L-EYE(2) * WS-SECOND(2) + L-EYE(3) * WS-SECOND(3)
+     COMPUTE WS-TEXEL = 2 * L-HALF2 / L-SIZE
+     COMPUTE WS-ALONG = L-EYE(1) * WS-SECOND(1) + L-EYE(2) * WS-SECOND(2) + L-EYE(3) * WS-SECOND(3) + L-SHIFT
      COMPUTE L-CENTRE(2) = FUNCTION INTEGER(WS-ALONG / WS-TEXEL) * WS-TEXEL - WS-ALONG
      PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > 3
          COMPUTE L-OUT(WS-C * 4 - 3) = L-SIDE(WS-C) / L-HALF
-         COMPUTE L-OUT(WS-C * 4 - 2) = WS-SECOND(WS-C) / L-HALF
+         COMPUTE L-OUT(WS-C * 4 - 2) = WS-SECOND(WS-C) / L-HALF2
          COMPUTE L-OUT(WS-C * 4 - 1) = 0 - L-DIR(WS-C) / (2 * L-DEPTH)
          MOVE 0 TO L-OUT(WS-C * 4)
      END-PERFORM
      COMPUTE L-OUT(13) = 0 - L-CENTRE(1) / L-HALF
-     COMPUTE L-OUT(14) = 0 - L-CENTRE(2) / L-HALF
+     COMPUTE L-OUT(14) = 0 - L-CENTRE(2) / L-HALF2
      MOVE 0.5 TO L-OUT(15)
      MOVE 1 TO L-OUT(16)
      GOBACK.
@@ -172,6 +177,13 @@
 *> (cc_vk_volume, fullscreen.frag kind 6): 44 the share a wholly lit way keeps, 53 its strength (VIBRANT-TONE), 54 the forward weight, 55 the haze density (x min(1, strength
 *> x VB-HAZE-FADE)), 56 the reach of the march, 57 and 58 the projection's focal terms, 59 and 60 the projection's depth terms (view
 *> depth = float 60 / (depth + float 59)), 61 to 63 the haze colour (the frame's fog colour), 64 the haze's reach.
+*> The shadow stands still (CC-0071, eighth stage). The light turns about the world's Z axis, so the map's second axis is (the light's
+*> height, - its x, 0) and a point's place along it is height x (x - (y - plane) x light x / height) for any plane. The map's half
+*> extent along that axis is VB-SHADOW-HALF x stretch x the light's height: a texel is then a fixed part of a block (1/16 x stretch) of
+*> level ground along X whatever the sun's angle, and with the grid's shift plane x light x its boundaries stand still on the ground at
+*> the height `plane` while the sun moves. The stretch is a power of VB-SHADOW-STRETCH (it stops growing at VB-SHADOW-STRETCH-MAX) chosen so
+*> that stretch x height is within a square root of VB-SHADOW-STRETCH of 1 (the map covers about as much as a square one). The plane
+*> (RL-SH-PLANE) is the height of the player's feet when they last stood on the ground.
 *> The fragment shader's view position of a point p given from the eye is F p with the rows (row 1 of projection x view) / p00, (row 2) /
 *> p11 and row 4 (world.vert); F is a rotation A and a translation t, so the matrix is light x F inverse = light x (A transposed, - A
 *> transposed t), and the direction in that space is A x direction.
@@ -191,6 +203,11 @@
  01 WS-FAR-HALF            FLOAT-LONG VALUE VB-SHADOW-FAR-HALF.
  01 WS-FAR-CENTRE-TABLE.
     05 WS-FAR-CENTRE       FLOAT-LONG OCCURS 2 TIMES.
+ 01 WS-STRETCH             FLOAT-LONG.
+ 01 WS-ROOT                FLOAT-LONG.
+ 01 WS-HALF2               FLOAT-LONG.
+ 01 WS-FAR-HALF2           FLOAT-LONG.
+ 01 WS-SHIFT               FLOAT-LONG.
  01 WS-SIZE                BINARY-LONG VALUE VB-SHADOW-SIZE.
  01 WS-DEPTH               FLOAT-LONG VALUE VB-SHADOW-DEPTH.
  01 WS-STRENGTH            FLOAT-LONG.
@@ -241,7 +258,18 @@
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
      MOVE 0 TO WS-SIDE(1) WS-SIDE(2)
      MOVE 1 TO WS-SIDE(3)
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-CENTRE-TABLE
+     IF PL-ON-GROUND = 1
+         MOVE PL-Y TO RL-SH-PLANE
+     END-IF
+     COMPUTE WS-ROOT = FUNCTION SQRT(VB-SHADOW-STRETCH)
+     MOVE 1 TO WS-STRETCH
+     PERFORM UNTIL WS-STRETCH * WS-DIR(2) * WS-ROOT >= 1 OR WS-STRETCH >= VB-SHADOW-STRETCH-MAX
+         COMPUTE WS-STRETCH = WS-STRETCH * VB-SHADOW-STRETCH
+     END-PERFORM
+     COMPUTE WS-HALF2 = WS-HALF * FUNCTION MAX(WS-STRETCH * WS-DIR(2), 1 / WS-ROOT)
+     COMPUTE WS-FAR-HALF2 = WS-HALF2 * WS-FAR-HALF / WS-HALF
+     COMPUTE WS-SHIFT = RL-SH-PLANE * WS-DIR(1)
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-CENTRE-TABLE WS-HALF2 WS-SHIFT
      MOVE WS-STRENGTH TO RL-SH-STRENGTH
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
          MOVE WS-LIGHT(WS-I) TO RL-SH-LIGHT(WS-I)
@@ -253,13 +281,13 @@
      MOVE WS-CENTRE(2) TO RL-SH-CENTRE(2)
 *>   The second map: the same axes, its own half extent and snapped centre. Its clip x and y are the first map's x float 8 (the ratio
 *>   of the half extents) + floats 3 and 4 (the centres' difference in its half extents).
-     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-FAR-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-FAR-CENTRE-TABLE
+     CALL "SHADOW-MATRIX" USING WS-DIR-TABLE WS-SIDE-TABLE L-EYE-TABLE WS-FAR-HALF WS-SIZE WS-DEPTH WS-LIGHT-TABLE WS-FAR-CENTRE-TABLE WS-FAR-HALF2 WS-SHIFT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
          MOVE WS-LIGHT(WS-I) TO RL-SH-FAR-LIGHT(WS-I)
          MOVE RL-SH-LIGHT(WS-I) TO WS-LIGHT(WS-I)
      END-PERFORM
      COMPUTE RL-VB-PARAM(3) = (WS-CENTRE(1) - WS-FAR-CENTRE(1)) / WS-FAR-HALF
-     COMPUTE RL-VB-PARAM(4) = (WS-CENTRE(2) - WS-FAR-CENTRE(2)) / WS-FAR-HALF
+     COMPUTE RL-VB-PARAM(4) = (WS-CENTRE(2) - WS-FAR-CENTRE(2)) / WS-FAR-HALF2
      COMPUTE RL-VB-PARAM(8) = WS-HALF / WS-FAR-HALF
      CALL "VIBRANT-TONE" USING CLIENT-STATE WS-STRENGTH WS-TONE-TABLE
      IF WS-STRENGTH > 0
@@ -334,7 +362,8 @@
  PROGRAM-ID. SHADOW-SECTION.
 *> USING CLIENT-STATE, mesh slot (BINARY-LONG), the offsets of the section's lowest corner from the eye (x, y, z: FLOAT-LONG): appends the
 *> section's draw to the shadow pass (the block atlas; matrix light x the translation by the offsets) when the section's centre is within
-*> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes, and the list has room;
+*> the map's half extent plus 14 blocks (half the section's diagonal) of the map's centre along both of the map's axes (each axis with
+*> its own half extent: 1 / the length of the matrix's row), and the list has room;
 *> and to the second map's list (RL-SH-FAR-DRAW) by the same test with that map's matrix and half extent.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -343,6 +372,7 @@
  COPY CCSHIM.
  01 WS-CLIP                FLOAT-LONG OCCURS 4 TIMES.
  01 WS-REACH               FLOAT-LONG.
+ 01 WS-REACH2              FLOAT-LONG.
  01 WS-R                   BINARY-LONG.
  01 WS-I                   BINARY-LONG.
  LINKAGE SECTION.
@@ -354,12 +384,13 @@
  PROCEDURE DIVISION USING CLIENT-STATE L-SLOT L-OFF-X L-OFF-Y L-OFF-Z.
 *>   The second map first (CC-0071): the same test with its matrix and half extent, into its own list.
      COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-FAR-HALF
+     COMPUTE WS-REACH2 = 1 + 14 * FUNCTION SQRT(RL-SH-FAR-LIGHT(2) ** 2 + RL-SH-FAR-LIGHT(6) ** 2 + RL-SH-FAR-LIGHT(10) ** 2)
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
          COMPUTE WS-CLIP(WS-R) = RL-SH-FAR-LIGHT(WS-R) * L-OFF-X + RL-SH-FAR-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-FAR-LIGHT(8 + WS-R) * L-OFF-Z
              + RL-SH-FAR-LIGHT(12 + WS-R)
      END-PERFORM
      IF FUNCTION ABS(WS-CLIP(1) + 8 * (RL-SH-FAR-LIGHT(1) + RL-SH-FAR-LIGHT(5) + RL-SH-FAR-LIGHT(9))) <= WS-REACH
-         AND FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-FAR-LIGHT(2) + RL-SH-FAR-LIGHT(6) + RL-SH-FAR-LIGHT(10))) <= WS-REACH
+         AND FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-FAR-LIGHT(2) + RL-SH-FAR-LIGHT(6) + RL-SH-FAR-LIGHT(10))) <= WS-REACH2
          AND RL-SH-FAR-COUNT < CL-MAX-SHADOW-DRAWS
          ADD 1 TO RL-SH-FAR-COUNT
          MOVE L-SLOT TO RL-SH-FAR-SLOT(RL-SH-FAR-COUNT)
@@ -376,6 +407,7 @@
      END-IF
 *>   The centre in clip space: inside while both coordinates are within 1 + 14 / half extent.
      COMPUTE WS-REACH = 1 + 14 / VB-SHADOW-HALF
+     COMPUTE WS-REACH2 = 1 + 14 * FUNCTION SQRT(RL-SH-LIGHT(2) ** 2 + RL-SH-LIGHT(6) ** 2 + RL-SH-LIGHT(10) ** 2)
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 4
          COMPUTE WS-CLIP(WS-R) = RL-SH-LIGHT(WS-R) * L-OFF-X + RL-SH-LIGHT(4 + WS-R) * L-OFF-Y + RL-SH-LIGHT(8 + WS-R) * L-OFF-Z
              + RL-SH-LIGHT(12 + WS-R)
@@ -383,7 +415,7 @@
      IF FUNCTION ABS(WS-CLIP(1) + 8 * (RL-SH-LIGHT(1) + RL-SH-LIGHT(5) + RL-SH-LIGHT(9))) > WS-REACH
          GOBACK
      END-IF
-     IF FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-LIGHT(2) + RL-SH-LIGHT(6) + RL-SH-LIGHT(10))) > WS-REACH
+     IF FUNCTION ABS(WS-CLIP(2) + 8 * (RL-SH-LIGHT(2) + RL-SH-LIGHT(6) + RL-SH-LIGHT(10))) > WS-REACH2
          GOBACK
      END-IF
      ADD 1 TO RL-SH-COUNT

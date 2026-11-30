@@ -39,8 +39,9 @@ layout(location = 7) in vec2 in_sun;
 layout(location = 0) out vec4 out_colour;
 
 // The share of the 3 x 3 texels round `clip` of `map` that are lit (see the head of the file); `slope` the face's plane in texels of
-// depth a texel.
-float map_lit(sampler2D map, vec3 clip, vec2 slope, float texel_depth) {
+// depth a texel along each axis, `texel_depth` the depth of a texel's length along each axis (the map's two axes may have different
+// half extents: CC-0071, eighth stage).
+float map_lit(sampler2D map, vec3 clip, vec2 slope, vec2 texel_depth) {
     ivec2 size = textureSize(map, 0);
     vec2 plane = slope * texel_depth * params.p[4].w;
     float reference = clip.z - params.p[2].w;
@@ -65,12 +66,12 @@ vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
     vec3 clip = (to_map * vec4(view, 1.0)).xyz;
     if (clip.z <= 0.0 || clip.z >= 1.0) return vec2(1.0, 1.0);
     // The face's plane in the map: its depth changes by `slope` texels of depth from one texel to the next (the map's axes are at
-    // right angles: rows 1 to 3 of the matrix are the gradients of the map's x, y and depth).
+    // right angles: rows 1 to 3 of the matrix are the gradients of the map's x, y and depth; each axis has its own length).
     vec3 r1 = vec3(to_map[0][0], to_map[1][0], to_map[2][0]);
     vec3 r2 = vec3(to_map[0][1], to_map[1][1], to_map[2][1]);
-    float l1 = length(r1);
-    float texel_depth = 2.0 / float(textureSize(shadow_map, 0).x) * length(vec3(to_map[0][2], to_map[1][2], to_map[2][2])) / l1;
-    vec2 slope = vec2(dot(n, r1), dot(n, r2)) / (l1 * max(nl, 1e-4));
+    vec2 l = vec2(length(r1), length(r2));
+    vec2 texel_depth = 2.0 / float(textureSize(shadow_map, 0).x) * length(vec3(to_map[0][2], to_map[1][2], to_map[2][2])) / l;
+    vec2 slope = vec2(dot(n, r1), dot(n, r2)) / (l * max(nl, 1e-4));
     slope *= min(1.0, params.p[9].z / max(length(slope), 1e-6));
     float start = params.p[3].w;
     float edge = max(abs(clip.x), abs(clip.y));
