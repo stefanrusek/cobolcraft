@@ -73,7 +73,6 @@ static unsigned red_of(const char *hex) {
     return r;
 }
 
-static const float IDENTITY[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 static const float WHOLE[16] = {2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 static const float SMALL[16] = {0.25f, 0, 0, 0, 0, 0.25f, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 static const float BLACK[4] = {0, 0, 0, 1};
