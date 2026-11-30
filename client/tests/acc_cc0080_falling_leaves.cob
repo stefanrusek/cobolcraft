@@ -99,6 +99,10 @@
  01 WS-BIOME               BINARY-LONG VALUE 0.
  01 WS-GRASS               BINARY-LONG.
  01 WS-FENCE               BINARY-LONG.
+ 01 WS-TALL                BINARY-LONG.
+ 01 WS-CAVE                BINARY-LONG.
+ 01 WS-SHAPE-ID            BINARY-LONG.
+ 01 WS-SHAPE-SUM           BINARY-LONG.
  01 WS-CAPACITY            BINARY-LONG VALUE 128.
  01 WS-COLOUR-INT          BINARY-LONG.
  01 WS-BYTE                BINARY-LONG VALUE 0.
@@ -177,6 +181,12 @@
      MOVE "oak_fence" TO WS-KEYSTR
      PERFORM FIND-STATE
      MOVE WS-STATE TO WS-FENCE
+     MOVE "tall_grass" TO WS-KEYSTR
+     PERFORM FIND-STATE
+     MOVE WS-STATE TO WS-TALL
+     MOVE "cave_air" TO WS-KEYSTR
+     PERFORM FIND-STATE
+     MOVE WS-STATE TO WS-CAVE
      PERFORM CLEAR-WORLD
      MOVE "N" TO TL-MODE
 
@@ -258,6 +268,31 @@
      MOVE "acceptance CC-0080 FR-003: Given oak leaves over water, then over short grass, When 5000 block steps run each, Then 15 to 85 leaves"
          TO TL-CASE
      MOVE 2 TO TL-EXPECTED-N
+     MOVE WS-K TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Tall grass and cave air below are blocks (not the void state 0, not a fluid) whose collision shape is the empty shape 0 of the shape tables: its up
+*>   face is not full, so leaves appear over both (mean 50 each, bound 15 to 85).
+     CALL "BSH-COLL-ID" USING WS-TALL WS-SHAPE-ID
+     MOVE WS-SHAPE-ID TO WS-SHAPE-SUM
+     CALL "BSH-COLL-ID" USING WS-CAVE WS-SHAPE-ID
+     ADD WS-SHAPE-ID TO WS-SHAPE-SUM
+     MOVE 0 TO WS-K
+     IF WS-TALL NOT = 0 AND WS-CAVE NOT = 0 AND WS-TALL NOT = WS-CAVE AND WS-SHAPE-SUM = 0
+         ADD 1 TO WS-K
+     END-IF
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-TALL
+     PERFORM RUN-STEPS
+     IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
+         ADD 1 TO WS-K
+     END-IF
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-CAVE
+     PERFORM RUN-STEPS
+     IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
+         ADD 1 TO WS-K
+     END-IF
+     MOVE "acceptance CC-0080 FR-003: Given oak leaves over tall grass, then over cave air (collision shape 0), When 5000 block steps run each, Then 15 to 85 leaves"
+         TO TL-CASE
+     MOVE 3 TO TL-EXPECTED-N
      MOVE WS-K TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-AIR

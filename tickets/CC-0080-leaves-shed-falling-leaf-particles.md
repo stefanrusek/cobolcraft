@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0080
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -63,3 +63,9 @@ Leaves blocks near the player shed leaf particles that fall, drift and spin, tak
 
 > [!NOTE]
 > Pictures (2026-11-30, `gatefast-logs/lighting/leaves/`, made with `--light-shots <folder> --light-shots-time 6000 --light-shots-particles` in the saved world of `gatefast-logs/perfround/ka-server-saves`, three trees of 2 or 3 logs and 3 x 3 leaves set with `setblock`, the leaves 5 blocks above the player; the count is the line `light-shots: particles alive` of the run, logs `l1-shot-cherry.log`, `l1-shot-oak.log`). `cherry-beta-day.png` 16 petals alive, `cherry-vanilla-day.png` 18, `cherry-vibrant-day.png` 11: in the vanilla picture about a dozen pink petals are seen under and beside the three canopies. `oak-beta-day.png` 1 leaf alive, `oak-vanilla-day.png` 1, `oak-vibrant-day.png` 3: in the vibrant picture two dark green leaves are seen below the canopies; in the vanilla picture no leaf is clearly seen. The `--light-shots-particles` option is new: without it the pictures leave the particles out (CC-0066 FR-006).
+
+> [!NOTE]
+> Proof (2026-11-30, logs in `gatefast-logs/lighting/leaves/`). On 04624048, `make cover-changed SINCE=origin/006-lighting JOBS=4` (`l1-cover.log`): client suite passed 92299 failed 0, "coverage: 298 objects, 1 uncovered changed lines" (`client/src/particles-leaves.cob` line 222, the return of `LEAF-BELOW-FULL` for the collision shape id 0), exit 2. One case was added to `client/tests/acc_cc0080_falling_leaves.cob`: oak leaves over tall grass, then over cave air (both collision shape id 0), 5000 block steps each, 15 to 85 leaves each (`42-particles-6` section 3.4: the leaf appears when the block below has no full top face). With that case and the sources of 67e98743 (`l2-cover.log`): client suite passed 92300 failed 0, no RERUN, "coverage: 298 objects, 0 uncovered changed lines", exit 0; line 222 ran 95 times. Client lint (`l2-lint-client.log`): 937 files, 0 failed. `make -C tests/convergence lint` (`l2-lint-convergence.log`): 57 files, 0 failed. The six convergence programs acc_bugmesh_distance, acc_bugmesh_faces, acc_bugstairlight_stairs, acc_perfframe_bench, acc_signtext_render, acc_sky_single_player on 04624048 (`l1-convergence.log`): passed 22 failed 0; they were not run again after the test case was added (no production source changed).
+
+> [!NOTE]
+> Picture of a generated forest (2026-11-30, `gatefast-logs/lighting/leaves/oak-forest-vanilla-day.png`, log `l3-shot-oak-forest.log`): a copy of a saved standard world with a generated oak forest, the player moved with `tp` to -333.5 69 -400.5 in a first run and the pictures taken in a second run from the saved position, `--camera -333.5,70.62,-400.5,-90,0 --light-shots <folder> --light-shots-time 6000 --light-shots-particles`; the region files hold 681 oak leaves blocks in the chunk of the camera's view (-21, -25) and 559, 398 and 364 in three chunks beside it. The run printed 1 particle alive at the beta picture, 9 at the vanilla picture, 20 at the vibrant picture. In the vanilla picture one dark green leaf, tilted, is seen against the sky under the canopy left of the picture's middle; the other 8 are not made out against the leaves and the ground.
