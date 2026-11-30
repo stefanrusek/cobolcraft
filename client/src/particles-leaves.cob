@@ -10,26 +10,40 @@
  PROGRAM-ID. ANIMATE-TICK.
 *> USING CLIENT-STATE: one ClientLevel.animateTick around the player's block (42-6 section 1.2): 667 times a cell at radius 16 and a cell at
 *> radius 32, each coordinate the centre plus ri(r) - ri(r); a cell that holds a leaves block gets its block step (LEAVES-ANIMATE). Called by
-*> CL-STEP once per client tick before the particle engine tick (section 1.1).
+*> CL-STEP once per client tick before the particle engine tick (section 1.1). The level's random source of the cell pick is the C library's
+*> arc4random_uniform (a uniform integer below the radius; 8004 draws a tick), the block step's is PARTICLE-RANDOM. The samples lie within 31
+*> blocks of the player, so in the 5 x 5 chunks around the player's: their rows are looked up once a tick and the state of a sample is read
+*> from its chunk's cells (a chunk not loaded, or a y outside the world, holds no block).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY CELLS.
  01 WS-PX                  BINARY-LONG.
  01 WS-PY                  BINARY-LONG.
  01 WS-PZ                  BINARY-LONG.
+ 01 WS-BASE-CX             BINARY-LONG.
+ 01 WS-BASE-CZ             BINARY-LONG.
+ 01 WS-BASE-X              BINARY-LONG.
+ 01 WS-BASE-Z              BINARY-LONG.
+ 01 WS-CHUNK-X             BINARY-LONG.
+ 01 WS-CHUNK-Z             BINARY-LONG.
+ 01 WS-ROWS.
+    05 WS-ROW-Z            OCCURS 5 TIMES.
+       10 WS-ROW           BINARY-LONG OCCURS 5 TIMES.
  01 WS-I                   BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
  01 WS-PASS                BINARY-LONG.
  01 WS-RADIUS              BINARY-LONG.
- 01 WS-A                   BINARY-LONG.
- 01 WS-R1                  FLOAT-LONG.
- 01 WS-R2                  FLOAT-LONG.
- 01 WS-CELL-TABLE.
-    05 WS-C                BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-R1                  BINARY-LONG.
+ 01 WS-R2                  BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CY                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
+ 01 WS-RX                  BINARY-LONG.
+ 01 WS-RZ                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-CELL                BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
- 01 WS-SKY                 BINARY-LONG.
- 01 WS-BLOCK               BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -37,24 +51,44 @@
      COMPUTE WS-PX = FUNCTION INTEGER(PL-X)
      COMPUTE WS-PY = FUNCTION INTEGER(PL-Y)
      COMPUTE WS-PZ = FUNCTION INTEGER(PL-Z)
+     COMPUTE WS-BASE-CX = FUNCTION INTEGER(WS-PX / 16) - 2
+     COMPUTE WS-BASE-CZ = FUNCTION INTEGER(WS-PZ / 16) - 2
+     COMPUTE WS-BASE-X = WS-BASE-CX * 16
+     COMPUTE WS-BASE-Z = WS-BASE-CZ * 16
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 5
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
+             COMPUTE WS-CHUNK-X = WS-BASE-CX + WS-I - 1
+             COMPUTE WS-CHUNK-Z = WS-BASE-CZ + WS-J - 1
+             CALL "WORLD-ROW" USING CLIENT-STATE WS-CHUNK-X WS-CHUNK-Z WS-ROW(WS-J, WS-I)
+         END-PERFORM
+     END-PERFORM
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 667
          PERFORM VARYING WS-PASS FROM 1 BY 1 UNTIL WS-PASS > 2
              COMPUTE WS-RADIUS = 16 * WS-PASS
-             MOVE WS-PX TO WS-C(1)
-             MOVE WS-PY TO WS-C(2)
-             MOVE WS-PZ TO WS-C(3)
-             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
-                 CALL "PARTICLE-RANDOM" USING WS-R1
-                 CALL "PARTICLE-RANDOM" USING WS-R2
-                 COMPUTE WS-C(WS-A) = WS-C(WS-A) + FUNCTION INTEGER-PART(WS-R1 * WS-RADIUS)
-                     - FUNCTION INTEGER-PART(WS-R2 * WS-RADIUS)
-             END-PERFORM
-             MOVE WS-C(1) TO WS-CX
-             MOVE WS-C(2) TO WS-CY
-             MOVE WS-C(3) TO WS-CZ
-             CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE WS-SKY WS-BLOCK
-             IF ST-LEAF(WS-STATE + 1) = 1
-                 CALL "LEAVES-ANIMATE" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R1
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R2
+             COMPUTE WS-CX = WS-PX + WS-R1 - WS-R2
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R1
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R2
+             COMPUTE WS-CY = WS-PY + WS-R1 - WS-R2
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R1
+             CALL STATIC "arc4random_uniform" USING BY VALUE WS-RADIUS RETURNING WS-R2
+             COMPUTE WS-CZ = WS-PZ + WS-R1 - WS-R2
+             COMPUTE WS-LY = WS-CY - PL-MIN-Y
+             IF WS-LY >= 0 AND WS-LY < PL-HEIGHT
+                 COMPUTE WS-RX = WS-CX - WS-BASE-X
+                 COMPUTE WS-RZ = WS-CZ - WS-BASE-Z
+                 DIVIDE WS-RX BY 16 GIVING WS-CHUNK-X REMAINDER WS-RX
+                 DIVIDE WS-RZ BY 16 GIVING WS-CHUNK-Z REMAINDER WS-RZ
+                 MOVE WS-ROW(WS-CHUNK-Z + 1, WS-CHUNK-X + 1) TO WS-R
+                 IF WS-R > 0
+                     SET ADDRESS OF CE-CHUNK TO WR-ADDR(WS-R)
+                     COMPUTE WS-CELL = WS-LY * 256 + WS-RZ * 16 + WS-RX + 1
+                     MOVE CE-STATE(WS-CELL) TO WS-STATE
+                     IF ST-LEAF(WS-STATE + 1) = 1
+                         CALL "LEAVES-ANIMATE" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE
+                     END-IF
+                 END-IF
              END-IF
          END-PERFORM
      END-PERFORM
@@ -113,7 +147,11 @@
          GOBACK
      END-IF
      CALL "PARTICLE-RANDOM" USING WS-DRAW
-     CALL "LEAF-BELOW-FULL" USING CLIENT-STATE L-X L-Y L-Z WS-FULL
+*>   The block below is asked only when the draw passes (the answer changes nothing else, and no draw depends on it).
+     MOVE 1 TO WS-FULL
+     IF WS-DRAW < WS-CHANCE
+         CALL "LEAF-BELOW-FULL" USING CLIENT-STATE L-X L-Y L-Z WS-FULL
+     END-IF
      CALL "P4-LEAF-EMIT" USING WS-CHANCE WS-DRAW WS-FULL WS-EMIT
      IF WS-EMIT = 0
          GOBACK

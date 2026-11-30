@@ -15,6 +15,8 @@
 *>     screen part are not in the picture.
 *>     With --light-shots-entities (CL-CMP-ENTITIES 1; CC-0067) the entity mesh and the ground item mesh stay in the picture: such a
 *>     picture shows how they are lit, and two runs of it are equal only as far as the entities stand still.
+*>     With --light-shots-particles (CL-CMP-PARTICLES 1; CC-0080) the particle mesh stays in the picture; particles move and are made
+*>     at random, so two runs of such a picture differ in them.
 *> A screenshot the shim could not write is one ERROR line; the next mode follows.
 
  IDENTIFICATION DIVISION.
@@ -29,6 +31,7 @@
  01 WS-S                   BINARY-LONG.
  01 WS-SECTIONS            BINARY-LONG.
  01 WS-DIRTY               BINARY-LONG.
+ 01 WS-PARTICLES           PIC Z(4)9.
  01 WS-DIR                 PIC X(257).
  01 WS-PATH                PIC X(300).
  01 WS-MODE-NAMES.
@@ -68,6 +71,9 @@
          MOVE 0 TO CL-CMP-PENDING
          IF WS-RC = 0
              DISPLAY "light-shots: saved " FUNCTION TRIM(WS-PATH)
+*>           The particles of the frame before (six vertices each); they are in the picture only with --light-shots-particles.
+             COMPUTE WS-PARTICLES = RL-PT-COUNT / 6
+             DISPLAY "light-shots: particles alive " WS-PARTICLES
          ELSE
              DISPLAY "ERROR light-shots: could not write " FUNCTION TRIM(WS-PATH)
          END-IF
@@ -113,7 +119,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
 *> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies, the clouds
-*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh.
+*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh, with CL-CMP-PARTICLES 1
+*> also the particle mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -132,6 +139,7 @@
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
                  OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS)
                  OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
+                 OR (CL-CMP-PARTICLES = 1 AND WS-SLOT = MESH-SLOT-PARTICLES)
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)
          END-IF

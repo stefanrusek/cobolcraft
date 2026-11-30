@@ -14,6 +14,7 @@
  COPY CLPCLX.
  COPY CLPSTORE.
  COPY CLTINTQ.
+ COPY PROTO.
  COPY TESTLIB.
  01 WS-GEN                 PIC X(256).
  01 WS-ROOT                PIC X(256).
@@ -96,6 +97,13 @@
  01 WS-LEVEL               BINARY-LONG.
  01 WS-EDIT                PIC -(11)9.
  01 WS-BIOME               BINARY-LONG VALUE 0.
+ 01 WS-GRASS               BINARY-LONG.
+ 01 WS-FENCE               BINARY-LONG.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 128.
+ 01 WS-COLOUR-INT          BINARY-LONG.
+ 01 WS-BYTE                BINARY-LONG VALUE 0.
+ 01 WS-SPREAD              FLOAT-SHORT VALUE 0.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  01 WS-BIOME-T             COMP-2 VALUE 0.8.
  01 WS-BIOME-D             COMP-2 VALUE 0.4.
  01 WS-BIOME-WATER         BINARY-DOUBLE VALUE 4282349284.
@@ -163,6 +171,12 @@
      MOVE "water" TO WS-KEYSTR
      PERFORM FIND-STATE
      MOVE WS-STATE TO WS-WATER
+     MOVE "short_grass" TO WS-KEYSTR
+     PERFORM FIND-STATE
+     MOVE WS-STATE TO WS-GRASS
+     MOVE "oak_fence" TO WS-KEYSTR
+     PERFORM FIND-STATE
+     MOVE WS-STATE TO WS-FENCE
      PERFORM CLEAR-WORLD
      MOVE "N" TO TL-MODE
 
@@ -228,6 +242,23 @@
      IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
          MOVE 1 TO TL-OBSERVED-N
      END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Water and short grass below have no collision shape, so no full face: leaves appear over both (mean 50 each, bound 15 to 85).
+     MOVE 0 TO WS-K
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-WATER
+     PERFORM RUN-STEPS
+     IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
+         ADD 1 TO WS-K
+     END-IF
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-GRASS
+     PERFORM RUN-STEPS
+     IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
+         ADD 1 TO WS-K
+     END-IF
+     MOVE "acceptance CC-0080 FR-003: Given oak leaves over water, then over short grass, When 5000 block steps run each, Then 15 to 85 leaves"
+         TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     MOVE WS-K TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-AIR
 
@@ -458,6 +489,28 @@
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A bottom slab is entered and holds the leaf at its top, y 120.5; a fence in the cell below reaches half a block up into the leaf's cell
+*>   (51: its collision shape is 24 pixels high) and holds the leaf at y 121.5.
+     CALL "PARTICLES-CLEAR" USING CLIENT-STATE
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-SLAB
+     MOVE 120.9 TO WS-FY
+     PERFORM FALL-ONE
+     MOVE "acceptance CC-0080 FR-005: Given a leaf 0.4 above a bottom slab, When it falls, Then it is removed on the slab at y 120.5" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF PQ-LIVE = 0 AND PC-ON-GROUND = 1 AND FUNCTION ABS(PC-Y - 120.5) < 0.000001
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "PARTICLES-CLEAR" USING CLIENT-STATE
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-FENCE
+     MOVE 121.6 TO WS-FY
+     PERFORM FALL-ONE
+     MOVE "acceptance CC-0080 FR-005: Given a leaf above a fence post, When it falls, Then it is removed on the post at y 121.5" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF PQ-LIVE = 0 AND PC-ON-GROUND = 1 AND FUNCTION ABS(PC-Y - 121.5) < 0.000001
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-AIR
 
 *>   The light and the quad: a leaf in a cell of sky light 3 and block light 7 is a lit vertex of block 7 x 16 and sky 3 x 16 (shim-abi section 9:
@@ -539,6 +592,46 @@
      PERFORM SPLIT-ARGB
      MOVE "acceptance CC-0080 FR-007: Given a tinted leaf, When the colour option FF00FF00 is applied, Then its colour is 0, 1, 0" TO TL-CASE
      PERFORM ASSERT-COLOUR
+     CALL "PARTICLES-CLEAR" USING CLIENT-STATE
+     CALL "PARTICLE-TINT-LAST" USING WS-ARGB
+     MOVE "acceptance CC-0080 FR-007: Given no particle made, When a colour option is applied, Then nothing is made or changed" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = PQ-LIVE + PQ-LAST
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A Level Particles packet (05a 0x30) of tinted_leaves with the colour option FF3366CC (the Int -13408564), one particle beside the player.
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     CALL "PB-RESET" USING PB-BUFFER
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-TYPE
+     MOVE -13408564 TO WS-COLOUR-INT
+     CALL "PB-PUT-INT" USING PB-BUFFER WS-COLOUR-INT
+     CALL "PB-PUT-UBYTE" USING PB-BUFFER WS-BYTE
+     CALL "PB-PUT-UBYTE" USING PB-BUFFER WS-BYTE
+     MOVE 101 TO WS-FY
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER WS-FX
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER WS-FY
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER WS-FZ
+     PERFORM 6 TIMES
+         CALL "PB-PUT-FLOAT" USING PB-BUFFER WS-SPREAD
+     END-PERFORM
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ONE
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-BYTE
+     MOVE 0 TO PB-POS
+     CALL "PARTICLES-READ" USING CLIENT-STATE PB-BUFFER
+     MOVE PQ-LAST TO WS-H
+     IF WS-H = 0
+         MOVE 1 TO WS-H
+     END-IF
+     PERFORM LOAD-PARTICLE
+     MOVE 4281558732 TO WS-ARGB
+     PERFORM SPLIT-ARGB
+     MOVE "acceptance CC-0080 FR-007: Given a Level Particles packet of tinted_leaves with colour 3366CC, When read, Then a leaf of that colour"
+         TO TL-CASE
+     PERFORM ASSERT-COLOUR
+     MOVE "acceptance CC-0080 FR-007: Given that packet, When read, Then one particle of type 46 is queued" TO TL-CASE
+     MOVE 146 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = PQ-LIVE * 100 + PQ-TYPE(WS-H)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
  FIND-STATE.
