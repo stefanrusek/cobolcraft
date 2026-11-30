@@ -1,8 +1,12 @@
 *> Implementation test of the vibrant mode's sky at a low sun (CC-0071; client/src/sky-render.cob SKY-GLOW-MESH, SKY-BODIES-MESH,
 *> SKY-RENDER-BEHIND): the glow fan round the horizon point on the sun's side and the sun sprite's factor and tint by the sun's height.
 *> The expected numbers are worked out here from the design values of the ticket's list (glow: alpha 0.70 at the elevation sine 0.05,
-*> to 0 over 0.40 above and 0.25 below it; colour 1, 0.55, 0.22; the fan 160 wide, 70 tall, its ring at 60 of the centre's 100; sun
-*> sprite x 1.4, its tint 1, 0.92, 0.75 at the horizon and white from the elevation sine 0.60).
+*> to 0 over 0.40 above and 0.25 below it; colour 1, 0.55, 0.22; the fan on the sphere of radius 100 round the eye, 70 degrees to each
+*> side along the horizon and 50 degrees up and down, 8 rings of 32 segments, the alpha of ring j the centre's x (1 - (j / 8) squared)
+*> squared; sun sprite x 1.4, its tint 1, 0.92, 0.75 at the horizon and white from the elevation sine 0.60). A ring point (j, k) lies
+*> at the azimuth 70 x j / 8 x cos(k x 11.25 degrees) and the elevation 50 x j / 8 x sin(k x 11.25 degrees) from the centre: it is
+*> (100 cos e sin a, 100 cos e cos a, -100 sin e). Each segment holds the centre triangle (centre, ring 1 k, ring 1 k + 1) and for the
+*> rings j = 1 to 7 the two triangles (j k, j+1 k, j+1 k+1) and (j k, j+1 k+1, j k+1): 45 vertices a segment, 1440 in all.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-SKY-GLOW.
@@ -23,8 +27,13 @@
  01 WS-F2                  PIC -(3)9.999.
  01 WS-F3                  PIC -(3)9.999.
  01 WS-F4                  PIC -(3)9.999.
+ 01 WS-T                   BINARY-LONG.
+ 01 WS-RIM                 BINARY-LONG.
+ 01 WS-OFF                 BINARY-LONG.
+ 01 WS-MAX                 FLOAT-LONG.
+ 01 WS-D                   FLOAT-LONG.
  01 B-VERTEX BASED.
-    05 B-V OCCURS 48 TIMES.
+    05 B-V OCCURS 1440 TIMES.
        10 B-X              FLOAT-SHORT.
        10 B-Y              FLOAT-SHORT.
        10 B-Z              FLOAT-SHORT.
@@ -46,13 +55,13 @@
      MOVE CC-LIGHT-VIBRANT TO CL-LIGHT-MODE
      MOVE 80 TO SK-SUN-ANGLE
      CALL "SKY-GLOW-MESH" USING CLIENT-STATE WS-ALPHA WS-COUNT WS-ADDR WS-ANGLE
-     MOVE "sky glow: vibrant, the sun 10 degrees up in the west: alpha 0.484 (x 1000), 48 vertices, the fan's frame at angle 90" TO TL-CASE
+     MOVE "sky glow: vibrant, the sun 10 degrees up in the west: alpha 0.484 (x 1000), 1440 vertices, the fan's frame at angle 90" TO TL-CASE
      MOVE "N" TO TL-MODE
-     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 100000 + WS-COUNT * 1000 + WS-ANGLE
-     COMPUTE TL-EXPECTED-N = 484 * 100000 + 48 * 1000 + 90
+     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 10000000 + WS-COUNT * 1000 + WS-ANGLE
+     COMPUTE TL-EXPECTED-N = 484 * 10000000 + 1440 * 1000 + 90
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      SET ADDRESS OF B-VERTEX TO WS-ADDR
-     MOVE "sky glow: the first triangle: the centre (0, 100, 0) with the alpha, then the ring at (160, 60, 0) and (147.821, 60, -26.788) with alpha 0" TO TL-CASE
+     MOVE "sky glow: the first triangle: the centre (0, 100, 0) with the alpha, then ring 1 at (15.212, 98.836, 0) and (14.919, 98.858, -2.128), alpha 0.469" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-OBSERVED TL-EXPECTED
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
@@ -63,23 +72,50 @@
          STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-F1) "," FUNCTION TRIM(WS-F2) "," FUNCTION TRIM(WS-F3) ","
              FUNCTION TRIM(WS-F4) DELIMITED BY SIZE INTO TL-OBSERVED
      END-PERFORM
-     MOVE "0.000,100.000,0.000,0.484 160.000,60.000,0.000,0.000 147.821,60.000,-26.788,0.000" TO TL-EXPECTED
+     MOVE "0.000,100.000,0.000,0.484 15.212,98.836,0.000,0.469 14.919,98.858,-2.128,0.469" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "sky glow: every vertex is the UI atlas swatch (4 / 64, 60 / 64) tinted 1, 0.55, 0.22; the last ring point closes the fan at (160, 60, 0)" TO TL-CASE
+     MOVE "sky glow: every vertex is the UI atlas swatch (4 / 64, 60 / 64) tinted 1, 0.55, 0.22; the last vertex is ring 7 at (87.673, 48.099, 0)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED TL-EXPECTED
-     COMPUTE WS-F1 ROUNDED = B-U(48)
-     COMPUTE WS-F2 ROUNDED = B-V-TEX(48)
-     COMPUTE WS-F3 ROUNDED = B-G(48)
-     COMPUTE WS-F4 ROUNDED = B-BLUE(48)
+     COMPUTE WS-F1 ROUNDED = B-U(1440)
+     COMPUTE WS-F2 ROUNDED = B-V-TEX(1440)
+     COMPUTE WS-F3 ROUNDED = B-G(1440)
+     COMPUTE WS-F4 ROUNDED = B-BLUE(1440)
      STRING FUNCTION TRIM(WS-F1) "," FUNCTION TRIM(WS-F2) "," FUNCTION TRIM(WS-F3) "," FUNCTION TRIM(WS-F4) DELIMITED BY SIZE
          INTO TL-OBSERVED
-     COMPUTE WS-F1 ROUNDED = B-R(48)
-     COMPUTE WS-F2 ROUNDED = B-X(48)
-     COMPUTE WS-F3 ROUNDED = B-Z(48)
-     COMPUTE WS-F4 ROUNDED = B-B(48)
+     COMPUTE WS-F1 ROUNDED = B-R(1440)
+     COMPUTE WS-F2 ROUNDED = B-X(1440)
+     COMPUTE WS-F3 ROUNDED = B-Z(1440)
+     COMPUTE WS-F4 ROUNDED = B-B(1440)
      STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-F1) "," FUNCTION TRIM(WS-F2) "," FUNCTION TRIM(WS-F3) ","
          FUNCTION TRIM(WS-F4) DELIMITED BY SIZE INTO TL-OBSERVED
-     MOVE "0.063,0.938,0.550,0.220 1.000,160.000,0.000,1.000" TO TL-EXPECTED
+     MOVE "0.063,0.938,0.550,0.220 1.000,87.673,0.000,1.000" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   No border shows at any camera yaw: every vertex lies on the sphere of radius 100 round the eye (no flat rim), and a triangle that
+*>   reaches the rim (a vertex with alpha 0) holds no alpha above 0.055 of the centre's (the alpha has run out before the rim).
+     MOVE "sky glow: every vertex is 100 from the eye (vertices off the sphere by more than 0.01: 0)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO WS-OFF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 1440
+         COMPUTE WS-D = FUNCTION SQRT(B-X(WS-I) * B-X(WS-I) + B-Y(WS-I) * B-Y(WS-I) + B-Z(WS-I) * B-Z(WS-I)) - 100
+         IF FUNCTION ABS(WS-D) > 0.01
+             ADD 1 TO WS-OFF
+         END-IF
+     END-PERFORM
+     MOVE WS-OFF TO TL-OBSERVED-N
+     MOVE 0 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "sky glow: 64 triangles reach the rim (two a segment) and their largest alpha is 0.055 of the centre's (x 1000: 64055)" TO TL-CASE
+     MOVE 0 TO WS-RIM WS-MAX
+     PERFORM VARYING WS-T FROM 0 BY 1 UNTIL WS-T > 479
+         COMPUTE WS-I = WS-T * 3 + 1
+         IF B-A(WS-I) = 0 OR B-A(WS-I + 1) = 0 OR B-A(WS-I + 2) = 0
+             ADD 1 TO WS-RIM
+             COMPUTE WS-MAX = FUNCTION MAX(WS-MAX, B-A(WS-I), B-A(WS-I + 1), B-A(WS-I + 2))
+         END-IF
+     END-PERFORM
+     COMPUTE TL-OBSERVED-N = WS-RIM * 1000 + FUNCTION INTEGER(WS-MAX / WS-ALPHA * 1000 + 0.5)
+     MOVE 64055 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   Rising in the east (angle 280: the same height) the fan's frame is at angle 270; a rain level of 0.5 halves the alpha.
@@ -88,8 +124,8 @@
      CALL "SKY-GLOW-MESH" USING CLIENT-STATE WS-ALPHA WS-COUNT WS-ADDR WS-ANGLE
      MOVE "sky glow: the sun 10 degrees up in the east with a rain level of 0.5: alpha 0.242 (x 1000), the frame at angle 270" TO TL-CASE
      MOVE "N" TO TL-MODE
-     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 100000 + WS-COUNT * 1000 + WS-ANGLE
-     COMPUTE TL-EXPECTED-N = 242 * 100000 + 48 * 1000 + 270
+     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 10000000 + WS-COUNT * 1000 + WS-ANGLE
+     COMPUTE TL-EXPECTED-N = 242 * 10000000 + 1440 * 1000 + 270
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 1 TO SK-BODY-ALPHA
 
@@ -97,8 +133,8 @@
      MOVE 100 TO SK-SUN-ANGLE
      CALL "SKY-GLOW-MESH" USING CLIENT-STATE WS-ALPHA WS-COUNT WS-ADDR WS-ANGLE
      MOVE "sky glow: the sun 10 degrees below the western horizon: alpha 0.074 (x 1000)" TO TL-CASE
-     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 100000 + WS-COUNT * 1000 + WS-ANGLE
-     COMPUTE TL-EXPECTED-N = 74 * 100000 + 48 * 1000 + 90
+     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(WS-ALPHA * 1000 + 0.5) * 10000000 + WS-COUNT * 1000 + WS-ANGLE
+     COMPUTE TL-EXPECTED-N = 74 * 10000000 + 1440 * 1000 + 90
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   No glow at noon, at midnight, or in another mode.
@@ -162,13 +198,13 @@
      MOVE CC-LIGHT-VIBRANT TO CL-LIGHT-MODE
      MOVE 0 TO RL-DRAW-COUNT RL-UPLOAD-COUNT
      CALL "SKY-RENDER-BEHIND" USING CLIENT-STATE WS-PV-TABLE
-     MOVE "sky glow: vibrant at tick 12000: the first sky draw is the glow (slot, UI pipeline, UI atlas), its upload 48 vertices, then the sun" TO TL-CASE
+     MOVE "sky glow: vibrant at tick 12000: the first sky draw is the glow (slot, UI pipeline, UI atlas), its upload 1440 vertices, then the sun" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 0 TO TL-OBSERVED-N
      IF RL-D-SLOT(1) = MESH-SLOT-GLOW AND RL-D-PIPELINE(1) = CC-PIPE-UI AND RL-D-TEX(1) = CC-TEX-UI
          ADD 100 TO TL-OBSERVED-N
      END-IF
-     IF RL-U-SLOT(1) = MESH-SLOT-GLOW AND RL-U-COUNT(1) = 48
+     IF RL-U-SLOT(1) = MESH-SLOT-GLOW AND RL-U-COUNT(1) = 1440
          ADD 10 TO TL-OBSERVED-N
      END-IF
      IF RL-D-SLOT(2) = MESH-SLOT-SUN

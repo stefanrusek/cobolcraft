@@ -288,7 +288,11 @@ void cc_vk_fullscreen(int32_t source);
  * target (R16G16B16A16_SFLOAT, window extent; the same depth target and the same pipelines 0 to 6 as CC_PASS_MAIN): colours are stored
  * as the shaders compute them, values above 1 included. A frame has the main pass or the HDR pass: beginning one after the other is
  * fatal. Every frame in flight has its own HDR target and CC_VK_BLOOM_LEVELS bloom targets (float, each half the extent of the one
- * before, the first half the window's). cc_vk_init is fatal when the device cannot draw into, blend into and sample that format linearly.
+ * before, the first half the window's), and the target of cc_vk_volume. These float targets exist only while they are switched on:
+ * cc_vk_hdr_targets(on), called between frames (before cc_vk_frame_begin), makes them (on above 0) or frees them (on 0) when that is a
+ * change (a negative on changes nothing), after waiting for the device to be idle, and returns their bytes (8 a texel, every frame in flight; 0 while off). After
+ * cc_vk_init they are off. cc_vk_pass_begin(CC_PASS_HDR) without them is fatal ("cc_vk_pass_begin: the HDR pass without its float
+ * targets (cc_vk_hdr_targets)"). A resize makes them again only while they are on. cc_vk_init is fatal when the device cannot draw into, blend into and sample that format linearly.
  * cc_vk_bloom, after the frame's HDR pass (it ends it) and at most once, runs the bloom chain: target 1 = the HDR colour averaged over
  * 4 x 4 texels, each channel reduced by the threshold (min(max(c - threshold, 0), 16)); targets 2 to CC_VK_BLOOM_LEVELS = the target
  * before averaged the same way; then from the smallest upwards each target has the next smaller one added to it, filtered over four
@@ -302,6 +306,7 @@ void cc_vk_fullscreen(int32_t source);
  * The final pass also has CC_PIPE_GLINT (no depth target: every fragment passes), so a UI with glint draws can be drawn there, over
  * the tone-mapped picture and untouched by it. */
 #define CC_VK_BLOOM_LEVELS 4
+int32_t cc_vk_hdr_targets(int32_t on);
 void cc_vk_bloom(void);
 /* §9 addition (CC-0071, the light in the air). cc_vk_volume, inside the frame's HDR pass and at most once (anywhere else fatal): ends
  * the pass, draws the light the air scatters and its haze from the frame's depth target and shadow target into a float target of half

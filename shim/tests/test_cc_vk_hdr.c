@@ -121,6 +121,21 @@ static void hdr_frame(const float *m, int bloom, int ui, double fx, double fy, c
     cc_vk_present();
 }
 
+/* The bytes of the float targets of every frame in flight at a framebuffer of w x h (8 bytes a texel): the HDR target, the target of
+ * the light in the air (half the extent, rounded up) and the bloom targets (the extent halved 1 to CC_VK_BLOOM_LEVELS times, at least 1). */
+static int float_bytes(int w, int h) {
+    int texels = w * h + ((w + 1) / 2) * ((h + 1) / 2);
+    for (int k = 1; k <= CC_VK_BLOOM_LEVELS; k++) texels += ((w >> k) > 0 ? w >> k : 1) * ((h >> k) > 0 ? h >> k : 1);
+    return texels * 8 * CC_VK_FRAMES;
+}
+
+/* The frames in flight that have any float target. */
+static int float_targets(void) {
+    int n = 0;
+    for (int i = 0; i < CC_VK_FRAMES; i++) n += S.target[i].hdr != VK_NULL_HANDLE || S.target[i].volume != VK_NULL_HANDLE || S.target[i].bloom[CC_VK_BLOOM_LEVELS - 1] != VK_NULL_HANDLE;
+    return n;
+}
+
 /* 1 when each channel of "RRGGBBAA" is within 4 of the expected one. */
 static int about(const char *hex, int r, int g, int b) {
     unsigned c[3];
@@ -162,6 +177,13 @@ int main(void) {
     cc_vk_texture(CC_TEX_UI, 2, 2, white);
     cc_vk_texture(CC_TEX_GLINT, 2, 2, white);
     char px[9], px2[9], px3[9];
+    int fw, fh;
+    glfwGetFramebufferSize(cc_win_window, &fw, &fh);
+
+    /* The float targets exist only while cc_vk_hdr_targets has switched them on (the vibrant mode): none after cc_vk_init. The frame
+     * below (the main pass by itself, the final pass) runs without them. */
+    tl_int("test cc_vk hdr after cc_vk_init no frame in flight has a float target", 0, float_targets());
+    tl_int("test cc_vk hdr cc_vk_hdr_targets(0) while they are off reports 0 bytes", 0, cc_vk_hdr_targets(0));
 
     /* The final pass has the glint pipeline: rgb = src x src + dst over the UI quad under it. */
     quad(1, 0.25f, 1, 0, 0);
@@ -177,9 +199,10 @@ int main(void) {
     tl_int("test cc_vk hdr a glint draw in the final pass adds its squared colour to the UI under it (FF4000)", 1, near(px, 255, 64, 0));
 
     /* The HDR target keeps values above 1; the final pass tone-maps them. Tint (2, 0.5, 0.25), knee 0.5: 2 -> 0.5 + 0.5 (1 - exp(-3)). */
-    int float_targets = 0;
-    for (int i = 0; i < CC_VK_FRAMES; i++) float_targets += S.target[i].hdr != VK_NULL_HANDLE && S.target[i].bloom[CC_VK_BLOOM_LEVELS - 1] != VK_NULL_HANDLE;
-    tl_int("test cc_vk hdr every frame in flight has an HDR target and its bloom targets", CC_VK_FRAMES, float_targets);
+    tl_int("test cc_vk hdr cc_vk_hdr_targets(1) reports the bytes of the float targets (8 a texel: HDR, air, bloom levels, every frame in flight)", float_bytes(fw, fh), cc_vk_hdr_targets(1));
+    tl_int("test cc_vk hdr switched on again it reports the same bytes", float_bytes(fw, fh), cc_vk_hdr_targets(1));
+    tl_int("test cc_vk hdr every frame in flight has its float targets now", CC_VK_FRAMES, float_targets());
+    tl_int("test cc_vk hdr cc_vk_hdr_targets(-1) while they are on changes nothing and reports their bytes", float_bytes(fw, fh), cc_vk_hdr_targets(-1));
     quad(1, 0.25f, 2, 0.5f, 0.25f);
     tone(1, 0.5f, 100, 0);
     for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px2);
@@ -303,6 +326,40 @@ int main(void) {
     cc_win_poll(events, sizeof events, &count);
     for (int f = 0; f < 3; f++) air_frame(1, 1, 0, 0, 0.625, 0.5, px, px3);
     tl_int("test cc_vk volume after a resize the haze is as before (5B00A4)", 1, about(px, 91, 0, 164));
+
+    /* Switched off, the float targets are gone and a frame of the main pass is drawn as before; a resize while they are off makes
+     * none; switched on again they have the new extent and the HDR pass works. */
+    tl_int("test cc_vk hdr cc_vk_hdr_targets(0) reports 0 bytes", 0, cc_vk_hdr_targets(0));
+    tl_int("test cc_vk hdr cc_vk_hdr_targets(-1) while they are off changes nothing and reports 0 bytes", 0, cc_vk_hdr_targets(-1));
+    tl_int("test cc_vk hdr switched off no frame in flight has a float target", 0, float_targets());
+    params[0] = 0; params[10] = 0; params[52] = 0; params[54] = 0;
+    cc_vk_params(params);
+    quad(1, 0.25f, 1, 0, 0);
+    for (int f = 0; f < 3; f++) {
+        cc_vk_frame_begin(BLACK);
+        cc_vk_draw(1, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, IDENTITY);
+        cc_vk_submit();
+        pixel_at(0.5, 0.5, px);
+        cc_vk_present();
+    }
+    tl_str("test cc_vk hdr without float targets a frame of the main pass shows its quad (FF0000FF)", "FF0000FF", px);
+    glfwSetWindowSize(cc_win_window, 400, 300);
+    cc_win_poll(events, sizeof events, &count);
+    for (int f = 0; f < 3; f++) {
+        cc_vk_frame_begin(BLACK);
+        cc_vk_draw(1, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, IDENTITY);
+        cc_vk_submit();
+        pixel_at(0.5, 0.5, px);
+        cc_vk_present();
+    }
+    tl_str("test cc_vk hdr after a resize without float targets the main pass shows its quad (FF0000FF)", "FF0000FF", px);
+    tl_int("test cc_vk hdr the resize made no float target", 0, float_targets());
+    glfwGetFramebufferSize(cc_win_window, &fw, &fh);
+    tl_int("test cc_vk hdr switched on after the resize the bytes are those of the new extent", float_bytes(fw, fh), cc_vk_hdr_targets(1));
+    quad(1, 0.25f, 2, 0.5f, 0.25f);
+    tone(1, 0.5f, 100, 0);
+    for (int f = 0; f < 3; f++) hdr_frame(IDENTITY, 0, 0, 0.5, 0.5, px, px2);
+    tl_int("test cc_vk hdr switched on again the HDR pass shows (2, 0.5, 0.25) as F93E1F", 1, near(px, 249, 62, 31));
 
     cc_vk_shutdown();
     cc_win_close();

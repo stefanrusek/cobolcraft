@@ -17,6 +17,8 @@
  01 WS-HIDDEN              BINARY-LONG VALUE 0.
  01 WS-RC                  BINARY-LONG.
  01 WS-MODE-WAS            BINARY-LONG.
+ 01 WS-QUERY               BINARY-LONG VALUE -1.
+ 01 WS-BYTES               BINARY-LONG.
  01 WS-PRESENTED           BINARY-LONG.
  01 WS-PATH                PIC X(256)
      VALUE "contract/fixtures/wire/play-s2c-2e-level-chunk-with-light-spawn.hex".
@@ -171,8 +173,27 @@
          MOVE "1" TO TL-OBSERVED
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The float targets of the HDR pass exist while the mode is vibrant only (cc_vk_hdr_targets; -1 asks for their bytes): a frame of
+*>   another mode frees them.
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-QUERY RETURNING WS-BYTES
+     MOVE "submit after a frame of the vibrant mode the shim holds the float targets (their bytes above 0)" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE "0" TO TL-OBSERVED
+     IF WS-BYTES > 0
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE WS-MODE-WAS TO CL-LIGHT-MODE
      MOVE 0 TO RL-SH-ON RL-VB-PARAM(56)
+     MOVE 0 TO RL-DRAW-COUNT
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-QUERY RETURNING WS-BYTES
+     MOVE "submit after a frame of another mode the float targets are freed (0 bytes)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE WS-BYTES TO TL-OBSERVED-N
+     MOVE 0 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "T" TO TL-MODE
 
      CALL "TEST-CLOSE-REQUEST"
      CALL "CL-RUN" USING CLIENT-STATE

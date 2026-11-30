@@ -459,7 +459,57 @@ static VkFramebuffer framebuffer(int pass, uint32_t count, const VkImageView *vi
     return fb;
 }
 
+/* CC-0071: the float targets of every frame in flight (the HDR pass's colour, the light in the air, the bloom levels) at the
+ * swapchain's extent. They exist only while cc_vk_hdr_targets has switched them on (cc_vk_state.hdr_on). */
+static void create_hdr_targets(void) {
+    VkExtent2D extent = cc_vk_state.extent;
+    for (uint32_t i = 0; i < CC_VK_FRAMES; i++) {
+        target_t *t = &cc_vk_state.target[i];
+        VkImageView views[2] = {VK_NULL_HANDLE, t->depth_view};
+        t->hdr = device_image(CC_VK_HDR_FORMAT, extent.width, extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->hdr_memory);
+        t->hdr_view = image_view(t->hdr, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        views[0] = t->hdr_view;
+        t->hdr_fb = framebuffer(CC_PASS_HDR, 2, views, extent.width, extent.height);
+        t->volume_extent = (VkExtent2D){(extent.width + 1) / 2, (extent.height + 1) / 2};
+        t->volume = device_image(CC_VK_HDR_FORMAT, t->volume_extent.width, t->volume_extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->volume_memory);
+        t->volume_view = image_view(t->volume, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        t->volume_fb = framebuffer(CC_PASS_BLOOM, 1, &t->volume_view, t->volume_extent.width, t->volume_extent.height);
+        for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
+            VkExtent2D e = {extent.width >> (k + 1), extent.height >> (k + 1)};
+            if (e.width == 0) e.width = 1;
+            if (e.height == 0) e.height = 1;
+            t->bloom_extent[k] = e;
+            t->bloom[k] = device_image(CC_VK_HDR_FORMAT, e.width, e.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->bloom_memory[k]);
+            t->bloom_view[k] = image_view(t->bloom[k], CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+            t->bloom_fb[k] = framebuffer(CC_PASS_BLOOM, 1, &t->bloom_view[k], e.width, e.height);
+        }
+    }
+}
+
+static void destroy_hdr_targets(void) {
+    for (uint32_t i = 0; i < CC_VK_FRAMES; i++) {
+        target_t *t = &cc_vk_state.target[i];
+        vkDestroyFramebuffer(cc_vk_state.device, t->hdr_fb, NULL);
+        vkDestroyImageView(cc_vk_state.device, t->hdr_view, NULL);
+        vkDestroyImage(cc_vk_state.device, t->hdr, NULL);
+        vkFreeMemory(cc_vk_state.device, t->hdr_memory, NULL);
+        vkDestroyFramebuffer(cc_vk_state.device, t->volume_fb, NULL);
+        vkDestroyImageView(cc_vk_state.device, t->volume_view, NULL);
+        vkDestroyImage(cc_vk_state.device, t->volume, NULL);
+        vkFreeMemory(cc_vk_state.device, t->volume_memory, NULL);
+        t->hdr = t->volume = VK_NULL_HANDLE;
+        for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
+            vkDestroyFramebuffer(cc_vk_state.device, t->bloom_fb[k], NULL);
+            vkDestroyImageView(cc_vk_state.device, t->bloom_view[k], NULL);
+            vkDestroyImage(cc_vk_state.device, t->bloom[k], NULL);
+            vkFreeMemory(cc_vk_state.device, t->bloom_memory[k], NULL);
+            t->bloom[k] = VK_NULL_HANDLE;
+        }
+    }
+}
+
 static void destroy_swapchain_images(void) {
+    if (cc_vk_state.hdr_on) destroy_hdr_targets();
     for (uint32_t i = 0; i < cc_vk_state.image_count; i++) {
         vkDestroyFramebuffer(cc_vk_state.device, cc_vk_state.framebuffers[i], NULL);
         vkDestroyImageView(cc_vk_state.device, cc_vk_state.views[i], NULL);
@@ -474,20 +524,6 @@ static void destroy_swapchain_images(void) {
         vkDestroyImageView(cc_vk_state.device, t->depth_view, NULL);
         vkDestroyImage(cc_vk_state.device, t->depth, NULL);
         vkFreeMemory(cc_vk_state.device, t->depth_memory, NULL);
-        vkDestroyFramebuffer(cc_vk_state.device, t->hdr_fb, NULL);
-        vkDestroyImageView(cc_vk_state.device, t->hdr_view, NULL);
-        vkDestroyImage(cc_vk_state.device, t->hdr, NULL);
-        vkFreeMemory(cc_vk_state.device, t->hdr_memory, NULL);
-        vkDestroyFramebuffer(cc_vk_state.device, t->volume_fb, NULL);
-        vkDestroyImageView(cc_vk_state.device, t->volume_view, NULL);
-        vkDestroyImage(cc_vk_state.device, t->volume, NULL);
-        vkFreeMemory(cc_vk_state.device, t->volume_memory, NULL);
-        for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
-            vkDestroyFramebuffer(cc_vk_state.device, t->bloom_fb[k], NULL);
-            vkDestroyImageView(cc_vk_state.device, t->bloom_view[k], NULL);
-            vkDestroyImage(cc_vk_state.device, t->bloom[k], NULL);
-            vkFreeMemory(cc_vk_state.device, t->bloom_memory[k], NULL);
-        }
     }
 }
 
@@ -550,24 +586,8 @@ static void create_swapchain(void) {
         t->depth_view = image_view(t->depth, VK_FORMAT_D32_SFLOAT, VK_IMAGE_ASPECT_DEPTH_BIT, 1);
         VkImageView views[2] = {t->colour_view, t->depth_view};
         t->main_fb = framebuffer(CC_PASS_MAIN, 2, views, extent.width, extent.height);
-        t->hdr = device_image(CC_VK_HDR_FORMAT, extent.width, extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->hdr_memory);
-        t->hdr_view = image_view(t->hdr, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-        views[0] = t->hdr_view;
-        t->hdr_fb = framebuffer(CC_PASS_HDR, 2, views, extent.width, extent.height);
-        t->volume_extent = (VkExtent2D){(extent.width + 1) / 2, (extent.height + 1) / 2};
-        t->volume = device_image(CC_VK_HDR_FORMAT, t->volume_extent.width, t->volume_extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->volume_memory);
-        t->volume_view = image_view(t->volume, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-        t->volume_fb = framebuffer(CC_PASS_BLOOM, 1, &t->volume_view, t->volume_extent.width, t->volume_extent.height);
-        for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
-            VkExtent2D e = {extent.width >> (k + 1), extent.height >> (k + 1)};
-            if (e.width == 0) e.width = 1;
-            if (e.height == 0) e.height = 1;
-            t->bloom_extent[k] = e;
-            t->bloom[k] = device_image(CC_VK_HDR_FORMAT, e.width, e.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->bloom_memory[k]);
-            t->bloom_view[k] = image_view(t->bloom[k], CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
-            t->bloom_fb[k] = framebuffer(CC_PASS_BLOOM, 1, &t->bloom_view[k], e.width, e.height);
-        }
     }
+    if (cc_vk_state.hdr_on) create_hdr_targets();
     VkSemaphoreCreateInfo semaphore = {.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (uint32_t i = 0; i < cc_vk_state.image_count; i++) {
         cc_vk_state.views[i] = image_view(cc_vk_state.images[i], cc_vk_state.format.format, VK_IMAGE_ASPECT_COLOR_BIT, 1);
@@ -577,7 +597,8 @@ static void create_swapchain(void) {
     cc_vk_state.stale = 0;
 }
 
-/* Points the sets that cc_vk_fullscreen samples at the targets as they are now (no frame is in flight). */
+/* Points the sets that cc_vk_fullscreen samples at the targets as they are now (no frame is in flight). Without the float targets
+ * (cc_vk_state.hdr_on 0) their sets point at the colour target: a set must name an image, and no draw samples them then. */
 static void write_source_sets(void) {
     for (uint32_t i = 0; i < CC_VK_FRAMES; i++) {
         target_t *t = &cc_vk_state.target[i];
@@ -585,15 +606,15 @@ static void write_source_sets(void) {
             {cc_vk_state.sampler, t->colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
             {cc_vk_state.sampler, t->depth_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL},
             {cc_vk_state.sampler, t->shadow_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL},
-            {cc_vk_state.linear_sampler, t->hdr_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            {cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? t->hdr_view : t->colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
         };
         VkWriteDescriptorSet writes[5 + CC_VK_BLOOM_LEVELS];
         for (int k = 0; k < 4 + CC_VK_BLOOM_LEVELS; k++) {
-            if (k >= 4) images[k] = (VkDescriptorImageInfo){cc_vk_state.linear_sampler, t->bloom_view[k - 4], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+            if (k >= 4) images[k] = (VkDescriptorImageInfo){cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? t->bloom_view[k - 4] : t->colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
             writes[k] = (VkWriteDescriptorSet){.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = k < 4 ? t->source_set[k] : t->bloom_set[k - 4], .dstBinding = 0, .descriptorCount = 1,
                                                .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &images[k]};
         }
-        images[4 + CC_VK_BLOOM_LEVELS] = (VkDescriptorImageInfo){cc_vk_state.linear_sampler, t->volume_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        images[4 + CC_VK_BLOOM_LEVELS] = (VkDescriptorImageInfo){cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? t->volume_view : t->colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
         writes[4 + CC_VK_BLOOM_LEVELS] = (VkWriteDescriptorSet){.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = t->volume_set, .dstBinding = 0, .descriptorCount = 1,
                                                                 .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &images[4 + CC_VK_BLOOM_LEVELS]};
         vkUpdateDescriptorSets(cc_vk_state.device, 5 + CC_VK_BLOOM_LEVELS, writes, 0, NULL);
@@ -609,6 +630,24 @@ static void recreate_swapchain(void) {
     destroy_swapchain_images();
     create_swapchain();
     write_source_sets();
+}
+
+/* Switches the float targets of the HDR pass on or off (shim-abi section 9; CC-0071): between frames; a negative `on` changes
+ * nothing. Returns their bytes (8 a texel, every frame in flight), 0 while off. */
+int32_t cc_vk_hdr_targets(int32_t on) {
+    if (on >= 0 && (on != 0) != cc_vk_state.hdr_on) {
+        check(vkDeviceWaitIdle(cc_vk_state.device), "cc_vk_hdr_targets: vkDeviceWaitIdle failed");
+        all_complete();
+        if (cc_vk_state.hdr_on) destroy_hdr_targets();
+        cc_vk_state.hdr_on = on != 0;
+        if (cc_vk_state.hdr_on) create_hdr_targets();
+        write_source_sets();
+    }
+    if (!cc_vk_state.hdr_on) return 0;
+    const target_t *t = &cc_vk_state.target[0];
+    uint32_t texels = cc_vk_state.extent.width * cc_vk_state.extent.height + t->volume_extent.width * t->volume_extent.height;
+    for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) texels += t->bloom_extent[k].width * t->bloom_extent[k].height;
+    return (int32_t)(texels * 8 * CC_VK_FRAMES);
 }
 
 static VkShaderModule shader(const unsigned char *code, size_t size) {
@@ -1347,6 +1386,7 @@ void cc_vk_pass_end(void) {
  * runs empty first. */
 void cc_vk_pass_begin(int32_t pass, const float clear_rgba[4]) {
     if (pass < CC_PASS_SHADOW || pass > CC_PASS_FINAL || pass <= pass_last || (pass == CC_PASS_HDR && pass_last == CC_PASS_MAIN)) cc_fatal("cc_vk_pass_begin: invalid pass or order");
+    if (pass == CC_PASS_HDR && !cc_vk_state.hdr_on) cc_fatal("cc_vk_pass_begin: the HDR pass without its float targets (cc_vk_hdr_targets)");
     cc_vk_pass_end();
     if (pass == CC_PASS_FINAL && pass_last < CC_PASS_MAIN) {
         pass_start(CC_PASS_MAIN, frame_clear);
@@ -1495,7 +1535,7 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     VkDescriptorImageInfo light_image = {cc_vk_state.linear_sampler, cc_vk_state.lightmap.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     VkDescriptorBufferInfo param_info = {cc_vk_state.param_buffer[slot], 0, sizeof cc_vk_state.params};
     VkDescriptorImageInfo shadow_image = {cc_vk_state.sampler, cc_vk_state.target[slot].shadow_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
-    VkDescriptorImageInfo bloom_image = {cc_vk_state.linear_sampler, cc_vk_state.target[slot].bloom_view[0], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    VkDescriptorImageInfo bloom_image = {cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? cc_vk_state.target[slot].bloom_view[0] : cc_vk_state.target[slot].colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}; /* without the float targets the binding names the colour target (fullscreen.frag declares it; nothing samples it then) */
     VkWriteDescriptorSet writes[4] = {
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 3, .descriptorCount = 1,
          .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &bloom_image},

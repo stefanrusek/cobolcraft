@@ -458,22 +458,49 @@
 *> USING CLIENT-STATE (SKY-ANGLES run), alpha out (FLOAT-LONG), vertex count out (BINARY-LONG), address out (POINTER: this program's vertices, 11 floats
 *> each as the shim's), angle out (FLOAT-LONG, degrees): the vibrant mode's glow of the sky round a low sun (CC-0071; design values of CLVIBRANT.cpy).
 *> With s the sun's elevation sine the alpha is VB-GLOW-ALPHA x (1 - the rain level) x max(0, 1 - (s - VB-GLOW-PEAK) / VB-GLOW-ABOVE) from the
-*> peak up and x max(0, 1 - (VB-GLOW-PEAK - s) / VB-GLOW-BELOW) under it. With an alpha above 0 the mesh is a fan of 16 triangles (48 vertices)
-*> in the body frame (SKY-MATRIX) at the angle 90 (the sun in the west) or 270 (in the east), whose Y axis points at the horizon under the sun,
-*> X along the horizon and Z down: the centre (0, 100, 0) with the alpha, the ring points (VB-GLOW-WIDE x cos a, VB-GLOW-NEAR, -VB-GLOW-TALL x
-*> sin a) for a = k x 22.5 degrees with alpha 0; every vertex the UI atlas swatch tinted VB-GLOW-R, -G, -B. The other modes get alpha 0 and
-*> no vertex.
+*> peak up and x max(0, 1 - (VB-GLOW-PEAK - s) / VB-GLOW-BELOW) under it. With an alpha above 0 the mesh is a fan on the sphere of radius 100
+*> round the eye, in the body frame (SKY-MATRIX) at the angle 90 (the sun in the west) or 270 (in the east), whose Y axis points at the horizon
+*> under the sun, X along the horizon and Z down. Ring j (0 the centre, to VB-GLOW-RINGS) has VB-GLOW-SEGS points: point k lies at the azimuth
+*> VB-GLOW-WIDE x j / rings x cos(k x 360 / segments) degrees and the elevation VB-GLOW-TALL x j / rings x sin(the same) from the centre, at
+*> (100 cos e sin a, 100 cos e cos a, -100 sin e), with the alpha x (1 - (j / rings) squared) squared: 0 with no slope on the last ring, so the
+*> fan has no border on the screen at any camera yaw. A segment is the centre triangle (centre, 1 k, 1 k+1) and for j from 1 the triangles
+*> (j k, j+1 k, j+1 k+1) and (j k, j+1 k+1, j k+1): 45 vertices a segment, 1440 in all; every vertex the UI atlas swatch tinted VB-GLOW-R, -G,
+*> -B. The ring points are worked out once (FUNCTION SIN and COS are slow); a later call sets the alpha and the swatch only. The other modes
+*> get alpha 0 and no vertex.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLVIBRANT.
  01 WS-RAD                 FLOAT-LONG.
  01 WS-S                   FLOAT-LONG.
  01 WS-A                   FLOAT-LONG.
+ 01 WS-R                   FLOAT-LONG.
+ 01 WS-AZ                  FLOAT-LONG.
+ 01 WS-EL                  FLOAT-LONG.
+ 01 WS-U                   FLOAT-LONG.
+ 01 WS-V                   FLOAT-LONG.
+ 01 WS-J                   BINARY-LONG.
  01 WS-K                   BINARY-LONG.
  01 WS-C                   BINARY-LONG.
+ 01 WS-J2                  BINARY-LONG.
+ 01 WS-K2                  BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
+ 01 WS-BUILT               BINARY-LONG VALUE 0.
+*> The corners of a ring cell's two triangles: ring offset and point offset of each.
+ 01 WS-CORNERS             VALUE "001011001101".
+    05 WS-CORNER OCCURS 6 TIMES.
+       10 WS-DJ            PIC 9.
+       10 WS-DK            PIC 9.
+ 01 WS-RINGS.
+    05 WS-RJ OCCURS 9 TIMES.
+       10 WS-RP OCCURS 32 TIMES.
+          15 WS-RX         FLOAT-SHORT.
+          15 WS-RY         FLOAT-SHORT.
+          15 WS-RZ         FLOAT-SHORT.
+          15 WS-RW         FLOAT-SHORT.
+ 01 WS-WEIGHTS.
+    05 WS-WEIGHT           FLOAT-SHORT OCCURS 1440 TIMES.
  01 WS-GLOW.
-    05 WS-GV OCCURS 48 TIMES.
+    05 WS-GV OCCURS 1440 TIMES.
        10 WS-GV-X          FLOAT-SHORT.
        10 WS-GV-Y          FLOAT-SHORT.
        10 WS-GV-Z          FLOAT-SHORT.
@@ -510,32 +537,53 @@
          GOBACK
      END-IF
      MOVE WS-A TO L-ALPHA
-     MOVE 48 TO L-COUNT
+     MOVE 1440 TO L-COUNT
      IF FUNCTION SIN(WS-RAD) < 0
          MOVE 270 TO L-ANGLE
      END-IF
-     PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K > 15
-         PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 2
-             COMPUTE WS-ROW = WS-K * 3 + WS-C + 1
-             IF WS-C = 0
-                 MOVE 0 TO WS-GV-X(WS-ROW) WS-GV-Z(WS-ROW)
-                 MOVE 100 TO WS-GV-Y(WS-ROW)
-                 MOVE L-ALPHA TO WS-GV-A(WS-ROW)
-             ELSE
-                 COMPUTE WS-RAD = (WS-K + WS-C - 1) * FUNCTION PI / 8
-                 COMPUTE WS-GV-X(WS-ROW) = VB-GLOW-WIDE * FUNCTION COS(WS-RAD)
-                 MOVE VB-GLOW-NEAR TO WS-GV-Y(WS-ROW)
-                 COMPUTE WS-GV-Z(WS-ROW) = 0 - VB-GLOW-TALL * FUNCTION SIN(WS-RAD)
-                 MOVE 0 TO WS-GV-A(WS-ROW)
-             END-IF
-             COMPUTE WS-GV-U(WS-ROW) = 4 / FUNCTION MAX(UA-W, 1)
-             COMPUTE WS-GV-V(WS-ROW) = (UA-H - 4) / FUNCTION MAX(UA-H, 1)
-             MOVE 1 TO WS-GV-B(WS-ROW)
-             MOVE 0 TO WS-GV-SKY(WS-ROW)
-             MOVE VB-GLOW-R TO WS-GV-R(WS-ROW)
-             MOVE VB-GLOW-G TO WS-GV-G(WS-ROW)
-             MOVE VB-GLOW-B TO WS-GV-BLUE(WS-ROW)
+     IF WS-BUILT = 0
+         MOVE 1 TO WS-BUILT
+         PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J > VB-GLOW-RINGS
+             PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K >= VB-GLOW-SEGS
+                 COMPUTE WS-R = WS-J / VB-GLOW-RINGS
+                 COMPUTE WS-RAD = WS-K * 2 * FUNCTION PI / VB-GLOW-SEGS
+                 COMPUTE WS-AZ = VB-GLOW-WIDE * WS-R * FUNCTION COS(WS-RAD) * FUNCTION PI / 180
+                 COMPUTE WS-EL = VB-GLOW-TALL * WS-R * FUNCTION SIN(WS-RAD) * FUNCTION PI / 180
+                 COMPUTE WS-RX(WS-J + 1, WS-K + 1) = 100 * FUNCTION COS(WS-EL) * FUNCTION SIN(WS-AZ)
+                 COMPUTE WS-RY(WS-J + 1, WS-K + 1) = 100 * FUNCTION COS(WS-EL) * FUNCTION COS(WS-AZ)
+                 COMPUTE WS-RZ(WS-J + 1, WS-K + 1) = 0 - 100 * FUNCTION SIN(WS-EL)
+                 COMPUTE WS-RW(WS-J + 1, WS-K + 1) = (1 - WS-R * WS-R) * (1 - WS-R * WS-R)
+             END-PERFORM
          END-PERFORM
+         MOVE 0 TO WS-ROW
+         PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K >= VB-GLOW-SEGS
+             PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J >= VB-GLOW-RINGS
+                 PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > 6
+                     IF WS-J > 0 OR WS-C < 4
+                         ADD 1 TO WS-ROW
+                         COMPUTE WS-J2 = WS-J + WS-DJ(WS-C) + 1
+                         COMPUTE WS-K2 = WS-K + WS-DK(WS-C)
+                         COMPUTE WS-K2 = FUNCTION MOD(WS-K2, VB-GLOW-SEGS) + 1
+                         MOVE WS-RX(WS-J2, WS-K2) TO WS-GV-X(WS-ROW)
+                         MOVE WS-RY(WS-J2, WS-K2) TO WS-GV-Y(WS-ROW)
+                         MOVE WS-RZ(WS-J2, WS-K2) TO WS-GV-Z(WS-ROW)
+                         MOVE WS-RW(WS-J2, WS-K2) TO WS-WEIGHT(WS-ROW)
+                         MOVE 1 TO WS-GV-B(WS-ROW)
+                         MOVE 0 TO WS-GV-SKY(WS-ROW)
+                         MOVE VB-GLOW-R TO WS-GV-R(WS-ROW)
+                         MOVE VB-GLOW-G TO WS-GV-G(WS-ROW)
+                         MOVE VB-GLOW-B TO WS-GV-BLUE(WS-ROW)
+                     END-IF
+                 END-PERFORM
+             END-PERFORM
+         END-PERFORM
+     END-IF
+     COMPUTE WS-U = 4 / FUNCTION MAX(UA-W, 1)
+     COMPUTE WS-V = (UA-H - 4) / FUNCTION MAX(UA-H, 1)
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 1440
+         COMPUTE WS-GV-A(WS-ROW) = L-ALPHA * WS-WEIGHT(WS-ROW)
+         MOVE WS-U TO WS-GV-U(WS-ROW)
+         MOVE WS-V TO WS-GV-V(WS-ROW)
      END-PERFORM
      GOBACK.
  END PROGRAM SKY-GLOW-MESH.

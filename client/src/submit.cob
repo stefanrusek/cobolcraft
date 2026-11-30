@@ -20,6 +20,7 @@
  01 WS-LAST                BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
  01 WS-WRAP                BINARY-LONG.
+ 01 WS-HDR-ON              BINARY-LONG.
  01 WS-DAYLIGHT            FLOAT-SHORT.
  01 WS-CLEAR               FLOAT-SHORT OCCURS 4 TIMES.
  01 WS-MIPS                BINARY-LONG.
@@ -145,6 +146,12 @@
          CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
          CALL STATIC "cc_vk_lightmap" USING BY REFERENCE WS-MAP RETURNING WS-RC
      END-IF
+*>   The float targets of the HDR pass exist only while the mode is vibrant (CC-0071): the shim makes or frees them when this changes.
+     MOVE 0 TO WS-HDR-ON
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE 1 TO WS-HDR-ON
+     END-IF
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-HDR-ON RETURNING WS-RC
      CALL STATIC "cc_vk_frame_begin" USING BY REFERENCE RL-CLEAR(1) RETURNING WS-RC
      IF WS-RC = 0
 *>       The daylight factor scales the sky term of the vertices at draw time (shim-abi section 9).

@@ -81,7 +81,8 @@ typedef struct {
     VkFramebuffer main_fb, shadow_fb;
     VkDescriptorSet source_set[4];
     /* CC-0071: the HDR pass's float colour target (window extent, with `depth`) and the bloom targets (level i: the extent halved
-     * i + 1 times), made again with the swapchain; bloom_set[i] samples level i linearly. */
+     * i + 1 times), made again with the swapchain; bloom_set[i] samples level i linearly. They and `volume` exist only while
+     * cc_vk_state.hdr_on is 1 (cc_vk_hdr_targets); otherwise the images are VK_NULL_HANDLE and the sets point at `colour`. */
     VkImage hdr, bloom[CC_VK_BLOOM_LEVELS];
     VkDeviceMemory hdr_memory, bloom_memory[CC_VK_BLOOM_LEVELS];
     VkImageView hdr_view, bloom_view[CC_VK_BLOOM_LEVELS];
@@ -119,6 +120,7 @@ struct cc_vk_state {
     VkFramebuffer framebuffers[CC_VK_MAX_IMAGES]; /* of the final pass */
     VkSemaphore rendered[CC_VK_MAX_IMAGES];
     target_t target[CC_VK_FRAMES];
+    int hdr_on; /* CC-0071, cc_vk_hdr_targets: 1 while the float targets (hdr, volume, bloom) of the frames in flight exist */
     VkDescriptorSetLayout set_layout;
     VkDescriptorPool pool;
     VkPipelineLayout layout;
