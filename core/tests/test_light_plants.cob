@@ -212,8 +212,9 @@
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "test light plants the air under a built dirt path reads 0 (the path occludes its underside)" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
+*>   The cells built here stand alone in the open: the cell under one is no sky source, and takes 15 less 1 from the source cells beside it (32 section 5.2, 5.4 example 5).
+     MOVE "test light plants the air under a built dirt path reads 14 (lit from the open cells beside it, 32 section 5.2)" TO TL-CASE
+     MOVE 14 TO TL-EXPECTED-N
      MOVE -1 TO WS-N
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N
@@ -227,14 +228,14 @@
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "test light plants the air cell under a built leaf reads 13" TO TL-CASE
-     MOVE 13 TO TL-EXPECTED-N
+     MOVE "test light plants the air cell under a built leaf reads 14 (from the open cells beside it, 32 section 5.2)" TO TL-CASE
+     MOVE 14 TO TL-EXPECTED-N
      MOVE -1 TO WS-N
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "test light plants the second air cell under a built leaf reads 12" TO TL-CASE
-     MOVE 12 TO TL-EXPECTED-N
+     MOVE "test light plants the second air cell under a built leaf reads 14 (from the open cells beside it, 32 section 5.2)" TO TL-CASE
+     MOVE 14 TO TL-EXPECTED-N
      MOVE -2 TO WS-N
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N
@@ -245,8 +246,8 @@
      COMPUTE WS-WY = WS-WY - 1
      PERFORM PUT-BLOCK
      COMPUTE WS-WY = WS-WY + 1
-     MOVE "test light plants a leaf under a leaf reads 13" TO TL-CASE
-     MOVE 13 TO TL-EXPECTED-N
+     MOVE "test light plants a leaf under a leaf reads 14 (15 less its opacity 1 from the open cells beside it, 32 section 5.2)" TO TL-CASE
+     MOVE 14 TO TL-EXPECTED-N
      MOVE -1 TO WS-N
      PERFORM GET-SKY
      MOVE WS-GOT TO TL-OBSERVED-N

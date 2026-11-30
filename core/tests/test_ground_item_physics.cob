@@ -42,6 +42,9 @@
  01 WS-E2                  PIC -(9)9.
  01 WS-FLAG-A              PIC X(3).
  01 WS-FLAG-B              PIC X(3).
+ 01 WS-LOAD-CX             BINARY-LONG VALUE 3.
+ 01 WS-LOAD-CZ             BINARY-LONG VALUE 1.
+ 01 WS-LOAD-ROW            BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 2 TO CS-VIEW-DISTANCE
@@ -203,6 +206,8 @@
      MOVE "test ground item physics a cell of an unloaded chunk counts as solid: a move from "
          & "loaded chunk 3 (outside Alice's view: nothing is sent) into unloaded chunk 4 is blocked"
          TO TL-CASE
+*>   Chunk (3, 1) is outside the view and is loaded here; chunk (4, 1) stays unloaded.
+     CALL "WORLD-CHUNK-LOAD" USING WS-DIM WS-LOAD-CX WS-LOAD-CZ WS-LOAD-ROW
      MOVE 63.5 TO WS-X
      MOVE 100.5 TO WS-Y
      MOVE 20.5 TO WS-Z

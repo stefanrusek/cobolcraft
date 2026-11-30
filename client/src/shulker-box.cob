@@ -451,6 +451,7 @@
 *>               The light of the box's own cell.
                  CALL "WORLD-CELL" USING CLIENT-STATE SB-X(WS-I) SB-Y(WS-I) SB-Z(WS-I) WS-STATE WS-SKY WS-BLK
                  COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLK) / 15, 0.1)
+                 CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLK WS-LIGHT
                  COMPUTE WS-P = SB-T(WS-I) / 10
 *>               The lid: pivot (0, 24 - 8 p, 0), turned p x 270 degrees about Y.
                  MOVE 0 TO WS-AX WS-AZ

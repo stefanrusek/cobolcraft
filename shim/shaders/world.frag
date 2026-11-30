@@ -7,7 +7,7 @@
 layout(push_constant) uniform Push { mat4 matrix; float daylight; float fog_r; float fog_g; float fog_b; float fog_a; float fog_start; float fog_end; float p00; float p11; float up_x; float up_y; float up_z; float rd_start; float rd_end; } push;
 layout(set = 0, binding = 0) uniform sampler2D atlas;
 layout(location = 0) in vec2 in_uv;
-layout(location = 1) in float in_brightness;
+layout(location = 1) in vec3 in_light;
 layout(location = 2) in float in_alpha;
 layout(location = 3) in vec3 in_tint;
 layout(location = 4) in vec3 in_view;
@@ -37,7 +37,7 @@ void main() {
     float s2 = push.rd_start;
     float e2 = push.rd_end;
     float v2 = cyl <= s2 ? 0.0 : (cyl >= e2 ? 1.0 : (cyl - s2) / (e2 - s2));
-    vec3 colour = texel.rgb * in_tint * in_brightness;
+    vec3 colour = texel.rgb * in_tint * in_light;
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);
     out_colour = vec4(colour, texel.a * in_alpha);
 }

@@ -284,6 +284,7 @@
          CALL "CHAT-TICK" USING CLIENT-STATE
          CALL "HUD-TITLE-TICK" USING CLIENT-STATE
          CALL "BOSS-TICK" USING CLIENT-STATE
+         CALL "LIGHTMAP-TICK" USING CLIENT-STATE
          CALL "HUD-TICK" USING CLIENT-STATE
          CALL "CREATIVE-TICK" USING CLIENT-STATE
          CALL "SMITH-CYCLE-TICK" USING CLIENT-STATE
@@ -340,6 +341,8 @@
      CALL "PACKS-PUMP" USING CLIENT-STATE
 *>   Daylight (SKY-UPDATE) is a draw-time uniform (SUBMIT-FRAME, cc_vk_daylight): no section is meshed again.
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-WORLD
+*>   The pictures per lighting mode (light-shots.cob): the clocks held still before the sky reads them, the render list cut down to the scene after it is built.
+     CALL "LIGHT-SHOTS" USING CLIENT-STATE
      CALL "SKY-UPDATE" USING CLIENT-STATE
      CALL "DIMFX-ENV" USING CLIENT-STATE
      CALL "ANIM-TICK" USING CLIENT-STATE CL-NOW-MS
@@ -349,5 +352,6 @@
      CALL "UI-RENDER" USING CLIENT-STATE
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-RENDER-LIST
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
+     CALL "LIGHT-SHOTS-STILL" USING CLIENT-STATE
      GOBACK.
  END PROGRAM CL-STEP.

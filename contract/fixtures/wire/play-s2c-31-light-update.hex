@@ -10,8 +10,9 @@
 #     play-s2c-2e-level-chunk-with-light-spawn.hex)
 #   change: the marker glowtube at (8, 59, 8) toggled from lit=true (13) to lit=false (14); nothing else changed
 #   affected sections = the light sections of this chunk whose light changed: section Y 3 and Y 4 (mask bits
-#     4 and 5); this packet carries both light kinds for exactly those sections (sky recomputed too, unchanged
-#     in value since the glowtube is still a non-void opaque block), and no information for any other section
+#     4 and 5); this packet carries both light kinds for exactly those sections (sky unchanged in value
+#     since the glowtube is still a non-void opaque block: the lucite cell (8, 58, 8) under it reads 14, lit from
+#     the source cells beside it, 32 §5.2), and no information for any other section
 #     (bits clear in all four masks). Light spill into the neighbouring chunks (-1,0), (1,0), (0,-1), (0,1)
 #     goes in their own Light Update packets, not here.
 #   after the toggle there is no emitter in range: block light of Y 3 and Y 4 is all 0 -> empty block mask
@@ -113,7 +114,7 @@ ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=0 x0..15=fffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=2 x0..15=ffffffffffffffff | z=3 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=4 x0..15=ffffffffffffffff | z=5 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=6 x0..15=ffffffffffffffff | z=7 x0..15=ffffffffffffffff
-ff ff ff ff f0 ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=8 x0..15=ffffffff0fffffff | z=9 x0..15=ffffffffffffffff
+ff ff ff ff fe ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=8 x0..15=ffffffffefffffff | z=9 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=10 x0..15=ffffffffffffffff | z=11 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=12 x0..15=ffffffffffffffff | z=13 x0..15=ffffffffffffffff
 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff    # y=58 z=14 x0..15=ffffffffffffffff | z=15 x0..15=ffffffffffffffff

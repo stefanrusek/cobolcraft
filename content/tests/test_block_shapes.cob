@@ -345,6 +345,60 @@
      MOVE "0,0,0,16000,1000,16000" TO WS-EXPECT
      PERFORM CHECK-OUT
 
+*>   Fire, soul fire and tripwire (51 R-D22, R-D18): no collision, sheets as outline.
+     MOVE "soul_fire" TO WS-KEY
+     MOVE SPACES TO WS-P1 WS-P2 WS-P3
+     MOVE "R-D22 soul fire outline is the flat sheet" TO WS-CASE
+     MOVE "0,0,0,16000,1000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "R-D22 soul fire has no collision" TO WS-CASE
+     MOVE "-" TO WS-EXPECT
+     PERFORM CHECK-COLL
+     MOVE "fire" TO WS-KEY
+     MOVE "north=false,east=false,south=false,west=false,up=false" TO WS-P1
+     MOVE "R-D22 fire with no flag: the flat sheet" TO WS-CASE
+     MOVE "0,0,0,16000,1000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "R-D22 fire has no collision" TO WS-CASE
+     MOVE "-" TO WS-EXPECT
+     PERFORM CHECK-COLL
+     MOVE "north=true,east=false,south=false,west=false,up=false" TO WS-P1
+     MOVE "R-D22 fire north: the north sheet, no flat sheet" TO WS-CASE
+     MOVE "0,0,0,16000,16000,1000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "north=false,east=true,south=false,west=false,up=false" TO WS-P1
+     MOVE "R-D22 fire east: the east sheet" TO WS-CASE
+     MOVE "15000,0,0,16000,16000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "north=false,east=false,south=true,west=false,up=false" TO WS-P1
+     MOVE "R-D22 fire south: the south sheet" TO WS-CASE
+     MOVE "0,0,15000,16000,16000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "north=false,east=false,south=false,west=true,up=false" TO WS-P1
+     MOVE "R-D22 fire west: the west sheet" TO WS-CASE
+     MOVE "0,0,0,1000,16000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "north=false,east=false,south=false,west=false,up=true" TO WS-P1
+     MOVE "R-D22 fire up: the top sheet" TO WS-CASE
+     MOVE "0,15000,0,16000,16000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "north=true,east=false,south=false,west=false,up=true" TO WS-P1
+     MOVE "R-D22 fire north and up: the union of both sheets" TO WS-CASE
+     MOVE "0,0,0,16000,16000,1000;0,15000,0,16000,16000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "tripwire" TO WS-KEY
+     MOVE "attached=true" TO WS-P1
+     MOVE "R-D18 attached tripwire outline (0,1,0,16,2.5,16)" TO WS-CASE
+     MOVE "0,1000,0,16000,2500,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "attached=false" TO WS-P1
+     MOVE "R-D18 loose tripwire outline (0,0,0,16,8,16)" TO WS-CASE
+     MOVE "0,0,0,16000,8000,16000" TO WS-EXPECT
+     PERFORM CHECK-OUT
+     MOVE "R-D18 tripwire has no collision" TO WS-CASE
+     MOVE "-" TO WS-EXPECT
+     PERFORM CHECK-COLL
+
 *>   Low blocks, by number and by switch.
      MOVE "snow" TO WS-KEY
      MOVE "layers=1" TO WS-P1

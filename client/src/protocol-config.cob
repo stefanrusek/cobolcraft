@@ -322,6 +322,8 @@
                  WHEN "minecraft:the_nether"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D) RG-DIM-HAS-SKY(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
+*>                   The vanilla nether has the nether face table (37 part 1 section 2: cardinal_light nether; the other two default).
+                     MOVE 1 TO RG-DIM-CARDINAL(WS-D)
                  WHEN "minecraft:the_end"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
@@ -516,6 +518,13 @@
                              WHEN WN = "has_skylight"
                                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-VALUE
                                  MOVE WS-VALUE TO RG-DIM-HAS-SKY(WS-D)
+                             WHEN WN = "cardinal_light" AND WS-TYPE = 8
+                                 MOVE SPACES TO WS-TEXT
+                                 CALL "NBT-READ-STRING" USING PB-BUFFER WS-TEXT WS-CAP WS-TEXT-LENGTH
+                                 MOVE 0 TO RG-DIM-CARDINAL(WS-D)
+                                 IF WS-TEXT = "nether"
+                                     MOVE 1 TO RG-DIM-CARDINAL(WS-D)
+                                 END-IF
                              WHEN OTHER
                                  CALL "NBT-READ-SKIP" USING PB-BUFFER WS-TYPE
                          END-EVALUATE

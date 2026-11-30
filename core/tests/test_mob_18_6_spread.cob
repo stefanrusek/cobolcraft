@@ -1,12 +1,12 @@
 *> Implementation test (002-lane-bugvillage; docs/protocol/32-light-engine.md section 5.2, 18 section 6.8): the sky light a monster's spawn rule reads spreads sideways
 *> from open sky (each step through a cell that is not opaque takes one level), so by day no hostile mob spawns under the eaves of a house, a porch or the edge of a
-*> canopy, where the stored light (0 at and below the column's topmost block, no sideways spreading) reads dark. Deep under a wide roof, or in a closed room, the cell is
+*> canopy. Deep under a wide roof, or in a closed room, the cell is
 *> still dark enough by day.
 *>   - a 5 x 5 roof 3 above the floor: its centre cell is 3 steps from the open sky (sky light 12): the zombie rule never passes by day;
 *>   - a 25 x 25 roof (13 steps from the open sky: sky light 2): the rule passes by day;
 *>   - a closed room (stone walls round the cell under a 7 x 7 roof): the rule passes by day;
 *>   - the same closed room with a pane of glass in one wall 3 steps from the cell (sky light 11 through the glass, 4 steps): the rule never passes by day;
-*>   - LIGHT-SKY-SPREAD itself: 12 under the 5 x 5 roof, 15 in the open, the stored value (0) beyond the depth asked, and no change when the depth is 0.
+*>   - the sky light read with LIGHT-RAW (the light engine's level): 15 in the open, 12 under the 5 x 5 roof.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MOB-18-6-SPREAD.
  DATA DIVISION.
@@ -58,7 +58,8 @@
  01 WS-SKY                BINARY-LONG.
  01 WS-BLOCK              BINARY-LONG.
  01 WS-RAW                BINARY-LONG.
- 01 WS-DEPTH              BINARY-LONG.
+ 01 WS-BLOCK-LIGHT        BINARY-LONG.
+ 01 WS-RAW-LIGHT          BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "MS-TEST-OPEN" USING WS-PLAYER
      MOVE PL-DIM(WS-PLAYER) TO WS-DIM
@@ -80,8 +81,7 @@
      COMPUTE WS-CX = FUNCTION INTEGER(WS-QX / 16)
      COMPUTE WS-CZ = FUNCTION INTEGER(WS-QZ / 16)
      MOVE 6000 TO CW-TIME
-*>   Open sky: the spread changes nothing, the cell is lit by the sky at once.
-     MOVE 7 TO WS-DEPTH
+*>   Open sky: the cell is lit by the sky.
      PERFORM SPREAD-AT
      MOVE "bugvillage spread: the open cell reads sky light 15" TO WS-CASE
      MOVE 15 TO WS-E
@@ -96,25 +96,6 @@
      MOVE 12 TO WS-E
      MOVE WS-SKY TO WS-O
      PERFORM CHECK-N
-     MOVE 2 TO WS-DEPTH
-     PERFORM SPREAD-AT
-     MOVE "bugvillage spread: a depth of 2 does not reach it, the stored light 0 is kept" TO WS-CASE
-     MOVE 0 TO WS-E
-     MOVE WS-SKY TO WS-O
-     PERFORM CHECK-N
-     MOVE 0 TO WS-DEPTH
-     PERFORM SPREAD-AT
-     MOVE "bugvillage spread: a depth of 0 reads the stored light" TO WS-CASE
-     MOVE 0 TO WS-E
-     MOVE WS-SKY TO WS-O
-     PERFORM CHECK-N
-     MOVE 99 TO WS-DEPTH
-     PERFORM SPREAD-AT
-     MOVE "bugvillage spread: a depth above 7 is cut at 7 (the search grid is 15 cells wide)" TO WS-CASE
-     MOVE 12 TO WS-E
-     MOVE WS-SKY TO WS-O
-     PERFORM CHECK-N
-     MOVE 7 TO WS-DEPTH
      PERFORM COUNT-PASSES
      MOVE "bugvillage 18§6.8 by day no zombie spawns under the eaves (3 steps from the open sky)" TO WS-CASE
      MOVE 0 TO WS-E
@@ -206,7 +187,7 @@
          END-PERFORM
      END-PERFORM.
  SPREAD-AT.
-     CALL "LIGHT-SKY-SPREAD" USING WS-DIM WS-QX WS-Y WS-QZ WS-DEPTH WS-SKY.
+     CALL "LIGHT-RAW" USING WS-DIM WS-QX WS-Y WS-QZ WS-SKY WS-BLOCK-LIGHT WS-RAW-LIGHT.
  COUNT-PASSES.
      MOVE 0 TO WS-PASS
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 200

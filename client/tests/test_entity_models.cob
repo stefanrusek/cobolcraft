@@ -46,6 +46,8 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
+     MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
      MOVE 256 TO PL-HEIGHT
@@ -92,6 +94,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "N" TO TL-MODE
      MOVE "entity models a cow (10 cuboids), a creeper (6) and a second cow in one frame draw 36 vertices per cuboid"
          TO TL-CASE
@@ -154,9 +157,11 @@
      MOVE "T" TO TL-MODE
      COMPUTE WS-U = FUNCTION INTEGER(RL-EN-U(1) * 1000 + 0.5)
      COMPUTE WS-V = FUNCTION INTEGER(RL-EN-V(1) * 1000 + 0.5)
-     MOVE "entity models vertex 1 of the cow is the DOWN face's slot 0: position (0.75, 1.501, 1.0), texel (14, 0) in its rectangle"
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): a lit vertex has no floor of 0.1 of its own (the light map gives
+*>   the least brightness), so no light reads 0 here.
+     MOVE "entity models CC-0069: vertex 1 of the cow is the DOWN face's slot 0: position (0.75, 1.501, 1.0), texel (14, 0) in its rectangle, light 0"
          TO TL-CASE
-     MOVE "750 1501 1000 175 396 10" TO TL-EXPECTED
+     MOVE "750 1501 1000 175 396 0" TO TL-EXPECTED
      MOVE WS-U TO WS-EDIT(1)
      MOVE WS-V TO WS-EDIT(2)
      COMPUTE WS-EDIT(3) = FUNCTION INTEGER(RL-EN-X(1) * 1000 + 0.5)
@@ -212,6 +217,7 @@
 
 *>   A second frame builds nothing new: same vertices, the atlas stays.
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models a second frame draws the same 936 vertices from the cached models" TO TL-CASE
      MOVE 936 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -230,6 +236,7 @@
      MOVE 999 TO WS-TYPE
      CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models standard-world types without a model draw no stand-in box" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -248,6 +255,7 @@
      MOVE 3 TO WS-TYPE
      CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models the cobolcraft stand-ins operator, sodgrazer and abend still draw 1 + 6 + 1 boxes" TO TL-CASE
      MOVE 288 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -278,6 +286,7 @@
              MOVE 1 TO EN-FA(1)
          END-IF
          CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+         CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
          IF RL-EN-COUNT >= 36 AND FUNCTION MOD(RL-EN-COUNT, 36) = 0
              ADD 1 TO WS-OK
          END-IF
@@ -311,6 +320,7 @@
      MOVE 11 TO WS-ID
      CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models a sheep draws its body and its wool layer: 12 cuboids" TO TL-CASE
      MOVE 432 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -334,6 +344,7 @@
      MOVE 10.5 TO WS-Z
      CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models a cow 70 blocks away is not drawn" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -342,6 +353,7 @@
      MOVE 70.5 TO WS-X
      CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models a cow 60 blocks away is drawn (360 vertices)" TO TL-CASE
      MOVE 360 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N
@@ -353,6 +365,7 @@
          CALL "ETM-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
      END-PERFORM
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE "entity models 60 cows near the eye are all drawn (21600 vertices)" TO TL-CASE
      MOVE 21600 TO TL-EXPECTED-N
      MOVE RL-EN-COUNT TO TL-OBSERVED-N

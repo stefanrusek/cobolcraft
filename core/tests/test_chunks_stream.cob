@@ -172,7 +172,7 @@
          TO TL-EXPECTED
      PERFORM ASSERT-ROW
 
-     MOVE "test chunks stream light: sky of (8, 9) beside and below the block 0 and 15, above it 15" TO TL-CASE
+     MOVE "test chunks stream light: sky of (8, 9) below and beside the block 14 and 15 (32 section 5.2), above it 15" TO TL-CASE
      PERFORM START-ROW
 *>   Section Y 12 = index 14; cells (8, 199 and 201, 8) are 7 * 256 + 136 and 9 * 256 + 136.
      COMPUTE WS-I = (7 * 256 + 136) / 2 + 1
@@ -181,7 +181,8 @@
      COMPUTE WS-I = (9 * 256 + 136) / 2 + 1
      MOVE FUNCTION ORD(WS-SKY-ARRAY(14)(WS-I:1)) TO WS-NUM
      SUBTRACT 1 FROM WS-NUM PERFORM ADD-NUM
-     MOVE "240 255" TO TL-EXPECTED
+*>   the cell under the single block in the open is no sky source; the source cells beside it give it 15 less 1 (32 section 5.2, 5.4 example 5)
+     MOVE "254 255" TO TL-EXPECTED
      PERFORM ASSERT-ROW.
 
 *> ---------------------------------------------------------------------------------------------

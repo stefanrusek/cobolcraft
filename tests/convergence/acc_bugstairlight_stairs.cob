@@ -219,8 +219,6 @@
          SET ADDRESS OF B-SRC TO CK-ADDR(WS-CORE-ROW)
          SET ADDRESS OF B-DST TO WR-ADDR(WS-ROW)
          MOVE B-SRC TO B-DST
-*>       The surfaces the client's sky stopgap cached for the row were those of the flat world (no ceiling).
-         MOVE 0 TO WR-SURF-OK(WS-ROW)
          PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > 24
              MOVE 1 TO WR-DIRTY(WS-ROW, WS-S)
          END-PERFORM

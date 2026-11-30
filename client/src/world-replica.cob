@@ -184,7 +184,6 @@
      END-PERFORM
      MOVE 1 TO WR-USED(L-ROW)
      MOVE 0 TO WR-RELEASE(L-ROW)
-     MOVE 0 TO WR-SURF-OK(L-ROW)
      MOVE L-CX TO WR-CX(L-ROW)
      MOVE L-CZ TO WR-CZ(L-ROW)
      SET ADDRESS OF B-CELLS TO WR-ADDR(L-ROW)
@@ -487,8 +486,6 @@
              MOVE CE-STATE(WS-CELL) TO L-STATE
              CALL "LIGHT-GET" USING WR-ADDR(WS-ROW) WS-KIND-SKY WS-LY WS-LX WS-LZ L-SKY
              CALL "LIGHT-GET" USING WR-ADDR(WS-ROW) WS-KIND-BLOCK WS-LY WS-LX WS-LZ L-BLOCK
-*>           CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the section has none; remove with it.
-             CALL "SKY-STOPGAP-LIGHT" USING CLIENT-STATE WS-ROW WS-LX WS-LY WS-LZ L-SKY
      END-EVALUATE
      GOBACK.
  END PROGRAM WORLD-CELL.
@@ -620,12 +617,6 @@
 *>       A cell that becomes an end portal or end gateway gets its block entity (52 section 8.1 point 2), one that stops being one loses it.
          MOVE CE-STATE(WS-CELL) TO WS-SET
          CALL "PORTAL-BE-BLOCK" USING CLIENT-STATE L-X L-Y L-Z WS-SET
-*>       CC-0007 stopgap (sky-stopgap.cob): the column's surface again, the sections its change lights meshed again.
-         IF PL-HAS-SKY = 1
-             COMPUTE WS-LX = L-X - WS-CX * 16
-             COMPUTE WS-LZ = L-Z - WS-CZ * 16
-             CALL "SKY-STOPGAP-RESURFACE" USING CLIENT-STATE WS-ROW WS-LX WS-LZ
-         END-IF
          PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 6
              MOVE L-X TO WS-NX
              MOVE L-Y TO WS-NY
@@ -722,6 +713,7 @@
  01 WS-S                   BINARY-LONG.
  01 WS-N                   BINARY-LONG.
  01 WS-D                   BINARY-LONG.
+ 01 WS-DQ                  BINARY-LONG.
  01 WS-LOW                 BINARY-LONG.
  01 WS-BASE                BINARY-LONG.
  01 WS-SKY-STATES.
@@ -763,20 +755,12 @@
              IF WS-SKY-STATE(WS-S) NOT = 0 OR WS-BLOCK-STATE(WS-S) NOT = 0
                  COMPUTE WS-LOW = WS-S - 2
 *>               The section of this light section (one up) and the ones above and below, here and
-*>               in the four neighbours: light section s is block section s - 1 (1-based s - 1).
-                 PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 4
-                     MOVE WS-CX TO WS-NX
-                     MOVE WS-CZ TO WS-NZ
-                     EVALUATE WS-D
-                         WHEN 1
-                             SUBTRACT 1 FROM WS-NX
-                         WHEN 2
-                             ADD 1 TO WS-NX
-                         WHEN 3
-                             SUBTRACT 1 FROM WS-NZ
-                         WHEN 4
-                             ADD 1 TO WS-NZ
-                     END-EVALUATE
+*>               in the eight chunks around (smooth lighting reads the cells diagonal to a vertex, 12 section 1.3; CC-0067):
+*>               light section s is block section s - 1 (1-based s - 1).
+                 PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D > 8
+                     COMPUTE WS-NX = WS-CX + FUNCTION MOD(WS-D, 3) - 1
+                     DIVIDE WS-D BY 3 GIVING WS-DQ
+                     COMPUTE WS-NZ = WS-CZ + WS-DQ - 1
                      PERFORM VARYING WS-N FROM WS-LOW BY 1 UNTIL WS-N > WS-S
                          CALL "WORLD-SECTION-DIRTY" USING CLIENT-STATE WS-NX WS-NZ WS-N
                      END-PERFORM
