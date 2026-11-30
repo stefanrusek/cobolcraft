@@ -14,6 +14,10 @@ side in pixels (of a picture 854 wide). Exit status 0 when the edge never moves 
 moves by at most `total` between the first and the last run (both in hundredths of a pixel); the places are printed.
 Usage: png_region.py shift DIR x y w h low high NAME-A NAME-B
 Exit status 0 when low <= the edge's place in B minus that in A <= high (hundredths of a pixel).
+Usage: png_region.py area DIR NAME x y w h rx ry rw rh blockpx low high
+The area of the shadow inside the rectangle (x, y, w, h) of the run DIR/NAME, in thousandths of a block's face: a pixel counts as
+shadowed when its vibrant / vanilla ratio is under 0.8 of the ratio of the means of the lit rectangle (rx, ry, rw, rh); `blockpx` is
+the length of a block in hundredths of a pixel (of a picture 854 wide). Exit status 0 when low <= area <= high.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -117,7 +121,26 @@ def shift(argv):
     return 0 if int(argv[6]) <= moved * 100 <= int(argv[7]) else 1
 
 
+def area(argv):
+    folder, name = argv[1], argv[2]
+    x, y, w, h, rx, ry, rw, rh, blockpx, low, high = map(int, argv[3:14])
+    lit = mean("%s/%s/vibrant.png" % (folder, name), rx, ry, rw, rh) / max(mean("%s/%s/vanilla.png" % (folder, name), rx, ry, rw, rh), 1e-9)
+    a, bpp = pixels("%s/%s/vibrant.png" % (folder, name))
+    b, _ = pixels("%s/%s/vanilla.png" % (folder, name))
+    scale = len(a[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    count = 0
+    for ra, rb in zip(a[y:y + h], b[y:y + h]):
+        for px in range(x * bpp, (x + w) * bpp, bpp):
+            count += ra[px] + ra[px + 1] + ra[px + 2] < 0.8 * lit * (rb[px] + rb[px + 1] + rb[px + 2])
+    measure = 1000 * count / (blockpx / 100 * scale) ** 2
+    print("area %s %.0f (lit ratio %.3f, pixels %d, bounds %d to %d)" % (name, measure, lit, count, low, high))
+    return 0 if low <= measure <= high else 1
+
+
 def main(argv):
+    if argv[1] == "area":
+        return area(argv[1:])
     if argv[1] == "bands":
         return bands(argv[1:])
     if argv[1] == "still":
