@@ -288,7 +288,7 @@
          CALL "HUD-TICK" USING CLIENT-STATE
          CALL "CREATIVE-TICK" USING CLIENT-STATE
          CALL "SMITH-CYCLE-TICK" USING CLIENT-STATE
-*>       The animate tick comes before the particle engine tick (42-6 section 1.1; CC-0080).
+*>       The animate tick comes before the particle engine tick (42-6 section 1.1; CC-0089).
          IF PL-LOADED = 1
              CALL "ANIMATE-TICK" USING CLIENT-STATE
          END-IF

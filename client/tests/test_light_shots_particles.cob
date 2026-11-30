@@ -1,4 +1,4 @@
-*> Implementation test (CC-0080, the pictures; client/src/light-shots.cob, args.cob): --light-shots-particles sets CL-CMP-PARTICLES; while the
+*> Implementation test (CC-0089, the pictures; client/src/light-shots.cob, args.cob): --light-shots-particles sets CL-CMP-PARTICLES; while the
 *> pictures per lighting mode are made, LIGHT-SHOTS-STILL then also keeps the draw of the particle mesh (and still drops the entities, the
 *> hand, the HUD and the rest); without the option it is dropped as before.
  IDENTIFICATION DIVISION.

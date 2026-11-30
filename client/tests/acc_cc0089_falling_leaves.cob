@@ -1,9 +1,9 @@
-*> Acceptance test of CC-0080 (falling leaf particles; docs/protocol/42-particles-6 sections 1.1, 1.2, 2.1, 3.4; 42-particles-4 section 8; 42-particles-1
+*> Acceptance test of CC-0089 (falling leaf particles; docs/protocol/42-particles-6 sections 1.1, 1.2, 2.1, 3.4; 42-particles-4 section 8; 42-particles-1
 *> sections 4.3, 4.4, 8.4; 43 section 2.1), against the generated vanilla pack (CC_GENERATED_DIR) and the standard content set, with the real replica,
 *> shape tables, tint sources, particle store and mesher. Expected numbers are computed here from the documents: the binomial bounds are the mean plus
 *> and minus five standard deviations of the documented chance, the path of a leaf is integrated from the formulas of 42-1 section 8.4.
  IDENTIFICATION DIVISION.
- PROGRAM-ID. ACC-CC0080-FALLING-LEAVES.
+ PROGRAM-ID. ACC-CC0089-FALLING-LEAVES.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLSTATE.
@@ -196,12 +196,12 @@
          CALL "PARTICLE-CLASS" USING WS-TYPE WS-CLASS WS-KIND
          ADD WS-CLASS TO WS-TOTAL
      END-PERFORM
-     MOVE "acceptance CC-0080 FR-005: Given the particle types 41 to 46, When their class is asked, Then each has the falling leaves class 8"
+     MOVE "acceptance CC-0089 FR-005: Given the particle types 41 to 46, When their class is asked, Then each has the falling leaves class 8"
          TO TL-CASE
      MOVE 48 TO TL-EXPECTED-N
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance CC-0080 FR-006: Given the vanilla pack, When the particle atlas is built, Then the leaf types hold 12 12 4 4 4 12 sprites"
+     MOVE "acceptance CC-0089 FR-006: Given the vanilla pack, When the particle atlas is built, Then the leaf types hold 12 12 4 4 4 12 sprites"
          TO TL-CASE
      MOVE 121204040412 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PRA-COUNT(42) * 10000000000 + PRA-COUNT(43) * 100000000 + PRA-COUNT(44) * 1000000
@@ -213,7 +213,7 @@
      MOVE WS-OAK TO WS-STATE
      MOVE 20000 TO WS-N
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over air, When 20000 block steps run, Then 130 to 270 leaves appear (chance 0.01)" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over air, When 20000 block steps run, Then 130 to 270 leaves appear (chance 0.01)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF WS-TOTAL >= 130 AND WS-TOTAL <= 270
@@ -222,11 +222,11 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE WS-TOTAL TO WS-EDIT
      DISPLAY "INFO oak leaves spawned " WS-EDIT " in 20000 steps"
-     MOVE "acceptance CC-0080 FR-003: Given those leaves, When they appear, Then each is at y - 0.05 inside the block's column, lifetime 300" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-003: Given those leaves, When they appear, Then each is at y - 0.05 inside the block's column, lifetime 300" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-BAD TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance CC-0080 FR-006: Given those leaves, When their sprites are drawn, Then the indexes span 0 to 11" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-006: Given those leaves, When their sprites are drawn, Then the indexes span 0 to 11" TO TL-CASE
      MOVE 11 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = WS-SMAX - WS-SMIN
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -235,18 +235,18 @@
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-STONE
      MOVE 5000 TO WS-N
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over stone, When 5000 block steps run, Then no leaf appears" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over stone, When 5000 block steps run, Then no leaf appears" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-OAK
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over oak leaves, When 5000 block steps run, Then no leaf appears" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over oak leaves, When 5000 block steps run, Then no leaf appears" TO TL-CASE
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BELOW WS-BZ WS-SLAB
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over a bottom slab, When 5000 block steps run, Then 15 to 85 leaves appear" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over a bottom slab, When 5000 block steps run, Then 15 to 85 leaves appear" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
@@ -265,7 +265,7 @@
      IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
          ADD 1 TO WS-K
      END-IF
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over water, then over short grass, When 5000 block steps run each, Then 15 to 85 leaves"
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over water, then over short grass, When 5000 block steps run each, Then 15 to 85 leaves"
          TO TL-CASE
      MOVE 2 TO TL-EXPECTED-N
      MOVE WS-K TO TL-OBSERVED-N
@@ -290,7 +290,7 @@
      IF WS-TOTAL >= 15 AND WS-TOTAL <= 85
          ADD 1 TO WS-K
      END-IF
-     MOVE "acceptance CC-0080 FR-003: Given oak leaves over tall grass, then over cave air (collision shape 0), When 5000 block steps run each, Then 15 to 85 leaves"
+     MOVE "acceptance CC-0089 FR-003: Given oak leaves over tall grass, then over cave air (collision shape 0), When 5000 block steps run each, Then 15 to 85 leaves"
          TO TL-CASE
      MOVE 3 TO TL-EXPECTED-N
      MOVE WS-K TO TL-OBSERVED-N
@@ -301,21 +301,21 @@
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-SPRUCE
      MOVE WS-SPRUCE TO WS-STATE
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-004: Given spruce leaves over air, When 5000 block steps run, Then no leaf appears" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-004: Given spruce leaves over air, When 5000 block steps run, Then no leaf appears" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-CHERRY
      MOVE WS-CHERRY TO WS-STATE
      PERFORM RUN-STEPS
-     MOVE "acceptance CC-0080 FR-004: Given cherry leaves over air, When 5000 block steps run, Then 394 to 606 petals appear (chance 0.1)" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-004: Given cherry leaves over air, When 5000 block steps run, Then 394 to 606 petals appear (chance 0.1)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF WS-TOTAL >= 394 AND WS-TOTAL <= 606
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance CC-0080 FR-007: Given a cherry petal, When it appears, Then it is type 41 with the colour 1, 1, 1" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given a cherry petal, When it appears, Then it is type 41 with the colour 1, 1, 1" TO TL-CASE
      MOVE 41111 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PQ-TYPE(WS-H) * 1000 + PC-RCOL * 100 + PC-GCOL * 10 + PC-BCOL
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -340,25 +340,25 @@
      PERFORM SPLIT-ARGB
      MOVE WS-ARGB TO WS-EDIT
      DISPLAY "INFO oak leaves colour in the world " WS-EDIT
-     MOVE "acceptance CC-0080 FR-007: Given oak leaves, When a leaf falls from them, Then it has the block's colour of that place" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given oak leaves, When a leaf falls from them, Then it has the block's colour of that place" TO TL-CASE
      PERFORM ASSERT-COLOUR
      MOVE 4286032687 TO WS-ARGB
      PERFORM SPLIT-ARGB
-     MOVE "acceptance CC-0080 FR-007: Given oak leaves in the plains climate, When a leaf falls, Then it has the foliage colour 77AB2F" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given oak leaves in the plains climate, When a leaf falls, Then it has the foliage colour 77AB2F" TO TL-CASE
      PERFORM ASSERT-COLOUR
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-BIRCH
      MOVE WS-BIRCH TO WS-STATE
      PERFORM RUN-UNTIL-ONE
      MOVE 4286621525 TO WS-ARGB
      PERFORM SPLIT-ARGB
-     MOVE "acceptance CC-0080 FR-007: Given birch leaves, When a leaf falls from them, Then it has the colour 80A755" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given birch leaves, When a leaf falls from them, Then it has the colour 80A755" TO TL-CASE
      PERFORM ASSERT-COLOUR
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-AZALEA
      MOVE WS-AZALEA TO WS-STATE
      PERFORM RUN-UNTIL-ONE
      MOVE 4285567533 TO WS-ARGB
      PERFORM SPLIT-ARGB
-     MOVE "acceptance CC-0080 FR-004: Given azalea leaves, When a leaf falls from them, Then it has the fixed colour 70922D" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-004: Given azalea leaves, When a leaf falls from them, Then it has the fixed colour 70922D" TO TL-CASE
      PERFORM ASSERT-COLOUR
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-AIR
 
@@ -372,7 +372,7 @@
          ADD PQ-LIVE TO WS-TOTAL
          CALL "PARTICLES-CLEAR" USING CLIENT-STATE
      END-PERFORM
-     MOVE "acceptance CC-0080 FR-002: Given no leaves near the player, When 20 animate ticks run, Then no leaf appears" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-002: Given no leaves near the player, When 20 animate ticks run, Then no leaf appears" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -390,7 +390,7 @@
      END-PERFORM
      MOVE WS-TOTAL TO WS-EDIT
      DISPLAY "INFO cherry plane spawned " WS-EDIT " in 200 animate ticks"
-     MOVE "acceptance CC-0080 FR-002: Given a plane of cherry leaves 3 above, When 200 animate ticks run, Then 893 to 1217 petals appear" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-002: Given a plane of cherry leaves 3 above, When 200 animate ticks run, Then 893 to 1217 petals appear" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF WS-TOTAL >= 893 AND WS-TOTAL <= 1217
@@ -408,7 +408,7 @@
      CALL "PARTICLE-SPAWN" USING CLIENT-STATE WS-TYPE WS-FX WS-FY WS-FZ WS-ZERO-1 WS-ZERO-2 WS-ZERO-3
      MOVE PQ-LAST TO WS-H
      PERFORM LOAD-PARTICLE
-     MOVE "acceptance CC-0080 FR-005: Given a tinted leaf, When it is made, Then lifetime 300, gravity 0.00021, size 0.1 or 0.15, yd -0.021" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given a tinted leaf, When it is made, Then lifetime 300, gravity 0.00021, size 0.1 or 0.15, yd -0.021" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF PC-LIFETIME = 300 AND FUNCTION ABS(PC-GRAVITY - 0.00021) < 0.000000001
@@ -421,7 +421,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE PX-SWIRL-PERIOD TO WS-PERIOD
      COMPUTE WS-F = (WS-PERIOD / WS-RAD - 1000) / 3000
-     MOVE "acceptance CC-0080 FR-005: Given that leaf, When its swirl period is read, Then its draw f lies in 0 to 1" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given that leaf, When its swirl period is read, Then its draw f lies in 0 to 1" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF WS-F >= 0 AND WS-F < 1
          MOVE 1 TO TL-OBSERVED-N
@@ -454,7 +454,7 @@
              MOVE WS-ERR TO WS-MAXERR
          END-IF
      END-PERFORM
-     MOVE "acceptance CC-0080 FR-005: Given that leaf in open air, When 300 ticks pass, Then position and roll follow the documented formulas"
+     MOVE "acceptance CC-0089 FR-005: Given that leaf in open air, When 300 ticks pass, Then position and roll follow the documented formulas"
          TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF WS-MAXERR < 0.000000001
@@ -463,7 +463,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      COMPUTE WS-EDIT = WS-EY * 1000
      DISPLAY "INFO leaf y x 1000 after 300 ticks " WS-EDIT " (from 150000)"
-     MOVE "acceptance CC-0080 FR-005: Given that leaf, When 300 ticks have passed, Then it is alive, and the next tick removes it" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given that leaf, When 300 ticks have passed, Then it is alive, and the next tick removes it" TO TL-CASE
      MOVE 10 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PQ-LIVE * 10
      CALL "PARTICLES-TICK" USING CLIENT-STATE
@@ -491,7 +491,7 @@
              OR FUNCTION ABS(PC-YD + 0.00075) > 0.000000000001
          ADD 1 TO WS-BAD
      END-IF
-     MOVE "acceptance CC-0080 FR-005: Given a cherry petal, When it is made and ticked once, Then its numbers are those of 42-4 section 8.2" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given a cherry petal, When it is made and ticked once, Then its numbers are those of 42-4 section 8.2" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-BAD TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -504,7 +504,7 @@
      MOVE 46 TO WS-TYPE
      MOVE 121.5 TO WS-FY
      PERFORM FALL-ONE
-     MOVE "acceptance CC-0080 FR-005: Given a leaf 1.5 above stone, When it falls, Then it is removed on the ground at y 121 within 100 ticks"
+     MOVE "acceptance CC-0089 FR-005: Given a leaf 1.5 above stone, When it falls, Then it is removed on the ground at y 121 within 100 ticks"
          TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
@@ -518,7 +518,7 @@
      CALL "PARTICLES-CLEAR" USING CLIENT-STATE
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-WATER
      PERFORM FALL-ONE
-     MOVE "acceptance CC-0080 FR-005: Given a leaf 1.5 above water, When 100 ticks pass, Then it is alive below the water cell" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given a leaf 1.5 above water, When 100 ticks pass, Then it is alive below the water cell" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF PQ-LIVE = 1 AND PC-Y < 120
          MOVE 1 TO TL-OBSERVED-N
@@ -530,7 +530,7 @@
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-SLAB
      MOVE 120.9 TO WS-FY
      PERFORM FALL-ONE
-     MOVE "acceptance CC-0080 FR-005: Given a leaf 0.4 above a bottom slab, When it falls, Then it is removed on the slab at y 120.5" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given a leaf 0.4 above a bottom slab, When it falls, Then it is removed on the slab at y 120.5" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF PQ-LIVE = 0 AND PC-ON-GROUND = 1 AND FUNCTION ABS(PC-Y - 120.5) < 0.000001
          MOVE 1 TO TL-OBSERVED-N
@@ -540,7 +540,7 @@
      CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-FENCE
      MOVE 121.6 TO WS-FY
      PERFORM FALL-ONE
-     MOVE "acceptance CC-0080 FR-005: Given a leaf above a fence post, When it falls, Then it is removed on the post at y 121.5" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-005: Given a leaf above a fence post, When it falls, Then it is removed on the post at y 121.5" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF PQ-LIVE = 0 AND PC-ON-GROUND = 1 AND FUNCTION ABS(PC-Y - 121.5) < 0.000001
          MOVE 1 TO TL-OBSERVED-N
@@ -575,12 +575,12 @@
          END-IF
      END-PERFORM
      MOVE 1 TO CL-LIGHT-MODE
-     MOVE "acceptance CC-0080 FR-008: Given a leaf in a cell of sky 3 and block 7, When it is meshed in each of the three modes, Then lit 12400"
+     MOVE "acceptance CC-0089 FR-008: Given a leaf in a cell of sky 3 and block 7, When it is meshed in each of the three modes, Then lit 12400"
          TO TL-CASE
      MOVE 3 TO TL-EXPECTED-N
      MOVE WS-TOTAL TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance CC-0080 FR-007: Given that tinted leaf, When it is meshed, Then the vertex colour is the particle's colour" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given that tinted leaf, When it is meshed, Then the vertex colour is the particle's colour" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF FUNCTION ABS(RL-PT-R(1) - PC-RCOL) < 0.00001 AND FUNCTION ABS(RL-PT-G(1) - PC-GCOL) < 0.00001
@@ -598,7 +598,7 @@
      END-PERFORM
      COMPUTE WS-ERR = FUNCTION SQRT((WS-KEEP-X(1) - WS-KEEP-X(2)) ** 2 + (WS-KEEP-Y(1) - WS-KEEP-Y(2)) ** 2
          + (WS-KEEP-Z(1) - WS-KEEP-Z(2)) ** 2)
-     MOVE "acceptance CC-0080 FR-006: Given a leaf without roll, When it is meshed, Then the side of its square is twice its quad size" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-006: Given a leaf without roll, When it is meshed, Then the side of its square is twice its quad size" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF FUNCTION ABS(WS-ERR - 2 * PC-QUAD-SIZE) < 0.00001
          MOVE 1 TO TL-OBSERVED-N
@@ -610,7 +610,7 @@
      CALL "PARTICLES-MESH" USING CLIENT-STATE WS-EYE-TABLE WS-YAW WS-PITCH
      COMPUTE WS-ERR = FUNCTION ABS(RL-PT-X(1) - WS-KEEP-X(2)) + FUNCTION ABS(RL-PT-Y(1) - WS-KEEP-Y(2))
          + FUNCTION ABS(RL-PT-Z(1) - WS-KEEP-Z(2))
-     MOVE "acceptance CC-0080 FR-006: Given a roll of 90 degrees, When the leaf is meshed, Then its first corner is where the second was" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-006: Given a roll of 90 degrees, When the leaf is meshed, Then its first corner is where the second was" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
      IF WS-ERR < 0.00001
          MOVE 1 TO TL-OBSERVED-N
@@ -625,11 +625,11 @@
      CALL "PARTICLE-TINT-LAST" USING WS-ARGB
      PERFORM LOAD-PARTICLE
      PERFORM SPLIT-ARGB
-     MOVE "acceptance CC-0080 FR-007: Given a tinted leaf, When the colour option FF00FF00 is applied, Then its colour is 0, 1, 0" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given a tinted leaf, When the colour option FF00FF00 is applied, Then its colour is 0, 1, 0" TO TL-CASE
      PERFORM ASSERT-COLOUR
      CALL "PARTICLES-CLEAR" USING CLIENT-STATE
      CALL "PARTICLE-TINT-LAST" USING WS-ARGB
-     MOVE "acceptance CC-0080 FR-007: Given no particle made, When a colour option is applied, Then nothing is made or changed" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given no particle made, When a colour option is applied, Then nothing is made or changed" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 0 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PQ-LIVE + PQ-LAST
@@ -660,10 +660,10 @@
      PERFORM LOAD-PARTICLE
      MOVE 4281558732 TO WS-ARGB
      PERFORM SPLIT-ARGB
-     MOVE "acceptance CC-0080 FR-007: Given a Level Particles packet of tinted_leaves with colour 3366CC, When read, Then a leaf of that colour"
+     MOVE "acceptance CC-0089 FR-007: Given a Level Particles packet of tinted_leaves with colour 3366CC, When read, Then a leaf of that colour"
          TO TL-CASE
      PERFORM ASSERT-COLOUR
-     MOVE "acceptance CC-0080 FR-007: Given that packet, When read, Then one particle of type 46 is queued" TO TL-CASE
+     MOVE "acceptance CC-0089 FR-007: Given that packet, When read, Then one particle of type 46 is queued" TO TL-CASE
      MOVE 146 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PQ-LIVE * 100 + PQ-TYPE(WS-H)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -750,4 +750,4 @@
          CALL "PARTICLES-TICK" USING CLIENT-STATE
      END-PERFORM
      PERFORM LOAD-PARTICLE.
- END PROGRAM ACC-CC0080-FALLING-LEAVES.
+ END PROGRAM ACC-CC0089-FALLING-LEAVES.

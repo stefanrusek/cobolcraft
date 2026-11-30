@@ -4,7 +4,7 @@
 *> definition that is not JSON and sweep_attack with an empty list; the other wired types have no
 *> definition. A sprite whose image or definition is missing is the 16 x 16 missing texture. The sprites
 *> are stacked in registry order of the wired types (angry_villager 0, cloud 11, crit 13 with two,
-*> damage_indicator 14, enchanted_hit 25, explosion 30, the six falling leaves 41 to 46 (CC-0080), heart 55, large_smoke 65, poof 69, smoke 72,
+*> damage_indicator 14, enchanted_hit 25, explosion 30, the six falling leaves 41 to 46 (CC-0089), heart 55, large_smoke 65, poof 69, smoke 72,
 *> white_smoke 73, sneeze 74, spit 75, sweep_attack 77): 19 types of 16 rows and crit of 24, 328 rows, 32 wide.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-PARTICLES-ATLAS.

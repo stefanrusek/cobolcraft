@@ -70,7 +70,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   The atlas: the built-in pack has no particle files, so each wired type is one 16 x 16 missing
-*>   texture, stacked (20 types: the 14 of the Level Particles classes and the six falling leaves of CC-0080).
+*>   texture, stacked (20 types: the 14 of the Level Particles classes and the six falling leaves of CC-0089).
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      CALL "PARTICLE-ATLAS-BUILD" USING CLIENT-STATE

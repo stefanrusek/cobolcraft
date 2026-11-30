@@ -34,7 +34,7 @@ project: CobolCraft
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
-| [CC-0080](../CC-0080-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
+| [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -115,7 +115,7 @@ project: CobolCraft
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
-| [CC-0080](../CC-0080-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
+| [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

@@ -15,7 +15,7 @@
 *>     screen part are not in the picture.
 *>     With --light-shots-entities (CL-CMP-ENTITIES 1; CC-0067) the entity mesh and the ground item mesh stay in the picture: such a
 *>     picture shows how they are lit, and two runs of it are equal only as far as the entities stand still.
-*>     With --light-shots-particles (CL-CMP-PARTICLES 1; CC-0080) the particle mesh stays in the picture; particles move and are made
+*>     With --light-shots-particles (CL-CMP-PARTICLES 1; CC-0089) the particle mesh stays in the picture; particles move and are made
 *>     at random, so two runs of such a picture differ in them.
 *> A screenshot the shim could not write is one ERROR line; the next mode follows.
 

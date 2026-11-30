@@ -16,7 +16,7 @@
 *>   2 CritParticle (crit, enchanted_hit, damage_indicator)   5 HugeExplosionParticle (explosion)
 *>   3 ExplodeParticle and SpitParticle (poof, spit)    6 AttackSweepParticle (sweep_attack)
 *>   7 smoke family BaseAshSmokeParticle (smoke, large_smoke, white_smoke)
-*>   8 FallingLeavesParticle (cherry_leaves, pale_oak_leaves, the three poplar leaves, tinted_leaves; CC-0080; emitted by
+*>   8 FallingLeavesParticle (cherry_leaves, pale_oak_leaves, the three poplar leaves, tinted_leaves; CC-0089; emitted by
 *>     the animate tick of particles-leaves.cob)
 *> Block collision is asked of the replica for the falling leaves only (PARTICLE-COLLIDERS; the collider list of the other classes is empty), light is the
 *> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069), and the
