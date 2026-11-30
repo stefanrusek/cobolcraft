@@ -1,6 +1,6 @@
 *> Implementation test of LIGHT-MARK, LIT-FLUSH and LIT-FLUSH-HAND (CC-0067, FR-006; lit.cob): in the vanilla and vibrant modes the scalar light of an
 *> entity, an item or the hand is the mark 1024 + (block + 16 x sky) / 256, and the vertices made with it become lit vertices (shim-abi section 9:
-*> brightness block x 16 + 256 x sky x 16, sky -(1 + shade + 256 x 255)) of the light of their mark; in the beta mode nothing changes.
+*> brightness block x 16 + 256 x sky x 16, sky -(1 + shade + 256 x 255)) of the light of their mark, in the beta mode too (CC-0069).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LIT.
  DATA DIVISION.
@@ -26,8 +26,9 @@
      MOVE 0 TO RL-EN-SKY(1)
      CALL "LIT-FLUSH" USING CLIENT-STATE
      CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
-     MOVE "lit beta: the light stays as it is and no vertex is changed" TO TL-CASE
-     MOVE "0.4000 600.0000 0" TO TL-EXPECTED
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): the beta mode marks as the vanilla mode does.
+     MOVE "lit beta CC-0069: the light is the mark 1024 + 199 / 256; a vertex of brightness 600 becomes lit: 49264, shade 149" TO TL-CASE
+     MOVE "1024.7773 49264.0000 -65430" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-P
      COMPUTE WS-B ROUNDED = WS-LIGHT

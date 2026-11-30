@@ -1,6 +1,6 @@
 *> The light map of the world shaders (CC-0066; shim-abi section 9 cc_vk_lightmap; 12 section 1.8): 16 x 16 RGBA, texel
 *> (block level x, sky level y), row 0 first.
-*> In the vanilla and vibrant modes (CL-LIGHT-MODE 1 and 2; CC-0067, CC-0071) it is the light map of 12 section 1.8 with the overworld inputs of 1.8b: BlockFactor
+*> In the vanilla mode (CL-LIGHT-MODE 1; CC-0067), in the beta mode (0; CC-0069: the vanilla mode without the smooth lighting) and in the vibrant mode (2; CC-0071) it is the light map of 12 section 1.8 with the overworld inputs of 1.8b: BlockFactor
 *> 1.4, the block light tint #ffd88c, the ambient colour #0a0a0a, the sky factor and the sky light colour of the day timeline (3.2:
 *> 1.0 and white from tick 730 to 11270, 0.24 and #7a7aff from 13140 to 22860, linear between), the brightness option CL-GAMMA
 *> (thousandths). The other inputs (CC-0067 FR-004): the dimension's inputs as DIMFX-ENV keeps them (3.1: the nether has the ambient colour
@@ -8,8 +8,7 @@
 *> (LIGHTMAP-TICK), the Night Vision factor of the player's effect 15 (LIGHTMAP-NIGHT-VISION) with the colour #999999, and the boss bar
 *> darkening (HX-BB-DARK, 57-5 section 4) lerped from the tick before by the partial tick. Inputs without a source take their neutral
 *> value: the Darkness effect, the water vision of Conduit Power.
-*> In the other modes it is the brightness the client drew before the lighting modes: grey max(max(x / 15, 0.1), y / 15 x daylight),
-*> the daylight being SK-U thousandths (the beta mode does not read the map).
+*> Every mode of the option takes this map (the vibrant mode is built on it, the beta mode draws through it: CC-0069, CC-0071).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHTMAP-PHASE.
@@ -47,8 +46,6 @@
  01 WS-V                   BINARY-LONG.
  01 WS-C                   BINARY-LONG.
  01 WS-PHASE               BINARY-LONG.
- 01 WS-B                   FLOAT-LONG.
- 01 WS-S                   FLOAT-LONG.
  01 WS-U                   FLOAT-LONG.
  01 WS-GAMMA               FLOAT-LONG.
  01 WS-SKY-FACTOR          FLOAT-LONG.
@@ -78,23 +75,6 @@
     05 L-TEXEL OCCURS 256 TIMES.
        10 L-CH             PIC X OCCURS 4 TIMES.
  PROCEDURE DIVISION USING CLIENT-STATE L-MAP.
-*>   The vibrant mode (CC-0071) is built on the vanilla mode's light map.
-     IF CL-LIGHT-MODE = 0
-         PERFORM VARYING WS-Y FROM 0 BY 1 UNTIL WS-Y > 15
-             PERFORM VARYING WS-X FROM 0 BY 1 UNTIL WS-X > 15
-                 COMPUTE WS-B = FUNCTION MAX(WS-X / 15, 0.1)
-                 COMPUTE WS-S = WS-Y * SK-U / 15000
-                 IF WS-S > WS-B
-                     MOVE WS-S TO WS-B
-                 END-IF
-                 COMPUTE WS-V ROUNDED = WS-B * 255
-                 COMPUTE WS-T = WS-Y * 16 + WS-X + 1
-                 MOVE FUNCTION CHAR(WS-V + 1) TO L-CH(WS-T, 1) L-CH(WS-T, 2) L-CH(WS-T, 3)
-                 MOVE FUNCTION CHAR(256) TO L-CH(WS-T, 4)
-             END-PERFORM
-         END-PERFORM
-         GOBACK
-     END-IF
 *>   The inputs (12 section 1.8b).
      CALL "LIGHTMAP-PHASE" USING CLIENT-STATE WS-PHASE
      COMPUTE WS-U = WS-PHASE / 1000

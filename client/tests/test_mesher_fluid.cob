@@ -494,6 +494,15 @@
      MOVE "230 184 138" TO TL-EXPECTED
      PERFORM SHADES-TEXT
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0069: the beta mode has the face table of the vanilla mode.
+     MOVE 0 TO CL-LIGHT-MODE
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-SECTION
+     MOVE "mesher fluid nether face table in the beta mode CC-0069: the shades are 230, 184, 138 as in the vanilla mode"
+         TO TL-CASE
+     MOVE "230 184 138" TO TL-EXPECTED
+     PERFORM SHADES-TEXT
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO CL-LIGHT-MODE
      MOVE 0 TO PL-CARDINAL
      CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-SECTION
      MOVE "mesher fluid default face table: the shade of the top, the north side and the west side of the source is 255, 204, 153"

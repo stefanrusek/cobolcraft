@@ -16,8 +16,8 @@
 *>   2 CritParticle (crit, enchanted_hit, damage_indicator)   5 HugeExplosionParticle (explosion)
 *>   3 ExplodeParticle and SpitParticle (poof, spit)    6 AttackSweepParticle (sweep_attack)
 *>   7 smoke family BaseAshSmokeParticle (smoke, large_smoke, white_smoke)
-*> Block collision is not asked of the replica (the collider list is empty), light is full bright in the beta lighting mode and the
-*> default light of 42-1 section 4.3 in the others (PARTICLES-MESH), and the
+*> Block collision is not asked of the replica (the collider list is empty), light is the
+*> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069), and the
 *> view-frustum cull and the opaque/translucent layer split of 42-1 sections 4.3 and 5.6 are not applied.
 
  IDENTIFICATION DIVISION.
@@ -463,12 +463,12 @@
                      IF PQ-CLASS(WS-H) = 7
                          CALL "PASH-QUAD-SIZE" USING PCL WS-PARTIAL WS-SIZE
                      END-IF
-*>                   The light (CC-0067 FR-006). Beta mode: full bright. The other modes: the default light of 42-1 section 4.3, the sky and block light of the
+*>                   The light (CC-0067 FR-006; every lighting mode, CC-0069): the default light of 42-1 section 4.3, the sky and block light of the
 *>                   block that holds the position (an unloaded chunk reads as full sky, no block light), the block light raised to that block's emission, as a
 *>                   lit vertex through the light map; the huge explosion (class 5) and the sweep attack (class 6) stay full bright (42-2 3.4, 42-5).
                      MOVE 1 TO WS-PT-B
                      MOVE 0 TO WS-PT-SKY
-                     IF CL-LIGHT-MODE NOT = 0 AND PQ-CLASS(WS-H) NOT = 5 AND PQ-CLASS(WS-H) NOT = 6
+                     IF PQ-CLASS(WS-H) NOT = 5 AND PQ-CLASS(WS-H) NOT = 6
                          COMPUTE WS-LX = FUNCTION INTEGER(PC-X)
                          COMPUTE WS-LY = FUNCTION INTEGER(PC-Y)
                          COMPUTE WS-LZ = FUNCTION INTEGER(PC-Z)

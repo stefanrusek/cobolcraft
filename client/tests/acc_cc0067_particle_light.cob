@@ -1,7 +1,7 @@
 *> Acceptance test of CC-0067 FR-006 for particles (42-1 section 4.3: the default light of a particle is the block and sky light of the block that holds its
 *> position, the block light raised to that block's light emission when that is higher; 42-2 sections 3.3 and 3.4: crit has the default light, sweep attack
 *> is full bright 15728880; shim-abi section 9 lit vertex): in the vanilla mode the vertices of a crit particle are lit vertices of its cell's light and those
-*> of a sweep attack stay full bright; in the beta mode every particle vertex is full bright.
+*> of a sweep attack stay full bright; in the beta mode likewise (CC-0069).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-CC0067-PARTICLE-LIGHT.
  DATA DIVISION.
@@ -61,9 +61,12 @@
 
      MOVE 0 TO CL-LIGHT-MODE
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
-     MOVE "acceptance CC-0067 FR-006 given the beta mode and a crit particle when it is drawn then its six vertices are full bright (brightness 1, sky 0)"
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): the beta mode lights a particle as the vanilla mode does.
+     MOVE "acceptance CC-0069 given the beta mode and a crit particle when it is drawn then its vertices are lit with the light of its cell"
          TO TL-CASE
-     MOVE "6 1 0" TO TL-EXPECTED
+     COMPUTE WS-B = WS-BLOCK * 16 + 256 * WS-SKY * 16
+     MOVE SPACES TO TL-EXPECTED
+     STRING "6 " FUNCTION TRIM(WS-B) " -65536" DELIMITED BY SIZE INTO TL-EXPECTED
      PERFORM SHOW-FIRST
 
      MOVE 1 TO CL-LIGHT-MODE

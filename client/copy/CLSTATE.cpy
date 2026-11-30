@@ -56,7 +56,7 @@
     05 CL-FOV-DEG            FLOAT-SHORT.     *> the vertical field of view in degrees (fov option; 70 by default)
     05 CL-FOV-EFFECT         FLOAT-LONG.      *> the fovEffectScale option squared (53 section 8.1): 1 by default, 0 no effect
     05 CL-LEAVES-CULL        BINARY-LONG.     *> the cutoutLeaves option off (OPTIONS-APPLY): 1 = a leaf face against any leaves block is skipped (13 section 7.5); 0 = every leaf face is drawn (the default, Fancy)
-    05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); goes to the world shaders as float 1 of the parameter block
+    05 CL-LIGHT-MODE         BINARY-LONG.     *> the lightingMode option (OPTIONS-APPLY; CC-0066): 0 beta, 1 vanilla, 2 vibrant (CC-LIGHT-*); its shader path (LIT-SHADER-PATH: beta and vanilla 1, vibrant 2) goes to the world shaders as float 1 of the parameter block
     05 CL-AO                 BINARY-LONG.     *> the ao (smooth lighting) option (OPTIONS-APPLY; CC-0067; 12 section 1.2): 1 on, 0 every block takes the flat path of 1.6
     05 CL-GAMMA              BINARY-LONG.     *> the gamma (brightness) option in thousandths (OPTIONS-APPLY; CC-0067; 12 section 1.8 step 9: 0 raw, 1000 fully lifted; 500 by default)
     05 CL-LIT-SKY            BINARY-LONG.     *> the sky and block light (0 to 15) of the last LIGHT-MARK (lit.cob; CC-0067 FR-006), and the entity and ground item

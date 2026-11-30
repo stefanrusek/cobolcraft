@@ -1,16 +1,16 @@
 *> Entities, items and the hand through the light map (CC-0067 FR-006; 12 sections 1.9 and 6.10, 34-1 section 6: an entity's light coordinate is the
 *> block and sky light of the cell of its light probe, and its vertices are multiplied by the light map at that coordinate).
 *> The programs that draw them work with one scalar light per figure and write brightness = shade x light on every vertex. In the beta mode that scalar
-*> is max(sky x daylight, block) / 15 and nothing here changes it. In the vanilla and vibrant modes LIGHT-MARK replaces it by a mark,
-*> 1024 + (block + 16 x sky) / 256, far above any brightness of the beta mode (at most 1), and remembers the two light levels; a vertex written with
+*> was max(sky x daylight, block) / 15 and nothing here changed it; since CC-0069 the beta mode is the vanilla mode without the smooth lighting, so in every
+*> mode LIGHT-MARK replaces the scalar by a mark,
+*> 1024 + (block + 16 x sky) / 256, far above any brightness written without it (at most 1), and remembers the two light levels; a vertex written with
 *> the mark has a brightness of 16 or more (the least shade any of them writes is 0.1: 102) and a sky term of 0. LIT-FLUSH turns the marked vertices written since the mark into lit vertices
 *> (shim-abi section 9): brightness block x 16 + 256 x sky x 16, sky term -(1 + shade + 256 x 255) with shade = brightness / mark in 255ths, which
 *> the world shaders draw as shade x the light map. A vertex that was not written with the mark (a full bright layer: brightness 1) stays as it is.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-MARK.
-*> USING CLIENT-STATE, sky light, block light (BINARY-LONG, 0 to 15), light (FLOAT-LONG, in: the scalar light of the beta mode; out: the same in the beta
-*> mode, the mark in the other modes). The vertices of the mark before are finished first.
+*> USING CLIENT-STATE, sky light, block light (BINARY-LONG, 0 to 15), light (FLOAT-LONG, in: the scalar light; out: the mark). The vertices of the mark before are finished first.
  DATA DIVISION.
  LINKAGE SECTION.
  COPY CLSTATE.
@@ -18,9 +18,6 @@
  01 L-BLOCK                BINARY-LONG.
  01 L-LIGHT                FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-SKY L-BLOCK L-LIGHT.
-     IF CL-LIGHT-MODE = 0
-         GOBACK
-     END-IF
      CALL "LIT-FLUSH" USING CLIENT-STATE
      COMPUTE CL-LIT-SKY = FUNCTION MAX(0, FUNCTION MIN(15, L-SKY))
      COMPUTE CL-LIT-BLOCK = FUNCTION MAX(0, FUNCTION MIN(15, L-BLOCK))
@@ -45,9 +42,6 @@
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
-     IF CL-LIGHT-MODE = 0
-         GOBACK
-     END-IF
      COMPUTE WS-MARK = 1024 + (CL-LIT-BLOCK + 16 * CL-LIT-SKY) / 256
      COMPUTE WS-LEVELS = CL-LIT-BLOCK * 16 + 256 * CL-LIT-SKY * 16
      MOVE -1 TO WS-LAST-B
@@ -97,9 +91,6 @@
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
-     IF CL-LIGHT-MODE = 0
-         GOBACK
-     END-IF
      COMPUTE WS-MARK = 1024 + (CL-LIT-BLOCK + 16 * CL-LIT-SKY) / 256
      COMPUTE WS-LEVELS = CL-LIT-BLOCK * 16 + 256 * CL-LIT-SKY * 16
      MOVE -1 TO WS-LAST-B
@@ -129,3 +120,20 @@
      END-PERFORM
      GOBACK.
  END PROGRAM LIT-FLUSH-HAND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. LIT-SHADER-PATH.
+*> USING CLIENT-STATE, path out (FLOAT-SHORT): the first float of the parameter block (shim-abi section 9: below 0.5 the world shaders combine a lit
+*> vertex without the light map, else through it). The beta mode draws through the light map as the vanilla mode does (CC-0069): 1; the other modes
+*> their number.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-PATH                 FLOAT-SHORT.
+ PROCEDURE DIVISION USING CLIENT-STATE L-PATH.
+     MOVE CL-LIGHT-MODE TO L-PATH
+     IF CL-LIGHT-MODE = 0
+         MOVE 1 TO L-PATH
+     END-IF
+     GOBACK.
+ END PROGRAM LIT-SHADER-PATH.

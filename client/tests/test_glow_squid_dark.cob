@@ -27,7 +27,7 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
-     *> These cases assert the scalar brightness of the beta lighting mode (CC-0067: the lit vertices of the other modes are in test_lit and acc_cc0067_entity_light).
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
      MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
@@ -77,8 +77,10 @@
      MOVE 100 TO WS-VALUE
      CALL "GSD-DATA" USING CLIENT-STATE WS-ID WS-INDEX WS-VALUE
      PERFORM BRIGHTEST
-     MOVE "glow squid just hit (100 dark ticks) is drawn at the floor 0.1 in an unlit cell" TO TL-CASE
-     MOVE 100 TO TL-EXPECTED-N
+*>   CC-0069 (operator, 2026-11-29: beta differs from vanilla by the lack of smoothing): a lit vertex has no floor of 0.1 of its own (the light map gives
+*>   the least brightness), so no light reads 0 here.
+     MOVE "glow squid CC-0069: just hit (100 dark ticks) in an unlit cell is a lit vertex of light 0 (read 0)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = WS-BEST * 1000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      COMPUTE CL-NOW-MS = 1000000 + 5000
@@ -92,6 +94,7 @@
 *>   WS-BEST: the largest vertex brightness of the squid's mesh.
  BRIGHTEST.
      CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+     CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
      MOVE 0 TO WS-BEST
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-EN-COUNT
          IF RL-EN-B(WS-I) > WS-BEST
