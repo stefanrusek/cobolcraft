@@ -87,6 +87,7 @@ project: CobolCraft
 | ID | Title | Type | Owner | Blocked | PR |
 |---|---|---|---|---|---|
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
+| [CC-0080](../CC-0080-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 
 ### unverified
 
