@@ -160,9 +160,9 @@
 *> (3 FLOAT-LONG, world): empties the frame's shadow pass and the mode's parameters; in the vibrant mode, with the world shown in a
 *> dimension with sky light, sets the parameters (RL-VB-PARAM, the floats of the parameter block, 1 the first):
 *>   5 = 1 (the mode's shading is on), 6 = 1 (the weight of the mode's sky part; the direct light's strength is in 17 to 19), 7 the gain of the cosine (VIBRANT-TONE); 9 to 11 the direction towards the light and 12 the constant depth
-*>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the depth bias per
-*>   slope; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
-*>   39 the largest slope, 40 the sky light level (of 1) from which the direct light inside the map is full; 41 to 43 the light from
+*>   bias; 13 to 15 the ambient part (level x tint), 16 the edge fade start; 17 to 19 the direct part (level x tint), 20 the factor on the
+*>   depth of the face's own plane in the shadow test; 21 to 36 the matrix from the fragment shader's view position to the shadow map's clip space; 37, 38 the sky light range,
+*>   39 the plane's largest depth change a texel (texels), 40 the sky light level (of 1) from which the direct light inside the map is full; 41 to 43 the light from
 *>   below (level x tint);
 *> in the vibrant mode in every case (CC-0071, the HDR picture): 45 the exposure and 46 the knee of the tone curve (both 1 with no world
 *> shown), and with a world shown 47 the bloom threshold, 48 the bloom strength (between the night's and the day's by the daylight
@@ -297,7 +297,7 @@
      MOVE WS-TONE(1) TO RL-VB-PARAM(17)
      MOVE WS-TONE(2) TO RL-VB-PARAM(18)
      MOVE WS-TONE(3) TO RL-VB-PARAM(19)
-     COMPUTE RL-VB-PARAM(20) = VB-BIAS-SLOPE * WS-TEXEL-DEPTH
+     MOVE VB-BIAS-SLOPE TO RL-VB-PARAM(20)
 *>   Rows 1 to 3 of light x F inverse: the linear part S(row, column) = sum over k of light(row, k) x A(column, k), the translation
 *>   light(row, 4) - sum over the columns of S(row, column) x t(column). Row 4 is (0, 0, 0, 1).
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 3

@@ -45,6 +45,8 @@
  01 WS-STATUS              BINARY-LONG.
 *> One comparison: picture and rectangle A against picture and rectangle B, the permitted range of 1000 x mean A / mean B.
  01 WS-PIC-A               PIC X(24).
+*> The kind of comparison: spaces the ratio of the means, "bands" the banding of A against B.
+ 01 WS-KIND                PIC X(8) VALUE SPACES.
  01 WS-PIC-B               PIC X(24).
  01 WS-RECT-A              PIC X(20).
  01 WS-RECT-B              PIC X(20).
@@ -180,6 +182,32 @@
      MOVE "dusk/vanilla.png" TO WS-PIC-B
      MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
      MOVE "1300 9999" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
+*>   A very low sun (tick 12500, 4.6 degrees up): the open ground west of the pillar is lit evenly (no bands across the light's
+*>   direction: the shadow test must not find the ground in its own shadow), and the shadow's edge along the light is narrow: the row of
+*>   pixels 0.02 to 0.06 block outside the pillar's shadow (the pillar's north face is 14.28 pixels north of the picture's middle) is lit.
+     MOVE "low" TO WS-RUN
+     MOVE 12500 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 shadows: Given vibrant at a very low sun (tick 12500) Then the open ground has no bands (column ratios to vanilla within 4 %)" TO TL-CASE
+     MOVE "bands" TO WS-KIND
+     MOVE "low/vibrant.png" TO WS-PIC-A
+     MOVE "low/vanilla.png" TO WS-PIC-B
+     MOVE "460 120 160 90" TO WS-RECT-A WS-RECT-B
+     MOVE "0 40" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE SPACES TO WS-KIND
+     MOVE "acceptance CC-0071 shadows: Given the very low sun Then the ground east of the pillar is in its shadow (at most 0.8 of the ground west)" TO TL-CASE
+     MOVE "low/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE "330 232 50 16" TO WS-RECT-A
+     MOVE "474 232 50 16" TO WS-RECT-B
+     MOVE "0 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given the very low sun Then the ground 0.02 to 0.06 block north of the shadow's edge is lit (0.95 or more of the ground a block north)" TO TL-CASE
+     MOVE "330 224 50 1" TO WS-RECT-A
+     MOVE "330 196 50 1" TO WS-RECT-B
+     MOVE "950 9999" TO WS-RANGE
      PERFORM RUN-COMPARE
 
 *>   Noon: the shadow is under the pillar; the lit ground is not darker than vanilla's, and not the same.
@@ -366,7 +394,7 @@
 *> The comparison of the pictures WS-PIC-A and WS-PIC-B (under the game directory) succeeds (the case TL-CASE).
  RUN-COMPARE.
      MOVE LOW-VALUES TO WS-COMMAND
-     STRING "python3 client/tests/fixtures/png_region.py " WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-PIC-A) " " FUNCTION TRIM(WS-RECT-A) " "
+     STRING "python3 client/tests/fixtures/png_region.py " FUNCTION TRIM(WS-KIND) " " WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-PIC-A) " " FUNCTION TRIM(WS-RECT-A) " "
          WS-DIR(1:WS-DIR-LENGTH) "/" FUNCTION TRIM(WS-PIC-B) " " FUNCTION TRIM(WS-RECT-B) " " FUNCTION TRIM(WS-RANGE)
          " >> " WS-DIR(1:WS-DIR-LENGTH) "/compare.txt" DELIMITED BY SIZE INTO WS-COMMAND
      PERFORM RUN-COMMAND.

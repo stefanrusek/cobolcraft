@@ -6,11 +6,12 @@
  78 VB-SHADOW-HALF          VALUE 64.
  78 VB-SHADOW-SIZE          VALUE 2048.
  78 VB-SHADOW-DEPTH         VALUE 256.
-*> The depth bias of the shadow test, in texels of the map: a constant part and a part times the slope (the tangent of the angle between
-*> the face normal and the light, at most VB-BIAS-SLOPE-MAX).
+*> The depth bias of the shadow test: a constant part in texels of the map; a texel of the filter where the face's own plane is nearer
+*> to the light than at the fragment is compared with the plane's depth there, times VB-BIAS-SLOPE; the plane's depth change from one
+*> texel to the next counts as at most VB-BIAS-SLOPE-MAX texels.
  78 VB-BIAS-CONST           VALUE 0.75.
- 78 VB-BIAS-SLOPE           VALUE 1.75.
- 78 VB-BIAS-SLOPE-MAX       VALUE 8.
+ 78 VB-BIAS-SLOPE           VALUE 1.05.
+ 78 VB-BIAS-SLOPE-MAX       VALUE 50.
 *> The shadow fades out between this fraction of the half extent and the map's edge.
  78 VB-EDGE-FADE            VALUE 0.85.
 *> The direct light fades in between these sines of the elevation of the sun or the moon; the moon's strength against the sun's.

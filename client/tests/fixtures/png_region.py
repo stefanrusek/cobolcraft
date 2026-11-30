@@ -3,6 +3,9 @@
 
 Usage: png_region.py A.png x y w h B.png x y w h low high
 Exit status 0 when low <= 1000 x mean(A rectangle) / mean(B rectangle) <= high, else 1; the ratio is printed.
+Usage: png_region.py bands A.png x y w h B.png x y w h low high
+The banding of A against B along the rectangle's width: for every pixel column the ratio mean(A column) / mean(B column) (B a picture of
+the same view with even light: the texture's own pattern cancels); the measure is 1000 x (largest - smallest ratio) / mean ratio.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -62,7 +65,25 @@ def mean(path, x, y, w, h):
     return total / (w * h)
 
 
+def columns(path, x, y, w, h):
+    rows, bpp = pixels(path)
+    scale = len(rows[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    return [sum(row[px * bpp] + row[px * bpp + 1] + row[px * bpp + 2] for row in rows[y:y + h]) / h for px in range(x, x + w)]
+
+
+def bands(argv):
+    a = columns(argv[1], *map(int, argv[2:6]))
+    b = columns(argv[6], *map(int, argv[7:11]))
+    ratios = [p / max(q, 1e-9) for p, q in zip(a, b)]
+    measure = 1000 * (max(ratios) - min(ratios)) / max(sum(ratios) / len(ratios), 1e-9)
+    print("bands %.0f (ratios %.3f to %.3f)" % (measure, min(ratios), max(ratios)))
+    return 0 if int(argv[11]) <= measure <= int(argv[12]) else 1
+
+
 def main(argv):
+    if argv[1] == "bands":
+        return bands(argv[1:])
     a = mean(argv[1], *map(int, argv[2:6]))
     b = mean(argv[6], *map(int, argv[7:11]))
     ratio = 1000 * a / max(b, 1e-9)

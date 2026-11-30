@@ -14,9 +14,12 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // CC-0071, the vibrant mode: where the vertex hands on a sky part (in_sky.rgb, the shade in in_sky.a), the light becomes
 // light + emission (in_emit) + sky part x (ambient - shade) + in_sun.x x direct x min(max(N . L, 0) x p[1].z, 1) x mix(visibility x clamp(in_sun.y / p[9].w, 0, 1), sky access of in_sun.y, edge fade) (the direct light is not scaled by the light map; in_sun.y the vertex's sky level): N the face normal on the eye's side, L the direction towards the sun or
 // the moon in view space (p[2].xyz), ambient p[3].rgb, direct p[4].rgb. The visibility is the shadow test: the view position through the
-// matrix p[5] to p[8] into the shadow map's clip space; depth - bias (p[2].w + p[4].w x min(tan of the angle between N and L, p[9].z))
-// against the map over 4 x 4 texels, weighted (1 - f, 1, 1, f) along each axis (f the position between texels), a 3 x 3 texel box filter that
-// moves smoothly; it fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map. The ambient is
+// matrix p[5] to p[8] into the shadow map's clip space; the map is read over 3 x 3 texels, weighted (1 - f, 1, f) along each axis (f
+// the position between texels), a 2 x 2 texel box filter that moves smoothly. A texel is lit when its depth is not less than
+// depth - bias (p[2].w) + min(0, what the face's own plane is nearer to the light at that texel than at the fragment) x p[4].w: the
+// plane's depth change a texel comes from N and the matrix and is at most p[9].z texels of depth (CC-0071, seventh stage: a face the
+// light meets at a grazing angle is not in its own shadow, and the bias does not grow with the angle). The visibility
+// fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map. The ambient is
 // mix(p[10].rgb, p[3].rgb, (1 + N . up) / 2), up the world's up direction in view space (the fog's). In the HDR pass the colour is stored
 // as computed (it may exceed 1).
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
@@ -31,27 +34,37 @@ layout(location = 6) in float in_emit;
 layout(location = 7) in vec2 in_sun;
 layout(location = 0) out vec4 out_colour;
 
-vec2 shadow_visibility(vec3 view, float nl) {
-    vec4 clip = mat4(params.p[5], params.p[6], params.p[7], params.p[8]) * vec4(view, 1.0);
+vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
+    mat4 to_map = mat4(params.p[5], params.p[6], params.p[7], params.p[8]);
+    vec4 clip = to_map * vec4(view, 1.0);
     float edge = max(abs(clip.x), abs(clip.y));
     if (edge >= 1.0 || clip.z <= 0.0 || clip.z >= 1.0) return vec2(1.0, 1.0);
-    float slope = min(sqrt(max(1.0 - nl * nl, 0.0)) / max(nl, 1e-4), params.p[9].z);
-    float reference = clip.z - params.p[2].w - params.p[4].w * slope;
     ivec2 size = textureSize(shadow_map, 0);
-    vec2 t = (clip.xy * 0.5 + 0.5) * vec2(size) - 0.5;
-    vec2 base = floor(t);
-    vec2 f = t - base;
-    float wx[4] = float[4](1.0 - f.x, 1.0, 1.0, f.x);
-    float wy[4] = float[4](1.0 - f.y, 1.0, 1.0, f.y);
+    // The face's plane in the map: its depth changes by `plane` from one texel to the next (the map's axes are at right angles:
+    // rows 1 to 3 of the matrix are the gradients of the map's x, y and depth).
+    vec3 r1 = vec3(to_map[0][0], to_map[1][0], to_map[2][0]);
+    vec3 r2 = vec3(to_map[0][1], to_map[1][1], to_map[2][1]);
+    float l1 = length(r1);
+    float texel_depth = 2.0 / float(size.x) * length(vec3(to_map[0][2], to_map[1][2], to_map[2][2])) / l1;
+    vec2 slope = vec2(dot(n, r1), dot(n, r2)) / (l1 * max(nl, 1e-4));
+    slope *= min(1.0, params.p[9].z / max(length(slope), 1e-6));
+    vec2 plane = slope * texel_depth * params.p[4].w;
+    float reference = clip.z - params.p[2].w;
+    vec2 s = (clip.xy * 0.5 + 0.5) * vec2(size);
+    vec2 base = floor(s - 1.0);
+    vec2 f = s - 1.0 - base;
+    float wx[3] = float[3](1.0 - f.x, 1.0, f.x);
+    float wy[3] = float[3](1.0 - f.y, 1.0, f.y);
     float lit = 0.0;
-    for (int j = 0; j < 4; j++) {
-        for (int i = 0; i < 4; i++) {
-            ivec2 at = clamp(ivec2(base) + ivec2(i - 1, j - 1), ivec2(0), size - 1);
-            lit += texelFetch(shadow_map, at, 0).r >= reference ? wx[i] * wy[j] : 0.0;
+    for (int j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            vec2 at = base + vec2(i, j);
+            float nearer = min(dot(plane, at + 0.5 - s), 0.0);
+            lit += texelFetch(shadow_map, clamp(ivec2(at), ivec2(0), size - 1), 0).r >= reference + nearer ? wx[i] * wy[j] : 0.0;
         }
     }
     float start = params.p[3].w;
-    return vec2(lit / 9.0, clamp((edge - start) / (1.0 - start), 0.0, 1.0));
+    return vec2(lit / 4.0, clamp((edge - start) / (1.0 - start), 0.0, 1.0));
 }
 
 void main() {
@@ -86,7 +99,7 @@ void main() {
         float nl = dot(-normal, params.p[2].xyz);
         float direct = 0.0;
         if (nl > 0.0) {
-            vec2 seen = shadow_visibility(in_view, nl);
+            vec2 seen = shadow_visibility(in_view, -normal, nl);
             float near = clamp(in_sun.y / params.p[9].w, 0.0, 1.0);
             float far = clamp((in_sun.y - params.p[9].x) / (params.p[9].y - params.p[9].x), 0.0, 1.0);
             direct = min(nl * params.p[1].z, 1.0) * mix(seen.x * near, far, seen.y);
