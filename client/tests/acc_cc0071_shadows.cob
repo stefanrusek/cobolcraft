@@ -179,10 +179,10 @@
      MOVE RECT-WEST TO WS-RECT-A WS-RECT-B
      MOVE "1100 1400" TO WS-RANGE
      PERFORM RUN-COMPARE
-     MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (at most 0.8)" TO TL-CASE
+     MOVE "acceptance CC-0071 shadows: Given the morning Then vibrant's shadowed ground is darker than vanilla's ground there (0.7 to 0.9 of it)" TO TL-CASE
      MOVE "morning/vibrant.png" TO WS-PIC-A
      MOVE "morning/vanilla.png" TO WS-PIC-B
-     MOVE "0 800" TO WS-RANGE
+     MOVE "700 900" TO WS-RANGE
      PERFORM RUN-COMPARE
 
 *>   CC-0071, bloom: a closed hall (no sky light) with a lit glowtube in the middle of its far wall, 7.5 blocks in front of the camera
@@ -208,6 +208,40 @@
      MOVE "acceptance CC-0071 bloom: Given the hall Then the glowtube's face is at least as bright in vibrant as in vanilla" TO TL-CASE
      MOVE "417 230 20 20" TO WS-RECT-A WS-RECT-B
      MOVE "1000 100000" TO WS-RANGE
+     PERFORM RUN-COMPARE
+*>   The light in the air: a greystone hall (inside 51 x 11 x 21) whose roof has a hole of 16 x 13 blocks (x -12 to 3). In the morning (tick 1000)
+*>   the sun stands in the east (+X), low, so the light that falls through the hole crosses the hall westwards and downwards: at the
+*>   eye's height (6 under the roof) with the sun 20 to 35 degrees up it covers the air from x -20.6 to -15.2 at least, under the
+*>   hole's 13 blocks along Z. Two pictures along +Z from the hall's end, the eye in the dark 14 blocks west of the hole's middle (x -4)
+*>   and 14 blocks east of it: the hall and its sky light are the same on both sides; only the western view looks through the lit air.
+     MOVE "-26 40 -40 26 52 -18 cobolcraft:greystone" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "-25 41 -39 25 51 -19 cobolcraft:void" TO WS-A
+     PERFORM RUN-FILL
+     MOVE "-12 52 -36 3 52 -24 cobolcraft:void" TO WS-A
+     PERFORM RUN-FILL
+     MOVE 20 TO WS-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     MOVE 0 TO CL-CAM-PITCH
+     COMPUTE CL-CAM-X = WS-BX - 18
+     COMPUTE CL-CAM-Y = WS-BY + 46
+     COMPUTE CL-CAM-Z = WS-BZ - 38.5
+     MOVE "shaftw" TO WS-RUN
+     MOVE 1000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     COMPUTE CL-CAM-X = WS-BX + 10
+     MOVE "shafte" TO WS-RUN
+     PERFORM RUN-SHOTS
+     MOVE "acceptance CC-0071 air: Given a roof with a hole at low sun Then in vibrant the view through the lit air is brighter than the view through air in shadow, by 10 % or more" TO TL-CASE
+     MOVE "shaftw/vibrant.png" TO WS-PIC-A
+     MOVE "shafte/vibrant.png" TO WS-PIC-B
+     MOVE "417 230 20 20" TO WS-RECT-A WS-RECT-B
+     MOVE "1100 9000" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 air: Given the hall Then in vanilla both views are equally bright (within 3 %)" TO TL-CASE
+     MOVE "shaftw/vanilla.png" TO WS-PIC-A
+     MOVE "shafte/vanilla.png" TO WS-PIC-B
+     MOVE "970 1030" TO WS-RANGE
      PERFORM RUN-COMPARE
 *>   The closed room: no sky light, so vibrant draws the wall about as vanilla draws it (the tone curve and the emission aside).
      COMPUTE CL-CAM-X = WS-BX + 8.5

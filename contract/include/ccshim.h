@@ -303,6 +303,12 @@ void cc_vk_fullscreen(int32_t source);
  * the tone-mapped picture and untouched by it. */
 #define CC_VK_BLOOM_LEVELS 4
 void cc_vk_bloom(void);
+/* §9 addition (CC-0071, the light in the air). cc_vk_volume, inside the frame's HDR pass and at most once (anywhere else fatal): ends
+ * the pass, draws the light the air scatters and its haze from the frame's depth target and shadow target into a float target of half
+ * the window's extent (parameter floats 52 to 63, 0 the first; fullscreen.frag kind 6), takes the HDR pass up again with its colour kept
+ * and its depth cleared, and writes target x alpha + rgb of the half-size picture (four linear taps) into the HDR target. The draws
+ * that follow in the pass (the hand) are drawn over it. */
+void cc_vk_volume(void);
 
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in

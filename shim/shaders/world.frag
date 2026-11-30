@@ -77,7 +77,8 @@ void main() {
     float e2 = push.rd_end;
     float v2 = cyl <= s2 ? 0.0 : (cyl >= e2 ? 1.0 : (cyl - s2) / (e2 - s2));
     vec3 normal = -normalize(cross(dFdx(in_view), dFdy(in_view)));
-    vec3 light = in_light + in_emit;
+    vec3 light = in_light;
+    if (in_emit > 0.0) light += in_emit; // only the vibrant mode hands on an emission: the other modes' light is in_light itself
     if (in_sky.r + in_sky.g + in_sky.b > 0.0) {
         // In the coordinates of the view position (z the depth into the picture) the face's side towards the eye is -normal.
         float nl = dot(-normal, params.p[2].xyz);

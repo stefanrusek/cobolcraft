@@ -315,6 +315,8 @@
  01 WS-PHASE-TABLE REDEFINES WS-PHASES.
     05 WS-PHASE            PIC X(16) OCCURS 8 TIMES.
  01 WS-CORNERS             PIC X(6) VALUE "123134".
+*> CC-LIGHT-VIBRANT of CCSHIM.cpy is 2 (this program does not copy it).
+ COPY CLVIBRANT.
  01 WS-ID                  PIC X(80).
  01 WS-ID-LENGTH           BINARY-LONG.
  01 WS-BODY                BINARY-LONG.
@@ -427,6 +429,18 @@
              MOVE WS-TINT(1) TO SK-BV-R(WS-ROW)
              MOVE WS-TINT(2) TO SK-BV-G(WS-ROW)
              MOVE WS-TINT(3) TO SK-BV-BLUE(WS-ROW)
+*>           The vibrant mode (CC-0071): the discs are brighter than the bloom threshold of the HDR picture (the sky's pipeline
+*>           multiplies the texel by the tint).
+             IF CL-LIGHT-MODE = 2 AND WS-BODY = 1
+                 COMPUTE SK-BV-R(WS-ROW) = WS-TINT(1) * VB-DISC-SUN
+                 COMPUTE SK-BV-G(WS-ROW) = WS-TINT(2) * VB-DISC-SUN
+                 COMPUTE SK-BV-BLUE(WS-ROW) = WS-TINT(3) * VB-DISC-SUN
+             END-IF
+             IF CL-LIGHT-MODE = 2 AND WS-BODY = 2
+                 COMPUTE SK-BV-R(WS-ROW) = WS-TINT(1) * VB-DISC-MOON
+                 COMPUTE SK-BV-G(WS-ROW) = WS-TINT(2) * VB-DISC-MOON
+                 COMPUTE SK-BV-BLUE(WS-ROW) = WS-TINT(3) * VB-DISC-MOON
+             END-IF
          END-PERFORM
      END-PERFORM
      GOBACK.

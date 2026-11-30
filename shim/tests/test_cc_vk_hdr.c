@@ -121,6 +121,38 @@ static void hdr_frame(const float *m, int bloom, int ui, double fx, double fy, c
     cc_vk_present();
 }
 
+/* 1 when each channel of "RRGGBBAA" is within 4 of the expected one. */
+static int about(const char *hex, int r, int g, int b) {
+    unsigned c[3];
+    sscanf(hex, "%2x%2x%2x", &c[0], &c[1], &c[2]);
+    int want[3] = {r, g, b}, ok = 1;
+    for (int i = 0; i < 3; i++) ok &= (int)c[i] >= want[i] - 4 && (int)c[i] <= want[i] + 4;
+    return ok;
+}
+
+/* One frame with the light in the air (cc_vk_volume): slot 3 in the shadow pass (the left half of the map, nearer to the light than
+ * every place in the air), slot 1 in the HDR pass when `surface`, cc_vk_volume when `air`, then slot 2 (behind slot 1's depth, inside
+ * its outline) when `hand`, the bloom chain when `bloom`, the tone-mapped copy and slot 2 as UI in the opposite corner. */
+static const float LEFT[16] = {1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, -0.5f, 0, 0, 1};
+static const float BEHIND[16] = {0.25f, 0, 0, 0, 0, 0.25f, 0, 0, 0, 0, 1, 0, 0.25f, 0.25f, 0, 1};
+static void air_frame(int surface, int air, int hand, int bloom, double fx, double fy, char *px, char *px_ui) {
+    cc_vk_frame_begin(BLACK);
+    cc_vk_pass_begin(CC_PASS_SHADOW, BLACK);
+    cc_vk_draw(3, CC_PIPE_DEPTH, CC_TEX_BLOCKS, LEFT);
+    cc_vk_pass_begin(CC_PASS_HDR, BLACK);
+    if (surface) cc_vk_draw(1, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, IDENTITY);
+    if (air) cc_vk_volume();
+    if (hand) cc_vk_draw(2, CC_PIPE_OPAQUE, CC_TEX_BLOCKS, BEHIND);
+    if (bloom) cc_vk_bloom();
+    cc_vk_pass_begin(CC_PASS_FINAL, BLACK);
+    cc_vk_fullscreen(CC_SOURCE_HDR);
+    cc_vk_draw(2, CC_PIPE_UI, CC_TEX_UI, CORNER);
+    cc_vk_submit();
+    pixel_at(fx, fy, px);
+    pixel_at(0.125, 0.125, px_ui);
+    cc_vk_present();
+}
+
 int main(void) {
     cc_win_open(320, 240, "test_cc_vk_hdr", 0);
     cc_vk_init();
@@ -190,6 +222,57 @@ int main(void) {
     quad(1, 0.25f, 8, 8, 8);
     for (int f = 0; f < 3; f++) hdr_frame(SMALL, 1, 0, 0.5 + 0.08, 0.5, px, px2);
     tl_int("test cc_vk hdr after a resize the bloom chain still glows beside the bright quad", 1, red_of(px) > 24);
+
+    /* The light in the air (cc_vk_volume). The view position of a pixel is (ndc x w, ndc y w, w) with w = 1 / depth (floats 56 to 59:
+     * 1, 1, 0, 1); the matrix to the shadow map (floats 20 to 35) keeps x and y and puts every place at depth 0.5; the shadow pass
+     * draws a quad at depth 0.25 over the map's left half: the air left of the eye's axis is in shadow, the air right of it is lit.
+     * Direct light (1, 0.5, 0.25) (floats 16 to 18), strength 0.5, no forward term, reach 1: lit air along the whole reach adds
+     * 0.5 x (1 - exp(-4)) = 0.491 of it: (0.491, 0.245, 0.123). */
+    memset(params, 0, sizeof params);
+    params[16] = 1; params[17] = 0.5f; params[18] = 0.25f;
+    params[20] = 1; params[25] = 1; params[34] = 0.5f; params[35] = 1;
+    params[52] = 0.5f; params[55] = 1;
+    params[56] = 1; params[57] = 1; params[58] = 0; params[59] = 1;
+    params[62] = 1; params[63] = 100;
+    tone(1, 100, 100, 0);
+    quad(1, 0.5f, 1, 0, 0);
+    quad(2, 0.9f, 0, 0, 1);
+    quad(3, 0.25f, 1, 1, 1);
+    int air_targets = 0;
+    for (int i = 0; i < CC_VK_FRAMES; i++) air_targets += S.target[i].volume != VK_NULL_HANDLE && S.target[i].volume_extent.width == (S.extent.width + 1) / 2 && S.target[i].volume_extent.height == (S.extent.height + 1) / 2;
+    tl_int("test cc_vk volume every frame in flight has a float target of half the window's extent", CC_VK_FRAMES, air_targets);
+    for (int f = 0; f < 3; f++) air_frame(0, 1, 0, 0, 0.75, 0.5, px, px3);
+    tl_int("test cc_vk volume lit air in front of the empty sky gets the direct light x strength x (1 - exp(-4)) (7D3F1F)", 1, about(px, 125, 63, 31));
+    air_frame(0, 1, 0, 0, 0.25, 0.5, px, px3);
+    tl_str("test cc_vk volume air in the shadow of the map's left half stays black", "000000FF", px);
+    air_frame(0, 0, 0, 0, 0.75, 0.5, px2, px3);
+    tl_str("test cc_vk volume a frame without cc_vk_volume has no light in the air", "000000FF", px2);
+    /* Forward term: weight 1 doubles the light along the light's direction (0, 0, 1) at the centre's right neighbour (cosine near 1). */
+    params[10] = 1; params[53] = 1;
+    cc_vk_params(params);
+    air_frame(0, 1, 0, 0, 0.52, 0.5, px, px3);
+    tl_int("test cc_vk volume towards the light the forward term adds to it (red over 230 of 255 with weight 1)", 1, red_of(px) > 230);
+    params[53] = 0;
+    /* Haze: a red surface at depth 0.5 (w = 2), density 0.5, haze colour blue, no scattered light. At ndc x 0.25 the distance is
+     * sqrt(0.5 x 0.5 + 4) = 2.06: the surface keeps exp(-1.03) = 0.357 and gets 0.643 of the haze colour. In the shadow nothing changes. */
+    params[52] = 0; params[54] = 0.5f;
+    cc_vk_params(params);
+    for (int f = 0; f < 3; f++) air_frame(1, 1, 0, 0, 0.625, 0.5, px, px3);
+    tl_int("test cc_vk volume a surface behind lit air is mixed towards the haze colour by 1 - exp(-density x distance) (5B00A4)", 1, about(px, 91, 0, 164));
+    air_frame(1, 1, 0, 0, 0.375, 0.5, px, px3);
+    tl_str("test cc_vk volume a surface behind air in shadow keeps its colour", "FF0000FF", px);
+    /* After cc_vk_volume the HDR pass goes on with its depth cleared: a quad behind the surface's depth is drawn, without haze; the
+     * bloom chain and the UI follow as before. */
+    air_frame(1, 1, 1, 1, 0.625, 0.625, px, px3);
+    tl_str("test cc_vk volume a draw after cc_vk_volume is drawn over the picture whatever the depth before (the hand)", "0000FFFF", px);
+    tl_str("test cc_vk volume the UI of the final pass keeps its colour", "0000FFFF", px3);
+    air_frame(1, 0, 1, 0, 0.625, 0.5, px, px2);
+    tl_str("test cc_vk volume without cc_vk_volume the surface keeps its colour in the light too", "FF0000FF", px);
+    tl_str("test cc_vk volume the UI pixel is the same with and without the light in the air", px3, px2);
+    glfwSetWindowSize(cc_win_window, 320, 240);
+    cc_win_poll(events, sizeof events, &count);
+    for (int f = 0; f < 3; f++) air_frame(1, 1, 0, 0, 0.625, 0.5, px, px3);
+    tl_int("test cc_vk volume after a resize the haze is as before (5B00A4)", 1, about(px, 91, 0, 164));
 
     cc_vk_shutdown();
     cc_win_close();

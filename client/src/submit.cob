@@ -16,6 +16,7 @@
  01 WS-TEX                 BINARY-LONG.
  01 WS-S                   BINARY-LONG.
  01 WS-UI                  BINARY-LONG VALUE 1.
+ 01 WS-AIR                 BINARY-LONG VALUE 1.
  01 WS-LAST                BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
  01 WS-WRAP                BINARY-LONG.
@@ -169,6 +170,11 @@
 *>           clear) and takes the world's light and tone curve.
              CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-HDR BY REFERENCE RL-CLEAR(1)
              MOVE 0 TO WS-UI
+*>           The light in the air (cc_vk_volume) while the frame has one (its reach, VIBRANT-FRAME): in place of the hand's depth clear
+*>           (it clears the depth itself), or before the bloom chain in a list without a hand.
+             IF RL-VB-PARAM(56) > 0
+                 MOVE 0 TO WS-AIR
+             END-IF
          END-IF
 *>       The UI of the vibrant mode (from the UI mesh's draw to the end of the list) is drawn in the final pass, over the tone-mapped
 *>       picture: before it (or at the end of a list without a UI draw: the comparison pictures) come the bloom chain (when the frame has
@@ -181,6 +187,10 @@
              END-IF
              IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT AND WS-UI = 0 AND WS-SLOT = MESH-SLOT-UI
                  MOVE 1 TO WS-UI
+                 IF WS-AIR = 0
+                     MOVE 1 TO WS-AIR
+                     CALL STATIC "cc_vk_volume"
+                 END-IF
                  IF RL-VB-PARAM(48) > 0
                      CALL STATIC "cc_vk_bloom"
                  END-IF
@@ -191,6 +201,9 @@
              EVALUATE TRUE
                  WHEN WS-I > RL-DRAW-COUNT
                      CONTINUE
+                 WHEN RL-D-SLOT(WS-I) = -1 AND WS-AIR = 0
+                     MOVE 1 TO WS-AIR
+                     CALL STATIC "cc_vk_volume"
                  WHEN RL-D-SLOT(WS-I) = -1
                      CALL STATIC "cc_vk_clear_depth"
                  WHEN RL-D-SLOT(WS-I) = -2

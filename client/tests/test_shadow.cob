@@ -28,6 +28,8 @@
  01 WS-R                   BINARY-LONG.
  01 WS-E                   PIC -(7)9 OCCURS 4 TIMES.
  01 WS-STRENGTH            FLOAT-LONG.
+ 01 WS-TONE-TABLE.
+    05 WS-TONE             FLOAT-LONG OCCURS 8 TIMES.
  01 WS-SLOT                BINARY-LONG.
  01 WS-OX                  FLOAT-LONG.
  01 WS-OY                  FLOAT-LONG.
@@ -124,10 +126,10 @@
      MOVE "vibrant sun: on the horizon (angle 90) the strength is 0" TO TL-CASE
      MOVE "-1000 0 0 0" TO TL-EXPECTED
      PERFORM SHOW-SUN
-     MOVE 80 TO SK-SUN-ANGLE
+     MOVE 85 TO SK-SUN-ANGLE
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
-     MOVE "vibrant sun: 10 degrees up (sine 0.174) the strength is in the fade ((0.174 - 0.05) / 0.2 = 0.618)" TO TL-CASE
-     MOVE "-985 174 0 618" TO TL-EXPECTED
+     MOVE "vibrant sun: 5 degrees up (sine 0.0872) the strength is in the fade ((0.0872 - 0.01) / 0.11 = 0.701)" TO TL-CASE
+     MOVE "-996 87 0 701" TO TL-EXPECTED
      PERFORM SHOW-SUN
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-SUN" USING CLIENT-STATE WS-DIR-TABLE WS-STRENGTH
@@ -140,6 +142,27 @@
      MOVE "vibrant sun: rain level 0.75 leaves a quarter of the strength" TO TL-CASE
      MOVE "0 1000 0 250" TO TL-EXPECTED
      PERFORM SHOW-SUN
+
+*>   The tone of the light by the sun's height (VIBRANT-TONE): direct rgb, ambient rgb, the cosine's gain (x 1000), the air's strength (x 10000).
+     MOVE 0 TO SK-SUN-ANGLE
+     MOVE 1 TO WS-STRENGTH
+     MOVE "vibrant tone: at noon direct 0.62 x (1.00, 0.95, 0.84), ambient 0.80 x (0.84, 0.92, 1.00), gain 2.5, air 0.02" TO TL-CASE
+     MOVE "620 589 521 672 736 800 2500 200" TO TL-EXPECTED
+     PERFORM SHOW-LIGHT-TONE
+     MOVE 70 TO SK-SUN-ANGLE
+     MOVE "vibrant tone: 20 degrees up (sine 0.342) the tint is between gold and noon (0.084 of the way), gain 2.5 / 0.342, air 0.02 + 0.20 x 0.658 squared" TO TL-CASE
+     MOVE "620 470 271 672 736 800 7310 1066" TO TL-EXPECTED
+     PERFORM SHOW-LIGHT-TONE
+     MOVE 85 TO SK-SUN-ANGLE
+     MOVE 0.70142 TO WS-STRENGTH
+     MOVE "vibrant tone: 5 degrees up the tint is between horizon and gold (0.291), the ambient 0.709 towards twilight 0.90 x (0.88, 0.76, 1.00), gain 2.5 / 0.30" TO TL-CASE
+     MOVE "435 232 106 756 702 871 8333 1867" TO TL-EXPECTED
+     PERFORM SHOW-LIGHT-TONE
+     MOVE 180 TO SK-SUN-ANGLE
+     MOVE 0.3 TO WS-STRENGTH
+     MOVE "vibrant tone: at midnight the moon's tint 0.62 x 0.3 x (0.80, 0.88, 1.00), the day's ambient, gain 2.5, air 0.02 x 0.25" TO TL-CASE
+     MOVE "149 164 186 672 736 800 2500 50" TO TL-EXPECTED
+     PERFORM SHOW-LIGHT-TONE
 
 *>   The shadow pass's section draws: light overhead, the eye at the origin; a section is 16 blocks, its lowest corner given from the eye.
      MOVE 1 TO SK-BODY-ALPHA
@@ -265,16 +288,16 @@
      MOVE 0 TO PL-HAS-SKY
      MOVE 0 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1, knee 0.75, threshold 0.9, bloom 0.60, emission from 13/15, gain 1, power 1; shading off" TO TL-CASE
-     MOVE "1000 750 900 600 867 1000 1000 0" TO TL-EXPECTED
+     MOVE "vibrant frame: a world without sky light at daylight 0: exposure 1.05, knee 0.95, threshold 1, bloom 0.60, emission from 12/15, gain 2, power 1; shading off" TO TL-CASE
+     MOVE "1050 950 1000 600 800 2000 1000 0" TO TL-EXPECTED
      PERFORM SHOW-TONE
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 1 TO PL-HAS-SKY
      MOVE 1000 TO SK-U
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.12); the light from below is 0.55 x (1.00, 0.92, 0.80)" TO TL-CASE
-     MOVE "1000 750 900 120 867 1000 1000 1 550 506 440" TO TL-EXPECTED
+     MOVE "vibrant frame: at full daylight the bloom strength is the day's (0.15); the light from below is 0.70 x (1.00, 0.94, 0.84)" TO TL-CASE
+     MOVE "1050 950 1000 150 800 2000 1000 1 700 658 588" TO TL-EXPECTED
      PERFORM SHOW-TONE
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(41) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(42) * 1000
@@ -288,10 +311,25 @@
 *>   Noon, the camera looking along +Z with p00 = 1 and p11 = -1: the view position is (-x, y, z) of the point given from the eye, so
 *>   the light (0, 1, 0) is (0, 1, 0) there, and the view position (0, -5, 0) (5 under the eye) is the map's centre at depth 261/512.
      MOVE 1 TO WS-WORLD
+     MOVE -0.5 TO RL-PROJ(11)
+     MOVE -0.05 TO RL-PROJ(15)
+     MOVE 0.25 TO RL-FOG(1)
+     MOVE 0.5 TO RL-FOG(2)
+     MOVE 0.75 TO RL-FOG(3)
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at noon in the vibrant mode: on, strength 1, light (0, 1, 0) in view space, the sun's tint, a shadow pass" TO TL-CASE
+     MOVE "vibrant frame: at noon the light in the air: strength 0.02, forward 3, haze 0.0016, reach 48, the projection's terms, the fog colour, haze reach 256 (x 10000)" TO TL-CASE
      MOVE "T" TO TL-MODE
-     MOVE "1 1000 0 1000 0 850 765 595 1" TO TL-EXPECTED
+     MOVE "200 30000 16 480000 10000 -10000 -5000 -500 2500 5000 7500 2560000 " TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-R
+     PERFORM VARYING WS-I FROM 53 BY 1 UNTIL WS-I > 64
+         COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(WS-I) * 10000
+         STRING FUNCTION TRIM(WS-E(1)) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     END-PERFORM
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "vibrant frame: at noon in the vibrant mode: on, weight 1, light (0, 1, 0) in view space, the sun's direct part 0.62 x (1.00, 0.95, 0.84), a shadow pass" TO TL-CASE
+     MOVE "T" TO TL-MODE
+     MOVE "1 1000 0 1000 0 620 589 521 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      MOVE 1 TO WS-R
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
@@ -323,9 +361,9 @@
      PERFORM SHOW-VIEW
      MOVE 180 TO SK-SUN-ANGLE
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: at midnight the light is the moon: strength 0.3, the moon's tint (0.85 x 0.80, 0.88, 1.00), a shadow pass" TO TL-CASE
+     MOVE "vibrant frame: at midnight the light is the moon: weight 1, the direct part 0.62 x 0.3 x (0.80, 0.88, 1.00)" TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 300680748850 TO TL-EXPECTED-N
+     MOVE 1000149164186 TO TL-EXPECTED-N
      COMPUTE WS-E(1) ROUNDED = RL-VB-PARAM(6) * 1000
      COMPUTE WS-E(2) ROUNDED = RL-VB-PARAM(17) * 1000
      COMPUTE WS-E(3) ROUNDED = RL-VB-PARAM(18) * 1000
@@ -334,12 +372,28 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 90 TO SK-SUN-ANGLE
      CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
-     MOVE "vibrant frame: with the sun on the horizon the mode is on with strength 0 and the frame has no shadow pass" TO TL-CASE
+     MOVE "vibrant frame: with the sun on the horizon the mode is on with no direct part, and the frame has no shadow pass and no light in the air" TO TL-CASE
      MOVE 10 TO TL-EXPECTED-N
-     COMPUTE TL-OBSERVED-N = RL-VB-PARAM(5) * 10 + RL-SH-ON + RL-VB-PARAM(6) * 1000
+     COMPUTE TL-OBSERVED-N = RL-VB-PARAM(5) * 10 + RL-SH-ON + RL-VB-PARAM(17) * 1000 + RL-VB-PARAM(56) + RL-VB-PARAM(53) * 1000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RETURN-CODE
      STOP RUN.
+
+*> VIBRANT-TONE of SK-SUN-ANGLE and WS-STRENGTH equals TL-EXPECTED (the case TL-CASE).
+ SHOW-LIGHT-TONE.
+     CALL "VIBRANT-TONE" USING CLIENT-STATE WS-STRENGTH WS-TONE-TABLE
+     MOVE "T" TO TL-MODE
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-R
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
+         IF WS-I = 8
+             COMPUTE WS-E(1) ROUNDED = WS-TONE(WS-I) * 10000
+         ELSE
+             COMPUTE WS-E(1) ROUNDED = WS-TONE(WS-I) * 1000
+         END-IF
+         STRING FUNCTION TRIM(WS-E(1)) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-R
+     END-PERFORM
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
 
 *> Projection x view of a camera at the eye looking along +Z with p00 = 1, p11 = -1 (y down in clip space) and clip w = z:
 *> right is -X (render-list.cob), so clip x = -x, clip y = -y, clip w = z.
