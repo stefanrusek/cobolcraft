@@ -1,5 +1,5 @@
 *> The rows of the shape rule table (docs/protocol/51-block-shapes.md sections 3 and 4), read by BSH-RULES-LOAD: classes ~ mode ~ property ~ value ~ collision ~ outline.
- 78 BSD-COUNT             VALUE 228.
+ 78 BSD-COUNT             VALUE 232.
  01 BSD-DATA.
     05 FILLER PIC X(500) VALUE "|TorchBlock|RedstoneTorchBlock|~S~~~N~6 0 6 10 10 10".
     05 FILLER PIC X(500) VALUE "|WallTorchBlock|RedstoneWallTorchBlock|~Y~facing~~N~5.5 3 11 10.5 13 16".
@@ -94,7 +94,11 @@
     05 FILLER PIC X(500) VALUE "|ButtonBlock|~A~powered~true~N~5 6 15 11 10 16/5 0 6 11 1 10/5 15 6 11 16 10".
     05 FILLER PIC X(500) VALUE "|ButtonBlock|~A~~~N~5 6 14 11 10 16/5 0 6 11 2 10/5 14 6 11 16 10".
     05 FILLER PIC X(500) VALUE "|LeverBlock|~A~~~N~5 4 10 11 12 16/5 0 4 11 6 12/5 10 4 11 16 12".
-    05 FILLER PIC X(500) VALUE "|WebBlock|KelpPlantBlock|EndGatewayBlock|FireflyBushBlock|TripWireBlock|FireBlock|SoulFireBlock|~S~~~N~F".
+    05 FILLER PIC X(500) VALUE "|WebBlock|KelpPlantBlock|EndGatewayBlock|FireflyBushBlock|~S~~~N~F".
+    05 FILLER PIC X(500) VALUE "|TripWireBlock|~P~attached~true~N~0 1 0 16 2.5 16".
+    05 FILLER PIC X(500) VALUE "|TripWireBlock|~S~~~N~0 0 0 16 8 16".
+    05 FILLER PIC X(500) VALUE "|SoulFireBlock|~S~~~N~0 0 0 16 1 16".
+    05 FILLER PIC X(500) VALUE "|FireBlock|~K~FR~~~".
     05 FILLER PIC X(500) VALUE "|StructureVoidBlock|~S~~~N~5 5 5 11 11 11".
     05 FILLER PIC X(500) VALUE "|RedstoneWireBlock|~S~~~N~3 0 3 13 1 13".
     05 FILLER PIC X(500) VALUE "|EndPortalBlock|~S~~~N~0 6 0 16 12 16".
@@ -230,4 +234,4 @@
     05 FILLER PIC X(500) VALUE "|WallHangingSignBlock|~P~facing~east~6 14 0 10 16 16~6 14 0 10 16 16,7 0 1 9 10 15".
     05 FILLER PIC X(500) VALUE "|WallHangingSignBlock|~P~facing~west~6 14 0 10 16 16~6 14 0 10 16 16,7 0 1 9 10 15".
  01 BSD-TABLE REDEFINES BSD-DATA.
-    05 BSD-ROW             PIC X(500) OCCURS 228 TIMES.
+    05 BSD-ROW             PIC X(500) OCCURS 232 TIMES.

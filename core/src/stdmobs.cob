@@ -384,7 +384,7 @@
 *> USING dim, chunk x, chunk z (BINARY-LONG), ready out (BINARY-LONG): 1 when the chunk is generated, 0 when it is not. A chunk enters the cache only when
 *> its generation is done (the generation queue and the worker pool install a finished chunk, gen-queue.cob), so a cache row means generated; a chunk that
 *> was never loaded, or is still being made, has no contents to rely on, so no mob spawns or moves in it. The light of an installed chunk is computed
-*> on demand here (LIGHT-CHUNK, as WORLD-CHUNK does), because the dark and daylight rules read it.
+*> on demand here by the light engine (L32-LIGHT-ROW, as WORLD-CHUNK does), because the dark and daylight rules read it.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -399,7 +399,7 @@
      CALL "WORLD-FIND" USING L-DIM L-CX L-CZ WS-CHUNK
      IF WS-CHUNK > 0
          IF CK-LIT(WS-CHUNK) = 0
-             CALL "LIGHT-CHUNK" USING WS-CHUNK
+             CALL "L32-LIGHT-ROW" USING WS-CHUNK
          END-IF
          MOVE 1 TO L-READY
      END-IF
@@ -560,10 +560,8 @@
          COMPUTE WS-BX = FUNCTION INTEGER(EN-X(L-ROW))
          COMPUTE WS-BY = FUNCTION INTEGER(EN-Y(L-ROW)) + 1
          COMPUTE WS-BZ = FUNCTION INTEGER(EN-Z(L-ROW))
-*>       LIGHT-RAW, not STDMOB-LIGHTS: the stored sky light is 0 under a column's topmost block (leaves, glass), which would read dark by day.
+*>       the levels of the light engine (32); 13 is the threshold
          CALL "LIGHT-RAW" USING EN-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-SKY WS-BLOCK WS-RAW
-*>       13 is the threshold: the sky engine's spread (32 section 5.2) reaches it within 2 steps of open sky (under the eaves of a house), where the stored light reads 0.
-         CALL "LIGHT-SKY-SPREAD" USING EN-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-NEAR WS-SKY
          CALL "STDMOB-DARKEN" USING CW-TIME WS-DARK
          COMPUTE WS-LIGHT = FUNCTION MAX(WS-BLOCK, WS-SKY - WS-DARK)
      END-IF
@@ -588,7 +586,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. STDMOB-LIGHTS.
 *> USING dim, x, y, z (BINARY-LONG), sky out, block out: the raw sky light and block light of the cell (no sky darkening). Light is held per section of
-*> 4096 cells, 2048 bytes, the first light section being the one below the dimension; a column that is not loaded reads 0 and 0.
+*> 4096 cells, 2048 bytes, the first light section being the one below the dimension; a column that is not loaded reads 0 and 0. A loaded chunk that is
+*> not lit yet (WORLD-CHUNK-LOAD and the generation queue install unlit rows) is lit first by the light engine, as STDMOB-READY does.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -616,6 +615,9 @@
      CALL "WORLD-FIND" USING L-DIM WS-CX WS-CZ WS-CHUNK
      IF WS-CHUNK = 0
          GOBACK
+     END-IF
+     IF CK-LIT(WS-CHUNK) = 0
+         CALL "L32-LIGHT-ROW" USING WS-CHUNK
      END-IF
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(WS-CHUNK)
      COMPUTE WS-CELL = (L-Y - DM-MIN-Y(L-DIM)) * 256 + (L-Z - WS-CZ * 16) * 16 + L-X - WS-CX * 16 + 1
@@ -2063,7 +2065,6 @@
  01 WS-BLOCK               BINARY-LONG.
  01 WS-DARK                BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-COUNT               BINARY-LONG VALUE 3.
  01 WS-ARGS.
     05 WS-ARG              BINARY-DOUBLE OCCURS 16 TIMES.
@@ -2109,8 +2110,6 @@
      END-IF
      COMPUTE WS-Y = L-TOP + 1
      CALL "STDMOB-LIGHTS" USING L-DIM L-X WS-Y L-Z WS-SKY WS-BLOCK
-*>   The stored sky light has no sideways spreading (light.cob): under the eaves of a house it reads 0 where the sky engine has up to 14; LIGHT-SKY-SPREAD gives the engine's level (32 section 5.2) within 7 steps of open sky.
-     CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X WS-Y L-Z WS-NEAR WS-SKY
      IF L-MODE = 1
          COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY, WS-BLOCK)
          IF WS-LIGHT < SM-LIGHT-MIN

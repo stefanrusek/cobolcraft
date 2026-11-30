@@ -261,20 +261,6 @@
      MOVE 9 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   a light spread that reaches an unloaded neighbour chunk stops there (the sliced dimension never generates it for a light)
-     COMPUTE WS-CX = CF-CX(WS-PLAYER) - 1
-     COMPUTE WS-CZ = CF-CZ(WS-PLAYER) - 1
-     CALL "WORLD-FIND" USING WS-DIM3 WS-CX WS-CZ WS-ROW
-     COMPUTE WS-LX = WS-CX * 16
-     COMPUTE WS-LZ = WS-CZ * 16
-     MOVE 250 TO WS-J
-     MOVE 15 TO WS-I
-     CALL "LIGHT-SPREAD" USING WS-ROW WS-LX WS-J WS-LZ WS-I
-     MOVE "acceptance chunk feed: a light spread at the edge of the loaded view returns (the unloaded neighbour blocks it)" TO TL-CASE
-     MOVE 1 TO TL-OBSERVED-N
-     MOVE 1 TO TL-EXPECTED-N
-     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-
 *>   a view distance above the feed's limit is clamped; a player who left the fed dimension is not fed
      MOVE 30 TO CS-VIEW-DISTANCE
      MOVE CORE-SETTINGS TO CW-SETTINGS

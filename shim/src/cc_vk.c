@@ -521,22 +521,34 @@ static void create_layouts(void) {
         .pBindings = &binding,
     };
     check(vkCreateDescriptorSetLayout(cc_vk_state.device, &set_info, NULL, &cc_vk_state.set_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
+    /* Set 1 (one per frame slot): the light map, read by the vertex stage, and the parameter block. */
+    VkDescriptorSetLayoutBinding frame_bindings[2] = {
+        {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_VERTEX_BIT},
+        {.binding = 1, .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
+    };
+    VkDescriptorSetLayoutCreateInfo frame_info = {
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .bindingCount = 2,
+        .pBindings = frame_bindings,
+    };
+    check(vkCreateDescriptorSetLayout(cc_vk_state.device, &frame_info, NULL, &cc_vk_state.frame_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
+    VkDescriptorSetLayout set_layouts[2] = {cc_vk_state.set_layout, cc_vk_state.frame_layout};
     VkPushConstantRange push = {VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 32 * sizeof(float)}; /* matrix, daylight, the 13 floats of the fog, the glint offset */
     VkPipelineLayoutCreateInfo layout_info = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount = 1,
-        .pSetLayouts = &cc_vk_state.set_layout,
+        .setLayoutCount = 2,
+        .pSetLayouts = set_layouts,
         .pushConstantRangeCount = 1,
         .pPushConstantRanges = &push,
     };
     check(vkCreatePipelineLayout(cc_vk_state.device, &layout_info, NULL, &cc_vk_state.layout), "cc_vk_init: vkCreatePipelineLayout failed");
-    VkDescriptorPoolSize size = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS};
+    VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS + CC_VK_FRAMES}, {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CC_VK_FRAMES}};
     VkDescriptorPoolCreateInfo pool_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
         .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
-        .maxSets = CC_VK_MAX_SETS,
-        .poolSizeCount = 1,
-        .pPoolSizes = &size,
+        .maxSets = CC_VK_MAX_SETS + CC_VK_FRAMES,
+        .poolSizeCount = 2,
+        .pPoolSizes = sizes,
     };
     check(vkCreateDescriptorPool(cc_vk_state.device, &pool_info, NULL, &cc_vk_state.pool), "cc_vk_init: vkCreateDescriptorPool failed");
     VkSamplerCreateInfo sampler = {
@@ -559,6 +571,23 @@ static void create_layouts(void) {
     check(vkCreateSampler(cc_vk_state.device, &sampler, NULL, &cc_vk_state.mip_repeat_sampler), "cc_vk_init: vkCreateSampler failed");
     sampler.addressModeU = sampler.addressModeV = sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     check(vkCreateSampler(cc_vk_state.device, &sampler, NULL, &cc_vk_state.mip_sampler), "cc_vk_init: vkCreateSampler failed");
+    /* The light map's sampler (12 section 1.8): linear both ways, one level. */
+    sampler.magFilter = VK_FILTER_LINEAR;
+    sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+    sampler.maxLod = 0;
+    check(vkCreateSampler(cc_vk_state.device, &sampler, NULL, &cc_vk_state.linear_sampler), "cc_vk_init: vkCreateSampler failed");
+    /* The frame slots' sets and parameter buffers (zeroes until cc_vk_params). */
+    static const float zero[CC_VK_PARAMS];
+    for (uint32_t i = 0; i < CC_VK_FRAMES; i++) {
+        VkDescriptorSetAllocateInfo alloc = {
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+            .descriptorPool = cc_vk_state.pool,
+            .descriptorSetCount = 1,
+            .pSetLayouts = &cc_vk_state.frame_layout,
+        };
+        check(vkAllocateDescriptorSets(cc_vk_state.device, &alloc, &cc_vk_state.frame_set[i]), "cc_vk_init: vkAllocateDescriptorSets failed");
+        cc_vk_state.param_buffer[i] = host_buffer(VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, zero, sizeof zero, &cc_vk_state.param_memory[i]);
+    }
 }
 
 /* Pipeline `p`: opaque (depth test + write, no blend), translucent (depth test, no write, alpha blend)
@@ -721,7 +750,10 @@ int32_t cc_vk_init(void) {
     create_layouts();
     create_pipelines();
     create_frame_objects();
-    return 0;
+    memset(cc_vk_state.params, 0, sizeof cc_vk_state.params);
+    static uint8_t white[16 * 16 * 4];
+    memset(white, 255, sizeof white);
+    return cc_vk_lightmap(white);
 }
 
 /* ---- textures and meshes ---------------------------------------------------------------------- */
@@ -1048,6 +1080,32 @@ int32_t cc_vk_texture_wrap(int32_t tex_id, int32_t wrap) {
     return 0;
 }
 
+/* The light map (shim-abi section 9): a new 16 x 16 image each time; the old one goes once the frames that read it have finished. */
+int32_t cc_vk_lightmap(const uint8_t *rgba) {
+    VkDeviceMemory staging_memory;
+    VkBuffer staging = host_buffer(VK_BUFFER_USAGE_TRANSFER_SRC_BIT, rgba, 16 * 16 * 4, &staging_memory);
+    texture_t t = {.mips = 1, .width = 16, .height = 16};
+    t.image = device_image(VK_FORMAT_R8G8B8A8_UNORM, 16, 16, 1, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t.memory);
+    t.view = image_view(t.image, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+    VkCommandBuffer cmd = command_buffer();
+    begin(cmd);
+    barrier_levels(cmd, t.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                   VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1);
+    upload_chain(cmd, staging, t.image, 16, 16, 1);
+    submit_wait(cmd, "cc_vk_lightmap");
+    vkDestroyBuffer(cc_vk_state.device, staging, NULL);
+    vkFreeMemory(cc_vk_state.device, staging_memory, NULL);
+    texture_t *old = &cc_vk_state.lightmap;
+    discard((garbage_t){VK_NULL_HANDLE, old->image, old->view, old->memory, VK_NULL_HANDLE, 0});
+    *old = t;
+    return 0;
+}
+
+/* The parameter block of the frames that begin after this call (shim-abi section 9). */
+void cc_vk_params(const float *values) {
+    memcpy(cc_vk_state.params, values, sizeof cc_vk_state.params);
+}
+
 int32_t cc_vk_mesh(int32_t slot, const float *verts, int32_t vertex_count) {
     if (slot < CC_MESH_SLOT_MIN || slot > CC_MESH_SLOT_MAX || vertex_count < 0) cc_fatal("cc_vk_mesh: invalid slot or count");
     double started = stat_now();
@@ -1119,6 +1177,21 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     VkRect2D scissor = {{0, 0}, cc_vk_state.extent};
     vkCmdSetViewport(cmd, 0, 1, &viewport);
     vkCmdSetScissor(cmd, 0, 1, &scissor);
+    /* The slot's set 1: the parameters and the light map as they are now (the slot's earlier frame has finished, so both may be rewritten). */
+    void *mapped;
+    check(vkMapMemory(cc_vk_state.device, cc_vk_state.param_memory[slot], 0, sizeof cc_vk_state.params, 0, &mapped), "cc_vk_frame_begin: vkMapMemory failed");
+    memcpy(mapped, cc_vk_state.params, sizeof cc_vk_state.params);
+    vkUnmapMemory(cc_vk_state.device, cc_vk_state.param_memory[slot]);
+    VkDescriptorImageInfo light_image = {cc_vk_state.linear_sampler, cc_vk_state.lightmap.view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    VkDescriptorBufferInfo param_info = {cc_vk_state.param_buffer[slot], 0, sizeof cc_vk_state.params};
+    VkWriteDescriptorSet writes[2] = {
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 0, .descriptorCount = 1,
+         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &light_image},
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 1, .descriptorCount = 1,
+         .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .pBufferInfo = &param_info},
+    };
+    vkUpdateDescriptorSets(cc_vk_state.device, 2, writes, 0, NULL);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, cc_vk_state.layout, 1, 1, &cc_vk_state.frame_set[slot], 0, NULL);
     bound_pipeline = -1;
     bound_set = VK_NULL_HANDLE;
     stats.record_from = stat_now();
@@ -1310,6 +1383,8 @@ void cc_vk_shutdown(void) {
         free(t->pixels);
         t->pixels = NULL;
     }
+    discard((garbage_t){VK_NULL_HANDLE, cc_vk_state.lightmap.image, cc_vk_state.lightmap.view, cc_vk_state.lightmap.memory, VK_NULL_HANDLE, 0});
+    for (uint32_t i = 0; i < CC_VK_FRAMES; i++) discard((garbage_t){cc_vk_state.param_buffer[i], VK_NULL_HANDLE, VK_NULL_HANDLE, cc_vk_state.param_memory[i], VK_NULL_HANDLE, 0});
     collect_garbage(1);
     free(cc_vk_state.garbage);
     destroy_swapchain_images();
@@ -1318,6 +1393,8 @@ void cc_vk_shutdown(void) {
     vkDestroyPipelineLayout(cc_vk_state.device, cc_vk_state.layout, NULL);
     vkDestroyDescriptorPool(cc_vk_state.device, cc_vk_state.pool, NULL);
     vkDestroyDescriptorSetLayout(cc_vk_state.device, cc_vk_state.set_layout, NULL);
+    vkDestroyDescriptorSetLayout(cc_vk_state.device, cc_vk_state.frame_layout, NULL);
+    vkDestroySampler(cc_vk_state.device, cc_vk_state.linear_sampler, NULL);
     vkDestroySampler(cc_vk_state.device, cc_vk_state.sampler, NULL);
     vkDestroySampler(cc_vk_state.device, cc_vk_state.repeat_sampler, NULL);
     vkDestroySampler(cc_vk_state.device, cc_vk_state.mip_sampler, NULL);

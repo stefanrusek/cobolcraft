@@ -121,7 +121,7 @@ does not stop the server; use `shutdown`.
 ## Running the client
 
 ```sh
-build/bin/cobolcraft --name <name> [--gamedir <path>] [--world <save folder>] [--camera <x,y,z,yaw,pitch>] [--screenshot-after-frames <N>] [--screenshot-then-exit]
+build/bin/cobolcraft --name <name> [--gamedir <path>] [--world <save folder>] [--camera <x,y,z,yaw,pitch>] [--screenshot-after-frames <N>] [--screenshot-then-exit] [--light-shots <folder>] [--light-shots-time <ticks>]
 ```
 
 `--name` is required: your player name, 1 to 16 letters, digits or `_`. `--gamedir` is where the client
@@ -204,6 +204,22 @@ CC_SCREENSHOT_AT_FRAME=900 CC_SCREENSHOT_THEN_EXIT=1 build/bin/cobolcraft --name
 
 The shim calls behind it (`cc_vk_screenshot`, `cc_vk_screenshot_result`, `cc_png_write`) are in
 `specs/002-client-polish/contracts/shim-delta.md`.
+
+`--light-shots <folder>` writes one picture per lighting mode of the world shown: `<folder>/beta.png`,
+`vanilla.png` and `vibrant.png` (the folder is made; its parent must exist), and prints
+`light-shots: saved <file>` for each. `--light-shots-time <ticks>` is the time of day of the pictures (0 to 23999,
+default 6000, noon). Use it with `--world`, `--camera` and `--screenshot-then-exit`:
+
+```sh
+build/bin/cobolcraft --name Dev --gamedir /tmp/dev-gamedir --world "Scene" --camera 12.5,70,3.5,0,8 \
+  --light-shots /tmp/pictures --light-shots-time 18000 --screenshot-then-exit
+```
+
+Each picture is taken once no section has waited for meshing for 2 seconds of the frame clock. While the
+pictures are made the time of day, the day count and the cloud scroll are held at the given time, rain and
+thunder are off, the animated textures show their first step, and only the terrain, the sun, the moon, the
+stars and the clouds are drawn (no mobs, items, particles, hand or HUD), so that two runs of one build give
+the same files. Your own lighting mode is put back afterwards.
 
 ### Single-player and opening to others
 

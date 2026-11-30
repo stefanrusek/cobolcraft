@@ -161,4 +161,5 @@ allowServerListing:false
 inGameNotification:true
 telemetryOptInExtra:true
 forceUnicodeFont:true
+lightingMode:"vibrant"
 fullscreenResolution:1920x1080@60 (24bit)

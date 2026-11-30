@@ -324,6 +324,7 @@
          END-IF
      END-PERFORM
      MOVE WS-MODE TO PL-MODE(WS-PLAYER)
+     COMPUTE PL-X(WS-PLAYER) = WS-PX + 3.5
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
          MOVE WS-LAYER-SPEC(WS-I) TO WS-SPEC
          PERFORM SPEC-STATE
@@ -378,6 +379,10 @@
          CALL "TEST-ACTION" USING WS-CONN WS-ACTION WS-PX WS-Y WS-PZ WS-FACE WS-SEQ
      END-IF
      CALL "TEST-DRAIN-HUNGER" USING WS-CONN WS-TEXT-AREA
+*>   The player steps back before the ticks run: 3.5 cells from the column a drop that the second landing block pushes out of its cell towards the player (41: an item inside a
+*>   block moves to the nearest free side) comes within the pickup reach of 1 cell and is taken into the inventory, so that it no longer lies on the ground. Where a drop
+*>   starts follows the level's random stream (29 section 10.5), which other work of the level draws from too.
+     COMPUTE PL-X(WS-PLAYER) = WS-PX + 7.5
 *>   Trace: the state of the break at once (before any tick) and after every tick
      MOVE SPACES TO WS-TRACE
      MOVE 1 TO WS-TRACE-AT

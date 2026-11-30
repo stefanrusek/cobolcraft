@@ -16,7 +16,8 @@
 *>   2 CritParticle (crit, enchanted_hit, damage_indicator)   5 HugeExplosionParticle (explosion)
 *>   3 ExplodeParticle and SpitParticle (poof, spit)    6 AttackSweepParticle (sweep_attack)
 *>   7 smoke family BaseAshSmokeParticle (smoke, large_smoke, white_smoke)
-*> Block collision is not asked of the replica (the collider list is empty), light is full bright, and the
+*> Block collision is not asked of the replica (the collider list is empty), light is the
+*> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069), and the
 *> view-frustum cull and the opaque/translucent layer split of 42-1 sections 4.3 and 5.6 are not applied.
 
  IDENTIFICATION DIVISION.
@@ -359,7 +360,7 @@
 *> the clock between client ticks), eye-relative, corners (+right, -up), (+right, +up), (-right, +up),
 *> (-right, -down) with the sprite's u1,v1, u1,v0, u0,v0, u0,v1, drawn as the triangles 1 2 3, 1 3 4. The
 *> size is quadSize (the smoke family's growth rule of 42-1 section 8.5), the colour is the particle's
-*> colour times the texel, alpha the particle's, brightness 1 (full bright, sky 0). The sprite is the
+*> colour times the texel, alpha the particle's, brightness 1 (full bright, sky 0) or the lit vertex of the particle's light. The sprite is the
 *> particle's sprite index within its type's sprites of the atlas.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -412,6 +413,15 @@
  01 WS-CV                  FLOAT-LONG OCCURS 4 TIMES.
  01 WS-SR-VALUE            FLOAT-LONG.
  01 WS-SU-VALUE            FLOAT-LONG.
+ 01 WS-PT-B                FLOAT-SHORT.
+ 01 WS-PT-SKY              FLOAT-SHORT.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-LSTATE              BINARY-LONG.
+ 01 WS-LSKY                BINARY-LONG.
+ 01 WS-LBLOCK              BINARY-LONG.
+ 01 WS-LEMIT               BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-EYE-TABLE.
@@ -453,6 +463,20 @@
                      IF PQ-CLASS(WS-H) = 7
                          CALL "PASH-QUAD-SIZE" USING PCL WS-PARTIAL WS-SIZE
                      END-IF
+*>                   The light (CC-0067 FR-006; every lighting mode, CC-0069): the default light of 42-1 section 4.3, the sky and block light of the
+*>                   block that holds the position (an unloaded chunk reads as full sky, no block light), the block light raised to that block's emission, as a
+*>                   lit vertex through the light map; the huge explosion (class 5) and the sweep attack (class 6) stay full bright (42-2 3.4, 42-5).
+                     MOVE 1 TO WS-PT-B
+                     MOVE 0 TO WS-PT-SKY
+                     IF PQ-CLASS(WS-H) NOT = 5 AND PQ-CLASS(WS-H) NOT = 6
+                         COMPUTE WS-LX = FUNCTION INTEGER(PC-X)
+                         COMPUTE WS-LY = FUNCTION INTEGER(PC-Y)
+                         COMPUTE WS-LZ = FUNCTION INTEGER(PC-Z)
+                         CALL "WORLD-CELL" USING CLIENT-STATE WS-LX WS-LY WS-LZ WS-LSTATE WS-LSKY WS-LBLOCK
+                         MOVE ST-EMIT(WS-LSTATE + 1) TO WS-LEMIT
+                         COMPUTE WS-PT-B = FUNCTION MAX(WS-LBLOCK, WS-LEMIT) * 16 + 256 * WS-LSKY * 16
+                         MOVE -65536 TO WS-PT-SKY
+                     END-IF
                      COMPUTE WS-POS(1) = PC-XO + (PC-X - PC-XO) * WS-PARTIAL - L-EYE(1)
                      COMPUTE WS-POS(2) = PC-YO + (PC-Y - PC-YO) * WS-PARTIAL - L-EYE(2)
                      COMPUTE WS-POS(3) = PC-ZO + (PC-Z - PC-ZO) * WS-PARTIAL - L-EYE(3)
@@ -482,9 +506,9 @@
                          MOVE WS-CZ(WS-S) TO RL-PT-Z(RL-PT-COUNT)
                          MOVE WS-CU(WS-S) TO RL-PT-U(RL-PT-COUNT)
                          MOVE WS-CV(WS-S) TO RL-PT-V(RL-PT-COUNT)
-                         MOVE 1 TO RL-PT-B(RL-PT-COUNT)
+                         MOVE WS-PT-B TO RL-PT-B(RL-PT-COUNT)
                          MOVE PC-ALPHA TO RL-PT-A(RL-PT-COUNT)
-                         MOVE 0 TO RL-PT-SKY(RL-PT-COUNT)
+                         MOVE WS-PT-SKY TO RL-PT-SKY(RL-PT-COUNT)
                          MOVE PC-RCOL TO RL-PT-R(RL-PT-COUNT)
                          MOVE PC-GCOL TO RL-PT-G(RL-PT-COUNT)
                          MOVE PC-BCOL TO RL-PT-BLUE(RL-PT-COUNT)

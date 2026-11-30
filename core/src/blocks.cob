@@ -5,7 +5,7 @@
 *> Every change goes through BLOCK-CHANGE: Block Update to every player in the dimension whose view
 *> square (Chebyshev distance <= the configured view distance from its chunk cache center) holds the
 *> block's chunk, the acting player included, then the block is set and the changed light is sent
-*> (LIGHT-SET-BLOCK, core/src/light.cob). Changes are applied in arrival order, so two changes to one
+*> (LIGHT-SET-BLOCK, core/src/light-wire.cob). Changes are applied in arrival order, so two changes to one
 *> block leave every viewer with the last one (US4 edge case).
 *>
 *> Use Item On (BLOCK-USE-ON): on a goto_pad, with either hand, nothing is placed whatever is held

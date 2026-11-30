@@ -1,17 +1,18 @@
 *> Per-dimension chunk cache and block access (data-model §2, §3; CORESTATE.cpy CORE-CHUNKS,
 *> CELLS.cpy). Dimensions are rows of DIMENSIONS.cpy. Chunk coordinates are block >> 4 (floor
 *> division by 16); a chunk is generated on first access (WORLD-CHUNK-LOAD) and lit when it is first
-*> asked for whole (WORLD-CHUNK; light.cob) by the dimension's generator (WORLDGEN-DIM-CHUNK).
+*> asked for whole (WORLD-CHUNK; the light engine, L32-LIGHT-ROW of light-32g.cob) by the dimension's generator (WORLDGEN-DIM-CHUNK).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-RESET.
-*> No parameters: frees the memory of every cached chunk (called by CORE-WORLD-OPEN when a world was
+*> No parameters: the light engine forgets its columns (L32-CACHE-RESET) and the memory of every cached chunk is freed (called by CORE-WORLD-OPEN when a world was
 *> already open; CORE-WORLD-OPEN then empties CORE-CHUNKS).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  01 WS-ROW                 BINARY-LONG.
  PROCEDURE DIVISION.
+     CALL "L32-CACHE-RESET"
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CK-COUNT
          IF CK-USED(WS-ROW) = 1
              FREE CK-ADDR(WS-ROW)
@@ -66,28 +67,14 @@
  END PROGRAM WORLD-FIND.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. WORLD-CHUNK-LOAD.
-*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
-*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
-*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ PROGRAM-ID. WORLD-CACHE-ROW-NEW.
+*> USING dim, chunk x, chunk z (a chunk that is not cached), row out (BINARY-LONG): a new cache row for the chunk with zeroed chunk bytes, in its hash chain. The row is the one above the
+*> high-water mark CK-COUNT, else the first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- COPY DIMENSIONS.
- COPY CELLS.
- COPY GENOVER.
- COPY GENBE.
- COPY GENENT.
  01 WS-HASH                BINARY-DOUBLE.
  01 WS-BYTES               BINARY-LONG VALUE 304640.
- 01 WS-MARKER-Y            BINARY-LONG.
- 01 WS-FOUND               BINARY-LONG.
- 01 WS-EDIT-X              PIC -(9)9.
- 01 WS-EDIT-Z              PIC -(9)9.
- 01 WS-LINE                PIC X(160).
- 01 WS-LINE-LENGTH         BINARY-LONG.
- 01 WS-KEY-LENGTH          BINARY-LONG.
- 01 WS-TICKS               BINARY-LONG.
  01 WS-FATAL               PIC X(40) VALUE Z"chunk cache: 4096 chunks loaded".
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
@@ -95,10 +82,6 @@
  01 L-CZ                   BINARY-LONG.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
-     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
-     IF L-ROW > 0
-         GOBACK
-     END-IF
      IF CK-COUNT < CORE-MAX-CHUNKS
          ADD 1 TO CK-COUNT
          MOVE CK-COUNT TO L-ROW
@@ -120,6 +103,41 @@
      MOVE CK-BUCKET(WS-HASH) TO CK-NEXT(L-ROW)
      MOVE L-ROW TO CK-BUCKET(WS-HASH)
      ALLOCATE WS-BYTES CHARACTERS INITIALIZED RETURNING CK-ADDR(L-ROW)
+     GOBACK.
+ END PROGRAM WORLD-CACHE-ROW-NEW.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. WORLD-CHUNK-LOAD.
+*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
+*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
+*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY DIMENSIONS.
+ COPY CELLS.
+ COPY GENOVER.
+ COPY GENBE.
+ COPY GENENT.
+ 01 WS-MARKER-Y            BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-EDIT-X              PIC -(9)9.
+ 01 WS-EDIT-Z              PIC -(9)9.
+ 01 WS-LINE                PIC X(160).
+ 01 WS-LINE-LENGTH         BINARY-LONG.
+ 01 WS-KEY-LENGTH          BINARY-LONG.
+ 01 WS-TICKS               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
+     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
+     IF L-ROW > 0
+         GOBACK
+     END-IF
+     CALL "WORLD-CACHE-ROW-NEW" USING L-DIM L-CX L-CZ L-ROW
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
      MOVE DM-KEY-LENGTH(L-DIM) TO WS-KEY-LENGTH
      MOVE 0 TO GO-COUNT GO-LOST GB-COUNT GB-LOST GE-COUNT GE-LOST GE-BOX-COUNT GE-BOX-LOST
@@ -193,7 +211,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-CHUNK-RELEASE.
-*> USING row (BINARY-LONG) of a loaded chunk: the row leaves its hash chain, its memory is freed and
+*> USING row (BINARY-LONG) of a loaded chunk: the light engine forgets its column (L32-ROW-RELEASED), the row leaves its hash chain, its memory is freed and
 *> it is unused again (CHUNKS-UNLOAD; a later WORLD-CHUNK-LOAD may reuse it).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -205,6 +223,7 @@
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      MOVE L-ROW TO WS-ROW
+     CALL "L32-ROW-RELEASED" USING WS-ROW
      COMPUTE WS-HASH = FUNCTION MOD(73 * CK-X(WS-ROW) + 1031 * CK-Z(WS-ROW) + 7 * CK-DIM(WS-ROW),
          CORE-MAX-CHUNKS) + 1
      IF CK-BUCKET(WS-HASH) = WS-ROW
@@ -225,10 +244,18 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-CHUNK.
 *> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, generated and lit
-*> on first access.
+*> on first access by the light engine of docs/protocol/32-light-engine.md (L32-LIGHT-ROW). Before a chunk is
+*> lit its eight neighbour chunks are generated (WORLD-CHUNK-PEEK: never for a dimension the time-sliced queue
+*> or the workers generate) and left unlit; they get their light on their own first access (operator decision
+*> of 2026-11-29, CC-0068).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ 01 WS-DX                  BINARY-LONG.
+ 01 WS-DZ                  BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-NEAR                BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-CX                   BINARY-LONG.
@@ -237,7 +264,16 @@
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
      CALL "WORLD-CHUNK-LOAD" USING L-DIM L-CX L-CZ L-ROW
      IF CK-LIT(L-ROW) = 0
-         CALL "LIGHT-CHUNK" USING L-ROW
+         PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
+             PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
+                 IF WS-DX NOT = 0 OR WS-DZ NOT = 0
+                     COMPUTE WS-CX = L-CX + WS-DX
+                     COMPUTE WS-CZ = L-CZ + WS-DZ
+                     CALL "WORLD-CHUNK-PEEK" USING L-DIM WS-CX WS-CZ WS-NEAR
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+         CALL "L32-LIGHT-ROW" USING L-ROW
      END-IF
      GOBACK.
  END PROGRAM WORLD-CHUNK.
@@ -394,13 +430,13 @@
 *> USING dim, x, y, z, state (BINARY-LONG; world block position): sets the block state there. Outside
 *> the dimension's height range, or when the cell already holds that state, nothing happens.
 *> Otherwise the chunk is loaded and lit first, its changed flag is set, its per-section light source
-*> counts follow, and the light of the affected chunks is recomputed (LIGHT-BLOCK-CHANGED; inside a LIGHT-BATCH-BEGIN / -END pair once at the end).
+*> counts follow, and the light engine is told the change with the state the cell held before (LIGHT-CELL-CHANGED, docs/protocol/32-light-engine.md 8.1; inside a
+*> LIGHT-BATCH-BEGIN / -END pair the change is queued and the engine runs once at the end).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY DIMENSIONS.
  COPY CBLOCKS.
- COPY LIGHTBATCH.
  COPY CELLS.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
@@ -440,11 +476,7 @@
      END-IF
      CALL "BR-ADJUST" USING WS-ROW WS-SECTION WS-OLD L-STATE
      COMPUTE WS-CELL-Y = L-Y - DM-MIN-Y(L-DIM)
-     IF LB-DEPTH > 0
-         CALL "LIGHT-BATCH-NOTE" USING WS-ROW L-X WS-CELL-Y L-Z
-     ELSE
-         CALL "LIGHT-BLOCK-CHANGED" USING WS-ROW L-X WS-CELL-Y L-Z
-     END-IF
+     CALL "LIGHT-CELL-CHANGED" USING WS-ROW L-X WS-CELL-Y L-Z WS-OLD
      CALL "BE-BLOCK-SET" USING L-DIM L-X L-Y L-Z WS-OLD L-STATE
      CALL "Q3-POI-HOOK" USING L-DIM L-X L-Y L-Z WS-OLD L-STATE
      GOBACK.

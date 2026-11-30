@@ -56,6 +56,9 @@
  01 WS-STILL               BINARY-LONG.
  01 WS-FLOW                BINARY-LONG.
  01 WS-LAVA                BINARY-LONG.
+ 01 WS-KEEP-MODE           BINARY-LONG.
+ 01 WS-PACKED              BINARY-LONG.
+ 01 WS-SH                  PIC X(10) OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
@@ -330,6 +333,9 @@
      MOVE 12.5 TO WS-Z
      CALL "TEST-MESH-VERTEX" USING WR-OP-ADDR(WS-ROW, 1) WR-OP-COUNT(WS-ROW, 1) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
+*>   The block light term alone (what the brightness field held before CC-0066): the drawn brightness without daylight.
+     MOVE 0 TO SK-U
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      COMPUTE WS-E ROUNDED = WS-B
      MOVE WS-E TO TL-OBSERVED
      MOVE 2.5 TO WS-X
@@ -337,6 +343,9 @@
      MOVE 12.001 TO WS-Z
      CALL "TEST-MESH-VERTEX" USING WR-OP-ADDR(WS-ROW, 1) WR-OP-COUNT(WS-ROW, 1) WS-X WS-Y WS-Z
          WS-FOUND WS-B WS-U WS-V WS-SKY WS-R WS-G WS-BLUE
+*>   The block light term alone (what the brightness field held before CC-0066): the drawn brightness without daylight.
+     MOVE 0 TO SK-U
+     CALL "TEST-DRAWN" USING CLIENT-STATE WS-B WS-SKY
      COMPUTE WS-E ROUNDED = WS-B
      STRING FUNCTION TRIM(TL-OBSERVED) " " WS-E DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -473,6 +482,37 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
+*>   The face factors (10.4) with the nether table of 12 section 1.1 (CC-0067 FR-001; PL-CARDINAL 1) in the vanilla mode: the top takes
+*>   up (0.9: 230 of 255), a side up x its own factor (north 0.9 x 0.8 = 0.72: 184; west 0.9 x 0.6 = 0.54: 138). The isolated source.
+     MOVE CL-LIGHT-MODE TO WS-KEEP-MODE
+     MOVE 1 TO CL-LIGHT-MODE
+     MOVE 1 TO PL-CARDINAL
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-SECTION
+     MOVE "mesher fluid nether face table: the shade of the top, the north side and the west side of the source is 230, 184, 138"
+         TO TL-CASE
+     MOVE "T" TO TL-MODE
+     MOVE "230 184 138" TO TL-EXPECTED
+     PERFORM SHADES-TEXT
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   CC-0069: the beta mode has the face table of the vanilla mode.
+     MOVE 0 TO CL-LIGHT-MODE
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-SECTION
+     MOVE "mesher fluid nether face table in the beta mode CC-0069: the shades are 230, 184, 138 as in the vanilla mode"
+         TO TL-CASE
+     MOVE "230 184 138" TO TL-EXPECTED
+     PERFORM SHADES-TEXT
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 1 TO CL-LIGHT-MODE
+     MOVE 0 TO PL-CARDINAL
+     CALL "MESH-SECTION" USING CLIENT-STATE WS-ROW WS-SECTION
+     MOVE "mesher fluid default face table: the shade of the top, the north side and the west side of the source is 255, 204, 153"
+         TO TL-CASE
+     MOVE "255 204 153" TO TL-EXPECTED
+     PERFORM SHADES-TEXT
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE WS-KEEP-MODE TO CL-LIGHT-MODE
+     MOVE "N" TO TL-MODE
+
 *>   The sprites are found again when the atlas changes: with the still sprite renamed away, the top of the isolated source takes
 *>   the missing texture (sprite 1).
      MOVE "gone" TO AT-NAME(WS-STILL)
@@ -530,6 +570,36 @@
          MOVE "found" TO WS-TEXT
      ELSE
          MOVE "none" TO WS-TEXT
+     END-IF
+     EXIT PARAGRAPH.
+
+ SHADES-TEXT.
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 12.5 TO WS-X
+     MOVE 2.7397 TO WS-Y
+     MOVE 12.5 TO WS-Z
+     PERFORM FIND-WATER
+     PERFORM SHADE-OF
+     MOVE WS-E1 TO WS-SH(1)
+     MOVE 2.3704 TO WS-Y
+     MOVE 12.001 TO WS-Z
+     PERFORM FIND-WATER
+     PERFORM SHADE-OF
+     MOVE WS-E1 TO WS-SH(2)
+     MOVE 12.001 TO WS-X
+     MOVE 12.5 TO WS-Z
+     PERFORM FIND-WATER
+     PERFORM SHADE-OF
+     MOVE WS-E1 TO WS-SH(3)
+     STRING FUNCTION TRIM(WS-SH(1)) " " FUNCTION TRIM(WS-SH(2)) " " FUNCTION TRIM(WS-SH(3)) DELIMITED BY SIZE INTO TL-OBSERVED
+     EXIT PARAGRAPH.
+
+ SHADE-OF.
+*>   The shade byte of the sky term of a lit vertex (shim-abi section 9): -(1 + shade + 256 x occlusion).
+     MOVE 999 TO WS-E1
+     IF WS-FOUND = 1
+         COMPUTE WS-PACKED = 0 - WS-SKY - 1
+         COMPUTE WS-E1 = FUNCTION MOD(WS-PACKED, 256)
      END-IF
      EXIT PARAGRAPH.
 
