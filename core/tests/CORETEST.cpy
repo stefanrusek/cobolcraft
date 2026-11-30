@@ -1,5 +1,7 @@
-*> Test helpers of the core package (test infrastructure, excluded from coverage). COPY this after
-*> the END PROGRAM of a test program; it adds these programs to the test executable:
+*> Test helpers of the core package (test infrastructure, excluded from coverage). A test program COPYs this after its
+*> END PROGRAM. The programs below are compiled once per build tree, by core/tests/coretest.cob (CC-0092), into
+*> build/core/tests/coretest.o, which tools/package.mk links into every core test program: only that file defines
+*> CORETEST-OBJECT, so a test program's own COPY adds nothing (>>IF below). These programs are then in the test executable:
 *>   TEST-LOAD-HEX USING path (PIC X(256)), PB-BUFFER: replaces the buffer content with the bytes
 *>     of a hex fixture (contracts/proto-api.md §3: whitespace-separated hex, "#" comments).
 *>   TEST-SETTINGS USING CORE-SETTINGS: the operator-surface §2 defaults, with extra dimensions off
@@ -121,6 +123,7 @@
 *>   TEST-PACK-RESPONSE USING connection id, action (0 to 7): feeds the configuration Resource
 *>     Pack Response fixture of that action (pack id 00112233-4455-6677-8899-aabbccddeeff).
 
+ >>IF CORETEST-OBJECT IS DEFINED
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LOAD-HEX.
  ENVIRONMENT DIVISION.
@@ -2468,3 +2471,4 @@
      CALL "PB-FREE" USING PK-BUFFER
      GOBACK.
  END PROGRAM TEST-DRAIN-PARTICLES.
+ >>END-IF

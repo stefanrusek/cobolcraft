@@ -1,6 +1,10 @@
 # Shared rules of the package Makefiles (contracts/test-harness.md §2). A package Makefile sets
 # PKG, LIBNAME, SRC (production sources, the coverage set), TESTS (test program sources), INCLUDES,
 # DEPLIBS (the dependency packages' lib outputs, dependents first) and LDLIBS, then includes this.
+# Optional: TEST_HELPERS, test helper sources (tests/<name>.cob) compiled once per build tree into
+# <build>/<pkg>/tests/<name>.o and linked into every test program, as testassert.o is (CC-0092: the core's
+# CORETEST.cpy helpers, compiled through tests/coretest.cob, in place of 55 programs translated and compiled
+# again in each of the core's test programs).
 #
 # Targets: lib (archive of every SRC object except src/main.cob), shlib (the same objects as a shared
 # library, linked against the dependency packages' shared libraries), tests (one program per TESTS
@@ -68,7 +72,36 @@ CFLAGS   += --coverage
 LDCOV    := --coverage
 endif
 
-LINT_FILES  ?= $(SRC) $(TESTS)
+TEST_HELPERS ?=
+LINT_FILES  ?= $(SRC) $(TESTS) $(TEST_HELPERS)
+
+# ccache (CC-0093, optional): with CC_CCACHE=1, or CC_CCACHE unset (auto) and ccache on PATH, every C compile goes
+# through ccache: the C that cobc generates (COB_CC) and the C sources. CC_CCACHE=0 turns it off. The cache is ccache's own
+# (~/Library/Caches/ccache unless CCACHE_DIR says otherwise), so worktrees share it. To make two compiles of one source the
+# same compile for ccache:
+# - cobc names the C after a temporary file (cob<pid>_0.c, whose headers it includes by that name), so a COBOL source is
+#   translated (cobc -C) into a C file of a fixed name under <build>/<pkg>/c/ first, and cobc then compiles that file;
+# - SOURCE_DATE_EPOCH fixes the compile date and time cobc writes into the module (nothing here reads WHEN-COMPILED);
+# - CCACHE_BASEDIR (the repository) makes the absolute paths of the command line (-I, the C file) relative, so that
+#   another worktree's compile of the same source can hit.
+# Without ccache the recipes are the one-step compiles of before. Evaluated when a recipe runs, so build/local.mk may set it.
+CC_CCACHE   ?= auto
+CCACHE_BIN  := $(shell which ccache 2>/dev/null)
+CCACHE_ON    = $(if $(filter 1,$(CC_CCACHE)),1,$(if $(filter auto,$(CC_CCACHE)),$(if $(CCACHE_BIN),1)))
+COB_CC_BASE ?= clang
+CCACHE_ENV   = COB_CC="ccache $(COB_CC_BASE)" SOURCE_DATE_EPOCH=1700000000 CCACHE_BASEDIR=$(REPO)
+CLANG_C      = $(if $(CCACHE_ON),CCACHE_BASEDIR=$(REPO) ccache )clang
+# $(call COBC_O,flags): the object $@ of the COBOL source $<, dependency file next to it. $(call COBC_X,flags,link inputs):
+# the program $@. CGEN_C is the C file of the ccache path for the target.
+# The C file is named relative to the package directory when the build tree is in the repository: cobc writes that name into
+# the #line directives of a coverage build, so two worktrees then write the same text.
+CC_EMPTY    :=
+CC_SPACE    := $(CC_EMPTY) $(CC_EMPTY)
+CGEN_UPS    := $(subst $(CC_SPACE),/,$(patsubst %,..,$(subst /, ,$(patsubst $(REPO)/%,%,$(CURDIR)))))
+CGEN_ROOT   := $(if $(filter $(REPO)/%,$(OUT)),$(CGEN_UPS)/$(patsubst $(REPO)/%,%,$(OUT)),$(OUT))/c
+CGEN_C       = $(CGEN_ROOT)/$(patsubst $(OUT)/%,%,$(basename $@)).c
+COBC_O       = $(if $(CCACHE_ON),mkdir -p $(dir $(CGEN_C)) && $(CCACHE_ENV) cobc -C $(1) -MF $(@:.o=.d) -MT $@ -o $(CGEN_C) $< && $(CCACHE_ENV) cobc -c $(1) -o $@ $(CGEN_C),cobc -c $(1) -MF $(@:.o=.d) -MT $@ -o $@ $<)
+COBC_X       = $(if $(CCACHE_ON),mkdir -p $(dir $(CGEN_C)) && $(CCACHE_ENV) cobc -C -x $(1) -MF $@.d -MT $@ -o $(CGEN_C) $< && $(CCACHE_ENV) cobc -x $(1) -o $@ $(CGEN_C) $(2),cobc -x $(1) -MF $@.d -MT $@ -o $@ $< $(2))
 LIB_SRC     := $(filter-out src/main.cob,$(SRC))
 OBJS        := $(patsubst src/%,$(OBJ)/%.o,$(basename $(LIB_SRC)))
 TEST_PROGS  := $(patsubst tests/%,$(TOUT)/%,$(basename $(TESTS)))
@@ -76,6 +109,7 @@ TEST_PROGS  := $(patsubst tests/%,$(TOUT)/%,$(basename $(TESTS)))
 GENDIR      := $(BUILD)/gen/$(PKG)/tests
 GEN_PROGS   := $(patsubst $(GENDIR)/%,$(TOUT)/%,$(basename $(wildcard $(GENDIR)/*.cob)))
 TESTASSERT  := $(TOUT)/testassert.o
+HELPER_OBJS := $(patsubst tests/%.cob,$(TOUT)/%.o,$(TEST_HELPERS))
 FPFAST_STAMP := $(OUT)/fpfast-$(FPFAST)-$(words $(FPFAST_NAMES) $(FPFAST_INTRINSICS) $(FPFAST_PLAIN)).stamp
 COPT_STAMP  := $(OUT)/copt$(COPT).stamp
 # The shared library of the package and those of the packages it links (DEPLIBS, dependents first).
@@ -122,7 +156,7 @@ $(FPFAST_STAMP):
 $(OBJ)/%.o: src/%.cob $(FPFAST_STAMP)
 	@mkdir -p $(dir $@)
 	@rm -f $(@:.o=.gcda)
-	cobc -c $(COBFLAGS) -MF $(@:.o=.d) -MT $@ -o $@ $<
+	$(call COBC_O,$(COBFLAGS))
 
 $(COPT_STAMP):
 	@mkdir -p $(dir $@)
@@ -132,19 +166,25 @@ $(COPT_STAMP):
 $(OBJ)/%.o: src/%.c $(COPT_STAMP)
 	@mkdir -p $(dir $@)
 	@rm -f $(@:.o=.gcda)
-	clang -c $(CFLAGS) -MMD -MF $(@:.o=.d) -o $@ $<
+	$(CLANG_C) -c $(CFLAGS) -MMD -MF $(@:.o=.d) -o $@ $<
 
 $(TESTASSERT): $(TESTLIB)/testassert.cob $(FPFAST_STAMP)
 	@mkdir -p $(dir $@)
-	cobc -c $(COBFLAGS) -I $(TESTLIB) -MF $(@:.o=.d) -MT $@ -o $@ $<
+	$(call COBC_O,$(COBFLAGS) -I $(TESTLIB))
 
-$(TOUT)/%: tests/%.cob $(TESTASSERT) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
+# A static pattern rule, so that make 3.81 (macOS) does not take $(TOUT)/% (a test program) for a helper object.
+$(HELPER_OBJS): $(TOUT)/%.o: tests/%.cob $(FPFAST_STAMP)
 	@mkdir -p $(dir $@)
-	cobc -x $(COBFLAGS) -I $(TESTLIB) -MF $@.d -MT $@ -o $@ $< $(TESTASSERT) $(SHLIB) $(DEPSHLIBS) $(LDLIBS)
+	@rm -f $(@:.o=.gcda)
+	$(call COBC_O,$(COBFLAGS) -I $(TESTLIB))
 
-$(TOUT)/%: $(GENDIR)/%.cob $(TESTASSERT) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
+$(TOUT)/%: tests/%.cob $(TESTASSERT) $(HELPER_OBJS) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
-	cobc -x $(COBFLAGS) -I $(TESTLIB) -MF $@.d -MT $@ -o $@ $< $(TESTASSERT) $(SHLIB) $(DEPSHLIBS) $(LDLIBS)
+	$(call COBC_X,$(COBFLAGS) -I $(TESTLIB),$(TESTASSERT) $(HELPER_OBJS) $(SHLIB) $(DEPSHLIBS) $(LDLIBS))
+
+$(TOUT)/%: $(GENDIR)/%.cob $(TESTASSERT) $(HELPER_OBJS) $(FPFAST_STAMP) | $(SHLIB) $(DEPSHLIBS)
+	@mkdir -p $(dir $@)
+	$(call COBC_X,$(COBFLAGS) -I $(TESTLIB),$(TESTASSERT) $(HELPER_OBJS) $(SHLIB) $(DEPSHLIBS) $(LDLIBS))
 
 $(TOUT)/%: tests/%.c $(COPT_STAMP) | $(SHLIB) $(DEPSHLIBS)
 	@mkdir -p $(dir $@)
@@ -152,7 +192,7 @@ $(TOUT)/%: tests/%.c $(COPT_STAMP) | $(SHLIB) $(DEPSHLIBS)
 
 # The dependency files of earlier compiles. A copybook or header that was deleted since is no error:
 # the source that named it is rebuilt (and fails there if it still names it).
--include $(OBJS:.o=.d) $(TESTASSERT:.o=.d) $(addsuffix .d,$(TEST_PROGS) $(GEN_PROGS))
+-include $(OBJS:.o=.d) $(TESTASSERT:.o=.d) $(HELPER_OBJS:.o=.d) $(addsuffix .d,$(TEST_PROGS) $(GEN_PROGS))
 %.cpy: ;
 %.CPY: ;
 %.h: ;
