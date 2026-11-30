@@ -50,6 +50,9 @@
     05 FILLER              PIC X(32) VALUE "WaterloggedTransparentBlock".
     05 FILLER              PIC X(32) VALUE "StainedGlassBlock".
 *>  CropBlock extends VegetationBlock (29b part 1 section 6); its outline at age 7 is the full column (wheat).
+*>  A block with no collision that holds no fluid lets the sky through (24 part 2 section 5.3: plants, flowers, mushrooms, torches, signs, rails, wheat, vines: 0).
+*>  The plants whose outline is the full cube by the offset rule of 51 get that 0 from the VegetationBlock rule through the classes listed here. The cobweb (WebBlock:
+*>  outline a full cube, dampening 1 by the table), leaves and the liquids keep 1.
     05 FILLER              PIC X(32) VALUE "CropBlock".
  01 WS-NAME-TABLE REDEFINES WS-NAMES.
     05 WS-NAME             PIC X(32) OCCURS 39 TIMES.
