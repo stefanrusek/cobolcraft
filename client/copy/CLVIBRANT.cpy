@@ -88,9 +88,27 @@
  78 VB-NIGHT-R              VALUE 0.70.
  78 VB-NIGHT-G              VALUE 0.82.
  78 VB-NIGHT-B              VALUE 1.00.
-*> The factor on the sun's and the moon's sprite (disc and halo) in the HDR picture (1 in the other modes).
- 78 VB-DISC-SUN             VALUE 1.
+*> The factor on the sun's and the moon's sprite (disc and halo) in the HDR picture (1 in the other modes); the sun's sprite is also
+*> tinted by its height: VB-DISC-LOW-* at the horizon and below, white from the elevation sine VB-WARM-HIGH, linear between them.
+ 78 VB-DISC-SUN             VALUE 1.4.
  78 VB-DISC-MOON            VALUE 0.85.
+ 78 VB-DISC-LOW-R           VALUE 1.00.
+ 78 VB-DISC-LOW-G           VALUE 0.92.
+ 78 VB-DISC-LOW-B           VALUE 0.75.
+*> The glow of the sky round a low sun (sky-render.cob SKY-GLOW-MESH): a fan in the sun's frame whose centre is the horizon point
+*> under the sun, 100 away, and whose ring lies VB-GLOW-NEAR away, VB-GLOW-WIDE to each side along the horizon and VB-GLOW-TALL up and
+*> down; the colour VB-GLOW-*, the alpha VB-GLOW-ALPHA at the centre while the sun's elevation sine is VB-GLOW-PEAK, falling to 0 over
+*> VB-GLOW-ABOVE above it and VB-GLOW-BELOW under it, and 0 on the ring.
+ 78 VB-GLOW-ALPHA           VALUE 0.70.
+ 78 VB-GLOW-PEAK            VALUE 0.05.
+ 78 VB-GLOW-ABOVE           VALUE 0.40.
+ 78 VB-GLOW-BELOW           VALUE 0.25.
+ 78 VB-GLOW-R               VALUE 1.00.
+ 78 VB-GLOW-G               VALUE 0.55.
+ 78 VB-GLOW-B               VALUE 0.22.
+ 78 VB-GLOW-WIDE            VALUE 160.
+ 78 VB-GLOW-TALL            VALUE 70.
+ 78 VB-GLOW-NEAR            VALUE 60.
 *> The light in the air (CC-0071): along the first VB-AIR-REACH blocks of the way from the eye to a surface, the lit air adds the
 *> direct light x strength x (VB-AIR-OPEN + (1 - VB-AIR-OPEN) x (1 - the way's lit share) cubed) x (1 + VB-AIR-FORWARD x (cosine of
 *> the angle to the light, to the power 8)) x (1 - exp(-4 x lit length / VB-AIR-REACH)): a wholly lit way (open ground) keeps the

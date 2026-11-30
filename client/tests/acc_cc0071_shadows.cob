@@ -34,6 +34,8 @@
  01 WS-BY                  BINARY-LONG.
  01 WS-BZ                  BINARY-LONG.
  01 WS-E                   PIC -(6)9 OCCURS 6 TIMES.
+ 01 WS-PX                  PIC -(6)9.9.
+ 01 WS-PZ                  PIC -(6)9.9.
  01 WS-LINE                PIC X(257).
  01 WS-RUN                 PIC X(12).
  01 WS-TIME                BINARY-LONG.
@@ -200,6 +202,42 @@
      MOVE "morning/vibrant.png" TO WS-PIC-A
      MOVE "morning/vanilla.png" TO WS-PIC-B
      MOVE "500 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+
+*>   An entity outside the camera's view casts its shadow into it: a sodgrazer floats 12 blocks above the camera (which looks down, so
+*>   the figure is behind it and the frustum cull drops it from the view), 6 blocks west of the pillar; at noon its shadow lies right
+*>   under it on the platform (a block is 28.5 pixels: 171 pixels right of the picture's centre).
+     MOVE LOW-VALUES TO WS-LINE
+     COMPUTE WS-PX = WS-BX - 5.5
+     COMPUTE WS-E(2) = WS-BY + 64
+     COMPUTE WS-PZ = WS-BZ + 0.5
+     STRING "summon cobolcraft:sodgrazer " FUNCTION TRIM(WS-PX) " " FUNCTION TRIM(WS-E(2)) " " FUNCTION TRIM(WS-PZ)
+         " {NoAI:1b,NoGravity:1b}" DELIMITED BY SIZE INTO WS-LINE
+     CALL "CORE-CONSOLE" USING WS-LINE
+     MOVE 1 TO CL-CMP-ENTITIES
+     MOVE "entity" TO WS-RUN
+     MOVE 6000 TO WS-TIME
+     PERFORM RUN-SHOTS
+     MOVE 0 TO CL-CMP-ENTITIES
+     MOVE "acceptance CC-0071 shadows: Given a sodgrazer floats behind the camera, 12 blocks above it Then the replica has it at that height" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     COMPUTE TL-EXPECTED-N = WS-BY + 64
+     MOVE 0 TO TL-OBSERVED-N
+     PERFORM VARYING WS-N FROM 1 BY 1 UNTIL WS-N > EN-COUNT
+         IF EN-USED(WS-N) = 1 AND EN-Y(WS-N) > WS-BY + 60
+             COMPUTE TL-OBSERVED-N = EN-Y(WS-N)
+         END-IF
+     END-PERFORM
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0071 shadows: Given the sodgrazer behind the camera at noon Then in vibrant the ground under it (its shadow) is at most 0.8 of the ground beside it" TO TL-CASE
+     MOVE "entity/vibrant.png" TO WS-PIC-A WS-PIC-B
+     MOVE "590 232 16 16" TO WS-RECT-A
+     MOVE "590 310 16 16" TO WS-RECT-B
+     MOVE "0 800" TO WS-RANGE
+     PERFORM RUN-COMPARE
+     MOVE "acceptance CC-0071 shadows: Given the sodgrazer behind the camera Then in vanilla the ground under it is as bright as beside it (within 3 %)" TO TL-CASE
+     MOVE "entity/vanilla.png" TO WS-PIC-A WS-PIC-B
+     MOVE "970 1030" TO WS-RANGE
      PERFORM RUN-COMPARE
 
 *>   CC-0071, bloom: a closed hall (no sky light) with a lit glowtube in the middle of its far wall, 7.5 blocks in front of the camera
