@@ -99,3 +99,17 @@ Test programs are split into three tiers by cost. Tier 1 is unit tests. Tier 2 i
 - Operator's remark: the unit tier's own build and start-up cost is not solved by tiers alone.
 - A line covered only by a tier 2 test needs no unit test. Tier 2 counts for coverage (decided 2026-11-30).
 - CC-0080 (world templates) lowers the cost of tier 3 but does not change the tiers.
+
+### Coverage gap measurement (2026-11-30, Linux container, gcc coverage build, 2 CPUs, 4 jobs)
+
+- Programs that open no world at all (1,888 of 2,865; all packages): 68,141 production lines uncovered in 419 files, 66,492 of them in core
+  (core: 211,357 executable lines, 69.1 % covered). Largest: `cmds-*.cob` (about 10,000), `be-31-*.cob`, features, structures, redstone,
+  portals. Wall 2,480 s from a clean build, of which the tests sum to 4,793 s (about 1,200 s at 4 jobs); the rest is building.
+- Adding the world-opening programs that generate no standard spawn area (871: the `NOSPAWN.cpy` users and those on the fast world type or
+  superflat): 5,863 lines uncovered (core 4,515, shim 984 of which `cc_vk.c` 754, client 263, server 82, extract 10, formats 7, content 2).
+  Largest in core: `portal-39*.cob` (about 1,050), `redstone-live*.cob` (about 900), `brush-use.cob` 372, `raid-io.cob` 256, `portals.cob`
+  203, `end-gateway.cob` 124. These 871 programs sum to 9,476 s; 31 of them take 60 s or more and sum to 5,225 s (`test_cmd_locate_gen`
+  801 s, `test_struct_jigsaw_real` 491 s, `test_cmd_locate_equiv` 324 s, `test_struct_tpl_real` 290 s).
+- About 114 programs generate a standard spawn area (`PT-OPEN`, or `"standard"` without the stand-in); with convergence they are tier 3.
+- Limits of the measurement: 46 unit cases fail in this container (missing inputs such as the Faithful pack, a writable-folder check as
+  root), and the window and Vulkan shim code does not run here, so part of the shim and client gap is the container's, not the suite's.
