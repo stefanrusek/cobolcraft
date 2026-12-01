@@ -34,6 +34,7 @@ project: CobolCraft
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -81,6 +82,19 @@ project: CobolCraft
 | [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
 | [CC-0078](../CC-0078-exporter-takes-the-launcher-assets-folder-for-sound.md) | The extraction tool takes the launcher's assets folder and writes the game's sound data into the generated tree | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0085](../CC-0085-small-area-behaviour-tests-move-to-in-game-tests.md) | Small-area behaviour tests move from world tests to in-game tests | feature | stefanrusek |  | --- |
+| [CC-0086](../CC-0086-world-generation-is-its-own-package.md) | World generation is its own package | feature | stefanrusek |  | --- |
+| [CC-0087](../CC-0087-convergence-tests-pin-their-seed-and-do-not-sleep.md) | Convergence tests pin their world seed and do not wait in sleeps | feature | stefanrusek |  | --- |
+| [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
+
+### ready
+
+| ID | Title | Type | Owner | Blocked | PR |
+|---|---|---|---|---|---|
+| [CC-0081](../CC-0081-the-gate-runs-tests-in-tiers.md) | The gate runs tests in four tiers and only the cheap tiers count for coverage | feature | stefanrusek |  | --- |
+| [CC-0082](../CC-0082-redundant-expensive-tests-are-purged.md) | Redundant expensive tests are purged by fixed rules and unit tests carry the coverage | feature | stefanrusek |  | --- |
+| [CC-0083](../CC-0083-an-intermediate-gate-runs-only-reachable-tests.md) | An intermediate gate runs only the tests a change can reach | feature | stefanrusek |  | --- |
+| [CC-0084](../CC-0084-in-game-tests-run-from-test-blocks-on-one-server.md) | In-game tests run from test blocks on one server and one superflat world | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
@@ -116,6 +130,7 @@ project: CobolCraft
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+| [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

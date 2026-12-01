@@ -198,26 +198,141 @@
  PROGRAM-ID. TEST-OPEN-WORLD-IN.
 *> USING CORE-SETTINGS, folder (PIC X(64), space padded): removes the folder, then CORE-WORLD-OPEN on it. A test that must not share the world folder of the
 *> other test programs (build/core-test-world) opens its own.
+*> World templates (CC-0080, specs/007-test-world-templates; tools/testlib/worldtpl.sh): unless the environment variable CC_WORLD_TEMPLATES is 0, the seed text is empty (a random seed), the
+*> program set WT-FRESH (WORLDTPL.cpy) or COBOLCRAFT_BUILD is unset, the store <build>/world-templates is asked first for a world saved by an earlier open with the same key (the settings
+*> record, GQ-SP-PIN, GQ-WORKERS, ND-PLACEHOLDER, FLAT-SETTINGS, the libraries and the generated packs). On a hit the folder becomes a copy of that template and CORE-WORLD-OPEN loads it as any existing world
+*> (created flag 0). On a miss the world is created as before, then saved and stored as the template. Any failure of the mechanism creates the world as before. One line
+*> "WORLD-TEMPLATE <what> <seconds>s <key>" (key digest, - if none) is displayed for a templated open, by worldtpl.sh show.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-PATH                PIC X(64).
- 01 WS-COMMAND             PIC X(80).
+ 01 WS-COMMAND             PIC X(2400).
  01 WS-CREATED             BINARY-LONG.
+ 01 WS-ENV                 PIC X(256).
+ 01 WS-BUILD               PIC X(1024).
+ 01 WS-KEY-FILE            PIC X(100).
+ 01 WS-KEY-DATA.
+    05 WS-KEY-SETTINGS        PIC X(3829).
+    05 WS-KEY-PIN             BINARY-LONG.
+    05 WS-KEY-WORKERS         BINARY-LONG.
+    05 WS-KEY-PLACEHOLDER     BINARY-LONG.
+ 01 WS-ACCESS              PIC X COMP-X VALUE 2.
+ 01 WS-DENY                PIC X COMP-X VALUE 0.
+ 01 WS-DEVICE              PIC X COMP-X VALUE 0.
+ 01 WS-HANDLE              PIC X(4).
+ 01 WS-OFFSET              PIC X(8) COMP-X.
+ 01 WS-COUNT               PIC X(4) COMP-X.
+ 01 WS-FLAGS               BINARY-CHAR UNSIGNED.
+ 01 WS-APPLIES             BINARY-LONG.
+ 01 WS-STEP                BINARY-LONG.
+ 01 WS-RC                  BINARY-LONG.
+ 01 WS-PID                 BINARY-LONG.
+ 01 WS-PID-TEXT            PIC 9(10).
+ 01 WS-T0                  BINARY-LONG.
+ 01 WS-T1                  BINARY-LONG.
+ 01 WS-WHAT                PIC X(16).
+ 01 WS-SECONDS             PIC Z(5)9.
  COPY GENQUEUE.
+ COPY NETHERDIM.
+ COPY FLATSET.
+ COPY WORLDTPL.
  LINKAGE SECTION.
  COPY COREAPI.
  01 L-FOLDER               PIC X(64).
  PROCEDURE DIVISION USING CORE-SETTINGS L-FOLDER.
+     MOVE FUNCTION SECONDS-PAST-MIDNIGHT TO WS-T0
      MOVE SPACES TO WS-PATH WS-COMMAND
      STRING FUNCTION TRIM(L-FOLDER) X"00" DELIMITED BY SIZE INTO WS-PATH
-     STRING "rm -rf " FUNCTION TRIM(L-FOLDER) DELIMITED BY SIZE INTO WS-COMMAND
-     CALL "SYSTEM" USING WS-COMMAND
 *>   The tests build around the origin, so the spawn search of a standard world stays centred on chunk (0, 0) as before lane p45i (the noise finder's origin chunk is far from it);
 *>   a test of the origin search itself sets GQ-SP-PIN to 2 first.
      IF GQ-SP-PIN = 0
          MOVE 1 TO GQ-SP-PIN
      END-IF
+*>   WS-STEP: 0 no template (create), 1 hit (load the copy), 2 miss with the lock held (create, save, store).
+     MOVE 0 TO WS-STEP
+     MOVE "off" TO WS-WHAT
+     MOVE 1 TO WS-APPLIES
+     MOVE SPACES TO WS-ENV WS-BUILD
+     ACCEPT WS-ENV FROM ENVIRONMENT "CC_WORLD_TEMPLATES"
+     IF WS-ENV(1:1) = "0"
+         MOVE 0 TO WS-APPLIES
+     END-IF
+     ACCEPT WS-BUILD FROM ENVIRONMENT "COBOLCRAFT_BUILD"
+     IF WS-BUILD = SPACES OR CS-SEED-TEXT = SPACES OR WT-FRESH NOT = 0
+         MOVE 0 TO WS-APPLIES
+     END-IF
+     IF WS-APPLIES = 1
+         MOVE SPACES TO WS-KEY-FILE
+         STRING FUNCTION TRIM(L-FOLDER) ".tplkey" X"00" DELIMITED BY SIZE INTO WS-KEY-FILE
+         MOVE CORE-SETTINGS TO WS-KEY-SETTINGS
+         MOVE GQ-SP-PIN TO WS-KEY-PIN
+         MOVE GQ-WORKERS TO WS-KEY-WORKERS
+         MOVE ND-PLACEHOLDER TO WS-KEY-PLACEHOLDER
+         CALL "CBL_CREATE_FILE" USING WS-KEY-FILE WS-ACCESS WS-DENY WS-DEVICE WS-HANDLE
+         IF RETURN-CODE NOT = 0
+             MOVE 0 TO WS-APPLIES
+         ELSE
+             MOVE 0 TO WS-OFFSET WS-FLAGS
+             MOVE FUNCTION LENGTH(WS-KEY-DATA) TO WS-COUNT
+             CALL "CBL_WRITE_FILE" USING WS-HANDLE WS-OFFSET WS-COUNT WS-FLAGS WS-KEY-DATA
+*>           then the whole flat generator settings record (FLATSET.cpy), after the settings and the globals
+             MOVE FUNCTION LENGTH(WS-KEY-DATA) TO WS-OFFSET
+             MOVE FUNCTION LENGTH(FLAT-SETTINGS) TO WS-COUNT
+             CALL "CBL_WRITE_FILE" USING WS-HANDLE WS-OFFSET WS-COUNT WS-FLAGS FLAT-SETTINGS
+             CALL "CBL_CLOSE_FILE" USING WS-HANDLE
+         END-IF
+     END-IF
+     IF WS-APPLIES = 1
+         CALL STATIC "getpid" RETURNING WS-PID
+         MOVE WS-PID TO WS-PID-TEXT
+         STRING "sh tools/testlib/worldtpl.sh fetch '" FUNCTION TRIM(L-FOLDER) ".tplkey' '" FUNCTION TRIM(L-FOLDER) "' '"
+             FUNCTION TRIM(CS-GENERATED-DIR) "' " WS-PID-TEXT X"00" DELIMITED BY SIZE INTO WS-COMMAND
+         CALL "SYSTEM" USING WS-COMMAND
+         MOVE RETURN-CODE TO WS-RC
+         IF WS-RC > 255
+             DIVIDE WS-RC BY 256 GIVING WS-RC
+         END-IF
+         EVALUATE WS-RC
+             WHEN 0
+                 MOVE 1 TO WS-STEP
+                 MOVE "hit" TO WS-WHAT
+             WHEN 10
+                 MOVE 2 TO WS-STEP
+                 MOVE "miss" TO WS-WHAT
+             WHEN OTHER
+                 MOVE "fallback" TO WS-WHAT
+         END-EVALUATE
+     END-IF
+     IF WS-STEP NOT = 1
+         MOVE SPACES TO WS-COMMAND
+         STRING "rm -rf " FUNCTION TRIM(L-FOLDER) X"00" DELIMITED BY SIZE INTO WS-COMMAND
+         CALL "SYSTEM" USING WS-COMMAND
+     END-IF
      CALL "CORE-WORLD-OPEN" USING WS-PATH CORE-SETTINGS WS-CREATED
+     IF WS-STEP = 2
+         CALL "CORE-SAVE"
+         MOVE SPACES TO WS-COMMAND
+         STRING "sh tools/testlib/worldtpl.sh store '" FUNCTION TRIM(L-FOLDER) ".tplkey' '" FUNCTION TRIM(L-FOLDER) "'" X"00"
+             DELIMITED BY SIZE INTO WS-COMMAND
+         CALL "SYSTEM" USING WS-COMMAND
+         MOVE RETURN-CODE TO WS-RC
+         IF WS-RC = 0
+             MOVE "stored" TO WS-WHAT
+         ELSE
+             MOVE "miss-unstored" TO WS-WHAT
+         END-IF
+     END-IF
+     IF WS-WHAT NOT = "off"
+         MOVE FUNCTION SECONDS-PAST-MIDNIGHT TO WS-T1
+         IF WS-T1 < WS-T0
+             ADD 86400 TO WS-T1
+         END-IF
+         COMPUTE WS-SECONDS = WS-T1 - WS-T0
+         MOVE SPACES TO WS-COMMAND
+         STRING "sh tools/testlib/worldtpl.sh show '" FUNCTION TRIM(L-FOLDER) ".tplkey' '" FUNCTION TRIM(WS-WHAT) "' '"
+             FUNCTION TRIM(WS-SECONDS) "'" X"00" DELIMITED BY SIZE INTO WS-COMMAND
+         CALL "SYSTEM" USING WS-COMMAND
+     END-IF
      GOBACK.
  END PROGRAM TEST-OPEN-WORLD-IN.
 

@@ -39,7 +39,10 @@
     05 FILLER              PIC X(40) VALUE "minecraft:block_blob".
  01 WS-NAME-T REDEFINES WS-NAMES.
     05 WS-NAME             PIC X(40) OCCURS 6 TIMES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE "standard" TO CS-WORLD-TYPE

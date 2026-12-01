@@ -156,3 +156,7 @@ $(TOUT)/%: tests/%.c $(COPT_STAMP) | $(SHLIB) $(DEPSHLIBS)
 %.cpy: ;
 %.CPY: ;
 %.h: ;
+
+# Machine-local overrides (git-ignored, absent on a normal checkout): a porting layer for a machine that is not
+# the macOS this build targets. Nothing in the repository writes it.
+-include $(REPO)/build/local.mk

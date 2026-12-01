@@ -374,7 +374,10 @@
  01 WS-BAD                 BINARY-LONG.
  01 WS-SEEN                BINARY-LONG.
  01 WS-CASE                PIC X(200).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

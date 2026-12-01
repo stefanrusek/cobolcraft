@@ -19,7 +19,10 @@
  01 WS-TOTAL-BASE          BINARY-LONG.
  01 WS-AIR-BEFORE          BINARY-LONG.
  01 WS-AIR-LOST            BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE "core/tests/fixtures/covb-drip" TO WS-DIR
      CALL "TEST-SETTINGS" USING CORE-SETTINGS

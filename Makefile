@@ -74,8 +74,11 @@ lint:
 # $(COVBUILD)/convergence/obj).
 # An instrumented test program also writes its own .gcda into the package folder it ran from; a stale
 # one makes the forked children of a changed test print gcov merge errors, so both are cleared.
+# A gate run starts with no world templates (tools/testlib/worldtpl.sh): the first test program per key generates
+# its world in this instrumented run, so world generation stays covered and no template carries a stale world in.
 coverage:
 	if [ -d $(COVBUILD) ]; then find $(COVBUILD) -name '*.gcda' -delete; fi
+	rm -rf $(COVBUILD)/world-templates
 	find $(PKGS) tests/convergence -maxdepth 1 -name '*.gcda' -delete
 	$(PYTHON) tools/runtests.py --coverage --build $(COVBUILD) $(PKGS) convergence
 	$(PYTHON) tools/coverage.py --build $(COVBUILD) $(PKGS)
@@ -94,6 +97,7 @@ gate-$(1):
 	$$(foreach d,$$(DEPS_$(1)),$$(MAKE) -j $$(JOBS) -C $$(d) lib BUILD=$$(BUILD) &&) true
 	$$(MAKE) -j $$(JOBS) -C $(1) $$(TARGETS_$(1)) BUILD=$$(BUILD)
 	if [ -d $$(COVBUILD)/$(1) ]; then find $$(COVBUILD)/$(1) -name '*.gcda' -delete; fi
+	rm -rf $$(COVBUILD)/world-templates
 	find $(1) -maxdepth 1 -name '*.gcda' -delete
 	$$(PYTHON) tools/runtests.py --coverage --build $$(COVBUILD) $(1)
 	$$(PYTHON) tools/coverage.py --build $$(COVBUILD) $(1)
