@@ -681,12 +681,16 @@
      END-PERFORM
      MOVE 1 TO RL-CULL-PLANE(1)
      MOVE 0 TO RL-MR-PAD(1) RL-MR-PAD(2) RL-MR-PAD(3) RL-MR-PAD(4)
+     MOVE 10 TO WS-OX
+     MOVE -100 TO WS-OY
+     MOVE -8 TO WS-OZ
+     CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
      MOVE -100 TO WS-OX
-     MOVE -8 TO WS-OY WS-OZ
+     MOVE -8 TO WS-OY
      CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
      MOVE 10 TO WS-OX
      CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
-     MOVE "mirror section: a section whose mirror image lies outside a view plane is not in the mirror pass, one inside the planes is (count 1)" TO TL-CASE
+     MOVE "mirror section: a section under the plane and one whose mirror image lies outside a view plane are not in the mirror pass, one inside is (count 1)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE RL-MR-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
