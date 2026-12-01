@@ -1,4 +1,4 @@
-*> Implementation test of the light policy of the extra dimension (core/src/light.cob,
+*> Implementation test of the light policy of the extra dimension (core/src/light-32*.cob,
 *> core/src/chunks-stream.cob; standin-content §15.3, §5.2; DIMENSIONS.cpy DM-LIGHT-POLICY): in
 *> cobolcraft:subroutine there is no sky light at all (every cell 0, and Level Chunk With Light and
 *> Light Update carry no sky light bit in any mask), while block light is exactly the §5.2 rule (the

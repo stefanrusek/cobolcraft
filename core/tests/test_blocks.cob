@@ -1,5 +1,5 @@
 *> Implementation test of the remaining Use Item On and Player Action rules (core/src/blocks.cob,
-*> core/src/light.cob LIGHT-SET-BLOCK; tasks T458): the off hand does nothing; Use Item On a goto_pad
+*> core/src/light-wire.cob LIGHT-SET-BLOCK; tasks T458): the off hand does nothing; Use Item On a goto_pad
 *> places nothing whatever is held (travel is US12); Player Actions other than 0, 2 and 3 (and the
 *> throws 4 and 5, core/src/ground-items.cob) are not answered; a change next to a chunk that is loaded but not lit sends Light Update only for the lit
 *> chunks. Alice is creative holding greystone; view distance 2.
