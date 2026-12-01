@@ -1421,6 +1421,7 @@
        10 ST-LEVEL           PIC 99 OCCURS 65536 TIMES.       *> state id + 1: the liquid block's level 0 to 15 (0 source; 1 to 7 amount 8 - level; 8 and over falling)
        10 ST-OVERLAY         PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = beside water the side faces take the overlay sprite (29a 10.3: HalfTransparentBlock and leaves)
        10 ST-SOLID           PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = the state is solid (24 part 1 section 5.2, isSolid: ice, glass, a slab, a fence; not air, a plant, a carpet): beside a fluid its height is left out of the corner average (29a 10.2)
+       10 ST-FLOWSTOP        PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = its block is in the block tag blocks_fluid_flow (29a section 1.4 step 1.3: beside a fluid it adds nothing to the flow vector); in a set without that tag, ST-SOLID
 *>     Face-level occlusion (12: Block.shouldRenderFace compares the face shapes). ST-SHAPED(s + 1) = 1 for a state that occludes by its shape (the full
 *>     cube, a slab, a stair, a carpet, a trapdoor ...); ST-OWN(s * 6 + d) the class of the face of state s that a quad with the cull direction d
 *>     (DIR-DOWN to DIR-EAST) must have covered to be hidden (the whole face for a state that does not occlude), ST-NB(s * 6 + d) the class of the

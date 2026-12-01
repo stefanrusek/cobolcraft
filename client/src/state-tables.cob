@@ -94,6 +94,11 @@
  01 WS-M-FORCE-OFF         BINARY-LONG.
  01 WS-M-DYNAMIC           BINARY-LONG.
  01 WS-SOLID               BINARY-LONG.
+ 01 WS-FLOW-REGISTRY       PIC X(48) VALUE "block".
+ 01 WS-FLOW-TAG            PIC X(112) VALUE "minecraft:blocks_fluid_flow".
+ 01 WS-FLOW-ROW            BINARY-LONG.
+ 01 WS-M-FLOWSTOP          BINARY-LONG.
+ 01 WS-FLOWSTOP            BINARY-LONG.
  01 WS-M-WL                PIC 9.
  01 WS-M-FLUID             PIC 9.
  01 WS-M-BASE              BINARY-LONG.
@@ -117,7 +122,7 @@
      CALL "STATE-LIMIT" USING WS-LIMIT
      MOVE FUNCTION MIN(WS-LIMIT, CL-MAX-STATES) TO ST-COUNT
      PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > CL-MAX-STATES
-         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SOLID(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S) ST-EMIT(WS-S) ST-DARK(WS-S)
+         MOVE 0 TO ST-OPAQUE(WS-S) ST-BLOCK(WS-S) ST-FLUID(WS-S) ST-LEVEL(WS-S) ST-OVERLAY(WS-S) ST-SOLID(WS-S) ST-SHAPED(WS-S) ST-LIKE(WS-S) ST-LEAF(WS-S) ST-EMIT(WS-S) ST-DARK(WS-S) ST-FLOWSTOP(WS-S)
      END-PERFORM
 *>   A state that does not occlude: its faces need the whole neighbour face to hide them (class 1) and hide nothing (class 2).
      PERFORM VARYING WS-AT FROM 1 BY 1 UNTIL WS-AT > 393222
@@ -132,6 +137,8 @@
 *>       The collision and outline shape of every state (51 block shapes): the content library's tables, built once per set type.
          CALL "BSH-BUILD"
          MOVE -1 TO WS-LAST-BLOCK
+*>       The block tag blocks_fluid_flow of the set (29a section 9), when it holds one (row 0: none).
+         CALL "TAG-FIND" USING WS-FLOW-REGISTRY WS-FLOW-TAG WS-FLOW-ROW
          PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > ST-COUNT
              COMPUTE WS-CODE = WS-S - 1
              CALL "CONTENT-BLOCK-OF-STATE" USING WS-CODE WS-BLOCK WS-INDEX WS-ROW WS-STATUS
@@ -142,6 +149,7 @@
                  MOVE WS-BLOCK TO WS-LAST-BLOCK
                  MOVE 0 TO WS-WL-STRIDE
                  CALL "STATE-ROW-OPAQUE" USING WS-ROW WS-M-OPAQUE
+                 CALL "CONTENT-TAG-HAS" USING WS-FLOW-REGISTRY WS-FLOW-TAG WS-BLOCK WS-M-FLOWSTOP
                  MOVE WS-ROW TO CT-BLOCK-ROW
                  MOVE 0 TO WS-HITS
                  INSPECT CT-BR-CLASS TALLYING WS-HITS FOR ALL "HoneyBlock"
@@ -279,6 +287,9 @@
              MOVE BSH-COLL(WS-S) TO WS-SHAPE
              CALL "STATE-SOLID-OF" USING WS-M-FORCE-ON WS-M-FORCE-OFF WS-M-DYNAMIC WS-SHAPE WS-SOLID
              MOVE WS-SOLID TO ST-SOLID(WS-S)
+*>           What stops the flow vector beside a fluid (29a section 1.4): the tag's answer, isSolid in a set without the tag.
+             CALL "STATE-FLOWSTOP-OF" USING WS-FLOW-ROW WS-M-FLOWSTOP WS-SOLID WS-FLOWSTOP
+             MOVE WS-FLOWSTOP TO ST-FLOWSTOP(WS-S)
 *>           The classes that take the overlay sprite of the water beside them (29a 10.3).
              IF WS-M-OVL = 1
                  MOVE 1 TO ST-OVERLAY(WS-S)
@@ -303,7 +314,7 @@
              IF WS-CODE >= 65
                  COMPUTE ST-BLOCK(WS-S) = WS-CODE - 55
              END-IF
-             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S) ST-SOLID(WS-S)
+             MOVE CL-BS-OPAQUE(WS-S) TO ST-OPAQUE(WS-S) ST-SHAPED(WS-S) ST-DARK(WS-S) ST-SOLID(WS-S) ST-FLOWSTOP(WS-S)
              COMPUTE ST-LIKE(WS-S) = 1 - CL-BS-OPAQUE(WS-S)
 *>           The light a stand-in state gives off (standin-content section 1.1: the lit glowtube 15, the goto_pad 6, every other state 0).
              EVALUATE CL-BS-TEXT(WS-S)
@@ -436,3 +447,23 @@
      END-IF
      GOBACK.
  END PROGRAM STATE-SOLID-OF.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. STATE-FLOWSTOP-OF.
+*> USING the row of the block tag blocks_fluid_flow in the set (0 when the set holds no such tag), the block is a member of it, isSolid of the state, stop out
+*> (BINARY-LONG): 1 when the state stops the flow vector of a fluid beside it (29a section 1.4 step 1.3: the block at the neighbour is in the block tag
+*> blocks_fluid_flow, section 9: #blocks_motion and #all_signs). A set without the tag (a test set, the stand-in set) answers isSolid of the state: an
+*> approximation of the tag, named here.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-MEMBER               BINARY-LONG.
+ 01 L-SOLID                BINARY-LONG.
+ 01 L-STOP                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-MEMBER L-SOLID L-STOP.
+     MOVE L-SOLID TO L-STOP
+     IF L-ROW > 0
+         MOVE L-MEMBER TO L-STOP
+     END-IF
+     GOBACK.
+ END PROGRAM STATE-FLOWSTOP-OF.

@@ -1,3 +1,5 @@
+*> Taken again for CC-0091 (010-lane-icefaces, 2026-12-01): ST-STATE has the new column ST-FLOWSTOP (the block tag blocks_fluid_flow, read by the fluid mesher's flow vector); the CRC-32 of
+*> ST-STATE without the 65536 bytes of that column was 130760603, the value before.
 *> Taken again for CC-0091 (010-lane-icefaces): ST-STATE has the new column ST-SOLID (isSolid of every state, read by the fluid mesher).
 *> Taken again at the recovery of lane p70f (006-lane-recovery): the block shapes round R4 (hopper, cauldrons, piston heads, sculk shrieker outline, cake, shulker lid ids, 16 boxes) change the
 *> outline shape ids and face classes that ST-STATE holds.
@@ -22,7 +24,7 @@
  01 WS-T1                  BINARY-DOUBLE.
  01 WS-US                  BINARY-DOUBLE.
  01 WS-E                   PIC Z(19)9.
- 01 WS-EXPECT              PIC X(24) VALUE "130760603".
+ 01 WS-EXPECT              PIC X(24) VALUE "28100586".
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
      MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
