@@ -34,6 +34,7 @@ project: CobolCraft
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -88,7 +89,6 @@ project: CobolCraft
 | ID | Title | Type | Owner | Blocked | PR |
 |---|---|---|---|---|---|
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
-| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -116,6 +116,7 @@ project: CobolCraft
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
