@@ -789,6 +789,11 @@
              20 WR-URGENT    PIC 9.          *> 1 = dirty because a block changed (WORLD-BLOCK-SET): meshed ahead of the credit (T5500)
              20 WR-MESHED    PIC 9.          *> 1 = MESH-SECTION has run for this section since its chunk was (re)loaded (0: a section whose picture is a hole, meshed before any redo)
              20 WR-KIND      PIC 9.          *> what MESH-DIRTY found while the section was dirty: 0 not looked at (set again by every marking), 1 only air, 2 holds blocks
+             20 WR-TR-SORTED PIC 9.          *> 1 = the translucent quads are back to front for the eye WR-TR-EYE (RENDER-LIST-BUILD, TRANSLUCENT-SORT; CC-0091); MESH-SECTION sets 0 (the mesher's order)
+             20 WR-TR-EYE.                   *> the eye of that sort, relative to the section's lowest corner
+                25 WR-TR-EX  FLOAT-SHORT.
+                25 WR-TR-EY  FLOAT-SHORT.
+                25 WR-TR-EZ  FLOAT-SHORT.
 *>  ---- entity replica (data-model §3 replica; 05a Add Entity, Move Entity, Remove Entities) and
 *>       the player list (Player Info Update / Remove) ----
     05 EN-STATE.
@@ -1418,6 +1423,8 @@
        10 ST-FLUID           PIC 9 OCCURS 65536 TIMES.        *> state id + 1: the fluid the cell holds (29a section 1.2): 0 none, 1 water, 2 lava (liquid blocks; always-wet blocks hold water)
        10 ST-LEVEL           PIC 99 OCCURS 65536 TIMES.       *> state id + 1: the liquid block's level 0 to 15 (0 source; 1 to 7 amount 8 - level; 8 and over falling)
        10 ST-OVERLAY         PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = beside water the side faces take the overlay sprite (29a 10.3: HalfTransparentBlock and leaves)
+       10 ST-SOLID           PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = the state is solid (24 part 1 section 5.2, isSolid: ice, glass, a slab, a fence; not air, a plant, a carpet): beside a fluid its height is left out of the corner average (29a 10.2)
+       10 ST-FLOWSTOP        PIC 9 OCCURS 65536 TIMES.       *> state id + 1: 1 = its block is in the block tag blocks_fluid_flow (29a section 1.4 step 1.3: beside a fluid it adds nothing to the flow vector); in a set without that tag, ST-SOLID
 *>     Face-level occlusion (12: Block.shouldRenderFace compares the face shapes). ST-SHAPED(s + 1) = 1 for a state that occludes by its shape (the full
 *>     cube, a slab, a stair, a carpet, a trapdoor ...); ST-OWN(s * 6 + d) the class of the face of state s that a quad with the cull direction d
 *>     (DIR-DOWN to DIR-EAST) must have covered to be hidden (the whole face for a state that does not occlude), ST-NB(s * 6 + d) the class of the
@@ -1574,6 +1581,13 @@
        10 MB-CREDIT          BINARY-DOUBLE.  *> microseconds of meshing the next frames may spend; below 0 the frame meshes nothing
        10 MB-BOOSTED         PIC 9.          *> 1 = the last MESH-DIRTY found a section near the player that was never meshed (a hole): this frame's credit and budget are the larger ones
        10 MB-WAITING         BINARY-LONG.    *> candidates of the last MESH-DIRTY that were never meshed (at most the candidate count: the list was full when it is that)
+*>  ---- order of the translucent quads inside a section (client/src/translucent-sort.cob, RENDER-LIST-BUILD; CC-0091) ----
+    05 TS-STATE.
+       10 TS-BUDGET          BINARY-LONG.    *> quads a frame may sort: sections are sorted, nearest first, while fewer than this many quads and fewer than TS-SECTION-BUDGET sections were sorted in the frame (CL-INIT: CL-TSORT-QUADS)
+       10 TS-SECTIONS        BINARY-LONG.    *> sections sorted by the last RENDER-LIST-BUILD
+       10 TS-QUADS           BINARY-LONG.    *> their quads
+       10 TS-MOVED           BINARY-LONG.    *> those of them whose order changed
+       10 TS-SECTION-BUDGET  BINARY-LONG.    *> sections a frame may sort (CL-INIT: CL-TSORT-SECTIONS)
 *>  ---- render list (data-model §13): built each frame, submitted through cc_vk_* ----
     05 RL-STATE.
        10 RL-CLEAR OCCURS 4 TIMES FLOAT-SHORT.
