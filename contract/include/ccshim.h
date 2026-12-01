@@ -321,6 +321,15 @@ void cc_vk_volume(void);
  * takes the HDR pass up again with its colour and depth kept. The world shader of the HDR pass reads the copy on marked faces (a vertex
  * with the alpha multiplier 255 / 256 exactly is a marked vertex and is drawn with the alpha multiplier 1). */
 void cc_vk_scene(void);
+/* §9 addition (CC-0071, the planar water mirror). cc_vk_mirror, before the frame's main or HDR pass, at most once and only with the
+ * float targets (anywhere else fatal): ends the open pass and begins the mirror pass into the slot's mirror target (float colour
+ * cleared to clear_rgba and its own depth, the window's extent halved; set 1 binding 6). The pass has the pipelines CC_PIPE_OPAQUE,
+ * CC_PIPE_TRANSLUCENT, CC_PIPE_UI, CC_PIPE_TRANSLUCENT_CULL and CC_PIPE_OPAQUE_CULL; their vertex shaders draw every vertex mirrored at
+ * the level plane that lies parameter float 35 (0 the first; negative: under the eye) along the world's up direction from the eye, and
+ * upside down in the target (the winding stays); the UI pipeline mirrors directions only (the sky's bodies). The world shader drops
+ * what lies under the plane. In the HDR pass a marked level face within 0.02 of that plane takes its mirrored colour from the target at
+ * its own place in the window (upside down) while float 35 is negative. */
+void cc_vk_mirror(const float clear_rgba[4]);
 /* CC-0071: inside the frame's shadow pass, at most once: the draws that follow go to the slot's second shadow target (the vibrant
  * mode's shadows beyond the first map; world_hdr.frag reads it through set 1 binding 4). Anywhere else fatal. */
 void cc_vk_shadow_cascade(void);

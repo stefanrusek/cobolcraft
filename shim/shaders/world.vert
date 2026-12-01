@@ -20,6 +20,10 @@
 // to the power p[12].z, which the fragment shader adds to the light (a light source's faces carry its emission level as block light).
 // The reflecting mark (CC-0071): the alpha multiplier 255 / 256 exactly (0.99609375) marks a face that mirrors (water); the alpha
 // handed on is 1 and the mark goes to the fragment stage (out_mark 1, else 0). Only the world shader of the HDR pass reads the mark.
+// Compiled with MIRROR (the mirror pass, cc_vk_mirror; CC-0071): the vertex is drawn where its mirror image at the level plane lies
+// (p[8].w along the world's up direction from the eye; the up direction is the fog's with its z negated), upside down in the target, so
+// that the winding stays; the depth follows from the projection's depth term (p[14].z, the negated scale of the view depth). The view
+// position handed on is the vertex's own (not its mirror image's): the fragment shader lights the place in the world.
 layout(push_constant) uniform Push { mat4 matrix; float daylight; float fog_r; float fog_g; float fog_b; float fog_a; float fog_start; float fog_end; float p00; float p11; float up_x; float up_y; float up_z; float rd_start; float rd_end; float uv_x; float uv_y; } push;
 layout(set = 1, binding = 0) uniform sampler2D lightmap;
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
@@ -46,6 +50,11 @@ void main() {
     float vx = gl_Position.x / push.p00;
     float vy = gl_Position.y / push.p11;
     out_view = vec3(vx, vy, gl_Position.w);
+#ifdef MIRROR
+    vec3 up = vec3(push.up_x, push.up_y, -push.up_z);
+    vec3 image = out_view - 2.0 * (dot(out_view, up) - params.p[8].w) * up;
+    gl_Position = vec4(image.x * push.p00, -image.y * push.p11, gl_Position.z - params.p[14].z * (image.z - out_view.z), image.z);
+#endif
     out_uv = in_uv + vec2(push.uv_x, push.uv_y);
     out_sky = vec4(0.0);
     out_emit = 0.0;
