@@ -319,6 +319,16 @@
  78 CL-MAX-PUMP-TICKS       VALUE 3.    *> core ticks SP-PUMP runs in one frame
  78 CL-PUMP-DEBT-MS         VALUE 250.  *> owed time SP-PUMP keeps after those ticks; more is dropped
  78 CL-MESH-BUDGET-US       VALUE 4000. *> microseconds of meshing per frame (MESH-DIRTY)
+*> The order of the translucent quads inside a section (CC-0091; chosen values, no rule of docs/protocol): the quads a frame may sort, the distance
+*> the eye must have moved since a section's last sort before it is sorted again (blocks, squared), and the distance of a section's centre (blocks) beyond which
+*> that move grows in proportion (move >= distance / CL-TSORT-FAR).
+ 78 CL-TSORT-QUADS          VALUE 2048.
+ 78 CL-TSORT-MOVE-SQ        VALUE 1.
+ 78 CL-TSORT-FAR            VALUE 16.
+*> The sections a frame may sort (with CL-TSORT-QUADS: whichever is reached first), and the places per quad a sort by insertion may move quads before the
+*> radix sort takes over (translucent-sort.cob).
+ 78 CL-TSORT-SECTIONS       VALUE 8.
+ 78 CL-TSORT-SHIFTS         VALUE 8.
  78 CL-MESH-URGENT          VALUE 8.    *> sections a frame meshes at once for block changes, whatever the credit (MESH-DIRTY)
  78 CL-CMP-QUIET-MS         VALUE 2000. *> milliseconds of the frame clock without a section waiting for meshing before a picture of light-shots.cob is taken
  78 CL-MESH-CREDIT-US       VALUE 7000. *> microseconds of meshing credit each frame earns, and the most it keeps (MB-CREDIT)

@@ -2,7 +2,7 @@
 *> whose state holds water or lava (ST-FLUID of the state tables); the quads come back in FLUID-OUT (CLFLUID.cpy) and are added
 *> to the section's meshes. Faces (10.1): the top when the cell above holds another fluid (or none), a side or the bottom when its
 *> neighbour is not the same fluid and not opaque. Corner heights (10.2) are the core's FM-CORNERS over the heights of the eight
-*> horizontal neighbours (a same-fluid neighbour 1.0 under the same fluid, else amount / 9; any other 0.0, or -1.0 when opaque).
+*> horizontal neighbours (a same-fluid neighbour 1.0 under the same fluid, else amount / 9; any other 0.0, or -1.0 when solid: ST-SOLID, isSolid, so ice and glass too).
 *> Geometry (10.3): the top 0.001 below its corner heights with the still sprite, or with the flowing sprite turned by the flow
 *> vector of 1.4 (FM-TOP-UV); the sides (flowing sprite, u 0 to 0.5, v from (1 - height) / 2 to 0.5) from the floor (0.001 when the
 *> bottom is drawn) up to their corner heights, inset 0.001. Winding: the translucent sections are drawn with the back faces culled and the
@@ -222,14 +222,14 @@
                  MOVE ST-OVERLAY(WS-N-STATE(WS-I) + 1) TO WS-N-OVERLAY(WS-I)
              END-IF
 *>           In pass 2, for each side and diagonal: its render height (1.0 under the same fluid, else its own height; another fluid or
-*>           none 0.0, an opaque block -1.0) and its own height (the flow of 1.4).
+*>           none 0.0, a solid block -1.0) and its own height (the flow of 1.4).
              IF WS-PASS = 2 AND WS-I < 9
                  COMPUTE WS-NX = L-X + WS-DX(WS-I)
                  COMPUTE WS-NY = L-Y + 1
                  COMPUTE WS-NZ = L-Z + WS-DZ(WS-I)
                  MOVE 0 TO WS-N-OWN(WS-I)
                  MOVE 0.0 TO WS-N-H(WS-I)
-                 IF WS-N-OPAQUE(WS-I) = 1
+                 IF ST-SOLID(WS-N-STATE(WS-I) + 1) = 1
                      MOVE -1.0 TO WS-N-H(WS-I)
                  END-IF
                  IF WS-N-KIND(WS-I) = WS-KIND
