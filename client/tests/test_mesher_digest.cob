@@ -156,9 +156,9 @@
      MOVE "T" TO TL-MODE
      MOVE "test mesher digest: the meshes of 45 sections have the digest taken before the optimisations" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
-*>   Retaken for CC-0071 (the water reflections): the translucent vertices of a fluid carry the alpha multiplier 3 (the reflecting mark,
+*>   Retaken for CC-0071 (the water reflections): the translucent vertices of a fluid carry the alpha multiplier 255 / 256 (the reflecting mark,
 *>   shim-abi section 9) in place of 1; with the mark's value at 1 the digest is the one from before, 8017603122600209589.
-     MOVE "8801633605023600606" TO TL-EXPECTED
+     MOVE "7706302476166071984" TO TL-EXPECTED
      MOVE FUNCTION TRIM(WS-D19) TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test mesher digest: the sections have vertices (the digest is not of nothing)" TO TL-CASE

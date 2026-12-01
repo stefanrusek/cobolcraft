@@ -318,7 +318,8 @@ void cc_vk_bloom(void);
 void cc_vk_volume(void);
 /* §9 addition (CC-0071, the water reflections). cc_vk_scene, inside the frame's HDR pass and at most once (anywhere else fatal): ends
  * the pass, copies the HDR colour and the view depth of the picture drawn so far into the slot's scene target (set 1 binding 5) and
- * takes the HDR pass up again with its colour and depth kept. The world shader of the HDR pass reads the copy on marked faces. */
+ * takes the HDR pass up again with its colour and depth kept. The world shader of the HDR pass reads the copy on marked faces (a vertex
+ * with the alpha multiplier 255 / 256 exactly is a marked vertex and is drawn with the alpha multiplier 1). */
 void cc_vk_scene(void);
 /* CC-0071: inside the frame's shadow pass, at most once: the draws that follow go to the slot's second shadow target (the vibrant
  * mode's shadows beyond the first map; world_hdr.frag reads it through set 1 binding 4). Anywhere else fatal. */

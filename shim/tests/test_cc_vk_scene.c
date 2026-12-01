@@ -1,6 +1,6 @@
 /* Implementation test of the water reflections (CC-0071, the vibrant mode; shim-abi section 9) through the real window and MoltenVK:
  * cc_vk_scene inside the HDR pass copies the picture drawn so far (colour and view depth) into the slot's scene target, and the world
- * shader of the HDR pass draws on a marked face (alpha multiplier 2 or more: the alpha is the multiplier - 2) that looks up what a ray
+ * shader of the HDR pass draws on a marked face (the alpha multiplier 255 / 256 exactly: drawn with the alpha 1) that looks up what a ray
  * mirrored at the face meets in that copy, while float 23 of the parameter block (the strength) is above 0. The main pass draws a
  * marked face as an unmarked one.
  * The scene (view space: x right, y down, z into the picture; the eye at the origin, up = (0, -1, 0)): a red wall at z = 4 from
@@ -123,7 +123,7 @@ int main(void) {
     static const float wall[4][3] = {{-1, -2, 4}, {1, -2, 4}, {1, 0.5f, 4}, {-1, 0.5f, 4}};
     static const float level[4][3] = {{-2, 0.5f, 4}, {2, 0.5f, 4}, {2, 0.5f, 1}, {-2, 0.5f, 1}};
     quad(1, wall, 1, 0, 0, 1);
-    quad(2, level, 0, 1, 0, 3);
+    quad(2, level, 0, 1, 0, 0.99609375f);
     quad(3, level, 0, 1, 0, 1);
     int targets = 0;
     for (int i = 0; i < CC_VK_FRAMES; i++) targets += S.target[i].scene != VK_NULL_HANDLE && S.target[i].scene != S.target[i].hdr;

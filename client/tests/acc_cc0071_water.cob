@@ -5,7 +5,7 @@
 *> pictures of the vanilla and the vibrant mode are measured by tests/fixtures/png_region.py: in the vibrant picture the water in front
 *> of the wall is redder than the water beside it (the wall's mirror image) and the water beside it is nearer to the sky's colour than
 *> in the vanilla picture; in the vanilla picture the two places of the water have the same redness. The pool's vertices carry the
-*> reflecting mark (alpha multiplier 3: shim-abi section 9).
+*> reflecting mark (alpha multiplier 255 / 256: shim-abi section 9).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-CC0071-WATER.
  DATA DIVISION.
@@ -148,7 +148,7 @@
          CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
      END-PERFORM
 
-*>   The translucent section meshes hold the pool only: every vertex's alpha multiplier (the seventh float of 11) is 3.
+*>   The translucent section meshes hold the pool only: every vertex's alpha multiplier (the seventh float of 11) is 255 / 256.
      MOVE 0 TO WS-MARKED WS-PLAIN
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CL-MAX-CHUNKS
          PERFORM VARYING WS-SEC FROM 1 BY 1 UNTIL WS-SEC > CL-MAX-SECTIONS
@@ -157,7 +157,7 @@
                  PERFORM VARYING WS-V FROM 1 BY 1 UNTIL WS-V > WR-TR-COUNT(WS-ROW, WS-SEC)
                      COMPUTE WS-I = (WS-V - 1) * 44 + 25
                      MOVE B-MESH(WS-I:4) TO WS-ALPHA-X
-                     IF WS-ALPHA = 3
+                     IF WS-ALPHA > 0.996 AND WS-ALPHA < 0.9962
                          ADD 1 TO WS-MARKED
                      ELSE
                          ADD 1 TO WS-PLAIN
@@ -166,7 +166,7 @@
              END-IF
          END-PERFORM
      END-PERFORM
-     MOVE "acceptance CC-0071 water: Given a pool of water is meshed Then every vertex of it carries the reflecting mark (alpha multiplier 3)" TO TL-CASE
+     MOVE "acceptance CC-0071 water: Given a pool of water is meshed Then every vertex of it carries the reflecting mark (alpha multiplier 255 / 256)" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 10 TO TL-EXPECTED-N
      MOVE WS-PLAIN TO TL-OBSERVED-N

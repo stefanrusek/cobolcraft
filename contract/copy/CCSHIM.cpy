@@ -211,7 +211,7 @@
 *>                   CC-PASS-HDR is the main pass on a float target (a frame has one of the two); CALL STATIC "cc_vk_bloom" after it runs the
 *>                   bloom chain; cc_vk_fullscreen with CC-SOURCE-HDR tone-maps into the window (parameter floats 45 to 48, 1 the first)
 *>                   CALL STATIC "cc_vk_scene" inside the HDR pass, at most once: the scene copy of the water reflections (CC-0071; parameter
-*>                   floats 24, 28, 32, 59 and 60, 1 the first); a vertex with an alpha multiplier of 2 or more is a reflecting vertex.
+*>                   floats 24, 28, 32, 59 and 60, 1 the first); a vertex with the alpha multiplier 255 / 256 exactly is a reflecting vertex.
 *>                   CALL STATIC "cc_vk_volume" inside the HDR pass, at most once: the light in the air (parameter floats 44 and 53 to 64, 1 the
 *>                   first) is added to the HDR picture and the pass goes on with its depth cleared (the hand follows it)
 *>                   CALL STATIC "cc_vk_shadow_cascade" inside the shadow pass, at most once: the draws that follow go to the second
