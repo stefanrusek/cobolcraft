@@ -20,7 +20,8 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // plane's depth change a texel comes from N and the matrix and is at most p[9].z texels of depth (CC-0071, seventh stage: a face the
 // light meets at a grazing angle is not in its own shadow, and the bias does not grow with the angle). The visibility
 // fades to 1 between p[3].w and 1 of the map's half extent, and is 1 outside the map. The ambient is
-// mix(p[10].rgb, p[3].rgb, (1 + N . up) / 2), up the world's up direction in view space (the fog's). In the HDR pass the colour is stored
+// mix(p[10].rgb, p[3].rgb, (1 + N . up) / 2), up the world's up direction in the view position's coordinates (the fog's with its z
+// negated: see main). In the HDR pass the colour is stored
 // as computed (it may exceed 1).
 // The second shadow map (CC-0071; set 1 binding 4, cc_vk_shadow_cascade) while p[1].w is above 0: inside the first map the first
 // decides, going over to the second between p[3].w of the first map's half extent and its edge; outside it the second decides, and the
@@ -161,6 +162,11 @@ void main() {
     float e2 = push.rd_end;
     float v2 = cyl <= s2 ? 0.0 : (cyl >= e2 ? 1.0 : (cyl - s2) / (e2 - s2));
     vec3 normal = -normalize(cross(dFdx(in_view), dFdy(in_view)));
+    // The world's up direction in the coordinates of the view position (x right, y up, z the depth into the picture). The fog's up
+    // direction (push.up_x, up_y, up_z) is the view matrix's second column, whose third row is that of -forward: its z has the other
+    // sign (CC-0071, twelfth stage: with the fog's vector as it is, a face that looks up gave cosine(2 x pitch) here, and the water
+    // stopped mirroring at a pitch of 30 degrees).
+    vec3 world_up = vec3(push.up_x, push.up_y, -push.up_z);
     vec3 light = in_light;
     if (in_emit > 0.0) light += in_emit; // only the vibrant mode hands on an emission: the other modes' light is in_light itself
     if (in_sun.x > 0.0) {
@@ -174,7 +180,7 @@ void main() {
             direct = min(nl * params.p[1].z, 1.0) * mix(seen.x * near, far, seen.y);
         }
         // The ambient part by the face: the sky's (p[3]) on a face that looks up, the light from below (p[10]) on one that looks down.
-        float up = dot(-normal, vec3(push.up_x, push.up_y, push.up_z));
+        float up = dot(-normal, world_up);
         vec3 ambient = mix(params.p[10].rgb, params.p[3].rgb, clamp(up * 0.5 + 0.5, 0.0, 1.0));
         light += in_sky.rgb * (ambient - in_sky.a) + in_sun.x * params.p[4].rgb * direct;
     }
@@ -182,7 +188,7 @@ void main() {
     float alpha = texel.a * in_alpha;
     if (in_mark > 0.5 && params.p[5].w > 0.0) {
         vec3 n = dot(normal, in_view) > 0.0 ? -normal : normal; // towards the eye
-        if (dot(n, vec3(push.up_x, push.up_y, push.up_z)) > 0.5) {
+        if (dot(n, world_up) > 0.5) {
             float share = params.p[5].w * (params.p[6].w + (1.0 - params.p[6].w) * pow(1.0 - max(dot(-normalize(in_view), n), 0.0), 5.0));
             colour = mix(colour, mirrored(in_view, n), share);
             alpha = mix(alpha, 1.0, share);

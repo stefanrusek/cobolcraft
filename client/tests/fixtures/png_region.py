@@ -24,6 +24,10 @@ DIR/NAME/MODE.png. Exit status 0 when low <= the difference <= high.
 Usage: png_region.py nearer DIR NAME x y w h sx sy sw sh percent
 The distance of a rectangle's mean colour from that of the rectangle (sx, sy, sw, sh) (the sum over red, green and blue of the
 difference of the means), in the run's vibrant.png and vanilla.png. Exit status 0 when vibrant x 100 <= percent x vanilla.
+Usage: png_region.py steps DIR PREFIX x y w h bound NAME NAME ...
+The mean colour of the rectangle in the pictures DIR/PREFIXNAME.png, in the order given; the step between two neighbouring pictures is
+the sum over red, green and blue of the difference of the means, in tenths of a level of 255. Exit status 0 when no step is above
+`bound`; the colours and the steps are printed.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -118,6 +122,16 @@ def nearer(argv):
     return 0 if d[0] * 100 <= v[8] * d[1] else 1
 
 
+def steps(argv):
+    rect = list(map(int, argv[3:7]))
+    colours = [channels("%s/%s%s.png" % (argv[1], argv[2], name), *rect) for name in argv[8:]]
+    moved = [10 * sum(abs(a - b) for a, b in zip(p, q)) for p, q in zip(colours, colours[1:])]
+    for name, colour, step in zip(argv[8:], colours, [0.0] + moved):
+        print("steps %s%s rect %s colour %.1f %.1f %.1f step %.0f" % (argv[2], name, "-".join(argv[3:7]), colour[0], colour[1], colour[2], step))
+    print("steps %s rect %s largest %.0f (at most %d)" % (argv[2], "-".join(argv[3:7]), max(moved), int(argv[7])))
+    return 0 if max(moved) <= int(argv[7]) else 1
+
+
 def columns(path, x, y, w, h):
     rows, bpp = pixels(path)
     scale = len(rows[0]) // bpp / 854
@@ -186,6 +200,8 @@ def main(argv):
         return mirror(argv[1:])
     if argv[1] == "nearer":
         return nearer(argv[1:])
+    if argv[1] == "steps":
+        return steps(argv[1:])
     if argv[1] == "bands":
         return bands(argv[1:])
     if argv[1] == "still":
