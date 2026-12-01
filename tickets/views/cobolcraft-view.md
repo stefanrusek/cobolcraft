@@ -89,6 +89,10 @@ project: CobolCraft
 | [CC-0087](../CC-0087-convergence-tests-pin-their-seed-and-do-not-sleep.md) | Convergence tests pin their world seed and do not wait in sleeps | feature | stefanrusek |  | --- |
 | [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
+| [CC-0094](../CC-0094-vibrant-water-beside-ice-reflects-like-the-water-around-it.md) | Vibrant water beside ice, glass, leaves and open edges reflects like the water around it | bug | stefanrusek |  | --- |
+| [CC-0095](../CC-0095-render-distance-fog-measures-height-along-world-up.md) | The render-distance fog measures height along the world's up direction | bug | stefanrusek |  | --- |
+| [CC-0096](../CC-0096-vibrant-no-lit-line-where-shadow-edge-meets-wall-front-edge.md) | Vibrant shows no lit line on a wall where a shadow edge meets the wall's front edge | bug | stefanrusek |  | --- |
+| [CC-0097](../CC-0097-vibrant-water-mirrors-every-level-surface-from-the-first-frame.md) | Vibrant water shows the mirrored world on every level water surface in view, from the first frame | bug | stefanrusek |  | --- |
 
 ### ready
 
