@@ -70,13 +70,13 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   The atlas: the built-in pack has no particle files, so each wired type is one 16 x 16 missing
-*>   texture, stacked (14 types).
+*>   texture, stacked (20 types: the 14 of the Level Particles classes and the six falling leaves of CC-0089).
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
      CALL "PARTICLE-ATLAS-BUILD" USING CLIENT-STATE
-     MOVE "test particles live the atlas holds 14 types of one 16 x 16 sprite: 16 x 224, upload marked"
+     MOVE "test particles live the atlas holds 20 types of one 16 x 16 sprite: 16 x 320, upload marked"
          TO TL-CASE
-     MOVE 1622414 TO TL-EXPECTED-N
+     MOVE 1632020 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PRA-W * 100000 + PRA-H * 100 + PRA-SPRITES
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test particles live the atlas upload of texture 4 is marked" TO TL-CASE
