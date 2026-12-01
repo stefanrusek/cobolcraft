@@ -54,7 +54,10 @@
  01 WS-T1                  PIC X(21).
  01 WS-SECONDS             BINARY-LONG.
  01 WS-HUNDREDTHS          BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"
      IF WS-ENV = SPACES

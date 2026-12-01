@@ -27,7 +27,10 @@
  01 WS-STONE               BINARY-LONG.
  01 WS-ABOVE               BINARY-LONG.
  01 WS-BELOW               BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "PT-OPEN" USING WS-SKIP
      IF WS-SKIP = 1

@@ -37,7 +37,10 @@
  01 WS-TYPE                BINARY-LONG VALUE 38.
  01 WS-BOX.
     COPY STRUCTBOX REPLACING LEADING ==BX-== BY ==B-==.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE "standard" TO CS-WORLD-TYPE

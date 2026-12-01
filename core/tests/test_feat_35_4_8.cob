@@ -132,7 +132,10 @@
     05 FILLER BINARY-LONG VALUE 9.
  01 WS-NLEN-T REDEFINES WS-NLEN.
     05 WS-DLEN             BINARY-LONG OCCURS 6 TIMES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE "standard" TO CS-WORLD-TYPE

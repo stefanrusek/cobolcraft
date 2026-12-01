@@ -35,6 +35,34 @@ class LineParsing(unittest.TestCase):
         self.assertIsNone(runtests.parse_line("TESTING a case PASS"))
 
 
+class TemplateLog(unittest.TestCase):
+    def test_template_line(self):
+        self.assertEqual(runtests.parse_template_line("WORLD-TEMPLATE stored 230s abc123"), ("stored", "230", "abc123"))
+        self.assertEqual(runtests.parse_template_line("WORLD-TEMPLATE fallback 0s -"), ("fallback", "0", "-"))
+
+    def test_other_lines_are_not_template_lines(self):
+        self.assertIsNone(runtests.parse_template_line("WORLD-TEMPLATE hit 3s"))
+        self.assertIsNone(runtests.parse_template_line("WORLD-TEMPLATE hit xs key"))
+        self.assertIsNone(runtests.parse_template_line("TEST a PASS"))
+
+    def test_log_is_sorted_by_source(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "log.txt")
+            runtests.write_template_log(path, {"core/tests/test_b.cob": [("hit", "3", "k1"), ("hit", "4", "k2")], "core/tests/test_a.cob": [("stored", "9", "k1")]})
+            with open(path, encoding="utf-8") as handle:
+                self.assertEqual(handle.read().splitlines(), ["core/tests/test_a.cob stored 9 k1", "core/tests/test_b.cob hit 3 k1", "core/tests/test_b.cob hit 4 k2"])
+
+    def test_run_program_collects_lines(self):
+        with tempfile.TemporaryDirectory() as folder:
+            program = os.path.join(folder, "prog.sh")
+            with open(program, "w", encoding="utf-8") as handle:
+                handle.write("#!/bin/sh\necho 'WORLD-TEMPLATE hit 3s k9'\necho 'TEST c PASS'\n")
+            os.chmod(program, 0o755)
+            results = runtests.run_program(program, "core/tests/prog.cob", folder)
+        self.assertEqual(results, [runtests.Result("c", True, "", "")])
+        self.assertEqual(runtests.TEMPLATE_LINES["core/tests/prog.cob"], [("hit", "3", "k9")])
+
+
 class PackageSelection(unittest.TestCase):
     def test_all_packages_by_default(self):
         self.assertEqual(runtests.PACKAGES, ["shim", "formats", "proto", "content", "extract", "core", "server", "client"])

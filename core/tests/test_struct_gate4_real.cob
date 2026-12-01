@@ -58,7 +58,10 @@
  01 WS-EDIT4               PIC -(7)9.
  01 WS-STRUCT-ROW          BINARY-LONG.
  01 WS-WANT-NAME           PIC X(3) VALUE SPACES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"
