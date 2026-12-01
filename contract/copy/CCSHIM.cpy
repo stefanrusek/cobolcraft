@@ -212,6 +212,9 @@
 *>                   bloom chain; cc_vk_fullscreen with CC-SOURCE-HDR tone-maps into the window (parameter floats 45 to 48, 1 the first)
 *>                   CALL STATIC "cc_vk_scene" inside the HDR pass, at most once: the scene copy of the water reflections (CC-0071; parameter
 *>                   floats 24, 28, 32, 59 and 60, 1 the first); a vertex with the alpha multiplier 255 / 256 exactly is a reflecting vertex.
+*>                   CALL STATIC "cc_vk_mirror" USING BY REFERENCE clear-rgba before the HDR pass, at most once: the mirror pass of the planar
+*>                   water mirror (CC-0071; parameter float 36, 1 the first: the plane's height from the eye, negative while the frame has one);
+*>                   the draws that follow (pipelines OPAQUE, TRANSLUCENT, UI and the two CULL ones) are drawn mirrored at that plane.
 *>                   CALL STATIC "cc_vk_volume" inside the HDR pass, at most once: the light in the air (parameter floats 44 and 53 to 64, 1 the
 *>                   first) is added to the HDR picture and the pass goes on with its depth cleared (the hand follows it)
 *>                   CALL STATIC "cc_vk_shadow_cascade" inside the shadow pass, at most once: the draws that follow go to the second

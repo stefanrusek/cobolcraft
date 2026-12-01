@@ -30,7 +30,7 @@ extern GLFWwindow *cc_win_window;
 /* Frames the CPU may record and submit before the GPU has finished the oldest one (CC_VK_INFLIGHT=1 picks one). */
 #define CC_VK_FRAMES 2
 /* Passes of a frame (ccshim.h CC_PASS_*) and pipeline ids per pass: the public ones (CC_PIPE_*, 0 to 7) and the fullscreen pipeline. */
-#define CC_VK_PASSES 8
+#define CC_VK_PASSES 9
 #define CC_VK_PIPES 10
 #define CC_PIPE_FULLSCREEN 8
 /* CC-0071: the fullscreen pipeline that adds to the target (the bloom chain's way up), and the chain's two render passes (not public:
@@ -42,6 +42,10 @@ extern GLFWwindow *cc_win_window;
 #define CC_PASS_HDR_LOAD 6
 /* CC-0071, cc_vk_scene: the HDR pass taken up again with its colour and its depth kept; it has the HDR pass's pipelines. */
 #define CC_PASS_HDR_KEEP 7
+/* CC-0071, cc_vk_mirror: the mirror pass (the world drawn mirrored at the water's plane into the slot's mirror target); it has its own
+ * pipelines (the world and UI shaders compiled with MIRROR). The mirror target's extent is the window's divided by CC_VK_MIRROR_DIV. */
+#define CC_PASS_MIRROR 8
+#define CC_VK_MIRROR_DIV 2
 #define CC_VK_HDR_FORMAT VK_FORMAT_R16G16B16A16_SFLOAT
 /* Entries of the CC_GPU_STATS phase table (ccshim.h CC_PHASE_*, 1 to 10; 0 unused). */
 #define CC_PHASES 11
@@ -108,6 +112,13 @@ typedef struct {
     VkFramebuffer scene_fb;
     VkExtent2D volume_extent;
     VkDescriptorSet volume_set;
+    /* CC-0071: the mirror target of cc_vk_mirror (float colour and its own depth, the window extent divided by CC_VK_MIRROR_DIV), made
+     * again with the swapchain; set 1 binding 6 names the colour, sampled linearly. */
+    VkImage mirror, mirror_depth;
+    VkDeviceMemory mirror_memory, mirror_depth_memory;
+    VkImageView mirror_view, mirror_depth_view;
+    VkFramebuffer mirror_fb;
+    VkExtent2D mirror_extent;
 } target_t;
 
 /* All Vulkan objects of cc_vk (up to CC_VK_FRAMES frames in flight, each with its own command buffer,

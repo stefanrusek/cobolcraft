@@ -180,6 +180,10 @@
                          BY VALUE RL-SH-FAR-TEX(WS-I) BY REFERENCE RL-SH-FAR-MATRIX(WS-I, 1)
                  END-PERFORM
              END-IF
+*>           The planar water mirror (mirror.cob): the mirror pass of a frame that has a plane.
+             IF RL-MR-ON = 1
+                 CALL "MIRROR-SUBMIT" USING CLIENT-STATE
+             END-IF
 *>           The world and the hand are drawn into the HDR target (CC-0071). The hand stays there: it needs the depth target (its depth
 *>           clear) and takes the world's light and tone curve.
              CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-HDR BY REFERENCE RL-CLEAR(1)

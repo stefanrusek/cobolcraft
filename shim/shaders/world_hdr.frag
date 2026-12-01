@@ -35,7 +35,16 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // picture, and the mix towards it over the last eighth of the picture's half extent. The face's colour and alpha go towards the
 // mirrored colour and 1 by p[5].w x (p[6].w + (1 - p[6].w) x (1 - cosine between the look and the face's normal) to the power 5).
 // p[5].w, p[6].w and p[7].w are not part of the shadow matrix: its fourth row is (0, 0, 0, 1) and no reader uses it.
+// The planar mirror (CC-0071; set 1 binding 6, cc_vk_mirror) while p[8].w (the height of the mirror's plane from the eye along the
+// world's up direction) is negative: a marked face that looks up and lies within 0.02 of that plane takes its mirrored colour from
+// the mirror target at the fragment's own place in the window, upside down (the target holds the world mirrored at the plane, drawn
+// upside down); every other marked face follows the ray through the scene copy as above. p[8].w is not part of the shadow matrix
+// either (1 while the frame has no plane).
+// Compiled with MIRROR (the mirror pass's world shader): in_view is the fragment's own place in the world (world.vert); a fragment
+// less than 0.01 above the plane is dropped; the fog is taken over the mirrored way (the view position of the mirror image); marked
+// faces are drawn as unmarked ones.
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
+layout(set = 1, binding = 6) uniform sampler2D mirror;
 layout(set = 1, binding = 2) uniform sampler2D shadow_map;
 layout(set = 1, binding = 4) uniform sampler2D shadow_far;
 layout(set = 1, binding = 5) uniform sampler2D scene;
@@ -150,10 +159,16 @@ void main() {
     // Cut-out: a texel with alpha under 0.1 is dropped on every pipeline, as the crumbling shader does (the transparent texels of an
     // entity skin or of its overlay layer, the empty corners of a block sprite).
     if (texel.a * in_alpha < 0.1) discard;
-    float d = length(in_view);
+    vec3 fog_view = in_view;
+#ifdef MIRROR
+    float above = dot(in_view, vec3(push.up_x, push.up_y, -push.up_z)) - params.p[8].w;
+    if (above < 0.01) discard;
+    fog_view = in_view - 2.0 * above * vec3(push.up_x, push.up_y, -push.up_z);
+#endif
+    float d = length(fog_view);
     // The environment fog is spherical; the render-distance fog cylindrical: max(horizontal distance, |height|), the height being the
     // component of the view position along the world up direction.
-    float h = dot(in_view, vec3(push.up_x, push.up_y, push.up_z));
+    float h = dot(fog_view, vec3(push.up_x, push.up_y, push.up_z));
     float cyl = max(sqrt(max(d * d - h * h, 0.0)), abs(h));
     float s1 = push.fog_start;
     float e1 = push.fog_end;
@@ -186,14 +201,23 @@ void main() {
     }
     vec3 colour = texel.rgb * in_tint * light;
     float alpha = texel.a * in_alpha;
+#ifndef MIRROR
     if (in_mark > 0.5 && params.p[5].w > 0.0) {
         vec3 n = dot(normal, in_view) > 0.0 ? -normal : normal; // towards the eye
         if (dot(n, world_up) > 0.5) {
             float share = params.p[5].w * (params.p[6].w + (1.0 - params.p[6].w) * pow(1.0 - max(dot(-normalize(in_view), n), 0.0), 5.0));
-            colour = mix(colour, mirrored(in_view, n), share);
+            vec3 image;
+            if (params.p[8].w < 0.0 && abs(dot(in_view, world_up) - params.p[8].w) < 0.02) {
+                vec2 at = gl_FragCoord.xy / vec2(textureSize(scene, 0));
+                image = textureLod(mirror, vec2(at.x, 1.0 - at.y), 0.0).rgb;
+            } else {
+                image = mirrored(in_view, n);
+            }
+            colour = mix(colour, image, share);
             alpha = mix(alpha, 1.0, share);
         }
     }
+#endif
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);
     out_colour = vec4(colour, alpha);
     if (params.p[0].y > 1.5) {

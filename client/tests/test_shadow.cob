@@ -53,6 +53,8 @@
  01 WS-XE-PREV             FLOAT-LONG.
  01 WS-XE-FIRST            FLOAT-LONG.
  01 WS-KEPT                FLOAT-LONG.
+ 01 WS-MR-OP               BINARY-LONG VALUE 6.
+ 01 WS-MR-TR               BINARY-LONG VALUE 0.
  PROCEDURE DIVISION.
 *>   The light straight overhead, the map's first axis along +Z: the second axis is +X.
      MOVE 0 TO WS-DIR(1) WS-DIR(3) WS-SIDE(1) WS-SIDE(2) WS-EYE(1) WS-EYE(2) WS-EYE(3)
@@ -669,6 +671,28 @@
      MOVE "shadow section: with the second half extent 128 a section 150 blocks along the second axis is not drawn, one 140 blocks along it is (count 1)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE RL-SH-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The mirror pass's section list (CC-0071, the planar water mirror; mirror.cob): one view plane that looks along +x, the plane 2
+*>   blocks under the eye.
+     MOVE 0 TO RL-MR-COUNT
+     MOVE -2 TO RL-MR-DY
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 12
+         MOVE 0 TO RL-CULL-PLANE(WS-I)
+     END-PERFORM
+     MOVE 1 TO RL-CULL-PLANE(1)
+     MOVE 0 TO RL-MR-PAD(1) RL-MR-PAD(2) RL-MR-PAD(3) RL-MR-PAD(4)
+     MOVE 10 TO WS-OX
+     MOVE -100 TO WS-OY
+     MOVE -8 TO WS-OZ
+     CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
+     MOVE -100 TO WS-OX
+     MOVE -8 TO WS-OY
+     CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
+     MOVE 10 TO WS-OX
+     CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-OX WS-OY WS-OZ WS-MR-OP WS-MR-TR
+     MOVE "mirror section: a section under the plane and one whose mirror image lies outside a view plane are not in the mirror pass, one inside is (count 1)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE RL-MR-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RETURN-CODE
      STOP RUN.

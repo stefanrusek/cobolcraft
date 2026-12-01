@@ -31,6 +31,19 @@ $(REPO)/build/shaders/%.spv: shaders/%
 	@mkdir -p $(dir $@)
 	glslangValidator -V $< -o $@
 
+# CC-0071: the mirror pass's shaders are the world and UI vertex shaders and the HDR world shader compiled with MIRROR defined.
+MIRROR_SPV := $(REPO)/build/shaders/world_mirror.vert.spv $(REPO)/build/shaders/world_hdr_mirror.frag.spv $(REPO)/build/shaders/ui_mirror.vert.spv
+SPV += $(MIRROR_SPV)
+$(REPO)/build/shaders/world_mirror.vert.spv: shaders/world.vert
+	@mkdir -p $(dir $@)
+	glslangValidator -V -DMIRROR $< -o $@
+$(REPO)/build/shaders/world_hdr_mirror.frag.spv: shaders/world_hdr.frag
+	@mkdir -p $(dir $@)
+	glslangValidator -V -DMIRROR $< -o $@
+$(REPO)/build/shaders/ui_mirror.vert.spv: shaders/ui.vert
+	@mkdir -p $(dir $@)
+	glslangValidator -V -DMIRROR $< -o $@
+
 # One aligned byte array per shader: spv_<name>_<stage> (SPIR-V words must be 4-byte aligned).
 $(SHIM_GEN)/spirv.h: $(SPV)
 	@mkdir -p $(dir $@)
