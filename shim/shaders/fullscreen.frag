@@ -20,6 +20,9 @@
 //   depth is 1: the sky);
 // 7 the light in the air added to the HDR target: the average of four linear taps of the source one source texel from the centre,
 //   alpha too (the pipeline writes source rgb + target x source alpha).
+// 8 the scene copy's depth (CC-0071, cc_vk_scene; the source is the frame's depth target): rgb 0, alpha the view depth
+//   float 59 / (depth + float 58);
+// 9 the scene copy's colour (the source is the HDR target): its rgb, alpha 0 (the adding pipeline then keeps the target's alpha).
 layout(push_constant) uniform Push { float kind; float texel_x; float texel_y; float bloom; } push;
 layout(set = 0, binding = 0) uniform sampler2D source;
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
@@ -45,6 +48,10 @@ void main() {
         out_colour = vec4(c * (min(max(m - params.p[11].z, 0.0), 16.0) / max(m, 1e-4)), 1.0);
     } else if (push.kind < 4.5) {
         out_colour = vec4(four_taps(), 1.0);
+    } else if (push.kind > 8.5) {
+        out_colour = vec4(texelFetch(source, ivec2(gl_FragCoord.xy), 0).rgb, 0.0);
+    } else if (push.kind > 7.5) {
+        out_colour = vec4(0.0, 0.0, 0.0, params.p[14].w / (texelFetch(source, ivec2(gl_FragCoord.xy), 0).r + params.p[14].z));
     } else if (push.kind > 6.5) {
         vec2 d = vec2(push.texel_x, push.texel_y);
         out_colour = 0.25 * (texture(source, in_uv + d) + texture(source, in_uv - d)

@@ -18,6 +18,12 @@ Usage: png_region.py area DIR NAME x y w h rx ry rw rh blockpx low high
 The area of the shadow inside the rectangle (x, y, w, h) of the run DIR/NAME, in thousandths of a block's face: a pixel counts as
 shadowed when its vibrant / vanilla ratio is under 0.8 of the ratio of the means of the lit rectangle (rx, ry, rw, rh); `blockpx` is
 the length of a block in hundredths of a pixel (of a picture 854 wide). Exit status 0 when low <= area <= high.
+Usage: png_region.py mirror DIR NAME MODE ax ay aw ah bx by bw bh low high
+The redness (the mean of red - (green + blue) / 2, in tenths of a level of 255) of rectangle A minus that of rectangle B in the picture
+DIR/NAME/MODE.png. Exit status 0 when low <= the difference <= high.
+Usage: png_region.py nearer DIR NAME x y w h sx sy sw sh percent
+The distance of a rectangle's mean colour from that of the rectangle (sx, sy, sw, sh) (the sum over red, green and blue of the
+difference of the means), in the run's vibrant.png and vanilla.png. Exit status 0 when vibrant x 100 <= percent x vanilla.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -75,6 +81,41 @@ def mean(path, x, y, w, h):
         for px in range(x, x + w):
             total += row[px * bpp] + row[px * bpp + 1] + row[px * bpp + 2]
     return total / (w * h)
+
+
+def channels(path, x, y, w, h):
+    rows, bpp = pixels(path)
+    scale = len(rows[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    total = [0, 0, 0]
+    for row in rows[y:y + h]:
+        for px in range(x, x + w):
+            for c in range(3):
+                total[c] += row[px * bpp + c]
+    return [t / (w * h) for t in total]
+
+
+def redness(path, rect):
+    r, g, b = channels(path, *rect)
+    return r - (g + b) / 2
+
+
+def mirror(argv):
+    path = "%s/%s/%s.png" % (argv[1], argv[2], argv[3])
+    v = list(map(int, argv[4:14]))
+    measure = 10 * (redness(path, v[0:4]) - redness(path, v[4:8]))
+    print("mirror %s %s %.0f (bounds %d to %d)" % (argv[2], argv[3], measure, v[8], v[9]))
+    return 0 if v[8] <= measure <= v[9] else 1
+
+
+def nearer(argv):
+    v = list(map(int, argv[3:12]))
+    d = []
+    for mode in ("vibrant", "vanilla"):
+        path = "%s/%s/%s.png" % (argv[1], argv[2], mode)
+        d.append(sum(abs(a - b) for a, b in zip(channels(path, *v[0:4]), channels(path, *v[4:8]))))
+    print("nearer %s vibrant %.1f vanilla %.1f (at most %d percent)" % (argv[2], d[0], d[1], v[8]))
+    return 0 if d[0] * 100 <= v[8] * d[1] else 1
 
 
 def columns(path, x, y, w, h):
@@ -141,6 +182,10 @@ def area(argv):
 def main(argv):
     if argv[1] == "area":
         return area(argv[1:])
+    if argv[1] == "mirror":
+        return mirror(argv[1:])
+    if argv[1] == "nearer":
+        return nearer(argv[1:])
     if argv[1] == "bands":
         return bands(argv[1:])
     if argv[1] == "still":

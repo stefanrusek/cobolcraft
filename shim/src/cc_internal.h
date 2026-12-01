@@ -30,7 +30,7 @@ extern GLFWwindow *cc_win_window;
 /* Frames the CPU may record and submit before the GPU has finished the oldest one (CC_VK_INFLIGHT=1 picks one). */
 #define CC_VK_FRAMES 2
 /* Passes of a frame (ccshim.h CC_PASS_*) and pipeline ids per pass: the public ones (CC_PIPE_*, 0 to 7) and the fullscreen pipeline. */
-#define CC_VK_PASSES 7
+#define CC_VK_PASSES 8
 #define CC_VK_PIPES 10
 #define CC_PIPE_FULLSCREEN 8
 /* CC-0071: the fullscreen pipeline that adds to the target (the bloom chain's way up), and the chain's two render passes (not public:
@@ -40,6 +40,8 @@ extern GLFWwindow *cc_win_window;
 #define CC_PASS_BLOOM_ADD 5
 /* CC-0071, cc_vk_volume: the HDR pass taken up again (its colour kept, its depth cleared); it has the HDR pass's pipelines. */
 #define CC_PASS_HDR_LOAD 6
+/* CC-0071, cc_vk_scene: the HDR pass taken up again with its colour and its depth kept; it has the HDR pass's pipelines. */
+#define CC_PASS_HDR_KEEP 7
 #define CC_VK_HDR_FORMAT VK_FORMAT_R16G16B16A16_SFLOAT
 /* Entries of the CC_GPU_STATS phase table (ccshim.h CC_PHASE_*, 1 to 10; 0 unused). */
 #define CC_PHASES 11
@@ -98,6 +100,12 @@ typedef struct {
     VkDeviceMemory volume_memory;
     VkImageView volume_view;
     VkFramebuffer volume_fb;
+    /* CC-0071: the scene target of cc_vk_scene (float, window extent: the HDR colour and, in alpha, the view depth), made again with
+     * the swapchain; set 1 binding 5 names it. */
+    VkImage scene;
+    VkDeviceMemory scene_memory;
+    VkImageView scene_view;
+    VkFramebuffer scene_fb;
     VkExtent2D volume_extent;
     VkDescriptorSet volume_set;
 } target_t;

@@ -173,6 +173,46 @@
          MOVE "1" TO TL-OBSERVED
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The water reflections (float 24, the strength, set): the first translucent section draw of the list is where cc_vk_scene runs,
+*>   once (a second call in the frame would be fatal): two translucent section draws, then the depth clear.
+     MOVE 1 TO RL-VB-PARAM(24)
+     MOVE 3 TO RL-DRAW-COUNT
+     COMPUTE RL-D-SLOT(1) = MESH-SLOT-BASE + 1
+     COMPUTE RL-D-SLOT(2) = MESH-SLOT-BASE + 3
+     MOVE 5 TO RL-D-PIPELINE(1) RL-D-PIPELINE(2)        *> CC-PIPE-TRANSLUCENT-CULL
+     MOVE 0 TO RL-D-TEX(1) RL-D-TEX(2)
+     MOVE -1 TO RL-D-SLOT(3)
+     MOVE 0 TO WS-PRESENTED
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE "submit in the vibrant mode with reflections the scene copy runs once before the first translucent section draw and the frame is presented" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     IF WS-PRESENTED = 1
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A vibrant frame with reflections and no translucent section draw, then a vanilla frame with one: the copy a frame did not run is
+*>   not owed by the next frame (cc_vk_scene outside the HDR pass would be fatal).
+     MOVE 1 TO RL-DRAW-COUNT
+     MOVE -1 TO RL-D-SLOT(1)
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE 1 TO CL-LIGHT-MODE
+     COMPUTE RL-D-SLOT(1) = MESH-SLOT-BASE + 1
+     MOVE 0 TO WS-PRESENTED
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE WS-PRESENTED TO WS-RC
+     MOVE 2 TO CL-LIGHT-MODE
+     MOVE -1 TO RL-D-SLOT(1)
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE WS-RC TO WS-PRESENTED
+     MOVE "submit a vanilla frame with a translucent section draw after a vibrant frame without one runs no scene copy and is presented" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     IF WS-PRESENTED = 1
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO RL-VB-PARAM(24)
 *>   The float targets of the HDR pass exist while the mode is vibrant only (cc_vk_hdr_targets; -1 asks for their bytes): a frame of
 *>   another mode frees them.
      CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-QUERY RETURNING WS-BYTES

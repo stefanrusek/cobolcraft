@@ -17,6 +17,7 @@
  01 WS-S                   BINARY-LONG.
  01 WS-UI                  BINARY-LONG VALUE 1.
  01 WS-AIR                 BINARY-LONG VALUE 1.
+ 01 WS-SCENE               BINARY-LONG VALUE 1.
  01 WS-LAST                BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
  01 WS-WRAP                BINARY-LONG.
@@ -188,6 +189,12 @@
              IF RL-VB-PARAM(56) > 0
                  MOVE 0 TO WS-AIR
              END-IF
+*>           The water reflections (their strength, float 24, VIBRANT-FRAME): the scene copy (cc_vk_scene) runs before the first
+*>           translucent section mesh of the list (the opaque world and the figures are drawn by then), once.
+             MOVE 1 TO WS-SCENE
+             IF RL-VB-PARAM(24) > 0
+                 MOVE 0 TO WS-SCENE
+             END-IF
          END-IF
 *>       The UI of the vibrant mode (from the UI mesh's draw to the end of the list) is drawn in the final pass, over the tone-mapped
 *>       picture: before it (or at the end of a list without a UI draw: the comparison pictures) come the bloom chain (when the frame has
@@ -210,6 +217,12 @@
                  CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-FINAL BY REFERENCE RL-CLEAR(1)
                  CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-HDR
              END-IF
+             IF WS-SCENE = 0 AND WS-I <= RL-DRAW-COUNT
+                 IF RL-D-PIPELINE(WS-I) = CC-PIPE-TRANSLUCENT-CULL AND RL-D-SLOT(WS-I) >= MESH-SLOT-BASE AND RL-D-SLOT(WS-I) < MESH-SLOT-ENTITIES
+                     MOVE 1 TO WS-SCENE
+                     CALL STATIC "cc_vk_scene"
+                 END-IF
+             END-IF
 *>           Slot -1 is a depth clear, slot -2 sets the fog of the draws that follow from the record's first 13 matrix floats (the clouds' fog range).
              EVALUATE TRUE
                  WHEN WS-I > RL-DRAW-COUNT
@@ -226,6 +239,8 @@
                          BY VALUE RL-D-TEX(WS-I) BY REFERENCE RL-D-MATRIX(WS-I, 1)
              END-EVALUATE
          END-PERFORM
+*>       A scene copy the frame did not run (no translucent section in the list) is not owed by the next frame.
+         MOVE 1 TO WS-SCENE
          CALL STATIC "cc_vk_frame_end"
          MOVE 1 TO L-PRESENTED
      END-IF

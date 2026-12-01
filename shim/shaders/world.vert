@@ -18,6 +18,8 @@
 // light is not scaled by the light map (the client sets its strength and colour by the height of the sun or the moon).
 // Emission (CC-0071; p[12].y, the gain, above 0): a lit vertex also hands on gain x clamp((block / 240 - p[12].x) / (1 - p[12].x), 0, 1)
 // to the power p[12].z, which the fragment shader adds to the light (a light source's faces carry its emission level as block light).
+// The reflecting mark (CC-0071): the alpha multiplier 255 / 256 exactly (0.99609375) marks a face that mirrors (water); the alpha
+// handed on is 1 and the mark goes to the fragment stage (out_mark 1, else 0). Only the world shader of the HDR pass reads the mark.
 layout(push_constant) uniform Push { mat4 matrix; float daylight; float fog_r; float fog_g; float fog_b; float fog_a; float fog_start; float fog_end; float p00; float p11; float up_x; float up_y; float up_z; float rd_start; float rd_end; float uv_x; float uv_y; } push;
 layout(set = 1, binding = 0) uniform sampler2D lightmap;
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
@@ -35,6 +37,7 @@ layout(location = 4) out vec3 out_view;
 layout(location = 5) out vec4 out_sky;
 layout(location = 6) out float out_emit;
 layout(location = 7) out vec2 out_sun;
+layout(location = 8) out float out_mark;
 
 void main() {
     gl_Position = push.matrix * vec4(in_position, 1.0);
@@ -73,6 +76,7 @@ void main() {
     } else {
         out_light = vec3(max(in_brightness, in_sky * push.daylight));
     }
-    out_alpha = in_alpha;
+    out_mark = in_alpha == 0.99609375 ? 1.0 : 0.0;
+    out_alpha = in_alpha == 0.99609375 ? 1.0 : in_alpha;
     out_tint = in_tint;
 }

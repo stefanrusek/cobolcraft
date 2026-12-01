@@ -25,9 +25,19 @@ layout(set = 0, binding = 0) uniform sampler2D atlas;
 // The second shadow map (CC-0071; set 1 binding 4, cc_vk_shadow_cascade) while p[1].w is above 0: inside the first map the first
 // decides, going over to the second between p[3].w of the first map's half extent and its edge; outside it the second decides, and the
 // fade to 1 is at the second map's edge.
+// The water reflections (CC-0071; set 1 binding 5, cc_vk_scene) while p[5].w (the strength) is above 0: on a marked face (in_mark;
+// world.vert) whose side towards the eye looks up by more than 0.5, the ray from the eye mirrored at the face is followed through the
+// scene copy (rgb the HDR colour before the translucent draws, alpha the view depth): 32 steps to p[7].w blocks, step k at
+// (k / 32) squared of it; a step counts as a hit where the copy's depth is in front of the ray's point by no more than the step's
+// depth + 0.5; five halvings between the last two points place it. The mirrored colour is the copy's colour at the hit; with no hit
+// the copy's colour at the ray's last point (what lies behind the ray's end: the sky); the fog colour where the ray leaves the
+// picture, and the mix towards it over the last eighth of the picture's half extent. The face's colour and alpha go towards the
+// mirrored colour and 1 by p[5].w x (p[6].w + (1 - p[6].w) x (1 - cosine between the look and the face's normal) to the power 5).
+// p[5].w, p[6].w and p[7].w are not part of the shadow matrix: its fourth row is (0, 0, 0, 1) and no reader uses it.
 layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
 layout(set = 1, binding = 2) uniform sampler2D shadow_map;
 layout(set = 1, binding = 4) uniform sampler2D shadow_far;
+layout(set = 1, binding = 5) uniform sampler2D scene;
 layout(location = 0) in vec2 in_uv;
 layout(location = 1) in vec3 in_light;
 layout(location = 2) in float in_alpha;
@@ -36,6 +46,7 @@ layout(location = 4) in vec3 in_view;
 layout(location = 5) in vec4 in_sky;
 layout(location = 6) in float in_emit;
 layout(location = 7) in vec2 in_sun;
+layout(location = 8) in float in_mark;
 layout(location = 0) out vec4 out_colour;
 
 // The share of the 3 x 3 texels round `clip` of `map` that are lit (see the head of the file); `slope` the face's plane in texels of
@@ -89,6 +100,42 @@ vec2 shadow_visibility(vec3 view, vec3 n, float nl) {
     return vec2(mix(map_lit(shadow_map, clip, slope, texel_depth), far_lit, clamp((edge - start) / (1.0 - start), 0.0, 1.0)), far_fade);
 }
 
+// Where the ray's point `at` (view space) lies in the scene copy, and whether it is inside the picture.
+bool scene_uv(vec3 at, out vec2 uv) {
+    if (at.z <= 0.05) return false;
+    vec2 ndc = vec2(at.x * push.p00, at.y * push.p11) / at.z;
+    uv = ndc * 0.5 + 0.5;
+    return max(abs(ndc.x), abs(ndc.y)) < 1.0;
+}
+
+// The mirrored colour of the face at `view` with the unit normal `n` towards the eye (see the head of the file).
+vec3 mirrored(vec3 view, vec3 n) {
+    vec3 fog = vec3(push.fog_r, push.fog_g, push.fog_b);
+    vec3 r = reflect(normalize(view), n);
+    vec3 before = view;
+    vec2 uv = vec2(0.0);
+    for (int k = 1; k <= 32; k++) {
+        vec3 at = view + r * (params.p[7].w * float(k * k) / 1024.0);
+        if (!scene_uv(at, uv)) return fog;
+        float behind = at.z - textureLod(scene, uv, 0.0).a;
+        if (behind > 0.0 && behind <= abs(at.z - before.z) + 0.5) {
+            vec3 lo = before;
+            vec3 hi = at;
+            for (int h = 0; h < 5; h++) {
+                vec3 mid = (lo + hi) * 0.5;
+                vec2 mid_uv;
+                scene_uv(mid, mid_uv);
+                if (mid.z > textureLod(scene, mid_uv, 0.0).a) hi = mid; else lo = mid;
+            }
+            scene_uv(hi, uv);
+            break;
+        }
+        before = at;
+    }
+    vec2 edge = abs(uv * 2.0 - 1.0);
+    return mix(fog, textureLod(scene, uv, 0.0).rgb, clamp((1.0 - max(edge.x, edge.y)) * 8.0, 0.0, 1.0));
+}
+
 void main() {
     vec2 pixel_size = 1.0 / vec2(textureSize(atlas, 0));
     vec2 dx = dFdx(in_uv);
@@ -132,8 +179,17 @@ void main() {
         light += in_sky.rgb * (ambient - in_sky.a) + in_sun.x * params.p[4].rgb * direct;
     }
     vec3 colour = texel.rgb * in_tint * light;
+    float alpha = texel.a * in_alpha;
+    if (in_mark > 0.5 && params.p[5].w > 0.0) {
+        vec3 n = dot(normal, in_view) > 0.0 ? -normal : normal; // towards the eye
+        if (dot(n, vec3(push.up_x, push.up_y, push.up_z)) > 0.5) {
+            float share = params.p[5].w * (params.p[6].w + (1.0 - params.p[6].w) * pow(1.0 - max(dot(-normalize(in_view), n), 0.0), 5.0));
+            colour = mix(colour, mirrored(in_view, n), share);
+            alpha = mix(alpha, 1.0, share);
+        }
+    }
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);
-    out_colour = vec4(colour, texel.a * in_alpha);
+    out_colour = vec4(colour, alpha);
     if (params.p[0].y > 1.5) {
         out_colour = vec4(vec3(texture(shadow_map, in_uv).r), 1.0);
     } else if (params.p[0].y > 0.5) {

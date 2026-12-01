@@ -122,6 +122,13 @@
  78 VB-GLOW-TALL            VALUE 50.
  78 VB-GLOW-RINGS           VALUE 8.
  78 VB-GLOW-SEGS            VALUE 32.
+*> The water reflections (CC-0071): a water face that looks up shows what a ray from the eye mirrored at it meets in the picture drawn
+*> before the translucent faces (the shim's scene copy), followed for VB-WATER-REACH blocks; the face goes towards the mirrored colour
+*> by VB-WATER-STRENGTH x (VB-WATER-F0 + (1 - VB-WATER-F0) x (1 - cosine between the look and the face's normal) to the power 5):
+*> VB-WATER-F0 is the share at a straight look down.
+ 78 VB-WATER-STRENGTH       VALUE 1.00.
+ 78 VB-WATER-F0             VALUE 0.15.
+ 78 VB-WATER-REACH          VALUE 48.
 *> The light in the air (CC-0071): along the first VB-AIR-REACH blocks of the way from the eye to a surface, the lit air adds the
 *> direct light x strength x (VB-AIR-OPEN + (1 - VB-AIR-OPEN) x (1 - the way's lit share) cubed) x (1 + VB-AIR-FORWARD x (cosine of
 *> the angle to the light, to the power 8)) x (1 - exp(-4 x lit length / VB-AIR-REACH)): a wholly lit way (open ground) keeps the

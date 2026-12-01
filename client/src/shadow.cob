@@ -249,6 +249,13 @@
      MOVE VB-EMIT-GAIN TO RL-VB-PARAM(50)
      MOVE VB-EMIT-POWER TO RL-VB-PARAM(51)
      MOVE VB-SATURATION TO RL-VB-PARAM(52)
+*>   The water reflections (floats 24, 28 and 32: not part of the shadow matrix, whose fourth row no shader reads) and the projection's
+*>   depth terms, from which the shim's scene copy takes the view depth.
+     MOVE VB-WATER-STRENGTH TO RL-VB-PARAM(24)
+     MOVE VB-WATER-F0 TO RL-VB-PARAM(28)
+     MOVE VB-WATER-REACH TO RL-VB-PARAM(32)
+     MOVE RL-PROJ(11) TO RL-VB-PARAM(59)
+     MOVE RL-PROJ(15) TO RL-VB-PARAM(60)
      IF PL-HAS-SKY NOT = 1
          GOBACK
      END-IF
