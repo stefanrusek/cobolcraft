@@ -295,7 +295,7 @@
          MOVE 0 TO WS-DR(1)
      END-IF
 *>   The flow vector (1.4) of the horizontal neighbours' own heights; a neighbour of another fluid does not count, an empty one
-*>   that does not block counts the drop to the same fluid below it.
+*>   whose block is not in the block tag blocks_fluid_flow (ST-FLOWSTOP: ice, glass and leaves are in it) counts the drop to the same fluid below it.
      MOVE 0 TO WS-SUMX WS-SUMZ
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
          IF WS-N-KIND(WS-I) = 0 OR WS-N-KIND(WS-I) = WS-KIND
@@ -303,7 +303,7 @@
              IF WS-N-OWN(WS-I) > 0
                  COMPUTE WS-DELTA = WS-OWN - WS-N-OWN(WS-I)
              END-IF
-             IF WS-N-OWN(WS-I) = 0 AND WS-N-OPAQUE(WS-I) = 0
+             IF WS-N-OWN(WS-I) = 0 AND ST-FLOWSTOP(WS-N-STATE(WS-I) + 1) = 0
                  COMPUTE WS-NX = L-X + WS-DX(WS-I)
                  COMPUTE WS-NY = L-Y - 1
                  COMPUTE WS-NZ = L-Z + WS-DZ(WS-I)
