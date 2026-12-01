@@ -23,6 +23,8 @@
 #
 # JOBS (default: the number of processors) is how many compiles and test programs run at a time; builds are
 # incremental (tools/package.mk), so no command needs a clean build/ first.
+# CC_CCACHE (default auto: used when ccache is on PATH; 1 forces it, 0 turns it off) compiles every C file, the C that cobc
+# generates included, through ccache, shared across worktrees (tools/package.mk; tools/ccache-check.sh shows its hits).
 
 PYTHON   := python3
 BUILD    := $(CURDIR)/build
