@@ -13,6 +13,9 @@
 *> minecraft:sun and minecraft:moon/<phase> of the celestials atlas definition (ATLAS-BUILD reads it with the block atlas, so a pack's override is
 *> found; a stack with no such sprite, the built-in pack, gets flat quads of the UI atlas swatch). The stars are 6 vertices each, a quad of
 *> the swatch with the alpha of the brightness (rewritten when the brightness changes by a 64th).
+*> The vibrant mode (CC-0071; design values of CLVIBRANT.cpy, from no document) draws, before the sun, a glow of the sky round the horizon point on
+*> the sun's side while the sun is low (SKY-GLOW-MESH: a fan of the UI atlas swatch on the UI pipeline, slot MESH-SLOT-GLOW, in the body frame at
+*> angle 90 or 270), and its sun sprite is brighter and takes a warm tint towards the horizon (SKY-BODIES-MESH). The other modes draw neither.
 *> SKY-RENDER-CLOUDS adds, after the translucent terrain, the clouds (slot MESH-SLOT-CLOUDS, translucent pipeline, depth test, the swatch of the UI atlas): the
 *> image clouds.png of the stack (a cell is solid when its alpha is 10 or more; a procedural image when no pack has one) meshed as 12 x 4 x 12 block
 *> boxes (fancy) or flat quads on the layer's bottom (fast) around the camera's cell, camera and layer by the faces' rules of 12 section 3.6, rebuilt only when the
@@ -315,6 +318,8 @@
  01 WS-PHASE-TABLE REDEFINES WS-PHASES.
     05 WS-PHASE            PIC X(16) OCCURS 8 TIMES.
  01 WS-CORNERS             PIC X(6) VALUE "123134".
+*> CC-LIGHT-VIBRANT of CCSHIM.cpy is 2 (this program does not copy it).
+ COPY CLVIBRANT.
  01 WS-ID                  PIC X(80).
  01 WS-ID-LENGTH           BINARY-LONG.
  01 WS-BODY                BINARY-LONG.
@@ -334,9 +339,12 @@
  01 WS-CU                  FLOAT-SHORT.
  01 WS-CV                  FLOAT-SHORT.
  01 WS-TINT                FLOAT-SHORT OCCURS 3 TIMES.
+ 01 WS-WARM                FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
+*>   The vibrant sun's tint by its height: the share of white, 0 at the horizon and below, 1 from the elevation sine VB-WARM-HIGH.
+     COMPUTE WS-WARM = FUNCTION MAX(0, FUNCTION MIN(1, FUNCTION COS(SK-SUN-ANGLE * FUNCTION PI / 180) / VB-WARM-HIGH))
      PERFORM VARYING WS-BODY FROM 1 BY 1 UNTIL WS-BODY > 2
          MOVE SPACES TO WS-ID
          IF WS-BODY = 1
@@ -427,10 +435,158 @@
              MOVE WS-TINT(1) TO SK-BV-R(WS-ROW)
              MOVE WS-TINT(2) TO SK-BV-G(WS-ROW)
              MOVE WS-TINT(3) TO SK-BV-BLUE(WS-ROW)
+*>           The vibrant mode (CC-0071): the sun's sprite times VB-DISC-SUN (its disc is brighter than the bloom threshold of the HDR
+*>           picture; the sky's pipeline multiplies the texel by the tint) and times the tint of its height: VB-DISC-LOW-* at the
+*>           horizon, white from the elevation sine VB-WARM-HIGH. The moon's sprite times VB-DISC-MOON.
+             IF CL-LIGHT-MODE = 2 AND WS-BODY = 1
+                 COMPUTE SK-BV-R(WS-ROW) = WS-TINT(1) * VB-DISC-SUN * (VB-DISC-LOW-R + (1 - VB-DISC-LOW-R) * WS-WARM)
+                 COMPUTE SK-BV-G(WS-ROW) = WS-TINT(2) * VB-DISC-SUN * (VB-DISC-LOW-G + (1 - VB-DISC-LOW-G) * WS-WARM)
+                 COMPUTE SK-BV-BLUE(WS-ROW) = WS-TINT(3) * VB-DISC-SUN * (VB-DISC-LOW-B + (1 - VB-DISC-LOW-B) * WS-WARM)
+             END-IF
+             IF CL-LIGHT-MODE = 2 AND WS-BODY = 2
+                 COMPUTE SK-BV-R(WS-ROW) = WS-TINT(1) * VB-DISC-MOON
+                 COMPUTE SK-BV-G(WS-ROW) = WS-TINT(2) * VB-DISC-MOON
+                 COMPUTE SK-BV-BLUE(WS-ROW) = WS-TINT(3) * VB-DISC-MOON
+             END-IF
          END-PERFORM
      END-PERFORM
      GOBACK.
  END PROGRAM SKY-BODIES-MESH.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. SKY-GLOW-MESH.
+*> USING CLIENT-STATE (SKY-ANGLES run), alpha out (FLOAT-LONG), vertex count out (BINARY-LONG), address out (POINTER: this program's vertices, 11 floats
+*> each as the shim's), angle out (FLOAT-LONG, degrees): the vibrant mode's glow of the sky round a low sun (CC-0071; design values of CLVIBRANT.cpy).
+*> With s the sun's elevation sine the alpha is VB-GLOW-ALPHA x (1 - the rain level) x max(0, 1 - (s - VB-GLOW-PEAK) / VB-GLOW-ABOVE) from the
+*> peak up and x max(0, 1 - (VB-GLOW-PEAK - s) / VB-GLOW-BELOW) under it. With an alpha above 0 the mesh is a fan on the sphere of radius 100
+*> round the eye, in the body frame (SKY-MATRIX) at the angle 90 (the sun in the west) or 270 (in the east), whose Y axis points at the horizon
+*> under the sun, X along the horizon and Z down. Ring j (0 the centre, to VB-GLOW-RINGS) has VB-GLOW-SEGS points: point k lies at the azimuth
+*> VB-GLOW-WIDE x j / rings x cos(k x 360 / segments) degrees and the elevation VB-GLOW-TALL x j / rings x sin(the same) from the centre, at
+*> (100 cos e sin a, 100 cos e cos a, -100 sin e), with the alpha x (1 - (j / rings) squared) squared: 0 with no slope on the last ring, so the
+*> fan has no border on the screen at any camera yaw. A segment is the centre triangle (centre, 1 k, 1 k+1) and for j from 1 the triangles
+*> (j k, j+1 k, j+1 k+1) and (j k, j+1 k+1, j k+1): 45 vertices a segment, 1440 in all; every vertex the UI atlas swatch tinted VB-GLOW-R, -G,
+*> -B. The ring points are worked out once (FUNCTION SIN and COS are slow); a later call sets the alpha and the swatch only. The other modes
+*> get alpha 0 and no vertex.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLVIBRANT.
+ 01 WS-RAD                 FLOAT-LONG.
+ 01 WS-S                   FLOAT-LONG.
+ 01 WS-A                   FLOAT-LONG.
+ 01 WS-R                   FLOAT-LONG.
+ 01 WS-AZ                  FLOAT-LONG.
+ 01 WS-EL                  FLOAT-LONG.
+ 01 WS-U                   FLOAT-LONG.
+ 01 WS-V                   FLOAT-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-C                   BINARY-LONG.
+ 01 WS-J2                  BINARY-LONG.
+ 01 WS-K2                  BINARY-LONG.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-BUILT               BINARY-LONG VALUE 0.
+*> The corners of a ring cell's two triangles: ring offset and point offset of each.
+ 01 WS-CORNERS             VALUE "001011001101".
+    05 WS-CORNER OCCURS 6 TIMES.
+       10 WS-DJ            PIC 9.
+       10 WS-DK            PIC 9.
+ 01 WS-RINGS.
+    05 WS-RJ OCCURS 9 TIMES.
+       10 WS-RP OCCURS 32 TIMES.
+          15 WS-RX         FLOAT-SHORT.
+          15 WS-RY         FLOAT-SHORT.
+          15 WS-RZ         FLOAT-SHORT.
+          15 WS-RW         FLOAT-SHORT.
+ 01 WS-WEIGHTS.
+    05 WS-WEIGHT           FLOAT-SHORT OCCURS 1440 TIMES.
+ 01 WS-GLOW.
+    05 WS-GV OCCURS 1440 TIMES.
+       10 WS-GV-X          FLOAT-SHORT.
+       10 WS-GV-Y          FLOAT-SHORT.
+       10 WS-GV-Z          FLOAT-SHORT.
+       10 WS-GV-U          FLOAT-SHORT.
+       10 WS-GV-V          FLOAT-SHORT.
+       10 WS-GV-B          FLOAT-SHORT.
+       10 WS-GV-A          FLOAT-SHORT.
+       10 WS-GV-SKY        FLOAT-SHORT.
+       10 WS-GV-R          FLOAT-SHORT.
+       10 WS-GV-G          FLOAT-SHORT.
+       10 WS-GV-BLUE       FLOAT-SHORT.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-ALPHA                FLOAT-LONG.
+ 01 L-COUNT                BINARY-LONG.
+ 01 L-ADDR                 POINTER.
+ 01 L-ANGLE                FLOAT-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-ALPHA L-COUNT L-ADDR L-ANGLE.
+     MOVE 0 TO L-ALPHA L-COUNT
+     MOVE 90 TO L-ANGLE
+     SET L-ADDR TO ADDRESS OF WS-GLOW
+     IF CL-LIGHT-MODE NOT = 2
+         GOBACK
+     END-IF
+     COMPUTE WS-RAD = SK-SUN-ANGLE * FUNCTION PI / 180
+     COMPUTE WS-S = FUNCTION COS(WS-RAD)
+     IF WS-S >= VB-GLOW-PEAK
+         COMPUTE WS-A = 1 - (WS-S - VB-GLOW-PEAK) / VB-GLOW-ABOVE
+     ELSE
+         COMPUTE WS-A = 1 - (VB-GLOW-PEAK - WS-S) / VB-GLOW-BELOW
+     END-IF
+     COMPUTE WS-A = FUNCTION MAX(0, WS-A) * VB-GLOW-ALPHA * SK-BODY-ALPHA
+     IF WS-A <= 0
+         GOBACK
+     END-IF
+     MOVE WS-A TO L-ALPHA
+     MOVE 1440 TO L-COUNT
+     IF FUNCTION SIN(WS-RAD) < 0
+         MOVE 270 TO L-ANGLE
+     END-IF
+     IF WS-BUILT = 0
+         MOVE 1 TO WS-BUILT
+         PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J > VB-GLOW-RINGS
+             PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K >= VB-GLOW-SEGS
+                 COMPUTE WS-R = WS-J / VB-GLOW-RINGS
+                 COMPUTE WS-RAD = WS-K * 2 * FUNCTION PI / VB-GLOW-SEGS
+                 COMPUTE WS-AZ = VB-GLOW-WIDE * WS-R * FUNCTION COS(WS-RAD) * FUNCTION PI / 180
+                 COMPUTE WS-EL = VB-GLOW-TALL * WS-R * FUNCTION SIN(WS-RAD) * FUNCTION PI / 180
+                 COMPUTE WS-RX(WS-J + 1, WS-K + 1) = 100 * FUNCTION COS(WS-EL) * FUNCTION SIN(WS-AZ)
+                 COMPUTE WS-RY(WS-J + 1, WS-K + 1) = 100 * FUNCTION COS(WS-EL) * FUNCTION COS(WS-AZ)
+                 COMPUTE WS-RZ(WS-J + 1, WS-K + 1) = 0 - 100 * FUNCTION SIN(WS-EL)
+                 COMPUTE WS-RW(WS-J + 1, WS-K + 1) = (1 - WS-R * WS-R) * (1 - WS-R * WS-R)
+             END-PERFORM
+         END-PERFORM
+         MOVE 0 TO WS-ROW
+         PERFORM VARYING WS-K FROM 0 BY 1 UNTIL WS-K >= VB-GLOW-SEGS
+             PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J >= VB-GLOW-RINGS
+                 PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > 6
+                     IF WS-J > 0 OR WS-C < 4
+                         ADD 1 TO WS-ROW
+                         COMPUTE WS-J2 = WS-J + WS-DJ(WS-C) + 1
+                         COMPUTE WS-K2 = WS-K + WS-DK(WS-C)
+                         COMPUTE WS-K2 = FUNCTION MOD(WS-K2, VB-GLOW-SEGS) + 1
+                         MOVE WS-RX(WS-J2, WS-K2) TO WS-GV-X(WS-ROW)
+                         MOVE WS-RY(WS-J2, WS-K2) TO WS-GV-Y(WS-ROW)
+                         MOVE WS-RZ(WS-J2, WS-K2) TO WS-GV-Z(WS-ROW)
+                         MOVE WS-RW(WS-J2, WS-K2) TO WS-WEIGHT(WS-ROW)
+                         MOVE 1 TO WS-GV-B(WS-ROW)
+                         MOVE 0 TO WS-GV-SKY(WS-ROW)
+                         MOVE VB-GLOW-R TO WS-GV-R(WS-ROW)
+                         MOVE VB-GLOW-G TO WS-GV-G(WS-ROW)
+                         MOVE VB-GLOW-B TO WS-GV-BLUE(WS-ROW)
+                     END-IF
+                 END-PERFORM
+             END-PERFORM
+         END-PERFORM
+     END-IF
+     COMPUTE WS-U = 4 / FUNCTION MAX(UA-W, 1)
+     COMPUTE WS-V = (UA-H - 4) / FUNCTION MAX(UA-H, 1)
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 1440
+         COMPUTE WS-GV-A(WS-ROW) = L-ALPHA * WS-WEIGHT(WS-ROW)
+         MOVE WS-U TO WS-GV-U(WS-ROW)
+         MOVE WS-V TO WS-GV-V(WS-ROW)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM SKY-GLOW-MESH.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SKY-STARS-MESH.
@@ -806,6 +962,9 @@
  01 WS-I                   BINARY-LONG.
  01 WS-LEVEL               BINARY-LONG.
  01 WS-ANGLE               FLOAT-LONG.
+ 01 WS-GLOW-ALPHA          FLOAT-LONG.
+ 01 WS-GLOW-COUNT          BINARY-LONG.
+ 01 WS-GLOW-ADDR           POINTER.
  01 WS-OUT-TABLE.
     05 WS-OUT              FLOAT-LONG OCCURS 16 TIMES.
  LINKAGE SECTION.
@@ -821,6 +980,25 @@
      END-IF
      CALL "SKY-ANGLES" USING CLIENT-STATE
      CALL "SKY-BODIES-MESH" USING CLIENT-STATE
+*>   The vibrant mode's glow round a low sun (CC-0071), before the sun: a fourth draw and upload, so a list with room for three takes none.
+     CALL "SKY-GLOW-MESH" USING CLIENT-STATE WS-GLOW-ALPHA WS-GLOW-COUNT WS-GLOW-ADDR WS-ANGLE
+     IF WS-GLOW-COUNT > 0
+         IF RL-DRAW-COUNT + 4 > CL-MAX-DRAWS - CL-DRAW-RESERVE OR RL-UPLOAD-COUNT + 4 > CL-MAX-UPLOADS - CL-UPLOAD-RESERVE
+             GOBACK
+         END-IF
+         ADD 1 TO RL-UPLOAD-COUNT
+         MOVE MESH-SLOT-GLOW TO RL-U-SLOT(RL-UPLOAD-COUNT)
+         SET RL-U-ADDR(RL-UPLOAD-COUNT) TO WS-GLOW-ADDR
+         MOVE WS-GLOW-COUNT TO RL-U-COUNT(RL-UPLOAD-COUNT)
+         ADD 1 TO RL-DRAW-COUNT
+         MOVE MESH-SLOT-GLOW TO RL-D-SLOT(RL-DRAW-COUNT)
+         MOVE CC-TEX-UI TO RL-D-TEX(RL-DRAW-COUNT)
+         MOVE CC-PIPE-UI TO RL-D-PIPELINE(RL-DRAW-COUNT)
+         CALL "SKY-MATRIX" USING L-PV-TABLE WS-ANGLE WS-OUT-TABLE
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
+             MOVE WS-OUT(WS-I) TO RL-D-MATRIX(RL-DRAW-COUNT, WS-I)
+         END-PERFORM
+     END-IF
 *>   The stars' brightness in 64ths; the mesh is made again (alpha and swatch) when it or the UI atlas changed.
      COMPUTE WS-LEVEL = FUNCTION INTEGER(SK-STAR-BRIGHT * 64 + 0.5)
      IF WS-LEVEL > 0 AND (WS-LEVEL NOT = SK-ST-LEVEL OR UA-W NOT = SK-ST-UA-W OR UA-H NOT = SK-ST-UA-H OR SK-ST-ADDR = NULL)

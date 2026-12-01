@@ -242,13 +242,83 @@ void cc_vk_clear_depth(void);
  * clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16) (12 section 1.8). Other vertices are drawn as before in every mode.
  * cc_vk_lightmap gives the 16 x 16 RGBA light map (texel (x, y) is block level x, sky level y; row 0 first; white until one is given)
  * and returns 0. cc_vk_params gives the CC_VK_PARAMS floats of the parameter block (a uniform buffer of the world shaders; all 0 after
- * cc_vk_init; floats 1 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
+ * cc_vk_init; floats 2 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
 #define CC_VK_PARAMS     64
 #define CC_LIGHT_BETA    0
 #define CC_LIGHT_VANILLA 1
 #define CC_LIGHT_VIBRANT 2
 int32_t cc_vk_lightmap(const uint8_t *rgba);
 void cc_vk_params(const float *values);
+
+/* §9 addition (CC-0070, the renderer with several passes). A frame has up to three passes, begun in this order, each at most once:
+ * CC_PASS_SHADOW draws depth only into a square target of CC_VK_SHADOW_SIZE pixels a side (pipeline CC_PIPE_DEPTH only), CC_PASS_MAIN
+ * draws into an offscreen colour and depth target of the window's extent (the pipelines 0 to 6), CC_PASS_FINAL draws into the window
+ * (cc_vk_fullscreen, CC_PIPE_UI and, since CC-0071, CC_PIPE_GLINT; no depth). Every frame in flight has its own three targets. cc_vk_pass_begin ends the pass that
+ * is open and begins `pass`, clearing its colour to clear_rgba and its depth to 1; a pass out of order or begun twice is fatal. The
+ * final pass begun before the main pass runs an empty main pass first. cc_vk_pass_end ends the open pass (nothing when none is open).
+ * A draw or cc_vk_clear_depth while no pass has been begun, or after only the shadow pass, begins the main pass with the clear colour of
+ * cc_vk_frame_begin; cc_vk_frame_end ends the open pass and, when the final pass was not begun, runs it with
+ * cc_vk_fullscreen(CC_SOURCE_COLOUR): a frame that names no pass is drawn into the main target and copied to the window.
+ * cc_vk_fullscreen(source) draws one target of the frame over the whole final pass: CC_SOURCE_COLOUR copies the main colour target
+ * texel for texel, CC_SOURCE_DEPTH and CC_SOURCE_SHADOW show the main depth target and the shadow target as a grey (alpha 1).
+ * CC_PIPE_DEPTH: depth test (less or equal) and write, no colour, no culling; texels whose alpha times the vertex alpha is under 0.1 are
+ * dropped. The world shaders get the frame's shadow target as a sampler (set 1 binding 2) beside the light map and the parameter block.
+ * Float 1 of the parameter block is the diagnostic view of the world shader: CC_VIEW_NONE; CC_VIEW_NORMAL draws the face normal in view
+ * space (x right, y down, z into the picture; the unit normal towards the viewer, from the screen-space derivatives of the view position
+ * recovered with the p00 and p11 of cc_vk_fog) as rgb = normal / 2 + 0.5; CC_VIEW_SHADOW draws the shadow target's depth at the vertex's
+ * texture coordinate as a grey. */
+#define CC_PIPE_DEPTH     7
+#define CC_PASS_SHADOW    0
+#define CC_PASS_MAIN      1
+#define CC_PASS_HDR       2
+#define CC_PASS_FINAL     3
+#define CC_SOURCE_COLOUR  0
+#define CC_SOURCE_DEPTH   1
+#define CC_SOURCE_SHADOW  2
+#define CC_SOURCE_HDR     3
+#define CC_VIEW_NONE      0
+#define CC_VIEW_NORMAL    1
+#define CC_VIEW_SHADOW    2
+#define CC_VK_SHADOW_SIZE 2048
+void cc_vk_pass_begin(int32_t pass, const float clear_rgba[4]);
+void cc_vk_pass_end(void);
+void cc_vk_fullscreen(int32_t source);
+
+/* §9 addition (CC-0071, the HDR pass, the bloom chain and the UI in the final pass). CC_PASS_HDR is the main pass on a float colour
+ * target (R16G16B16A16_SFLOAT, window extent; the same depth target and the same pipelines 0 to 6 as CC_PASS_MAIN, with the fragment
+ * shader world_hdr.frag in place of world.frag: the vibrant shading is in the HDR pass only, and the main pass's shader is the one
+ * from before CC-0071): colours are stored
+ * as the shaders compute them, values above 1 included. A frame has the main pass or the HDR pass: beginning one after the other is
+ * fatal. Every frame in flight has its own HDR target and CC_VK_BLOOM_LEVELS bloom targets (float, each half the extent of the one
+ * before, the first half the window's), and the target of cc_vk_volume. These float targets exist only while they are switched on:
+ * cc_vk_hdr_targets(on), called between frames (before cc_vk_frame_begin), makes them (on above 0) or frees them (on 0) when that is a
+ * change (a negative on changes nothing), after waiting for the device to be idle, and returns their bytes (8 a texel, every frame in flight; 0 while off). After
+ * cc_vk_init they are off. cc_vk_pass_begin(CC_PASS_HDR) without them is fatal ("cc_vk_pass_begin: the HDR pass without its float
+ * targets (cc_vk_hdr_targets)"). A resize makes them again only while they are on. cc_vk_init is fatal when the device cannot draw into, blend into and sample that format linearly.
+ * cc_vk_bloom, after the frame's HDR pass (it ends it) and at most once, runs the bloom chain: target 1 = the HDR colour averaged over
+ * 4 x 4 texels, each channel reduced by the threshold (min(max(c - threshold, 0), 16)); targets 2 to CC_VK_BLOOM_LEVELS = the target
+ * before averaged the same way; then from the smallest upwards each target has the next smaller one added to it, filtered over four
+ * linear taps one texel of the smaller target apart. Anywhere else cc_vk_bloom is fatal; a draw after it and before the final pass is
+ * fatal like any draw after the main pass ended.
+ * cc_vk_fullscreen(CC_SOURCE_HDR) in the final pass writes the tone-mapped picture: c = (hdr + strength x bloom target 1, sampled
+ * linearly) x exposure, m its largest channel, colour = c x curve(m) / m (the hue is kept) with curve(x) = x up to the knee k and
+ * k + (1 - k) x (1 - exp(-(x - k) / (1 - k))) above it, alpha 1; the bloom term is left out in a frame without cc_vk_bloom. The values
+ * come from the parameter block of the frame: float 44 exposure, 45 knee, 46 threshold, 47 strength, 51 saturation (added to 1). cc_vk_frame_end of a frame whose
+ * last pass is the HDR pass runs the final pass with cc_vk_fullscreen(CC_SOURCE_HDR).
+ * The final pass also has CC_PIPE_GLINT (no depth target: every fragment passes), so a UI with glint draws can be drawn there, over
+ * the tone-mapped picture and untouched by it. */
+#define CC_VK_BLOOM_LEVELS 4
+int32_t cc_vk_hdr_targets(int32_t on);
+void cc_vk_bloom(void);
+/* §9 addition (CC-0071, the light in the air). cc_vk_volume, inside the frame's HDR pass and at most once (anywhere else fatal): ends
+ * the pass, draws the light the air scatters and its haze from the frame's depth target and shadow target into a float target of half
+ * the window's extent (parameter floats 43 and 52 to 63, 0 the first; fullscreen.frag kind 6), takes the HDR pass up again with its colour kept
+ * and its depth cleared, and writes target x alpha + rgb of the half-size picture (four linear taps) into the HDR target. The draws
+ * that follow in the pass (the hand) are drawn over it. */
+void cc_vk_volume(void);
+/* CC-0071: inside the frame's shadow pass, at most once: the draws that follow go to the slot's second shadow target (the vibrant
+ * mode's shadows beyond the first map; world_hdr.frag reads it through set 1 binding 4). Anywhere else fatal. */
+void cc_vk_shadow_cascade(void);
 
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in

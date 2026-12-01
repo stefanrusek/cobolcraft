@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Test infrastructure (CC-0071): compares the mean brightness of two rectangles of PNG pictures.
+
+Usage: png_region.py A.png x y w h B.png x y w h low high
+Exit status 0 when low <= 1000 x mean(A rectangle) / mean(B rectangle) <= high, else 1; the ratio is printed.
+Usage: png_region.py bands A.png x y w h B.png x y w h low high
+The banding of A against B along the rectangle's width: for every pixel column the ratio mean(A column) / mean(B column) (B a picture of
+the same view with even light: the texture's own pattern cancels); the measure is 1000 x (largest - smallest ratio) / mean ratio.
+Usage: png_region.py still DIR x y w h back total NAME NAME ...
+The place of a shadow's edge that crosses the rectangle from top to bottom (lit on one side, shadowed on the other), in each of the
+runs DIR/NAME (pictures vibrant.png and vanilla.png): the column ratios vibrant / vanilla, scaled so that the median of the rectangle's
+first eighth is 0 and that of its last eighth 1, clipped to 0 to 1 and summed, give the edge's distance from the rectangle's right
+side in pixels (of a picture 854 wide). Exit status 0 when the edge never moves against its overall direction by more than `back` and
+moves by at most `total` between the first and the last run (both in hundredths of a pixel); the places are printed.
+Usage: png_region.py shift DIR x y w h low high NAME-A NAME-B
+Exit status 0 when low <= the edge's place in B minus that in A <= high (hundredths of a pixel).
+Usage: png_region.py area DIR NAME x y w h rx ry rw rh blockpx low high
+The area of the shadow inside the rectangle (x, y, w, h) of the run DIR/NAME, in thousandths of a block's face: a pixel counts as
+shadowed when its vibrant / vanilla ratio is under 0.8 of the ratio of the means of the lit rectangle (rx, ry, rw, rh); `blockpx` is
+the length of a block in hundredths of a pixel (of a picture 854 wide). Exit status 0 when low <= area <= high.
+The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
+of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
+"""
+import struct
+import sys
+import zlib
+
+
+def pixels(path):
+    data = open(path, "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    pos, idat, head = 8, b"", None
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            head = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    width, height, depth, colour, _, _, interlace = head
+    assert depth == 8 and colour in (2, 6) and interlace == 0, head
+    bpp = 3 if colour == 2 else 4
+    raw = zlib.decompress(idat)
+    stride = width * bpp
+    rows, prev = [], bytearray(stride)
+    for y in range(height):
+        f = raw[y * (stride + 1)]
+        line = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = line[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            if f == 1:
+                line[i] = (line[i] + a) & 255
+            elif f == 2:
+                line[i] = (line[i] + b) & 255
+            elif f == 3:
+                line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line)
+        prev = line
+    return rows, bpp
+
+
+def mean(path, x, y, w, h):
+    rows, bpp = pixels(path)
+    scale = len(rows[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    total = 0
+    for row in rows[y:y + h]:
+        for px in range(x, x + w):
+            total += row[px * bpp] + row[px * bpp + 1] + row[px * bpp + 2]
+    return total / (w * h)
+
+
+def columns(path, x, y, w, h):
+    rows, bpp = pixels(path)
+    scale = len(rows[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    return [sum(row[px * bpp] + row[px * bpp + 1] + row[px * bpp + 2] for row in rows[y:y + h]) / h for px in range(x, x + w)]
+
+
+def bands(argv):
+    a = columns(argv[1], *map(int, argv[2:6]))
+    b = columns(argv[6], *map(int, argv[7:11]))
+    ratios = [p / max(q, 1e-9) for p, q in zip(a, b)]
+    measure = 1000 * (max(ratios) - min(ratios)) / max(sum(ratios) / len(ratios), 1e-9)
+    print("bands %.0f (ratios %.3f to %.3f)" % (measure, min(ratios), max(ratios)))
+    return 0 if int(argv[11]) <= measure <= int(argv[12]) else 1
+
+
+def edge(folder, name, rect):
+    a = columns("%s/%s/vibrant.png" % (folder, name), *rect)
+    b = columns("%s/%s/vanilla.png" % (folder, name), *rect)
+    ratios = [p / max(q, 1e-9) for p, q in zip(a, b)]
+    part = max(len(ratios) // 8, 1)
+    low = sorted(ratios[:part])[part // 2]
+    high = sorted(ratios[-part:])[part // 2]
+    span = high - low if abs(high - low) > 1e-9 else 1e-9
+    return sum(min(max((r - low) / span, 0.0), 1.0) for r in ratios) * rect[2] / len(ratios)
+
+
+def still(argv):
+    rect = list(map(int, argv[2:6]))
+    places = [edge(argv[1], name, rect) for name in argv[8:]]
+    steps = [q - p for p, q in zip(places, places[1:])]
+    total = places[-1] - places[0]
+    back = max([-s if total >= 0 else s for s in steps] + [0.0])
+    print("still places %s back %.2f total %.2f" % (" ".join("%.2f" % p for p in places), back, total))
+    return 0 if back * 100 <= int(argv[6]) and abs(total) * 100 <= int(argv[7]) else 1
+
+
+def shift(argv):
+    rect = list(map(int, argv[2:6]))
+    moved = edge(argv[1], argv[9], rect) - edge(argv[1], argv[8], rect)
+    print("shift %.2f" % moved)
+    return 0 if int(argv[6]) <= moved * 100 <= int(argv[7]) else 1
+
+
+def area(argv):
+    folder, name = argv[1], argv[2]
+    x, y, w, h, rx, ry, rw, rh, blockpx, low, high = map(int, argv[3:14])
+    lit = mean("%s/%s/vibrant.png" % (folder, name), rx, ry, rw, rh) / max(mean("%s/%s/vanilla.png" % (folder, name), rx, ry, rw, rh), 1e-9)
+    a, bpp = pixels("%s/%s/vibrant.png" % (folder, name))
+    b, _ = pixels("%s/%s/vanilla.png" % (folder, name))
+    scale = len(a[0]) // bpp / 854
+    x, y, w, h = (round(v * scale) for v in (x, y, w, h))
+    count = 0
+    for ra, rb in zip(a[y:y + h], b[y:y + h]):
+        for px in range(x * bpp, (x + w) * bpp, bpp):
+            count += ra[px] + ra[px + 1] + ra[px + 2] < 0.8 * lit * (rb[px] + rb[px + 1] + rb[px + 2])
+    measure = 1000 * count / (blockpx / 100 * scale) ** 2
+    print("area %s %.0f (lit ratio %.3f, pixels %d, bounds %d to %d)" % (name, measure, lit, count, low, high))
+    return 0 if low <= measure <= high else 1
+
+
+def main(argv):
+    if argv[1] == "area":
+        return area(argv[1:])
+    if argv[1] == "bands":
+        return bands(argv[1:])
+    if argv[1] == "still":
+        return still(argv[1:])
+    if argv[1] == "shift":
+        return shift(argv[1:])
+    a = mean(argv[1], *map(int, argv[2:6]))
+    b = mean(argv[6], *map(int, argv[7:11]))
+    ratio = 1000 * a / max(b, 1e-9)
+    print("ratio %.0f (means %.1f %.1f)" % (ratio, a, b))
+    return 0 if int(argv[11]) <= ratio <= int(argv[12]) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

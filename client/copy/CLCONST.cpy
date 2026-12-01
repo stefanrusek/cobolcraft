@@ -243,6 +243,8 @@
  78 MESH-SLOT-GLINT-HELD    VALUE 65022.
 *> The player-model preview of the inventory screens (one mesh, screen space like the UI, texture 1, UI pipeline; preview.cob; 49 section 4).
  78 MESH-SLOT-PREVIEW       VALUE 65023.
+*> The vibrant mode's glow of the sky round a low sun (one fan in the sun's frame, texture 2, UI pipeline; sky-render.cob SKY-GLOW-MESH; CC-0071).
+ 78 MESH-SLOT-GLOW          VALUE 65024.
  78 CL-SWING-MS             VALUE 300.  *> the hand's swing, milliseconds
 
 *> Weather kinds (standin-content §14.1), from the Game Event pair (rain level, thunder level).
@@ -281,6 +283,7 @@
  78 CL-MAX-QUADS            VALUE 24.
  78 CL-MAX-DRAWS            VALUE 8192.
  78 CL-MAX-UPLOADS          VALUE 4096.
+ 78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
  78 CL-UPLOAD-RESERVE       VALUE 7.

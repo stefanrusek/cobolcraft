@@ -16,6 +16,9 @@
  01 WS-H                   BINARY-LONG VALUE 240.
  01 WS-HIDDEN              BINARY-LONG VALUE 0.
  01 WS-RC                  BINARY-LONG.
+ 01 WS-MODE-WAS            BINARY-LONG.
+ 01 WS-QUERY               BINARY-LONG VALUE -1.
+ 01 WS-BYTES               BINARY-LONG.
  01 WS-PRESENTED           BINARY-LONG.
  01 WS-PATH                PIC X(256)
      VALUE "contract/fixtures/wire/play-s2c-2e-level-chunk-with-light-spawn.hex".
@@ -150,6 +153,47 @@
          MOVE "1" TO TL-OBSERVED
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The vibrant mode (2, CC-LIGHT-VIBRANT) with light in the air (its reach, float 56, set) and a shadow pass: the depth clear before
+*>   the hand is where cc_vk_volume runs (it clears the depth itself; a second call in the frame would be fatal), once.
+     MOVE CL-LIGHT-MODE TO WS-MODE-WAS
+     MOVE 2 TO CL-LIGHT-MODE
+     MOVE 1 TO RL-SH-ON
+     MOVE 0 TO RL-SH-COUNT
+     MOVE 1 TO RL-VB-PARAM(45) RL-VB-PARAM(46) RL-VB-PARAM(57) RL-VB-PARAM(58) RL-VB-PARAM(60)
+     MOVE 48 TO RL-VB-PARAM(56)
+     MOVE 1 TO RL-DRAW-COUNT
+     MOVE -1 TO RL-D-SLOT(1)
+     MOVE 0 TO WS-PRESENTED
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE "submit in the vibrant mode with light in the air a negative slot runs the air pass in place of the depth clear and the frame is presented" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     IF WS-PRESENTED = 1
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The float targets of the HDR pass exist while the mode is vibrant only (cc_vk_hdr_targets; -1 asks for their bytes): a frame of
+*>   another mode frees them.
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-QUERY RETURNING WS-BYTES
+     MOVE "submit after a frame of the vibrant mode the shim holds the float targets (their bytes above 0)" TO TL-CASE
+     MOVE "1" TO TL-EXPECTED
+     MOVE "0" TO TL-OBSERVED
+     IF WS-BYTES > 0
+         MOVE "1" TO TL-OBSERVED
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE WS-MODE-WAS TO CL-LIGHT-MODE
+     MOVE 0 TO RL-SH-ON RL-VB-PARAM(56)
+     MOVE 0 TO RL-DRAW-COUNT
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-QUERY RETURNING WS-BYTES
+     MOVE "submit after a frame of another mode the float targets are freed (0 bytes)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE WS-BYTES TO TL-OBSERVED-N
+     MOVE 0 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "T" TO TL-MODE
 
      CALL "TEST-CLOSE-REQUEST"
      CALL "CL-RUN" USING CLIENT-STATE

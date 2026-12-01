@@ -112,7 +112,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
-*> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies, the clouds
+*> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies (with the vibrant mode's glow), the clouds
 *> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -130,12 +130,29 @@
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-DRAW-COUNT
          MOVE RL-D-SLOT(WS-I) TO WS-SLOT
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
-                 OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS)
+                 OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS) OR WS-SLOT = MESH-SLOT-GLOW
                  OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)
          END-IF
      END-PERFORM
      MOVE WS-KEPT TO RL-DRAW-COUNT
+*>   The shadow pass of the vibrant mode (CC-0071) likewise: without CL-CMP-ENTITIES the figures cast no shadow in the pictures.
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
+         IF CL-CMP-ENTITIES = 1 OR RL-SH-SLOT(WS-I) NOT = MESH-SLOT-ENTITIES
+             ADD 1 TO WS-KEPT
+             MOVE RL-SH-DRAW(WS-I) TO RL-SH-DRAW(WS-KEPT)
+         END-IF
+     END-PERFORM
+     MOVE WS-KEPT TO RL-SH-COUNT
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-FAR-COUNT
+         IF CL-CMP-ENTITIES = 1 OR RL-SH-FAR-SLOT(WS-I) NOT = MESH-SLOT-ENTITIES
+             ADD 1 TO WS-KEPT
+             MOVE RL-SH-FAR-DRAW(WS-I) TO RL-SH-FAR-DRAW(WS-KEPT)
+         END-IF
+     END-PERFORM
+     MOVE WS-KEPT TO RL-SH-FAR-COUNT
      GOBACK.
  END PROGRAM LIGHT-SHOTS-STILL.

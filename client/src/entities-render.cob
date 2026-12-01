@@ -281,6 +281,11 @@
                      MOVE 0 TO WS-SEEN
                  END-IF
              END-PERFORM
+*>           The vibrant mode's shadow pass draws this mesh from the light (CC-0071): an entity outside the view stays in the mesh while
+*>           its shadow can fall into the view (SHADOW-ENTITY).
+             IF WS-SEEN = 0 AND RL-SH-ON = 1
+                 CALL "SHADOW-ENTITY" USING CLIENT-STATE WS-DX WS-DY WS-DZ WS-SEEN
+             END-IF
          END-IF
          IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "end_crystal" AND EN-BP(WS-R) = 1
              MOVE 1 TO WS-SEEN
