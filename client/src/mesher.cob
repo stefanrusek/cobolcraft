@@ -359,6 +359,8 @@
        10 WS-QZ            FLOAT-SHORT.
  01 WS-KP                  BINARY-LONG.
  01 WS-FONE                FLOAT-SHORT VALUE 1.
+ COPY CLMIRROR.
+ 01 WS-FMARK               FLOAT-SHORT VALUE 0.99609375.   *> 255 / 256: alpha multiplier 1 with the reflecting mark (shim-abi section 9, CC-0071)
 *> What the path of every quad reads in place of arithmetic (a COMPUTE, a literal moved to a binary item and a move between items of
 *> different types each call the run-time library in this build; a table read and an ADD of plain items do not).
  01 WS-NIL                 BINARY-LONG VALUE 0.
@@ -456,6 +458,7 @@
          MOVE WS-CARD TO WS-CARD-FOR
      END-IF
      MOVE 0 TO WS-OCOUNT WS-TCOUNT
+     MOVE 0 TO MT-COUNT
      CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
      IF WS-CM-FOR NOT = ST-CMAX
          PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 300
@@ -530,6 +533,10 @@
                  ADD WS-LY TO WS-Y
                  CALL "MESH-FLUID" USING CLIENT-STATE L-ROW WS-X WS-Y WS-Z WS-LY WS-HEIGHT WS-STATE FLUID-OUT
                  PERFORM VARYING WS-Q FROM 1 BY 1 UNTIL WS-Q > FO-COUNT
+*>                   A level reflecting quad counts for the height of the section's water (CC-0071, the planar mirror; mirror.cob).
+                     IF FO-TRANSLUCENT(WS-Q) = 1 AND FO-Y(WS-Q, 1) = FO-Y(WS-Q, 2) AND FO-Y(WS-Q, 2) = FO-Y(WS-Q, 3) AND FO-Y(WS-Q, 3) = FO-Y(WS-Q, 4)
+                         CALL "MIRROR-TALLY" USING WS-MIRROR-TALLY FO-Y(WS-Q, 1)
+                     END-IF
                      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 6
                          MOVE WS-CORNER(1, WS-K) TO WS-C
                          IF FO-TRANSLUCENT(WS-Q) = 1
@@ -540,7 +547,7 @@
                              MOVE FO-U(WS-Q, WS-C) TO WS-TV-U(WS-TCOUNT)
                              MOVE FO-V(WS-Q, WS-C) TO WS-TV-V(WS-TCOUNT)
                              MOVE FO-BRIGHT(WS-Q) TO WS-TV-B(WS-TCOUNT)
-                             MOVE WS-FONE TO WS-TV-A(WS-TCOUNT)
+                             MOVE WS-FMARK TO WS-TV-A(WS-TCOUNT)
                              MOVE FO-SKY(WS-Q) TO WS-TV-S(WS-TCOUNT)
                              MOVE FO-R(WS-Q) TO WS-TV-R(WS-TCOUNT)
                              MOVE FO-G(WS-Q) TO WS-TV-G(WS-TCOUNT)
@@ -774,6 +781,7 @@
      END-IF
      MOVE WS-OCOUNT TO WR-OP-COUNT(L-ROW, L-S)
      MOVE WS-TCOUNT TO WR-TR-COUNT(L-ROW, L-S)
+     CALL "MIRROR-TALLY-BEST" USING WS-MIRROR-TALLY WR-WATER-Y(L-ROW, L-S) WR-WATER-N(L-ROW, L-S)
      COMPUTE WS-BYTES = FUNCTION MAX(WS-OCOUNT, 1) * 44
      ALLOCATE WS-BYTES CHARACTERS RETURNING WR-OP-ADDR(L-ROW, L-S)
      SET ADDRESS OF B-MESH TO WR-OP-ADDR(L-ROW, L-S)

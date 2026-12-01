@@ -64,5 +64,11 @@ done
 for shader in "$REPO"/shim/shaders/*.vert "$REPO"/shim/shaders/*.frag; do
     [ -f "$shader" ] || continue
     glslangValidator -V "$shader" -o "$REPO/build/shaders/$(basename "$shader").spv" || exit 1
+    # CC-0071: the mirror pass's variants (MIRROR defined) of the world and UI vertex shaders and of the HDR world shader.
+    case "$(basename "$shader")" in
+        world.vert|ui.vert|world_hdr.frag)
+            variant="$(basename "$shader" | sed 's/\./_mirror./')"
+            glslangValidator -V -DMIRROR "$shader" -o "$REPO/build/shaders/$variant.spv" || exit 1 ;;
+    esac
 done
 echo "bootstrap: all prerequisites present; build/ ready"

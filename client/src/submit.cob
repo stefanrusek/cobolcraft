@@ -10,11 +10,18 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CCSHIM.
+ COPY CLCONST.
  01 WS-I                   BINARY-LONG.
  01 WS-RC                  BINARY-LONG.
  01 WS-TEX                 BINARY-LONG.
  01 WS-S                   BINARY-LONG.
+ 01 WS-UI                  BINARY-LONG VALUE 1.
+ 01 WS-AIR                 BINARY-LONG VALUE 1.
+ 01 WS-SCENE               BINARY-LONG VALUE 1.
+ 01 WS-LAST                BINARY-LONG.
+ 01 WS-SLOT                BINARY-LONG.
  01 WS-WRAP                BINARY-LONG.
+ 01 WS-HDR-ON              BINARY-LONG.
  01 WS-DAYLIGHT            FLOAT-SHORT.
  01 WS-CLEAR               FLOAT-SHORT OCCURS 4 TIMES.
  01 WS-MIPS                BINARY-LONG.
@@ -121,6 +128,10 @@
 *>   The shared light pipeline (CC-0066): the shader path of the lighting mode (LIT-SHADER-PATH) is the first float of the parameter block; the light map is made again when
 *>   what it is made from changed. Both are read by the shim at cc_vk_frame_begin.
      CALL "LIT-SHADER-PATH" USING CLIENT-STATE WS-PARAM(1)
+*>   The vibrant mode's part of the block (CC-0071; VIBRANT-FRAME: all zero in the other modes).
+     PERFORM VARYING WS-I FROM 3 BY 1 UNTIL WS-I > CC-VK-PARAMS
+         MOVE RL-VB-PARAM(WS-I) TO WS-PARAM(WS-I)
+     END-PERFORM
      CALL STATIC "cc_vk_params" USING BY REFERENCE WS-PARAMS
      CALL "LIGHTMAP-PHASE" USING CLIENT-STATE WS-KEY-PHASE
      MOVE SK-U TO WS-KEY-U
@@ -136,6 +147,12 @@
          CALL "LIGHTMAP-FILL" USING CLIENT-STATE WS-MAP
          CALL STATIC "cc_vk_lightmap" USING BY REFERENCE WS-MAP RETURNING WS-RC
      END-IF
+*>   The float targets of the HDR pass exist only while the mode is vibrant (CC-0071): the shim makes or frees them when this changes.
+     MOVE 0 TO WS-HDR-ON
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE 1 TO WS-HDR-ON
+     END-IF
+     CALL STATIC "cc_vk_hdr_targets" USING BY VALUE WS-HDR-ON RETURNING WS-RC
      CALL STATIC "cc_vk_frame_begin" USING BY REFERENCE RL-CLEAR(1) RETURNING WS-RC
      IF WS-RC = 0
 *>       The daylight factor scales the sky term of the vertices at draw time (shim-abi section 9).
@@ -147,9 +164,76 @@
          MOVE WS-GU TO WS-GLINT-UV(1)
          MOVE WS-GV TO WS-GLINT-UV(2)
          CALL STATIC "cc_vk_glint_offset" USING BY REFERENCE WS-GLINT-UV(1)
-         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-DRAW-COUNT
+*>       The vibrant mode names the frame's passes (CC-0071; shim-abi section 9): the shadow pass (the sections and figures around the eye
+*>       seen from the light, depth only) while the frame has a direct light, then the HDR pass. The other modes name none.
+         IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+             IF RL-SH-ON = 1
+                 CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-SHADOW BY REFERENCE RL-CLEAR(1)
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
+                     CALL STATIC "cc_vk_draw" USING BY VALUE RL-SH-SLOT(WS-I) BY VALUE CC-PIPE-DEPTH
+                         BY VALUE RL-SH-TEX(WS-I) BY REFERENCE RL-SH-MATRIX(WS-I, 1)
+                 END-PERFORM
+*>               The second shadow map (shadows beyond the first map's reach).
+                 CALL STATIC "cc_vk_shadow_cascade"
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-FAR-COUNT
+                     CALL STATIC "cc_vk_draw" USING BY VALUE RL-SH-FAR-SLOT(WS-I) BY VALUE CC-PIPE-DEPTH
+                         BY VALUE RL-SH-FAR-TEX(WS-I) BY REFERENCE RL-SH-FAR-MATRIX(WS-I, 1)
+                 END-PERFORM
+             END-IF
+*>           The planar water mirror (mirror.cob): the mirror pass of a frame that has a plane.
+             IF RL-MR-ON = 1
+                 CALL "MIRROR-SUBMIT" USING CLIENT-STATE
+             END-IF
+*>           The world and the hand are drawn into the HDR target (CC-0071). The hand stays there: it needs the depth target (its depth
+*>           clear) and takes the world's light and tone curve.
+             CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-HDR BY REFERENCE RL-CLEAR(1)
+             MOVE 0 TO WS-UI
+*>           The light in the air (cc_vk_volume) while the frame has one (its reach, VIBRANT-FRAME): in place of the hand's depth clear
+*>           (it clears the depth itself), or before the bloom chain in a list without a hand.
+             IF RL-VB-PARAM(56) > 0
+                 MOVE 0 TO WS-AIR
+             END-IF
+*>           The water reflections (their strength, float 24, VIBRANT-FRAME): the scene copy (cc_vk_scene) runs before the first
+*>           translucent section mesh of the list (the opaque world and the figures are drawn by then), once.
+             MOVE 1 TO WS-SCENE
+             IF RL-VB-PARAM(24) > 0
+                 MOVE 0 TO WS-SCENE
+             END-IF
+         END-IF
+*>       The UI of the vibrant mode (from the UI mesh's draw to the end of the list) is drawn in the final pass, over the tone-mapped
+*>       picture: before it (or at the end of a list without a UI draw: the comparison pictures) come the bloom chain (when the frame has
+*>       a bloom strength), then the final pass and the HDR target into it.
+         COMPUTE WS-LAST = RL-DRAW-COUNT + 1
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-LAST
+             MOVE MESH-SLOT-UI TO WS-SLOT
+             IF WS-I <= RL-DRAW-COUNT
+                 MOVE RL-D-SLOT(WS-I) TO WS-SLOT
+             END-IF
+             IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT AND WS-UI = 0 AND WS-SLOT = MESH-SLOT-UI
+                 MOVE 1 TO WS-UI
+                 IF WS-AIR = 0
+                     MOVE 1 TO WS-AIR
+                     CALL STATIC "cc_vk_volume"
+                 END-IF
+                 IF RL-VB-PARAM(48) > 0
+                     CALL STATIC "cc_vk_bloom"
+                 END-IF
+                 CALL STATIC "cc_vk_pass_begin" USING BY VALUE CC-PASS-FINAL BY REFERENCE RL-CLEAR(1)
+                 CALL STATIC "cc_vk_fullscreen" USING BY VALUE CC-SOURCE-HDR
+             END-IF
+             IF WS-SCENE = 0 AND WS-I <= RL-DRAW-COUNT
+                 IF RL-D-PIPELINE(WS-I) = CC-PIPE-TRANSLUCENT-CULL AND RL-D-SLOT(WS-I) >= MESH-SLOT-BASE AND RL-D-SLOT(WS-I) < MESH-SLOT-ENTITIES
+                     MOVE 1 TO WS-SCENE
+                     CALL STATIC "cc_vk_scene"
+                 END-IF
+             END-IF
 *>           Slot -1 is a depth clear, slot -2 sets the fog of the draws that follow from the record's first 13 matrix floats (the clouds' fog range).
              EVALUATE TRUE
+                 WHEN WS-I > RL-DRAW-COUNT
+                     CONTINUE
+                 WHEN RL-D-SLOT(WS-I) = -1 AND WS-AIR = 0
+                     MOVE 1 TO WS-AIR
+                     CALL STATIC "cc_vk_volume"
                  WHEN RL-D-SLOT(WS-I) = -1
                      CALL STATIC "cc_vk_clear_depth"
                  WHEN RL-D-SLOT(WS-I) = -2
@@ -159,6 +243,8 @@
                          BY VALUE RL-D-TEX(WS-I) BY REFERENCE RL-D-MATRIX(WS-I, 1)
              END-EVALUATE
          END-PERFORM
+*>       A scene copy the frame did not run (no translucent section in the list) is not owed by the next frame.
+         MOVE 1 TO WS-SCENE
          CALL STATIC "cc_vk_frame_end"
          MOVE 1 TO L-PRESENTED
      END-IF

@@ -783,6 +783,8 @@
              20 WR-TR-ADDR   USAGE POINTER.  *> translucent mesh vertices
              20 WR-TR-COUNT  BINARY-LONG.
              20 WR-UPLOAD    PIC 9.          *> 1 = meshes changed since the last frame
+             20 WR-WATER-Y   FLOAT-SHORT.    *> CC-0071: the height in the section (0 to 16) of most of the mesh's level reflecting quads (MESH-SECTION)
+             20 WR-WATER-N   BINARY-LONG.    *> how many such quads lie at that height (0: the mesh has none)
              20 WR-URGENT    PIC 9.          *> 1 = dirty because a block changed (WORLD-BLOCK-SET): meshed ahead of the credit (T5500)
              20 WR-MESHED    PIC 9.          *> 1 = MESH-SECTION has run for this section since its chunk was (re)loaded (0: a section whose picture is a hole, meshed before any redo)
              20 WR-KIND      PIC 9.          *> what MESH-DIRTY found while the section was dirty: 0 not looked at (set again by every marking), 1 only air, 2 holds blocks
@@ -1595,6 +1597,56 @@
        10 RL-CULL-ON         BINARY-LONG.    *> 1 when RL-CULL-PLANE holds this frame's view frustum (RENDER-LIST-BUILD)
        10 RL-CULL-DISABLE    BINARY-LONG.    *> 1 keeps every entity figure whatever the view (tests of figure geometry from a fixed eye); 0 in the game
        10 RL-CULL-PLANE OCCURS 12 TIMES FLOAT-LONG.    *> left, right, bottom, top: unit normals pointing inward (a point is inside when n . (p - eye) >= 0)
+*>     The planar water mirror of the vibrant mode (CC-0071; mirror.cob): MIRROR-FRAME sets the frame's plane from the votes of the
+*>     vibrant frame before; MIRROR-VOTE and MIRROR-SECTION fill the votes and the mirror pass's section list while RENDER-LIST-BUILD
+*>     walks the sections; MIRROR-SUBMIT draws the pass.
+       10 RL-MR-ON           BINARY-LONG.    *> 1 = the frame has a mirror pass
+       10 RL-MR-VOTING       BINARY-LONG.    *> 1 = the frame's translucent sections in view vote for the next frame's plane
+       10 RL-MR-LEVEL        FLOAT-LONG.     *> the plane's height in the world
+       10 RL-MR-DY           FLOAT-LONG.     *> the plane's height from the eye (negative: under it)
+       10 RL-MR-VOTE-COUNT   BINARY-LONG.
+       10 RL-MR-VOTE OCCURS 8 TIMES.
+          15 RL-MR-VOTE-Y    FLOAT-LONG.     *> a height in the world
+          15 RL-MR-VOTE-W    FLOAT-LONG.     *> the weight of the level reflecting quads at that height in the sections in view (MIRROR-VOTE)
+       10 RL-MR-PAD OCCURS 4 TIMES FLOAT-LONG.     *> per frustum plane: 9 x the sum of its normal's magnitudes (a section's box with a margin)
+       10 RL-MR-PV OCCURS 16 TIMES FLOAT-LONG.     *> projection x view of the frame
+       10 RL-MR-PVS OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-MR-COUNT        BINARY-LONG.
+       10 RL-MR-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS: the sections of the mirror pass
+          15 RL-MR-SLOT      BINARY-LONG.    *> the opaque mesh's slot (the translucent one's is the next)
+          15 RL-MR-OP        BINARY-LONG.    *> vertices of the opaque mesh
+          15 RL-MR-TR        BINARY-LONG.    *> vertices of the translucent mesh
+          15 RL-MR-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
+*>     The vibrant mode (CC-0071; shadow.cob): the shadow pass of the frame. RENDER-LIST-BUILD fills it, SUBMIT-FRAME draws it.
+       10 RL-SH-ON           BINARY-LONG.    *> 1 = the frame has a shadow pass (vibrant mode, the world shown, a dimension with sky light, a direct light above its fade)
+       10 RL-SH-COUNT        BINARY-LONG.
+       10 RL-SH-STRENGTH     FLOAT-LONG.     *> the direct light's strength, 0 to 1 (VIBRANT-SUN)
+       10 RL-SH-DIR OCCURS 3 TIMES FLOAT-LONG.      *> the unit direction towards the sun or the moon, world axes
+       10 RL-SH-LIGHT OCCURS 16 TIMES FLOAT-LONG.   *> eye-relative world to the shadow map's clip space, column-major (SHADOW-MATRIX)
+       10 RL-SH-CENTRE OCCURS 2 TIMES FLOAT-LONG.   *> the snapped centre of the map from the eye along the map's two axes
+       10 RL-SH-HALF2        FLOAT-LONG.     *> the first map's half extent along its second axis, blocks (VIBRANT-FRAME; the second map's is this x VB-SHADOW-FAR-HALF / VB-SHADOW-HALF)
+       10 RL-SH-PLANE        FLOAT-LONG.     *> the height of the ground the map's grid is fixed to: the player's feet when they last stood on the ground (VIBRANT-FRAME)
+       10 RL-VB-PARAM OCCURS 64 TIMES FLOAT-SHORT.   *> the parameter block of the vibrant mode (floats 5 to 40, VIBRANT-FRAME)
+       10 RL-SH-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS
+          15 RL-SH-SLOT      BINARY-LONG.
+          15 RL-SH-TEX       BINARY-LONG.
+          15 RL-SH-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
+*>     The second shadow map (CC-0071): its matrix (as RL-SH-LIGHT, VB-SHADOW-FAR-HALF blocks each way) and its draws.
+       10 RL-SH-FAR-LIGHT OCCURS 16 TIMES FLOAT-LONG.
+       10 RL-SH-FAR-COUNT    BINARY-LONG.
+       10 RL-SH-FAR-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS
+          15 RL-SH-FAR-SLOT  BINARY-LONG.
+          15 RL-SH-FAR-TEX   BINARY-LONG.
+          15 RL-SH-FAR-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
+*>     What SHADOW-SECTION needs of the two maps, worked out once a frame (SHADOW-PREPARE; CC-0071): the first 12 numbers of each matrix as
+*>     the draws hold them; per map and axis (the first map's two axes, then the second's) the section centre's part of the clip
+*>     coordinate (the matrix's fourth column + 8 x the sum of the axis's row) and the reach of a section's centre and its negative in
+*>     1/65536 of the clip space.
+       10 RL-SH-SHORT OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-SH-FAR-SHORT OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-SH-MID OCCURS 4 TIMES FLOAT-LONG.
+       10 RL-SH-REACH OCCURS 4 TIMES BINARY-LONG.
+       10 RL-SH-REACH-LOW OCCURS 4 TIMES BINARY-LONG.
        10 RL-EN-VERTEX OCCURS 49152 TIMES.
           15 RL-EN-X         FLOAT-SHORT.
           15 RL-EN-Y         FLOAT-SHORT.
