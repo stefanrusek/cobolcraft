@@ -16,7 +16,9 @@
 *>   2 CritParticle (crit, enchanted_hit, damage_indicator)   5 HugeExplosionParticle (explosion)
 *>   3 ExplodeParticle and SpitParticle (poof, spit)    6 AttackSweepParticle (sweep_attack)
 *>   7 smoke family BaseAshSmokeParticle (smoke, large_smoke, white_smoke)
-*> Block collision is not asked of the replica (the collider list is empty), light is the
+*>   8 FallingLeavesParticle (cherry_leaves, pale_oak_leaves, the three poplar leaves, tinted_leaves; CC-0089; emitted by
+*>     the animate tick of particles-leaves.cob)
+*> Block collision is asked of the replica for the falling leaves only (PARTICLE-COLLIDERS; the collider list of the other classes is empty), light is the
 *> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069), and the
 *> view-frustum cull and the opaque/translucent layer split of 42-1 sections 4.3 and 5.6 are not applied.
 
@@ -41,8 +43,14 @@
     05 FILLER              PIC X(5) VALUE "07270".
     05 FILLER              PIC X(5) VALUE "06571".
     05 FILLER              PIC X(5) VALUE "07372".
+    05 FILLER              PIC X(5) VALUE "04180".
+    05 FILLER              PIC X(5) VALUE "04280".
+    05 FILLER              PIC X(5) VALUE "04380".
+    05 FILLER              PIC X(5) VALUE "04480".
+    05 FILLER              PIC X(5) VALUE "04580".
+    05 FILLER              PIC X(5) VALUE "04680".
  01 WS-ROWS REDEFINES WS-ROWS-DATA.
-    05 WS-ROW OCCURS 14 TIMES.
+    05 WS-ROW OCCURS 20 TIMES.
        10 WS-R-TYPE        PIC 999.
        10 WS-R-CLASS       PIC 9.
        10 WS-R-KIND        PIC 9.
@@ -53,7 +61,7 @@
  01 L-KIND                 BINARY-LONG.
  PROCEDURE DIVISION USING L-TYPE L-CLASS L-KIND.
      MOVE 0 TO L-CLASS L-KIND
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 14
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
          IF WS-R-TYPE(WS-I) = L-TYPE
              MOVE WS-R-CLASS(WS-I) TO L-CLASS
              MOVE WS-R-KIND(WS-I) TO L-KIND
@@ -130,11 +138,18 @@
 *> USING CLIENT-STATE, registry id, x, y, z, vx, vy, vz (FLOAT-LONG): builds the particle of a wired type
 *> with its class constructor (random draws from PARTICLE-RANDOM in the document's order) and queues it in
 *> the engine's quad group (inserted in the next tick); a type without a class, or a full store (2048),
-*> spawns nothing. Explosion and sweep attack take vx as their scale (42-2 sections 3.4, 3.12).
+*> spawns nothing. Explosion and sweep attack take vx as their scale (42-2 sections 3.4, 3.12). A falling leaf (class 8, 42-4 section 8.2)
+*> draws its sprite first (one of the sprites the pack defines for the type), then the six draws of the FallingParticle constructor (the three
+*> booleans as halves of the unit interval); its velocity arguments are ignored and its PCLX record is kept in PQ-EXTRA. PQ-LAST is the slot
+*> filled, 0 when nothing was made.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLPCL.
+ COPY CLPCLX.
  COPY CLPSTORE.
+ 01 WS-LEAF-DRAWS.
+    05 WS-LEAF-DRAW        FLOAT-LONG OCCURS 16 TIMES.
+ 01 WS-LEAF-SPRITES        BINARY-LONG.
  01 WS-CLASS               BINARY-LONG.
  01 WS-KIND                BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
@@ -154,6 +169,7 @@
  01 L-VY                   FLOAT-LONG.
  01 L-VZ                   FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-TYPE L-X L-Y L-Z L-VX L-VY L-VZ.
+     MOVE 0 TO PQ-LAST
      CALL "PARTICLE-CLASS" USING L-TYPE WS-CLASS WS-KIND
      IF WS-CLASS = 0
          GOBACK
@@ -181,10 +197,25 @@
              CALL "P2-EXPLOSION-NEW" USING PCL L-X L-Y L-Z L-VX WS-DRAWS
          WHEN 6
              CALL "P2-SWEEP-NEW" USING PCL L-X L-Y L-Z L-VX WS-DRAWS
+         WHEN 8
+             INITIALIZE WS-LEAF-DRAWS
+             MOVE WS-DRAW(2) TO WS-LEAF-DRAW(1)
+             MOVE WS-DRAW(3) TO WS-LEAF-DRAW(2)
+             PERFORM VARYING WS-I FROM 3 BY 1 UNTIL WS-I > 5
+                 IF WS-DRAW(WS-I + 1) < 0.5
+                     MOVE 1 TO WS-LEAF-DRAW(WS-I)
+                 END-IF
+             END-PERFORM
+             MOVE WS-DRAW(7) TO WS-LEAF-DRAW(6)
+             CALL "P4-LEAF-NEW" USING PCL PCLX L-X L-Y L-Z L-TYPE WS-LEAF-DRAWS
+             COMPUTE WS-LEAF-SPRITES = FUNCTION MAX(PRA-COUNT(L-TYPE + 1), 1)
+             CALL "P4-LEAF-SPRITE" USING WS-LEAF-SPRITES WS-DRAW(1) PC-SPRITE
+             MOVE PCLX TO PQ-EXTRA(WS-SLOT)
          WHEN OTHER
              CALL "P2-SMOKE-NEW" USING PCL L-X L-Y L-Z L-VX L-VY L-VZ WS-KIND WS-DRAWS
      END-EVALUATE
      MOVE PCL TO PQ-DATA(WS-SLOT)
+     MOVE WS-SLOT TO PQ-LAST
      MOVE 1 TO PQ-USED(WS-SLOT)
      MOVE WS-CLASS TO PQ-CLASS(WS-SLOT)
      MOVE L-TYPE TO PQ-TYPE(WS-SLOT)
@@ -196,7 +227,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PARTICLES-TICK.
 *> USING CLIENT-STATE: one particle engine tick (42-1 section 5.5): every particle of the quad group is
-*> ticked by its class in insertion order; those no longer alive are marked, then PENG-REAP removes them and
+*> ticked by its class in insertion order (a falling leaf with its PCLX record and the colliders of its place); those no longer alive are marked, then PENG-REAP removes them and
 *> inserts the queued ones. Called by CL-STEP once per client tick.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -234,6 +265,14 @@
                  CALL "P2-EXPLOSION-TICK" USING PCL
              WHEN 6
                  CALL "P2-SWEEP-TICK" USING PCL
+             WHEN 8
+*>               A falling leaf (42-1 section 8.4) moves against the block collision shapes of the replica (section 4.4).
+                 MOVE PQ-EXTRA(WS-H)(1:84) TO PCLX
+                 CALL "PARTICLE-COLLIDERS" USING CLIENT-STATE PCL PCL-COLLIDERS
+                 CALL "PFALL-TICK" USING PCL PCLX PCL-COLLIDERS
+                 MOVE PCLX TO PQ-EXTRA(WS-H)
+                 INITIALIZE PCLX
+                 MOVE 0 TO PK-COUNT OF PCL-COLLIDERS
              WHEN OTHER
                  CALL "PASH-TICK" USING PCL PCLX PCL-COLLIDERS WS-N
          END-EVALUATE
@@ -342,6 +381,10 @@
              IF WS-CREATE = 1
                  CALL "PARTICLE-SPAWN" USING CLIENT-STATE WS-ID WS-SX WS-SY WS-SZ WS-SVX WS-SVY
                      WS-SVZ
+*>               tinted_leaves carries its colour as the option (42-4 section 8.2).
+                 IF WS-ID = 46
+                     CALL "PARTICLE-TINT-LAST" USING PO-COLOR
+                 END-IF
              END-IF
          END-PERFORM
          IF WS-REMAIN <= 0
@@ -359,7 +402,8 @@
 *> up vectors times the size; the position is lerp(partial, old, current), the partial tick taken from
 *> the clock between client ticks), eye-relative, corners (+right, -up), (+right, +up), (-right, +up),
 *> (-right, -down) with the sprite's u1,v1, u1,v0, u0,v0, u0,v1, drawn as the triangles 1 2 3, 1 3 4. The
-*> size is quadSize (the smoke family's growth rule of 42-1 section 8.5), the colour is the particle's
+*> size is quadSize (the smoke family's growth rule of 42-1 section 8.5); a roll other than 0 turns the corner offsets about the
+*> quad's own axis by lerp(partial, oRoll, roll) radians before they are laid on the camera's vectors (section 4.3); the colour is the particle's
 *> colour times the texel, alpha the particle's, brightness 1 (full bright, sky 0) or the lit vertex of the particle's light. The sprite is the
 *> particle's sprite index within its type's sprites of the atlas.
  DATA DIVISION.
@@ -413,6 +457,11 @@
  01 WS-CV                  FLOAT-LONG OCCURS 4 TIMES.
  01 WS-SR-VALUE            FLOAT-LONG.
  01 WS-SU-VALUE            FLOAT-LONG.
+ 01 WS-ROLL                FLOAT-LONG.
+ 01 WS-ROLL-COS            FLOAT-LONG.
+ 01 WS-ROLL-SIN            FLOAT-LONG.
+ 01 WS-LOCAL-X             FLOAT-LONG.
+ 01 WS-LOCAL-Y             FLOAT-LONG.
  01 WS-PT-B                FLOAT-SHORT.
  01 WS-PT-SKY              FLOAT-SHORT.
  01 WS-LX                  BINARY-LONG.
@@ -480,6 +529,13 @@
                      COMPUTE WS-POS(1) = PC-XO + (PC-X - PC-XO) * WS-PARTIAL - L-EYE(1)
                      COMPUTE WS-POS(2) = PC-YO + (PC-Y - PC-YO) * WS-PARTIAL - L-EYE(2)
                      COMPUTE WS-POS(3) = PC-ZO + (PC-Z - PC-ZO) * WS-PARTIAL - L-EYE(3)
+                     MOVE 1 TO WS-ROLL-COS
+                     MOVE 0 TO WS-ROLL-SIN
+                     IF PC-ROLL NOT = 0
+                         COMPUTE WS-ROLL = PC-OROLL + (PC-ROLL - PC-OROLL) * WS-PARTIAL
+                         COMPUTE WS-ROLL-COS = FUNCTION COS(WS-ROLL)
+                         COMPUTE WS-ROLL-SIN = FUNCTION SIN(WS-ROLL)
+                     END-IF
                      PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > 4
                          MOVE 1 TO WS-SR-VALUE
                          IF WS-SIGN-R(WS-C) = "-"
@@ -489,12 +545,14 @@
                          IF WS-SIGN-U(WS-C) = "-"
                              MOVE -1 TO WS-SU-VALUE
                          END-IF
-                         COMPUTE WS-CX(WS-C) = WS-POS(1) + (WS-RIGHT(1) * WS-SR-VALUE
-                             + WS-UP(1) * WS-SU-VALUE) * WS-SIZE
-                         COMPUTE WS-CY(WS-C) = WS-POS(2) + (WS-RIGHT(2) * WS-SR-VALUE
-                             + WS-UP(2) * WS-SU-VALUE) * WS-SIZE
-                         COMPUTE WS-CZ(WS-C) = WS-POS(3) + (WS-RIGHT(3) * WS-SR-VALUE
-                             + WS-UP(3) * WS-SU-VALUE) * WS-SIZE
+                         COMPUTE WS-LOCAL-X = WS-SR-VALUE * WS-ROLL-COS - WS-SU-VALUE * WS-ROLL-SIN
+                         COMPUTE WS-LOCAL-Y = WS-SR-VALUE * WS-ROLL-SIN + WS-SU-VALUE * WS-ROLL-COS
+                         COMPUTE WS-CX(WS-C) = WS-POS(1) + (WS-RIGHT(1) * WS-LOCAL-X
+                             + WS-UP(1) * WS-LOCAL-Y) * WS-SIZE
+                         COMPUTE WS-CY(WS-C) = WS-POS(2) + (WS-RIGHT(2) * WS-LOCAL-X
+                             + WS-UP(2) * WS-LOCAL-Y) * WS-SIZE
+                         COMPUTE WS-CZ(WS-C) = WS-POS(3) + (WS-RIGHT(3) * WS-LOCAL-X
+                             + WS-UP(3) * WS-LOCAL-Y) * WS-SIZE
                          COMPUTE WS-CU(WS-C) = WS-U0 + (WS-U1 - WS-U0) * WS-U-SEL(WS-C)
                          COMPUTE WS-CV(WS-C) = WS-V0 + (WS-V1 - WS-V0) * WS-V-SEL(WS-C)
                      END-PERFORM
