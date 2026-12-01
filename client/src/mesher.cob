@@ -359,6 +359,7 @@
        10 WS-QZ            FLOAT-SHORT.
  01 WS-KP                  BINARY-LONG.
  01 WS-FONE                FLOAT-SHORT VALUE 1.
+ 01 WS-FMARK               FLOAT-SHORT VALUE 3.     *> alpha multiplier 1 with the reflecting mark (+ 2; shim-abi section 9, CC-0071)
 *> What the path of every quad reads in place of arithmetic (a COMPUTE, a literal moved to a binary item and a move between items of
 *> different types each call the run-time library in this build; a table read and an ADD of plain items do not).
  01 WS-NIL                 BINARY-LONG VALUE 0.
@@ -540,7 +541,7 @@
                              MOVE FO-U(WS-Q, WS-C) TO WS-TV-U(WS-TCOUNT)
                              MOVE FO-V(WS-Q, WS-C) TO WS-TV-V(WS-TCOUNT)
                              MOVE FO-BRIGHT(WS-Q) TO WS-TV-B(WS-TCOUNT)
-                             MOVE WS-FONE TO WS-TV-A(WS-TCOUNT)
+                             MOVE WS-FMARK TO WS-TV-A(WS-TCOUNT)
                              MOVE FO-SKY(WS-Q) TO WS-TV-S(WS-TCOUNT)
                              MOVE FO-R(WS-Q) TO WS-TV-R(WS-TCOUNT)
                              MOVE FO-G(WS-Q) TO WS-TV-G(WS-TCOUNT)

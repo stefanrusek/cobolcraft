@@ -365,8 +365,8 @@ static void need_format(VkFormat format, VkFormatFeatureFlags want, const char *
 static void create_render_pass(int pass) {
     VkAttachmentDescription attachments[2];
     uint32_t count = 0;
-    int has_depth = pass == CC_PASS_SHADOW || pass == CC_PASS_MAIN || pass == CC_PASS_HDR || pass == CC_PASS_HDR_LOAD;
-    int keeps = pass == CC_PASS_BLOOM_ADD || pass == CC_PASS_HDR_LOAD; /* the colour target's content is kept */
+    int has_depth = pass == CC_PASS_SHADOW || pass == CC_PASS_MAIN || pass == CC_PASS_HDR || pass == CC_PASS_HDR_LOAD || pass == CC_PASS_HDR_KEEP;
+    int keeps = pass == CC_PASS_BLOOM_ADD || pass == CC_PASS_HDR_LOAD || pass == CC_PASS_HDR_KEEP; /* the colour target's content is kept */
     if (pass != CC_PASS_SHADOW)
         attachments[count++] = (VkAttachmentDescription){
             .format = pass == CC_PASS_MAIN || pass == CC_PASS_FINAL ? cc_vk_state.format.format : CC_VK_HDR_FORMAT,
@@ -384,11 +384,11 @@ static void create_render_pass(int pass) {
         attachments[count++] = (VkAttachmentDescription){
             .format = VK_FORMAT_D32_SFLOAT,
             .samples = VK_SAMPLE_COUNT_1_BIT,
-            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .loadOp = pass == CC_PASS_HDR_KEEP ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR, /* cc_vk_scene keeps the depth */
             .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
             .stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
             .stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-            .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .initialLayout = pass == CC_PASS_HDR_KEEP ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED,
             .finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
         };
     VkSubpassDescription subpass = {
@@ -474,6 +474,9 @@ static void create_hdr_targets(void) {
         t->volume = device_image(CC_VK_HDR_FORMAT, t->volume_extent.width, t->volume_extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->volume_memory);
         t->volume_view = image_view(t->volume, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
         t->volume_fb = framebuffer(CC_PASS_BLOOM, 1, &t->volume_view, t->volume_extent.width, t->volume_extent.height);
+        t->scene = device_image(CC_VK_HDR_FORMAT, extent.width, extent.height, 1, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, &t->scene_memory);
+        t->scene_view = image_view(t->scene, CC_VK_HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+        t->scene_fb = framebuffer(CC_PASS_BLOOM, 1, &t->scene_view, extent.width, extent.height);
         for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
             VkExtent2D e = {extent.width >> (k + 1), extent.height >> (k + 1)};
             if (e.width == 0) e.width = 1;
@@ -497,7 +500,11 @@ static void destroy_hdr_targets(void) {
         vkDestroyImageView(cc_vk_state.device, t->volume_view, NULL);
         vkDestroyImage(cc_vk_state.device, t->volume, NULL);
         vkFreeMemory(cc_vk_state.device, t->volume_memory, NULL);
-        t->hdr = t->volume = VK_NULL_HANDLE;
+        vkDestroyFramebuffer(cc_vk_state.device, t->scene_fb, NULL);
+        vkDestroyImageView(cc_vk_state.device, t->scene_view, NULL);
+        vkDestroyImage(cc_vk_state.device, t->scene, NULL);
+        vkFreeMemory(cc_vk_state.device, t->scene_memory, NULL);
+        t->hdr = t->volume = t->scene = VK_NULL_HANDLE;
         for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) {
             vkDestroyFramebuffer(cc_vk_state.device, t->bloom_fb[k], NULL);
             vkDestroyImageView(cc_vk_state.device, t->bloom_view[k], NULL);
@@ -645,7 +652,7 @@ int32_t cc_vk_hdr_targets(int32_t on) {
     }
     if (!cc_vk_state.hdr_on) return 0;
     const target_t *t = &cc_vk_state.target[0];
-    uint32_t texels = cc_vk_state.extent.width * cc_vk_state.extent.height + t->volume_extent.width * t->volume_extent.height;
+    uint32_t texels = 2 * cc_vk_state.extent.width * cc_vk_state.extent.height + t->volume_extent.width * t->volume_extent.height;
     for (int k = 0; k < CC_VK_BLOOM_LEVELS; k++) texels += t->bloom_extent[k].width * t->bloom_extent[k].height;
     return (int32_t)(texels * 8 * CC_VK_FRAMES);
 }
@@ -675,7 +682,8 @@ static void create_layouts(void) {
     };
     check(vkCreateDescriptorSetLayout(cc_vk_state.device, &set_info, NULL, &cc_vk_state.set_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
     /* Set 1 (one per frame slot): the light map, read by the vertex stage, the parameter block and the slot's shadow target (CC-0070). */
-    VkDescriptorSetLayoutBinding frame_bindings[5] = {
+    VkDescriptorSetLayoutBinding frame_bindings[6] = {
+        {.binding = 5, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT}, /* CC-0071: the slot's scene target */
         {.binding = 4, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT}, /* CC-0071: the slot's second shadow target */
         {.binding = 3, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT}, /* CC-0071: the slot's first bloom target */
         {.binding = 0, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1, .stageFlags = VK_SHADER_STAGE_VERTEX_BIT},
@@ -684,7 +692,7 @@ static void create_layouts(void) {
     };
     VkDescriptorSetLayoutCreateInfo frame_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 5,
+        .bindingCount = 6,
         .pBindings = frame_bindings,
     };
     check(vkCreateDescriptorSetLayout(cc_vk_state.device, &frame_info, NULL, &cc_vk_state.frame_layout), "cc_vk_init: vkCreateDescriptorSetLayout failed");
@@ -698,7 +706,7 @@ static void create_layouts(void) {
         .pPushConstantRanges = &push,
     };
     check(vkCreatePipelineLayout(cc_vk_state.device, &layout_info, NULL, &cc_vk_state.layout), "cc_vk_init: vkCreatePipelineLayout failed");
-    VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS + (9 + CC_VK_BLOOM_LEVELS) * CC_VK_FRAMES}, {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CC_VK_FRAMES}}; /* per slot: light map, the two shadow targets, first bloom target, four source sets, the bloom sets, the set of the light in the air */
+    VkDescriptorPoolSize sizes[2] = {{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, CC_VK_MAX_SETS + (10 + CC_VK_BLOOM_LEVELS) * CC_VK_FRAMES}, {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CC_VK_FRAMES}}; /* per slot: light map, the two shadow targets, first bloom target, four source sets, the bloom sets, the set of the light in the air */
     VkDescriptorPoolCreateInfo pool_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
         .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
@@ -1355,6 +1363,7 @@ static VkDescriptorSet bound_set;
 static int pass_open, pass_last;
 static int bloom_done; /* CC-0071: the frame ran cc_vk_bloom */
 static int volume_done; /* CC-0071: the frame ran cc_vk_volume */
+static int scene_done; /* CC-0071: the frame ran cc_vk_scene */
 static int shadow_far; /* CC-0071: the frame's shadow pass draws into the second shadow target (cc_vk_shadow_cascade) */
 static VkExtent2D pass_extent;
 static float frame_clear[4];
@@ -1502,6 +1511,41 @@ void cc_vk_volume(void) {
     volume_done = 1;
 }
 
+/* The scene copy of the frame (shim-abi section 9; CC-0071, the water reflections): ends the open HDR pass, writes the view depth of
+ * the frame's depth target into the alpha of the slot's scene target and the HDR colour into its rgb (the adding pipeline keeps the
+ * target's alpha where the source's alpha is 0), then takes the HDR pass up again with its colour and its depth kept. */
+void cc_vk_scene(void) {
+    if (pass_open != CC_PASS_HDR || scene_done) cc_fatal("cc_vk_scene: not in the frame's HDR pass, or twice");
+    cc_vk_pass_end();
+    target_t *t = &cc_vk_state.target[FRAME_SLOT];
+    VkCommandBuffer cmd = FRAME_CMD;
+    VkRenderPassBeginInfo copy = {
+        .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+        .renderPass = cc_vk_state.render_pass[CC_PASS_BLOOM],
+        .framebuffer = t->scene_fb,
+        .renderArea = {{0, 0}, cc_vk_state.extent},
+    };
+    vkCmdBeginRenderPass(cmd, &copy, VK_SUBPASS_CONTENTS_INLINE);
+    VkViewport viewport = {0, 0, (float)cc_vk_state.extent.width, (float)cc_vk_state.extent.height, 0, 1};
+    VkRect2D scissor = {{0, 0}, cc_vk_state.extent};
+    vkCmdSetViewport(cmd, 0, 1, &viewport);
+    vkCmdSetScissor(cmd, 0, 1, &scissor);
+    fullscreen_draw(CC_PASS_BLOOM, CC_PIPE_FULLSCREEN, t->source_set[CC_SOURCE_DEPTH], 8.0f, 0, 0, 0);
+    fullscreen_draw(CC_PASS_BLOOM, CC_PIPE_FULLSCREEN_ADD, t->source_set[CC_SOURCE_HDR], 9.0f, 0, 0, 0);
+    vkCmdEndRenderPass(cmd);
+    VkRenderPassBeginInfo again = {
+        .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,
+        .renderPass = cc_vk_state.render_pass[CC_PASS_HDR_KEEP],
+        .framebuffer = t->hdr_fb,
+        .renderArea = {{0, 0}, cc_vk_state.extent},
+    };
+    vkCmdBeginRenderPass(cmd, &again, VK_SUBPASS_CONTENTS_INLINE);
+    vkCmdSetViewport(cmd, 0, 1, &viewport);
+    vkCmdSetScissor(cmd, 0, 1, &scissor);
+    pass_open = CC_PASS_HDR;
+    scene_done = 1;
+}
+
 /* Draws target `source` of the frame over the whole final pass (shim-abi section 9). */
 void cc_vk_fullscreen(int32_t source) {
     if (pass_open != CC_PASS_FINAL || source < CC_SOURCE_COLOUR || source > CC_SOURCE_HDR) cc_fatal("cc_vk_fullscreen: not in the final pass, or an invalid source");
@@ -1547,6 +1591,7 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     shadow_far = 0;
     bloom_done = 0;
     volume_done = 0;
+    scene_done = 0;
     /* The slot's set 1: the parameters and the light map as they are now (the slot's earlier frame has finished, so both may be rewritten). */
     void *mapped;
     check(vkMapMemory(cc_vk_state.device, cc_vk_state.param_memory[slot], 0, sizeof cc_vk_state.params, 0, &mapped), "cc_vk_frame_begin: vkMapMemory failed");
@@ -1557,7 +1602,10 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
     VkDescriptorImageInfo shadow_image = {cc_vk_state.sampler, cc_vk_state.target[slot].shadow_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
     VkDescriptorImageInfo bloom_image = {cc_vk_state.linear_sampler, cc_vk_state.hdr_on ? cc_vk_state.target[slot].bloom_view[0] : cc_vk_state.target[slot].colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}; /* without the float targets the binding names the colour target (fullscreen.frag declares it; nothing samples it then) */
     VkDescriptorImageInfo shadow_far_image = {cc_vk_state.sampler, cc_vk_state.target[slot].shadow_far_view, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL};
-    VkWriteDescriptorSet writes[5] = {
+    VkDescriptorImageInfo scene_image = {cc_vk_state.sampler, cc_vk_state.hdr_on ? cc_vk_state.target[slot].scene_view : cc_vk_state.target[slot].colour_view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}; /* as the bloom binding: without the float targets it names the colour target */
+    VkWriteDescriptorSet writes[6] = {
+        {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 5, .descriptorCount = 1,
+         .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &scene_image},
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 4, .descriptorCount = 1,
          .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &shadow_far_image},
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 3, .descriptorCount = 1,
@@ -1569,7 +1617,7 @@ int32_t cc_vk_frame_begin(const float clear_rgba[4]) {
         {.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = cc_vk_state.frame_set[slot], .dstBinding = 1, .descriptorCount = 1,
          .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .pBufferInfo = &param_info},
     };
-    vkUpdateDescriptorSets(cc_vk_state.device, 5, writes, 0, NULL);
+    vkUpdateDescriptorSets(cc_vk_state.device, 6, writes, 0, NULL);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, cc_vk_state.layout, 1, 1, &cc_vk_state.frame_set[slot], 0, NULL);
     bound_pipeline = -1;
     bound_set = VK_NULL_HANDLE;

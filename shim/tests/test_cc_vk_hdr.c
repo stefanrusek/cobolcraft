@@ -132,10 +132,10 @@ static void hdr_frame(const float *m, int bloom, int ui, double fx, double fy, c
     cc_vk_present();
 }
 
-/* The bytes of the float targets of every frame in flight at a framebuffer of w x h (8 bytes a texel): the HDR target, the target of
+/* The bytes of the float targets of every frame in flight at a framebuffer of w x h (8 bytes a texel): the HDR target, the scene target of cc_vk_scene (as large), the target of
  * the light in the air (half the extent, rounded up) and the bloom targets (the extent halved 1 to CC_VK_BLOOM_LEVELS times, at least 1). */
 static int float_bytes(int w, int h) {
-    int texels = w * h + ((w + 1) / 2) * ((h + 1) / 2);
+    int texels = 2 * w * h + ((w + 1) / 2) * ((h + 1) / 2);
     for (int k = 1; k <= CC_VK_BLOOM_LEVELS; k++) texels += ((w >> k) > 0 ? w >> k : 1) * ((h >> k) > 0 ? h >> k : 1);
     return texels * 8 * CC_VK_FRAMES;
 }
