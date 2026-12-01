@@ -1,5 +1,6 @@
 *> The options screen (US16; 13 §7.2, §7.6; Decision of builtin-ui-art 6.2: texts): the options of the table CLOPTS.cpy, 7 to a page, one
-*> button each labelled "<name>: <value>" (a key option shows "> Press a key <" while it waits), Previous Page, Next Page and Done.
+*> button each: first the lighting mode (CC-0066; row OT-SCREEN-FIRST, the operator's request of 2026-11-30 to have it on page 1), then
+*> the other rows in the table's order (the order of options.txt, which does not change). A button is labelled "<name>: <value>" (a key option shows "> Press a key <" while it waits), Previous Page, Next Page and Done.
 *> A button changes its option to the next value (a flag toggles, a named value goes on to the next name, a number goes up by a tenth of its
 *> range and wraps to the minimum; a key option waits for the next key, Escape unbinds it) and the change is applied (OPTIONS-APPLY) and
 *> saved (OPTIONS-SAVE) at once. Opened from the title screen and the pause menu (ACT-OPTIONS); Done and Escape return there.
@@ -13,6 +14,7 @@
  COPY CLOPTS.
  01 WS-I                   BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
+ 01 WS-PLACE               BINARY-LONG.
  01 WS-PAGES               BINARY-LONG.
  01 WS-KIND                BINARY-LONG.
  01 WS-ACTION              BINARY-LONG.
@@ -63,10 +65,15 @@
      MOVE 14 TO WS-Y
      CALL "WIDGET-ADD" USING CLIENT-STATE WS-KIND WS-ACTION WS-ZERO WS-X WS-Y WS-Z2 WS-Z3
          WS-LABEL WS-LABEL-LENGTH WS-Z4
-*>   The seven options of the page.
+*>   The seven options of the page: place 1 of the screen is the lighting mode, place n after it row n - 1 of the table.
      PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 6
-         COMPUTE WS-ROW = OP-PAGE * 7 + WS-I + 1
-         IF WS-ROW <= OT-COUNT
+         COMPUTE WS-PLACE = OP-PAGE * 7 + WS-I + 1
+         IF WS-PLACE = 1
+             MOVE OT-SCREEN-FIRST TO WS-ROW
+         ELSE
+             COMPUTE WS-ROW = WS-PLACE - 1
+         END-IF
+         IF WS-PLACE <= OT-COUNT
              MOVE SPACES TO WS-LABEL
              MOVE 1 TO WS-PTR
              IF OP-REBIND = WS-ROW
