@@ -127,7 +127,7 @@
 *> by VB-WATER-STRENGTH x (VB-WATER-F0 + (1 - VB-WATER-F0) x (1 - cosine between the look and the face's normal) to the power 5):
 *> VB-WATER-F0 is the share at a straight look down.
  78 VB-WATER-STRENGTH       VALUE 1.00.
- 78 VB-WATER-F0             VALUE 0.15.
+ 78 VB-WATER-F0             VALUE 0.40.
  78 VB-WATER-REACH          VALUE 48.
 *> The light in the air (CC-0071): along the first VB-AIR-REACH blocks of the way from the eye to a surface, the lit air adds the
 *> direct light x strength x (VB-AIR-OPEN + (1 - VB-AIR-OPEN) x (1 - the way's lit share) cubed) x (1 + VB-AIR-FORWARD x (cosine of
