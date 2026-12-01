@@ -783,6 +783,8 @@
              20 WR-TR-ADDR   USAGE POINTER.  *> translucent mesh vertices
              20 WR-TR-COUNT  BINARY-LONG.
              20 WR-UPLOAD    PIC 9.          *> 1 = meshes changed since the last frame
+             20 WR-WATER-Y   FLOAT-SHORT.    *> CC-0071: the height in the section (0 to 16) of most of the mesh's level reflecting quads (MESH-SECTION)
+             20 WR-WATER-N   BINARY-LONG.    *> how many such quads lie at that height (0: the mesh has none)
              20 WR-URGENT    PIC 9.          *> 1 = dirty because a block changed (WORLD-BLOCK-SET): meshed ahead of the credit (T5500)
              20 WR-MESHED    PIC 9.          *> 1 = MESH-SECTION has run for this section since its chunk was (re)loaded (0: a section whose picture is a hole, meshed before any redo)
              20 WR-KIND      PIC 9.          *> what MESH-DIRTY found while the section was dirty: 0 not looked at (set again by every marking), 1 only air, 2 holds blocks
@@ -1595,6 +1597,26 @@
        10 RL-CULL-ON         BINARY-LONG.    *> 1 when RL-CULL-PLANE holds this frame's view frustum (RENDER-LIST-BUILD)
        10 RL-CULL-DISABLE    BINARY-LONG.    *> 1 keeps every entity figure whatever the view (tests of figure geometry from a fixed eye); 0 in the game
        10 RL-CULL-PLANE OCCURS 12 TIMES FLOAT-LONG.    *> left, right, bottom, top: unit normals pointing inward (a point is inside when n . (p - eye) >= 0)
+*>     The planar water mirror of the vibrant mode (CC-0071; mirror.cob): MIRROR-FRAME sets the frame's plane from the votes of the
+*>     vibrant frame before; MIRROR-VOTE and MIRROR-SECTION fill the votes and the mirror pass's section list while RENDER-LIST-BUILD
+*>     walks the sections; MIRROR-SUBMIT draws the pass.
+       10 RL-MR-ON           BINARY-LONG.    *> 1 = the frame has a mirror pass
+       10 RL-MR-VOTING       BINARY-LONG.    *> 1 = the frame's translucent sections in view vote for the next frame's plane
+       10 RL-MR-LEVEL        FLOAT-LONG.     *> the plane's height in the world
+       10 RL-MR-DY           FLOAT-LONG.     *> the plane's height from the eye (negative: under it)
+       10 RL-MR-VOTE-COUNT   BINARY-LONG.
+       10 RL-MR-VOTE OCCURS 8 TIMES.
+          15 RL-MR-VOTE-Y    FLOAT-LONG.     *> a height in the world
+          15 RL-MR-VOTE-N    BINARY-LONG.    *> the level reflecting quads at that height in the sections in view
+       10 RL-MR-PAD OCCURS 4 TIMES FLOAT-LONG.     *> per frustum plane: 9 x the sum of its normal's magnitudes (a section's box with a margin)
+       10 RL-MR-PV OCCURS 16 TIMES FLOAT-LONG.     *> projection x view of the frame
+       10 RL-MR-PVS OCCURS 12 TIMES FLOAT-SHORT.
+       10 RL-MR-COUNT        BINARY-LONG.
+       10 RL-MR-DRAW OCCURS 2048 TIMES.    *> CL-MAX-SHADOW-DRAWS: the sections of the mirror pass
+          15 RL-MR-SLOT      BINARY-LONG.    *> the opaque mesh's slot (the translucent one's is the next)
+          15 RL-MR-OP        BINARY-LONG.    *> vertices of the opaque mesh
+          15 RL-MR-TR        BINARY-LONG.    *> vertices of the translucent mesh
+          15 RL-MR-MATRIX OCCURS 16 TIMES FLOAT-SHORT.
 *>     The vibrant mode (CC-0071; shadow.cob): the shadow pass of the frame. RENDER-LIST-BUILD fills it, SUBMIT-FRAME draws it.
        10 RL-SH-ON           BINARY-LONG.    *> 1 = the frame has a shadow pass (vibrant mode, the world shown, a dimension with sky light, a direct light above its fade)
        10 RL-SH-COUNT        BINARY-LONG.

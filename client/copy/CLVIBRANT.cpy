@@ -129,6 +129,12 @@
  78 VB-WATER-STRENGTH       VALUE 1.00.
  78 VB-WATER-F0             VALUE 0.40.
  78 VB-WATER-REACH          VALUE 48.
+*> The planar water mirror (CC-0071, thirteenth stage; mirror.cob): the world is drawn a second time, mirrored at one level plane, into
+*> the shim's mirror target (cc_vk_mirror), and the level reflecting faces in that plane take their mirrored colour from it. The plane
+*> is the height of most level reflecting quads of the translucent section meshes in view of the vibrant frame before, when it lies
+*> under the eye. The pass draws the sections whose centre lies within VB-MIRROR-REACH blocks of the eye (level distance), that reach
+*> above the plane and whose mirror image is in view.
+ 78 VB-MIRROR-REACH         VALUE 160.
 *> The light in the air (CC-0071): along the first VB-AIR-REACH blocks of the way from the eye to a surface, the lit air adds the
 *> direct light x strength x (VB-AIR-OPEN + (1 - VB-AIR-OPEN) x (1 - the way's lit share) cubed) x (1 + VB-AIR-FORWARD x (cosine of
 *> the angle to the light, to the power 8)) x (1 - exp(-4 x lit length / VB-AIR-REACH)): a wholly lit way (open ground) keeps the

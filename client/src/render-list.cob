@@ -338,6 +338,8 @@
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 12
          MOVE WS-PLANE(WS-P) TO RL-CULL-PLANE(WS-P)
      END-PERFORM
+*>   The planar water mirror of the vibrant mode (CC-0071; mirror.cob): the frame's plane and the start of its section list.
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 4
          COMPUTE WS-P1 = WS-P * 3 - 2
          MOVE WS-PLANE(WS-P1) TO WS-PCX(WS-P)
@@ -397,7 +399,7 @@
                  END-IF
              END-PERFORM
 *>           The shadow pass draws the sections around the eye whether they are in view or not (their shadows may be).
-             IF WS-VIS = 1 OR RL-SH-ON = 1
+             IF WS-VIS = 1 OR RL-SH-ON = 1 OR RL-MR-ON = 1
                  COMPUTE WS-RW-OFF-X(WS-R) = WS-RW-CORNER-X(WS-R) - WS-EYE(1)
                  COMPUTE WS-RW-OFF-Z(WS-R) = WS-RW-CORNER-Z(WS-R) - WS-EYE(3)
              END-IF
@@ -421,6 +423,11 @@
              IF RL-SH-ON = 1 AND WR-USED(WS-R) = 1 AND WR-OP-COUNT(WS-R, WS-S) > 0
                  CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
              END-IF
+*>           The mirror pass draws the sections whose mirror image is in view.
+             IF RL-MR-ON = 1 AND WR-USED(WS-R) = 1
+                 CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
+                     WR-OP-COUNT(WS-R, WS-S) WR-TR-COUNT(WS-R, WS-S)
+             END-IF
              IF WS-WORLD = 1 AND WR-USED(WS-R) = 1 AND WS-VIS = 1
                  IF WR-OP-COUNT(WS-R, WS-S) > 0
                          AND RL-DRAW-COUNT < CL-MAX-DRAWS - CL-DRAW-RESERVE
@@ -439,6 +446,10 @@
                      MOVE WS-S TO WS-TSEC(WS-TCOUNT)
                      COMPUTE WS-DY = (WS-S - 1) * 16 + 8 + PL-MIN-Y - WS-EYE(2)
                      COMPUTE WS-TDIST(WS-TCOUNT) = WS-ROW-DX * WS-ROW-DX + WS-DY * WS-DY + WS-ROW-DZ * WS-ROW-DZ
+*>                   A section in view with level water votes for the height of the next frame's mirror plane.
+                     IF RL-MR-VOTING = 1 AND WR-WATER-N(WS-R, WS-S) > 0
+                         CALL "MIRROR-VOTE" USING CLIENT-STATE WS-S WR-WATER-Y(WS-R, WS-S) WR-WATER-N(WS-R, WS-S)
+                     END-IF
                  END-IF
              END-IF
            END-IF
