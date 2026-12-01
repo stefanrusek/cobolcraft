@@ -13,7 +13,7 @@ relations:
   supersedes: []
 implementation:
   branch: 011-build-speed
-  pr:
+  pr: https://github.com/stefanrusek/cobolcraft/pull/13
 ---
 
 # CC-0093: Optional ccache for the C compile, shared across worktrees
