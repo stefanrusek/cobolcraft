@@ -1607,7 +1607,7 @@
        10 RL-MR-VOTE-COUNT   BINARY-LONG.
        10 RL-MR-VOTE OCCURS 8 TIMES.
           15 RL-MR-VOTE-Y    FLOAT-LONG.     *> a height in the world
-          15 RL-MR-VOTE-N    BINARY-LONG.    *> the level reflecting quads at that height in the sections in view
+          15 RL-MR-VOTE-W    FLOAT-LONG.     *> the weight of the level reflecting quads at that height in the sections in view (MIRROR-VOTE)
        10 RL-MR-PAD OCCURS 4 TIMES FLOAT-LONG.     *> per frustum plane: 9 x the sum of its normal's magnitudes (a section's box with a margin)
        10 RL-MR-PV OCCURS 16 TIMES FLOAT-LONG.     *> projection x view of the frame
        10 RL-MR-PVS OCCURS 12 TIMES FLOAT-SHORT.

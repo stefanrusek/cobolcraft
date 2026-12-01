@@ -2,8 +2,10 @@
 *> time, mirrored at one level plane, into the shim's mirror target; the level reflecting faces (water) in that plane take their mirrored
 *> colour from it, so the mirror image does not depend on what the picture itself shows. The plane's height is voted by the translucent
 *> section meshes in view: MESH-SECTION keeps, per section, the height of most of its level reflecting quads (MIRROR-TALLY,
-*> MIRROR-TALLY-BEST); RENDER-LIST-BUILD hands the sections in view to MIRROR-VOTE; the next vibrant frame's MIRROR-FRAME takes the
-*> height with most quads, when it lies under the eye. MIRROR-SECTION lists the sections of the pass; MIRROR-SUBMIT draws it.
+*> MIRROR-TALLY-BEST); RENDER-LIST-BUILD hands the sections in view to MIRROR-VOTE, which weighs a section's quads by how large they
+*> can be in the picture (near water under the eye counts for more than far or deep water); the next vibrant frame's MIRROR-FRAME
+*> takes the height with the most weight, when it lies under the eye. MIRROR-SECTION lists the sections of the pass; MIRROR-SUBMIT
+*> draws it.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MIRROR-TALLY.
@@ -55,7 +57,7 @@
  PROGRAM-ID. MIRROR-FRAME.
 *> USING CLIENT-STATE, world shown (BINARY-LONG), projection x view (16 FLOAT-LONG), eye (3 FLOAT-LONG); after VIBRANT-FRAME and after
 *> RL-CULL-PLANE is set. The frame has a mirror pass (RL-MR-ON 1) in the vibrant mode with the world shown, water reflections on
-*> (float 24 of the parameter block), the eye in no fluid, and votes of the vibrant frame before whose height with most quads lies
+*> (float 24 of the parameter block), the eye in no fluid, and votes of the vibrant frame before whose height with the most weight lies
 *> more than 0.05 under the eye: that height is the plane (RL-MR-LEVEL; RL-MR-DY from the eye, also float 36 of the parameter block,
 *> which is 0 or 1 in a frame without a plane). The votes are emptied for this frame's sections (RL-MR-VOTING 1). In every other frame
 *> the votes stay as they are (the comparison pictures draw the modes in turn).
@@ -63,7 +65,7 @@
  WORKING-STORAGE SECTION.
  COPY CCSHIM.
  01 WS-I                   BINARY-LONG.
- 01 WS-BEST                BINARY-LONG.
+ 01 WS-BEST                FLOAT-LONG.
  01 WS-LEVEL               FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
@@ -80,13 +82,13 @@
      MOVE 1 TO RL-MR-VOTING
      MOVE 0 TO WS-BEST
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-MR-VOTE-COUNT
-         IF RL-MR-VOTE-N(WS-I) > WS-BEST
-             MOVE RL-MR-VOTE-N(WS-I) TO WS-BEST
+         IF RL-MR-VOTE-W(WS-I) > WS-BEST
+             MOVE RL-MR-VOTE-W(WS-I) TO WS-BEST
              MOVE RL-MR-VOTE-Y(WS-I) TO WS-LEVEL
          END-IF
      END-PERFORM
      MOVE 0 TO RL-MR-VOTE-COUNT
-     IF WS-BEST = 0 OR WS-LEVEL > L-EYE(2) - 0.05
+     IF WS-BEST NOT > 0 OR WS-LEVEL > L-EYE(2) - 0.05
          GOBACK
      END-IF
      MOVE 1 TO RL-MR-ON
@@ -109,28 +111,59 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MIRROR-VOTE.
 *> USING CLIENT-STATE, section number (1 the lowest), the height of the section's water in the section (FLOAT-SHORT), its quads
-*> (BINARY-LONG): the quads count for that height in the world; a ninth height is not counted.
+*> (BINARY-LONG), the offsets of the section's lowest corner from the eye (x, y, z: FLOAT-LONG): the quads count for that height in
+*> the world with the weight quads x h / d ** 3, h the eye's height above the water and d the distance from the eye to the nearest
+*> point of the section's water plane (the share of the picture a level quad there can fill: near water under the eye counts for
+*> more than a sea far away or a cave lake deep under it). Water less than 0.05 under the eye, or above it, has no vote (it cannot
+*> be the plane). With eight heights held, a ninth takes the place of the one with the least weight when it has more.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-I                   BINARY-LONG.
+ 01 WS-WEAKEST             BINARY-LONG.
  01 WS-LEVEL               FLOAT-LONG.
+ 01 WS-H                   FLOAT-LONG.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-D2                  FLOAT-LONG.
+ 01 WS-W                   FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-S                    BINARY-LONG.
  01 L-Y                    FLOAT-SHORT.
  01 L-N                    BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-S L-Y L-N.
+ 01 L-OFF-X                FLOAT-LONG.
+ 01 L-OFF-Y                FLOAT-LONG.
+ 01 L-OFF-Z                FLOAT-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-S L-Y L-N L-OFF-X L-OFF-Y L-OFF-Z.
+     COMPUTE WS-H = 0 - L-OFF-Y - L-Y
+     IF WS-H < 0.05
+         GOBACK
+     END-IF
+     COMPUTE WS-DX = 0 - L-OFF-X - 16
+     COMPUTE WS-DX = FUNCTION MAX(L-OFF-X, WS-DX, 0)
+     COMPUTE WS-DZ = 0 - L-OFF-Z - 16
+     COMPUTE WS-DZ = FUNCTION MAX(L-OFF-Z, WS-DZ, 0)
+     COMPUTE WS-D2 = WS-DX * WS-DX + WS-DZ * WS-DZ + WS-H * WS-H
+     COMPUTE WS-W = L-N * WS-H / (WS-D2 * FUNCTION SQRT(WS-D2))
      COMPUTE WS-LEVEL = (L-S - 1) * 16 + PL-MIN-Y + L-Y
+     MOVE 1 TO WS-WEAKEST
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-MR-VOTE-COUNT
          IF RL-MR-VOTE-Y(WS-I) = WS-LEVEL
-             ADD L-N TO RL-MR-VOTE-N(WS-I)
+             COMPUTE RL-MR-VOTE-W(WS-I) = RL-MR-VOTE-W(WS-I) + WS-W
              GOBACK
+         END-IF
+         IF RL-MR-VOTE-W(WS-I) < RL-MR-VOTE-W(WS-WEAKEST)
+             MOVE WS-I TO WS-WEAKEST
          END-IF
      END-PERFORM
      IF RL-MR-VOTE-COUNT < 8
          ADD 1 TO RL-MR-VOTE-COUNT
-         MOVE WS-LEVEL TO RL-MR-VOTE-Y(RL-MR-VOTE-COUNT)
-         MOVE L-N TO RL-MR-VOTE-N(RL-MR-VOTE-COUNT)
+         MOVE RL-MR-VOTE-COUNT TO WS-WEAKEST
+         MOVE 0 TO RL-MR-VOTE-W(WS-WEAKEST)
+     END-IF
+     IF WS-W > RL-MR-VOTE-W(WS-WEAKEST)
+         MOVE WS-LEVEL TO RL-MR-VOTE-Y(WS-WEAKEST)
+         MOVE WS-W TO RL-MR-VOTE-W(WS-WEAKEST)
      END-IF
      GOBACK.
  END PROGRAM MIRROR-VOTE.
