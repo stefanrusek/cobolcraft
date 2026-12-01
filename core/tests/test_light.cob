@@ -1,8 +1,6 @@
-*> Implementation test of the stand-in light policy (core/src/light.cob; standin-content §5.2,
-*> docs/protocol/09-cobolcraft-profile.md §3.4 rule 4): sky light 15 above each column's top block
-*> and 0 at or below it (lucite included); block light L at a source and L minus the shortest path
-*> length through non-opaque cells elsewhere, across chunk borders in both directions; recompute of
-*> the affected chunks when a block is placed, broken or a glowtube toggled.
+*> Implementation test of the light of the cobolcraft world as the light engine of docs/protocol/32-light-engine.md computes it (CC-0068): sky light 15 above each
+*> column's top block, 0 in opaque cells, passing lucite (5.2); block light L at a source and L minus the shortest path length through non-opaque cells
+*> elsewhere (5.1), across chunk borders in both directions; the light follows when a block is placed, broken or a glowtube toggled (8.1).
 *> Light is read straight from the cache (CELLS.cpy) of chunks that WORLD-CHUNK has lit.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LIGHT.
@@ -30,7 +28,8 @@
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      CALL "TEST-OPEN-WORLD" USING CORE-SETTINGS
 
-     MOVE "test light sky light drops to 0 at and below each column's top block" TO TL-CASE
+*>   32 section 5.2: 15 above a column's top block, 0 inside opaque cells; the lucite cell (8, 58, 8) is not opaque and lies beside open columns at its Y, so it holds 15 minus 1.
+     MOVE "test light 32§5.2 sky light is 15 above each column's top block, 0 in opaque cells and 14 in the lucite beside open sky" TO TL-CASE
      PERFORM START-ROW
      MOVE 4 TO WS-X MOVE 52 TO WS-Y MOVE 8 TO WS-Z PERFORM SKY-NUM
      MOVE 53 TO WS-Y PERFORM SKY-NUM
@@ -40,7 +39,7 @@
      MOVE 59 TO WS-Y PERFORM SKY-NUM
      MOVE 60 TO WS-Y PERFORM SKY-NUM
      MOVE 0 TO WS-Y PERFORM SKY-NUM
-     MOVE "0 0 15 15 0 0 15 0" TO TL-EXPECTED
+     MOVE "0 0 15 15 14 0 15 0" TO TL-EXPECTED
      PERFORM ASSERT-ROW
 
      MOVE "test light block light is 15 at the lit glowtube and drops 1 per step through void"

@@ -13,7 +13,8 @@ implementing. If this file and tasks.md disagree, tasks.md and the constitution 
 
 - GnuCOBOL 3.2, **free format**. Every build uses `-free -debug -std=default -fstatic-call`
   (`tools/package.mk`); `make build RELEASE=1` (output under `build/release`) swaps `-debug` for `-O2`
-  (gates and coverage stay `-debug`). Comments are `*>`.
+  (gates and coverage stay `-debug`). The C of the shim is compiled at `-O2` in the debug and release builds and at `-O0`
+  in the coverage build (`COPT` in `tools/package.mk`). Comments are `*>`.
 - `-fstatic-call` is required: without it a `CALL "X"` does not pull program X out of a package `.a`.
 - Calls to C use `CALL STATIC` (research R2). COBOL may call any C library directly; C glue
   (`shim/`) exists only where a call can't be expressed cleanly (callbacks, struct layouts, variadics),
@@ -62,6 +63,19 @@ implementing. If this file and tasks.md disagree, tasks.md and the constitution 
 - **Nested subscripts with arithmetic inside an intrinsic's arguments** can be miscompiled:
   `FUNCTION MIN(C(R, F), MX(I(R, T) + 1) - C(R, T))` yields a wrong value with no warning. Move the
   inner subscript or the difference into a field first, then call the function.
+- **A table element with a literal index as a subscript, in a comparison, does not compile under `-debug`**:
+  `IF A(B(9)) = 1` (or `IF ST-OPAQUE(WS-C-STATE(9) + 1) = 1`) generates C with an empty argument
+  (`cob_get_int (,`: "expected expression" from clang, no cobc message). A `MOVE A(B(9)) TO N` compiles, and so does
+  `IF A(B(N)) = 1` with a variable inner index. Move the inner element to a plain field first.
+- **What calls the run-time library on a hot path** (this build, `-debug`; check with `cobc -C` and look for
+  `cob_get_int`, `cob_move` and `cob_decimal_*` under the statement's `/* Line: n` comment): any `COMPUTE`,
+  `DIVIDE` or `FUNCTION`; a literal moved to a binary item (`MOVE 0 TO X`, and the `FROM 1` of `PERFORM VARYING`:
+  keep the value in an item, `MOVE K-0 TO X`, `FROM K-1`); a LINKAGE item or a table element used as a subscript
+  (copy it to a WORKING-STORAGE item first); `ADD table-element TO X` (move the element to a plain item, then ADD);
+  a `MOVE` between items of different types (`PIC 9`, `BINARY-CHAR` or `BINARY-SHORT` to `BINARY-LONG`: read the
+  element into an item of its own type and use that item as the subscript of a table, or compare it). Items of
+  one type moved to each other, `ADD`/`SUBTRACT` of plain items and table reads with plain subscripts compile to
+  machine arithmetic (mesher.cob, mesher-smooth.cob).
 - **Reference modification by a subscripted item** is miscompiled in comparisons and DISPLAY:
   `IF CD-NAME(I)(1:CD-NAME-LENGTH(I)) = X(1:CD-NAME-LENGTH(I))` compares the length's digits, and
   `CQ-LINE(CQ-WORD-START(T):N)` reads the wrong bytes, with no warning. Move every refmod offset
@@ -167,7 +181,9 @@ implementing. If this file and tasks.md disagree, tasks.md and the constitution 
 - Tests run from the repository root, so open fixtures as `contract/fixtures/wire/<name>.hex`.
 - `<test>.stdin` feeds standard input. `<test>.expect` holds the expected exit status on line 1, and
   optionally on line 2 text that stderr must contain.
-- Core test helpers live in `core/tests/CORETEST.cpy` (COPY it after the test program):
+- Core test helpers live in `core/tests/CORETEST.cpy` (COPY it after the test program; CC-0092: the helpers sit inside
+  `>>IF CORETEST-OBJECT IS DEFINED` and are compiled once into `build/core/tests/coretest.o` by `core/tests/coretest.cob`,
+  linked into every core test, so a new helper goes inside that `>>IF` and a test's own COPY adds nothing):
   `TEST-JOIN` (a memory connection that logs in, configures and loads), `TEST-MOVE`,
   `TEST-JOIN-NETWORK` (the same join over a network connection: Set Compression, then compressed
   frames, so drain it with threshold 256),

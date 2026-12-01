@@ -63,7 +63,10 @@
  01 WS-OFF-X               FLOAT-LONG.
  01 WS-OFF-Y               FLOAT-LONG.
  01 WS-OFF-Z               FLOAT-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
      IF WS-SKIP = 1

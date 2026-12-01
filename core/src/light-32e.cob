@@ -39,12 +39,27 @@
     05 FILLER              PIC X(32) VALUE "StonecutterBlock".
     05 FILLER              PIC X(32) VALUE "PistonHeadBlock".
     05 FILLER              PIC X(32) VALUE "PistonBaseBlock".
+*>  Subclasses that inherit an override and keep a full-cube outline, so the default rule would differ: DoublePlantBlock extends VegetationBlock, TallFlowerBlock extends
+*>  DoublePlantBlock (24 part 5), PitcherCropBlock extends DoublePlantBlock (24 part 6), FireflyBushBlock is a VegetationBlock (24 part 8); TransparentBlock is the parent
+*>  of the copper grate classes (24 part 8) and of stained glass (24 part 3, the light table: 0 by TransparentBlock.propagatesSkylightDown).
+    05 FILLER              PIC X(32) VALUE "DoublePlantBlock".
+    05 FILLER              PIC X(32) VALUE "TallFlowerBlock".
+    05 FILLER              PIC X(32) VALUE "PitcherCropBlock".
+    05 FILLER              PIC X(32) VALUE "FireflyBushBlock".
+    05 FILLER              PIC X(32) VALUE "WeatheringCopperGrateBlock".
+    05 FILLER              PIC X(32) VALUE "WaterloggedTransparentBlock".
+    05 FILLER              PIC X(32) VALUE "StainedGlassBlock".
+*>  CropBlock extends VegetationBlock (29b part 1 section 6); its outline at age 7 is the full column (wheat).
+*>  A block with no collision that holds no fluid lets the sky through (24 part 2 section 5.3: plants, flowers, mushrooms, torches, signs, rails, wheat, vines: 0).
+*>  The plants whose outline is the full cube by the offset rule of 51 get that 0 from the VegetationBlock rule through the classes listed here. The cobweb (WebBlock:
+*>  outline a full cube, dampening 1 by the table), leaves and the liquids keep 1.
+    05 FILLER              PIC X(32) VALUE "CropBlock".
  01 WS-NAME-TABLE REDEFINES WS-NAMES.
-    05 WS-NAME             PIC X(32) OCCURS 31 TIMES.
+    05 WS-NAME             PIC X(32) OCCURS 39 TIMES.
  01 WS-CATS.
-    05 FILLER              PIC X(31) VALUE "1233344444555566788888888888889".
+    05 FILLER              PIC X(39) VALUE "123334444455556678888888888888955554445".
  01 WS-CAT-TABLE REDEFINES WS-CATS.
-    05 WS-CAT              PIC 9 OCCURS 31 TIMES.
+    05 WS-CAT              PIC 9 OCCURS 39 TIMES.
  01 WS-I                   BINARY-LONG.
  01 WS-CATEGORY            BINARY-LONG.
  01 WS-OVERRIDE            BINARY-LONG.
@@ -62,7 +77,7 @@
  PROCEDURE DIVISION USING L-CLASS L-SOLID L-PROP-DEFAULT L-FLUID-EMPTY L-WATERLOGGED L-DOUBLE L-EXTENDED
          L-DAMPENING L-PROPAGATES L-USE-SHAPE.
      MOVE 0 TO WS-CATEGORY
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 31
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 39
          IF L-CLASS = WS-NAME(WS-I)
              MOVE WS-CAT(WS-I) TO WS-CATEGORY
          END-IF
@@ -133,7 +148,11 @@
  01 L-SZ                   BINARY-LONG.
  01 L-NOTE                 BINARY-LONG.
  PROCEDURE DIVISION USING L-SX L-SY L-SZ L-NOTE.
+     MOVE 0 TO L-NOTE
      CALL "L32-SECTION-ID" USING L-SX L-SY L-SZ WS-SID WS-COL
+     IF WS-SID = 0
+         GOBACK
+     END-IF
      MOVE EN-EMPTYNOTE(WS-SID) TO L-NOTE
      GOBACK.
  END PROGRAM L32-EMPTY-NOTE.
@@ -152,7 +171,11 @@
  01 L-SZ                   BINARY-LONG.
  01 L-DIRTY                BINARY-LONG.
  PROCEDURE DIVISION USING L-SX L-SY L-SZ L-DIRTY.
+     MOVE 0 TO L-DIRTY
      CALL "L32-SECTION-ID" USING L-SX L-SY L-SZ WS-SID WS-COL
+     IF WS-SID = 0
+         GOBACK
+     END-IF
      MOVE EN-DIRTY(WS-SID) TO L-DIRTY
      GOBACK.
  END PROGRAM L32-DIRTY-AT.
@@ -172,7 +195,11 @@
  01 L-RETAIN               BINARY-LONG.
  01 L-CORRECT              BINARY-LONG.
  PROCEDURE DIVISION USING L-K L-CX L-CZ L-ON L-RETAIN L-CORRECT.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
+     MOVE 0 TO L-ON L-RETAIN L-CORRECT
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      MOVE LY-ON(L-K, WS-COL) TO L-ON
      MOVE LY-RETAIN(L-K, WS-COL) TO L-RETAIN
      MOVE EN-LIGHT-CORRECT(WS-COL) TO L-CORRECT
@@ -191,7 +218,10 @@
  01 L-CZ                   BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-FLAG.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      MOVE L-FLAG TO EN-PAST-INIT(WS-COL)
      GOBACK.
  END PROGRAM L32-PAST-INIT.
@@ -249,7 +279,10 @@
  01 L-CZ                   BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-FLAG.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      MOVE L-FLAG TO LY-RETAIN(1, WS-COL)
      IF EN-SKY-ON = 1
          MOVE L-FLAG TO LY-RETAIN(2, WS-COL)
@@ -307,16 +340,19 @@
  01 L-Z                    BINARY-LONG.
  01 L-STATE                BINARY-LONG.
  PROCEDURE DIVISION USING L-MODE L-X L-Y L-Z L-STATE.
-     IF L-Y >= 0 AND L-Y <= 63
+     IF L-Y >= EN-MINY AND L-Y < EN-MINY + EN-NS * 16
          CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
+         IF WS-COL = 0
+             GOBACK
+         END-IF
          CALL "L32-STATE-AT" USING L-X L-Y L-Z WS-OLD
          IF WS-OLD NOT = L-STATE
              COMPUTE WS-RM = FUNCTION MOD(L-X, 16)
              COMPUTE WS-SX = (L-X - WS-RM) / 16
              COMPUTE WS-RM = FUNCTION MOD(L-Z, 16)
              COMPUTE WS-SZ = (L-Z - WS-RM) / 16
-             COMPUTE WS-SY = L-Y / 16
-             COMPUTE WS-SEC = (WS-COL - 1) * 4 + WS-SY + 1
+             COMPUTE WS-SY = (L-Y - EN-MINY) / 16 + EN-MINSEC
+             COMPUTE WS-SEC = (WS-COL - 1) * 24 + WS-SY - EN-MINSEC + 1
              MOVE 0 TO WS-WAS-EMPTY WS-NOW-EMPTY
              IF EN-NONAIR(WS-SEC) = 0
                  MOVE 1 TO WS-WAS-EMPTY
@@ -443,12 +479,16 @@
                  COMPUTE WS-OFF = WS-J * 2048 + 1
                  ADD 1 TO WS-J
                  IF WS-LST = 2 OR EN-SKY-ON = 1
-                     MOVE L-DATA(WS-OFF:2048) TO LY-QD(WS-K, WS-SID)
+                     CALL "L32-QLAYER" USING WS-K WS-SID
+                     SET ADDRESS OF LQ-LAYER TO LY-QA(WS-K, WS-SID)
+                     MOVE L-DATA(WS-OFF:2048) TO LQ-D
                      MOVE 1 TO WS-APPLY
                  END-IF
              END-IF
              IF WS-MBIT = 0 AND WS-EBIT = 1 AND (WS-LST = 2 OR EN-SKY-ON = 1)
-                 MOVE LOW-VALUES TO LY-QD(WS-K, WS-SID)
+                 CALL "L32-QLAYER" USING WS-K WS-SID
+                 SET ADDRESS OF LQ-LAYER TO LY-QA(WS-K, WS-SID)
+                 MOVE LOW-VALUES TO LQ-D
                  MOVE 1 TO WS-APPLY
              END-IF
              IF WS-APPLY = 1
@@ -483,17 +523,20 @@
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
-     PERFORM VARYING WS-SY FROM 0 BY 1 UNTIL WS-SY > 3
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
+     PERFORM VARYING WS-SY FROM EN-MINSEC BY 1 UNTIL WS-SY >= EN-MINSEC + EN-NS
          MOVE 0 TO WS-EMPTY
-         IF EN-NONAIR((WS-COL - 1) * 4 + WS-SY + 1) = 0
+         IF EN-NONAIR((WS-COL - 1) * 24 + WS-SY - EN-MINSEC + 1) = 0
              MOVE 1 TO WS-EMPTY
          END-IF
          CALL "L32-UPDATE-STATUS-BOTH" USING L-CX WS-SY L-CZ WS-EMPTY
      END-PERFORM
      PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
          PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > 1
-             PERFORM VARYING WS-SY FROM -1 BY 1 UNTIL WS-SY > 4
+             PERFORM VARYING WS-SY FROM EN-LOWL BY 1 UNTIL WS-SY >= EN-LOWL + EN-NL
                  COMPUTE WS-X = L-CX + WS-DX
                  COMPUTE WS-Z = L-CZ + WS-DZ
                  CALL "L32-SECTION-ID" USING WS-X WS-SY WS-Z WS-SID WS-COL
@@ -524,13 +567,13 @@
  01 L-CZ                   BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ.
      CALL "L32-SET-LIGHT-ENABLED" USING L-CX L-CZ WS-OFF
-     PERFORM VARYING WS-SY FROM -1 BY 1 UNTIL WS-SY > 4
+     PERFORM VARYING WS-SY FROM EN-LOWL BY 1 UNTIL WS-SY >= EN-LOWL + EN-NL
          CALL "L32-QUEUE-DATA" USING WS-LAYER L-CX WS-SY L-CZ WS-NULL
          IF EN-SKY-ON = 1
              CALL "L32-QUEUE-DATA" USING WS-SKY L-CX WS-SY L-CZ WS-NULL
          END-IF
      END-PERFORM
-     PERFORM VARYING WS-SY FROM 0 BY 1 UNTIL WS-SY > 3
+     PERFORM VARYING WS-SY FROM EN-MINSEC BY 1 UNTIL WS-SY >= EN-MINSEC + EN-NS
          CALL "L32-UPDATE-STATUS-BOTH" USING L-CX WS-SY L-CZ WS-EMPTY
      END-PERFORM
      GOBACK.
@@ -686,8 +729,10 @@
              CALL "L32-RETAIN-BOTH" USING L-A L-B WS-OFF
              CALL "L32-FORGET-CHUNK" USING L-A L-B
          WHEN 8
-             COMPUTE WS-COL = (L-B + 1) * 4 + L-A + 2
-             MOVE L-C TO EN-LIGHT-CORRECT(WS-COL)
+             CALL "L32-COLUMN" USING L-A L-B WS-COL
+             IF WS-COL > 0
+                 MOVE L-C TO EN-LIGHT-CORRECT(WS-COL)
+             END-IF
      END-EVALUATE
      GOBACK.
  END PROGRAM L32-SERVER-EXEC.
@@ -776,10 +821,13 @@
  01 L-CZ                   BINARY-LONG.
  01 L-LIGHTED              BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-LIGHTED.
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      CALL "L32-SKY-FILL" USING L-CX L-CZ
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
-     PERFORM VARYING WS-SY FROM 0 BY 1 UNTIL WS-SY > 3
-         IF EN-NONAIR((WS-COL - 1) * 4 + WS-SY + 1) > 0
+     PERFORM VARYING WS-SY FROM EN-MINSEC BY 1 UNTIL WS-SY >= EN-MINSEC + EN-NS
+         IF EN-NONAIR((WS-COL - 1) * 24 + WS-SY - EN-MINSEC + 1) > 0
              MOVE 0 TO WS-PHASE
              MOVE 2 TO WS-KIND
              CALL "L32-SERVER-SUBMIT" USING WS-PHASE WS-KIND L-CX WS-SY L-CZ WS-ZERO WS-Z2
@@ -812,7 +860,10 @@
  01 L-CZ                   BINARY-LONG.
  01 L-LIGHTED              BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-LIGHTED.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      MOVE 0 TO EN-LIGHT-CORRECT(WS-COL)
      IF L-LIGHTED = 0
          MOVE 0 TO WS-PHASE
@@ -913,7 +964,8 @@
      IF WS-SID > 0 AND (L-K = 1 OR EN-SKY-ON = 1)
          IF LY-VP(L-K, WS-SID) = 1
              MOVE 2 TO L-STATE
-             IF LY-VD(L-K, WS-SID) = LOW-VALUES
+             SET ADDRESS OF LV-LAYER TO LY-VA(L-K, WS-SID)
+             IF LV-D = LOW-VALUES
                  MOVE 1 TO L-STATE
              END-IF
          END-IF

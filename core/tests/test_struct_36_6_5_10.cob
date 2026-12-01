@@ -50,7 +50,10 @@
        10 WS-C-X           PIC S999 SIGN LEADING SEPARATE.
        10 WS-C-Y           PIC S999 SIGN LEADING SEPARATE.
        10 WS-C-Z           PIC S999 SIGN LEADING SEPARATE.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE 0 TO WS-K
      CALL "TEST-SETTINGS" USING CORE-SETTINGS

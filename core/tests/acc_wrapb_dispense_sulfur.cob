@@ -64,7 +64,10 @@
  01 WS-C-ED                PIC -(9)9.
  01 WS-D-ED                PIC -(9)9.
  01 WS-CASE                PIC X(240).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
      IF WS-SKIP = 1

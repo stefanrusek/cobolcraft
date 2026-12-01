@@ -58,7 +58,10 @@
     05 WC-REC OCCURS 6 TIMES.
        10 WC-CX            BINARY-LONG.
        10 WC-CZ            BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

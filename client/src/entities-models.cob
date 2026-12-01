@@ -480,6 +480,9 @@
  01 WS-SWT                 BINARY-LONG.
  01 WS-SWARM               BINARY-LONG.
  01 WS-AGG                 BINARY-LONG.
+ 01 WS-PG-POSE             BINARY-LONG.
+ 01 WS-PG-MAX              FLOAT-LONG.
+ 01 WS-PG-TICKS            FLOAT-LONG.
  01 WS-MAINARM             BINARY-LONG.
  01 WS-HSL                 BINARY-LONG.
  01 WS-BLOCKING            BINARY-LONG.
@@ -549,6 +552,7 @@
          MOVE WS-GL-OUT(1) TO WS-BLOCK
      END-IF
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
 *>   The creeper's swell scale (34-6 2): k = swell / 28, f = 1 + sin(100 k) k / 100, c = clamp(k, 0, 1): x and z (1 + c^4 0.4) f, y (1 + c^4 0.1) / f.
      MOVE 1 TO WS-HOOK-X WS-HOOK-Y
 *>   The setupAnim program of the row; an armor row (code A) is posed as the mob that wears it (its own row, or the baby row of a baby).
@@ -724,6 +728,11 @@
          COMPUTE WS-KN(38) = EN-X1(WS-ROW) + EN-X3(WS-ROW) * 8
      END-IF
      MOVE 0 TO WS-KN(37)
+*>   The arm pose of a piglin and the ticks of its charge (57-1 section 3) are part of the key too (hundreds and thousands of the number).
+     IF WS-ANIM = "P"
+         CALL "ENTITY-PIGLIN-POSE" USING CLIENT-STATE WS-ROW WS-PG-POSE WS-PG-MAX WS-PG-TICKS
+         COMPUTE WS-KN(37) = WS-PG-POSE * 100 + FUNCTION MIN(WS-PG-TICKS, 100) * 1000
+     END-IF
      PERFORM VARYING WS-HSL FROM 1 BY 1 UNTIL WS-HSL > 2
          IF EN-EQ(WS-ROW, WS-HSL) > 0
              COMPUTE WS-KN(37) = WS-KN(37) + WS-HSL
@@ -898,7 +907,11 @@
              CALL "EMD-ANIM" USING EMM-MODEL WS-STATE WS-VARIANT
          WHEN "P"
              MOVE 3 TO WS-VARIANT
-             MOVE 5 TO WS-ST(25)
+*>           The arm pose of the piglin (57-1 section 3, ENTITY-PIGLIN-POSE): dancing, admiring, the two crossbow poses or the default one.
+             CALL "ENTITY-PIGLIN-POSE" USING CLIENT-STATE WS-ROW WS-PG-POSE WS-PG-MAX WS-PG-TICKS
+             MOVE WS-PG-POSE TO WS-ST(25)
+             MOVE WS-PG-MAX TO WS-ST(26)
+             MOVE WS-PG-TICKS TO WS-ST(27)
              CALL "EMD-ANIM" USING EMM-MODEL WS-STATE WS-VARIANT
          WHEN "G"
              MOVE 4 TO WS-VARIANT
@@ -1017,6 +1030,9 @@
              CALL "ENTITY-SQUID-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "cod" OR "salmon" OR "tropical_fish" OR "pufferfish"
              CALL "ENTITY-FISH-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
+*>       In a bed (pose SLEEPING with a sleeping position): lying along the bed (34-1 6.5, 34-2 2.1 and 2.2).
+         WHEN EN-POSE(WS-ROW) = 2 AND EN-BED-SET(WS-ROW) = 1
+             CALL "ENTITY-SLEEP-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN OTHER
              CALL "EF7-SETUP-ROTATIONS" USING WS-SR-IN WS-SR-OUT
      END-EVALUATE
@@ -1446,6 +1462,8 @@
      MOVE WS-BLOCK TO WS-IV(1)
      CALL "EF9-ORB-LIGHT" USING WS-I WS-O
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-OV(1)) / 15
+     MOVE WS-OV(1) TO WS-BLOCK
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
      COMPUTE WS-T = CL-NOW-MS / 50
      MOVE WS-T TO WS-IV(1)
      CALL "EF9-ORB-COLOR" USING WS-I WS-O
@@ -1571,6 +1589,7 @@
      COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(L-ROW))
      CALL "WORLD-CELL" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE WS-SKY WS-BLOCK
      COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLOCK) / 15, 0.1)
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLOCK WS-LIGHT
 *>   Quads 1 to 6: shaft plane 1 (front, back), shaft plane 2 (front, back), fletching (front, back).
      PERFORM VARYING WS-Q FROM 1 BY 1 UNTIL WS-Q > 6
          COMPUTE WS-KIND = FUNCTION INTEGER((WS-Q + 1) / 2)

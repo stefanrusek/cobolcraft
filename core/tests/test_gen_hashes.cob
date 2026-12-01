@@ -71,7 +71,10 @@
  01 WS-A2                  PIC X(12).
  01 WS-DEFAULT-KEYS        PIC X(1024).
  01 WS-DEFAULT-AREAS       PIC X(1024) VALUE "0,0 89,105 -134,36 -66,-98".
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_HASH_DUMP"

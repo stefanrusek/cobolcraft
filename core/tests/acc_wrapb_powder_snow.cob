@@ -43,7 +43,10 @@
  01 WS-FACE-UP             BINARY-LONG VALUE 1.
  01 WS-SEQ                 BINARY-LONG VALUE 1.
  01 WS-ITEM-KEY            PIC X(48).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
      IF WS-SKIP = 1

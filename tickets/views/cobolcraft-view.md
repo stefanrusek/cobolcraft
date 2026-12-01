@@ -25,9 +25,16 @@ project: CobolCraft
 | [CC-0021](../CC-0021-block-and-fluid-fixes-on-lanes.md) | Block placement, update and fluid fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0022](../CC-0022-container-tool-and-ui-fixes-on-lanes.md) | Furnace, brush, recipe book and F3 fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0023](../CC-0023-superflat-spawn-rates.md) | Superflat worlds spawn slimes and hostile mobs at the standard rates | bug | stefanrusek |  | --- |
+| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/8 |
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
+| [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
+| [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
+| [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
+| [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -42,7 +49,6 @@ project: CobolCraft
 | [CC-0020](../CC-0020-ci-workflow.md) | Continuous integration builds and tests the packages that need no client jar | feature | stefanrusek |  |  |
 | [CC-0024](../CC-0024-block-shapes-doc-51-round-4.md) | Block shapes follow doc 51 round 4: offset rule, scaffolding, shulker lid, light data, step-up | feature | stefanrusek |  |  |
 | [CC-0025](../CC-0025-client-closures-doc-57-hud.md) | Chat, title, boss bar and scoreboard HUD, particle options and piglin crossbow pose | feature | stefanrusek |  |  |
-| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  |  |
 | [CC-0027](../CC-0027-jigsaw-memo-redesign.md) | A jigsaw structure start is not assembled again after an unrelated start | feature | stefanrusek |  |  |
 | [CC-0028](../CC-0028-mob-travel-input.md) | Mob movement uses the travel input of the doc (zza and xxa) | feature | stefanrusek |  |  |
 | [CC-0029](../CC-0029-piston-sculk-crafter-leftovers.md) | Pistons stick to honey, sculk occlusion and the shrieker work, and the redstone leftovers of lane p46h | feature | stefanrusek |  |  |
@@ -52,9 +58,6 @@ project: CobolCraft
 | [CC-0033](../CC-0033-shim-depth-only-pipeline.md) | A depth-only pipeline gives the boat water patch and the painting back depth bias | feature | stefanrusek |  |  |
 | [CC-0034](../CC-0034-glint-and-held-items-rest.md) | Compass and clock glint, fox and panda held items and the creeper swirl | feature | stefanrusek |  |  |
 | [CC-0035](../CC-0035-player-appearance-cape-and-options.md) | Players show their cape, ears and elytra, and the skin options screen exists | feature | stefanrusek |  |  |
-| [CC-0036](../CC-0036-doc-round-mobs-and-entities.md) | Reference docs state the mob and entity behaviour that code had to skip | feature | stefanrusek |  |  |
-| [CC-0037](../CC-0037-doc-round-client-and-rendering.md) | Reference docs state the client rendering and HUD rules that code had to skip | feature | stefanrusek |  |  |
-| [CC-0038](../CC-0038-doc-round-blocks-items-and-worldgen.md) | Reference docs settle the block, container, item and worldgen conflicts and gaps | feature | stefanrusek |  |  |
 | [CC-0039](../CC-0039-wire-uncalled-mob-rule-libraries.md) | The built mob rule functions are called by the tick | feature | stefanrusek |  |  |
 | [CC-0040](../CC-0040-mob-behaviour-long-tail.md) | The remaining mob behaviours of docs 44 and 19 to 21 are built | feature | stefanrusek |  |  |
 | [CC-0041](../CC-0041-game-event-emitters.md) | Game events and vibrations are emitted by the actions that cause them | feature | stefanrusek |  |  |
@@ -67,6 +70,9 @@ project: CobolCraft
 | [CC-0050](../CC-0050-real-player-skins.md) | A player's own skin is shown to the others | feature | stefanrusek |  |  |
 | [CC-0051](../CC-0051-vanilla-client-actions-ignored.md) | The actions of a vanilla client that the server discards take effect | feature | stefanrusek |  |  |
 | [CC-0053](../CC-0053-other-players-see-held-items-and-armour.md) | Other players see what a player holds and wears at all times | bug | stefanrusek |  |  |
+| [CC-0054](../CC-0054-steady-client-frame-rate.md) | The client holds a steady frame rate at the agreed target in a standard world | bug | stefanrusek |  |  |
+| [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
+| [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
 | [CC-0057](../CC-0057-entity-and-hook-pushes.md) | Crowding entities, boats, minecarts and fishing hooks push the Player | feature | stefanrusek |  |  |
 | [CC-0058](../CC-0058-auto-jump-option.md) | The Auto-Jump option makes the Player jump up obstacles | feature | stefanrusek |  |  |
 | [CC-0059](../CC-0059-spectator-passes-through-blocks.md) | A spectator flies through blocks | bug | stefanrusek |  |  |
@@ -75,6 +81,38 @@ project: CobolCraft
 | [CC-0062](../CC-0062-non-player-pushes-by-moving-blocks.md) | Mobs, items and other entities are moved by pistons, shulker boxes and growing blocks as in Minecraft | bug | stefanrusek |  |  |
 | [CC-0063](../CC-0063-moving-piston-blocks-drawn.md) | The Player sees pistons and the blocks they push move | feature | stefanrusek |  |  |
 | [CC-0065](../CC-0065-blocks-that-grow-taller.md) | Farmland, paths, mud, snow and sculk change into taller blocks as in Minecraft | bug | stefanrusek |  |  |
+| [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
+| [CC-0071](../CC-0071-vibrant-lighting-mode.md) | Vibrant lighting mode | feature | stefanrusek |  | --- |
+| [CC-0072](../CC-0072-readme-screenshots-and-own-title-panorama.md) | README screenshots and an own title-screen panorama | feature | stefanrusek |  | --- |
+| [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
+| [CC-0075](../CC-0075-mobs-stay-inside-a-fence-pen.md) | Mobs stay inside a pen of fences | bug | stefanrusek |  | --- |
+| [CC-0076](../CC-0076-saved-entity-record-is-not-cut-short-on-restore.md) | A saved and restored entity record keeps all of its data | bug | stefanrusek |  | --- |
+| [CC-0077](../CC-0077-sleeping-state-reaches-the-fire-overlay.md) | The first-person fire overlay follows the player's sleeping state | feature | stefanrusek |  | --- |
+| [CC-0078](../CC-0078-exporter-takes-the-launcher-assets-folder-for-sound.md) | The extraction tool takes the launcher's assets folder and writes the game's sound data into the generated tree | feature | stefanrusek |  | --- |
+| [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
+| [CC-0085](../CC-0085-small-area-behaviour-tests-move-to-in-game-tests.md) | Small-area behaviour tests move from world tests to in-game tests | feature | stefanrusek |  | --- |
+| [CC-0086](../CC-0086-world-generation-is-its-own-package.md) | World generation is its own package | feature | stefanrusek |  | --- |
+| [CC-0087](../CC-0087-convergence-tests-pin-their-seed-and-do-not-sleep.md) | Convergence tests pin their world seed and do not wait in sleeps | feature | stefanrusek |  | --- |
+| [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
+| [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
+
+### ready
+
+| ID | Title | Type | Owner | Blocked | PR |
+|---|---|---|---|---|---|
+| [CC-0081](../CC-0081-the-gate-runs-tests-in-tiers.md) | The gate runs tests in four tiers and only the cheap tiers count for coverage | feature | stefanrusek |  | --- |
+| [CC-0082](../CC-0082-redundant-expensive-tests-are-purged.md) | Redundant expensive tests are purged by fixed rules and unit tests carry the coverage | feature | stefanrusek |  | --- |
+| [CC-0083](../CC-0083-an-intermediate-gate-runs-only-reachable-tests.md) | An intermediate gate runs only the tests a change can reach | feature | stefanrusek |  | --- |
+| [CC-0084](../CC-0084-in-game-tests-run-from-test-blocks-on-one-server.md) | In-game tests run from test blocks on one server and one superflat world | feature | stefanrusek |  | --- |
+
+### implementing
+
+| ID | Title | Type | Owner | Blocked | PR |
+|---|---|---|---|---|---|
+| [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
+| [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 
 ### unverified
 
@@ -94,14 +132,24 @@ project: CobolCraft
 | [CC-0021](../CC-0021-block-and-fluid-fixes-on-lanes.md) | Block placement, update and fluid fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0022](../CC-0022-container-tool-and-ui-fixes-on-lanes.md) | Furnace, brush, recipe book and F3 fixes saved on lanes reach the tree | bug | stefanrusek |  | --- |
 | [CC-0023](../CC-0023-superflat-spawn-rates.md) | Superflat worlds spawn slimes and hostile mobs at the standard rates | bug | stefanrusek |  | --- |
+| [CC-0026](../CC-0026-single-player-second-process.md) | The single-player world runs in a second process | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/8 |
 | [CC-0046](../CC-0046-older-play-test-reports-unverified.md) | Play-test reports of try8 to try11 are checked against a current build | bug | stefanrusek |  | --- |
 | [CC-0047](../CC-0047-first-chunk-fill-step-within-tick-budget.md) | The first fill step of a freshly loaded chunk stays inside the per-tick step budget | bug | stefanrusek |  |  |
 | [CC-0052](../CC-0052-mob-tick-within-tick-cpu-budget.md) | A mob tick stays inside the per-tick CPU budget however many chunks are loaded | bug | stefanrusek |  |  |
+| [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
+| [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
+| [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
+| [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
+| [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 
 | ID | Title | Resolution |
 |---|---|---|
+| [CC-0064](../CC-0064-doc-round-sounds-and-music.md) | Reference docs state the game's sound events, sound definitions and music | done |
+| [CC-0038](../CC-0038-doc-round-blocks-items-and-worldgen.md) | Reference docs settle the block, container, item and worldgen conflicts and gaps | done |
+| [CC-0037](../CC-0037-doc-round-client-and-rendering.md) | Reference docs state the client rendering and HUD rules that code had to skip | done |
+| [CC-0036](../CC-0036-doc-round-mobs-and-entities.md) | Reference docs state the mob and entity behaviour that code had to skip | done |
 | [CC-0008](../CC-0008-gravity-blocks-fall.md) | Gravity blocks fall when the block beneath them is broken | done |
 | [CC-0006](../CC-0006-creative-cursor-throws.md) | A creative player's carried stack can be thrown out of the inventory window | done |
 | [CC-0005](../CC-0005-tests-free-port.md) | Server tests do not depend on port 25565 being free | done |

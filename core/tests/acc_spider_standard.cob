@@ -52,6 +52,7 @@
  01 WS-PZ                  FLOAT-LONG.
  01 WS-YAW                 FLOAT-SHORT VALUE 0.
  01 WS-ENTITY-ROW          PIC X(66).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"
@@ -79,6 +80,8 @@
      MOVE 1 TO CS-HOSTILE-MOBS
      MOVE "12345" TO CS-SEED-TEXT
      MOVE "Spider" TO CS-NEW-WORLD-NAME
+*>   A reopened template reads sky light 0 above the terrain here (STDMOB-READY, STDMOB-LIGHTS) where a created world reads 15 (WORLDTPL.cpy); it opens a created world.
+     MOVE 1 TO WT-FRESH
      CALL "TEST-OPEN-WORLD" USING CORE-SETTINGS
      CALL "TEST-JOIN" USING WS-NAME WS-NAME-LENGTH WS-CONN
      MOVE CN-PLAYER(WS-CONN) TO WS-ROW

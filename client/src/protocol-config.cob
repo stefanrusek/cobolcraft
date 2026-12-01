@@ -293,10 +293,18 @@
      IF WS-REGISTRY = "minecraft:painting_variant"
          MOVE 0 TO RG-PAINT-COUNT
      END-IF
+     IF WS-REGISTRY = "minecraft:chat_type"
+         MOVE 0 TO HX-CT-COUNT
+     END-IF
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-COUNT OR PB-ERROR = 1
          MOVE SPACES TO WS-NAME
          CALL "PB-GET-IDENTIFIER" USING PB-BUFFER WS-NAME WS-CAP WS-NAME-LENGTH
          CALL "PB-GET-BOOL" USING PB-BUFFER WS-PRESENT
+*>       A chat type (57-5 section 2.3): the decoration is kept by its position in the registry; its data, when sent, is consumed there.
+         IF WS-REGISTRY = "minecraft:chat_type"
+             CALL "CHAT-TYPE-ENTRY" USING CLIENT-STATE WS-I WS-NAME WS-PRESENT PB-BUFFER
+             MOVE 0 TO WS-PRESENT
+         END-IF
          MOVE 0 TO WS-D WS-B
          IF WS-REGISTRY = "minecraft:dimension_type" AND RG-DIM-COUNT < CL-MAX-DIM-TYPES
              ADD 1 TO RG-DIM-COUNT
@@ -314,6 +322,8 @@
                  WHEN "minecraft:the_nether"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D) RG-DIM-HAS-SKY(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
+*>                   The vanilla nether has the nether face table (37 part 1 section 2: cardinal_light nether; the other two default).
+                     MOVE 1 TO RG-DIM-CARDINAL(WS-D)
                  WHEN "minecraft:the_end"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
@@ -508,6 +518,13 @@
                              WHEN WN = "has_skylight"
                                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-VALUE
                                  MOVE WS-VALUE TO RG-DIM-HAS-SKY(WS-D)
+                             WHEN WN = "cardinal_light" AND WS-TYPE = 8
+                                 MOVE SPACES TO WS-TEXT
+                                 CALL "NBT-READ-STRING" USING PB-BUFFER WS-TEXT WS-CAP WS-TEXT-LENGTH
+                                 MOVE 0 TO RG-DIM-CARDINAL(WS-D)
+                                 IF WS-TEXT = "nether"
+                                     MOVE 1 TO RG-DIM-CARDINAL(WS-D)
+                                 END-IF
                              WHEN OTHER
                                  CALL "NBT-READ-SKIP" USING PB-BUFFER WS-TYPE
                          END-EVALUATE

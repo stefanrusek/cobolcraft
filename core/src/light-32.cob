@@ -40,49 +40,106 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-NIBBLE-GET.
 *> USING a 2048-byte layer, cell index 0 to 4095; gives the level 0 to 15 (the low nibble of byte index >> 1 for an even index).
+*> The byte number, the half of the byte and the two nibbles of a byte value are read from tables filled on the first call, so a read is table lookups only (a COMPUTE or a
+*> DIVIDE goes through the decimal arithmetic of the run time, the slow part of a per-cell program).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
+ 01 WS-CELLS.
+    05 WS-CELL             OCCURS 4096 TIMES.
+       10 WS-BYTE          BINARY-LONG.
+       10 WS-ODD           BINARY-LONG.
+ 01 WS-VALUES.
+    05 WS-VALUE            OCCURS 256 TIMES.
+       10 WS-LOW           BINARY-LONG.
+       10 WS-HIGH          BINARY-LONG.
  LINKAGE SECTION.
  01 L-AREA.
     05 L-B                 BINARY-CHAR UNSIGNED OCCURS 2048 TIMES.
  01 L-INDEX                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-AREA L-INDEX L-LEVEL.
-     DIVIDE L-INDEX BY 2 GIVING WS-Q REMAINDER WS-R
-     IF WS-R = 0
-         COMPUTE L-LEVEL = FUNCTION MOD(L-B(WS-Q + 1), 16)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             DIVIDE WS-I BY 2 GIVING WS-Q REMAINDER WS-R
+             COMPUTE WS-BYTE(WS-I + 1) = WS-Q + 1
+             MOVE WS-R TO WS-ODD(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
+             DIVIDE WS-I BY 16 GIVING WS-HIGH(WS-I + 1) REMAINDER WS-LOW(WS-I + 1)
+         END-PERFORM
+     END-IF
+     IF WS-ODD(L-INDEX + 1) = 0
+         MOVE WS-LOW(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
      ELSE
-         COMPUTE L-LEVEL = L-B(WS-Q + 1) / 16
+         MOVE WS-HIGH(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
      END-IF
      GOBACK.
  END PROGRAM L32-NIBBLE-GET.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-NIBBLE-SET.
-*> USING a 2048-byte layer, cell index, level 0 to 15; stores the level and keeps the other nibble of the byte.
+*> USING a 2048-byte layer, cell index, level 0 to 15; stores the level and keeps the other nibble of the byte. Table lookups only, as in L32-NIBBLE-GET: WS-KEEP-HIGH and
+*> WS-KEEP-LOW are a byte value with one nibble cleared, WS-SHIFT a level times 16 and WS-CHAR the byte of a value.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
  01 WS-Q                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
  01 WS-V                   BINARY-LONG.
- 01 WS-HI                  BINARY-LONG.
+ 01 WS-ONE.
+    05 WS-ONE-B            BINARY-CHAR UNSIGNED.
+ 01 WS-CELLS.
+    05 WS-CELL             OCCURS 4096 TIMES.
+       10 WS-BYTE          BINARY-LONG.
+       10 WS-ODD           BINARY-LONG.
+ 01 WS-VALUES.
+    05 WS-VALUE            OCCURS 256 TIMES.
+       10 WS-KEEP-LOW      BINARY-LONG.
+       10 WS-KEEP-HIGH     BINARY-LONG.
+       10 WS-CHAR          PIC X.
+ 01 WS-SHIFTS.
+    05 WS-SHIFT            BINARY-LONG OCCURS 16 TIMES.
  LINKAGE SECTION.
  01 L-AREA.
     05 L-B                 BINARY-CHAR UNSIGNED OCCURS 2048 TIMES.
+ 01 L-AREA-X REDEFINES L-AREA.
+    05 L-C                 PIC X OCCURS 2048 TIMES.
  01 L-INDEX                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
  PROCEDURE DIVISION USING L-AREA L-INDEX L-LEVEL.
-     DIVIDE L-INDEX BY 2 GIVING WS-Q REMAINDER WS-R
-     ADD 1 TO WS-Q
-     MOVE L-B(WS-Q) TO WS-V
-     IF WS-R = 0
-         COMPUTE WS-HI = WS-V / 16
-         COMPUTE L-B(WS-Q) = WS-HI * 16 + L-LEVEL
-     ELSE
-         COMPUTE L-B(WS-Q) = L-LEVEL * 16 + FUNCTION MOD(WS-V, 16)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             DIVIDE WS-I BY 2 GIVING WS-Q REMAINDER WS-R
+             COMPUTE WS-BYTE(WS-I + 1) = WS-Q + 1
+             MOVE WS-R TO WS-ODD(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
+             DIVIDE WS-I BY 16 GIVING WS-Q REMAINDER WS-R
+             MOVE WS-R TO WS-KEEP-LOW(WS-I + 1)
+             COMPUTE WS-KEEP-HIGH(WS-I + 1) = WS-Q * 16
+             MOVE WS-I TO WS-ONE-B
+             MOVE WS-ONE TO WS-CHAR(WS-I + 1)
+         END-PERFORM
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 15
+             COMPUTE WS-SHIFT(WS-I + 1) = WS-I * 16
+         END-PERFORM
      END-IF
+     MOVE WS-BYTE(L-INDEX + 1) TO WS-Q
+     IF WS-ODD(L-INDEX + 1) = 0
+         MOVE WS-KEEP-HIGH(L-B(WS-Q) + 1) TO WS-V
+         ADD L-LEVEL TO WS-V
+     ELSE
+         MOVE WS-KEEP-LOW(L-B(WS-Q) + 1) TO WS-V
+         ADD WS-SHIFT(L-LEVEL + 1) TO WS-V
+     END-IF
+     MOVE WS-CHAR(WS-V + 1) TO L-C(WS-Q)
      GOBACK.
  END PROGRAM L32-NIBBLE-SET.
 
@@ -119,9 +176,8 @@
        10 WS-DX            BINARY-LONG.
        10 WS-DY            BINARY-LONG.
        10 WS-DZ            BINARY-LONG.
- 01 WS-INIT                PIC 9 VALUE 0.
- 01 WS-Q                   BINARY-LONG.
- 01 WS-R                   BINARY-LONG.
+       10 WS-OPP           BINARY-LONG.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
  LINKAGE SECTION.
  01 L-ORD                  BINARY-LONG.
  01 L-DX                   BINARY-LONG.
@@ -140,12 +196,17 @@
          MOVE 0 TO WS-DX(5) WS-DY(5) WS-DZ(5) WS-DX(6) WS-DY(6) WS-DZ(6)
          MOVE -1 TO WS-DX(5)
          MOVE 1 TO WS-DX(6)
+         MOVE 1 TO WS-OPP(1)
+         MOVE 0 TO WS-OPP(2)
+         MOVE 3 TO WS-OPP(3)
+         MOVE 2 TO WS-OPP(4)
+         MOVE 5 TO WS-OPP(5)
+         MOVE 4 TO WS-OPP(6)
      END-IF
      MOVE WS-DX(L-ORD + 1) TO L-DX
      MOVE WS-DY(L-ORD + 1) TO L-DY
      MOVE WS-DZ(L-ORD + 1) TO L-DZ
-     DIVIDE L-ORD BY 2 GIVING WS-Q REMAINDER WS-R
-     COMPUTE L-OPP = WS-Q * 2 + 1 - WS-R
+     MOVE WS-OPP(L-ORD + 1) TO L-OPP
      GOBACK.
  END PROGRAM L32-DIRECTION.
 
@@ -520,22 +581,48 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-INIT.
-*> USING sky engine present (1.1): resets the whole engine (nothing stores light, no chunk is available), defines the preset states 0
+*> USING sky engine present (1.1): resets the whole engine (nothing stores light, no cached chunk has a column; 4 block sections from section Y 0; the columns
+*> are the chunk cache rows of dimension row 1 until L32-SET-DIMENSION-ROW names another), defines the preset states 0
 *> (air: no emission, dampening 0, no occlusion) and 1 (bedrock: dampening 15, full faces, the state of an unloaded cell, 2.2), and
 *> starts the sky storage's lowest light section at Integer.MAX_VALUE (6.8).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
  01 WS-F                   BINARY-LONG.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-C                   BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
  LINKAGE SECTION.
  01 L-SKY                  BINARY-LONG.
  PROCEDURE DIVISION USING L-SKY.
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > EN-MAXCOL
+         IF EN-OWN-U(WS-R) = 1
+             CALL "L32-DROP-COLUMN" USING WS-R
+         END-IF
+     END-PERFORM
      MOVE LOW-VALUES TO L32-ENGINE
+     MOVE 1 TO EN-DIM
+     MOVE 1 TO EN-ISAIR(1)
      MOVE L-SKY TO EN-SKY-ON
      MOVE 2147483647 TO LY-LOWEST(2)
      MOVE 1 TO QU-INC-HEAD(1) QU-INC-HEAD(2) QU-DEC-HEAD(1) QU-DEC-HEAD(2)
      MOVE 15 TO EN-DAMP(2)
      MOVE 1 TO EN-OCC(2)
+     MOVE 4 TO EN-NS
+     MOVE 6 TO EN-NL
+     MOVE -1 TO EN-LOWL
+     PERFORM VARYING WS-R FROM 0 BY 1 UNTIL WS-R > 255
+         COMPUTE EN-TL16(WS-R + 1) = FUNCTION MOD(WS-R, 16)
+     END-PERFORM
+     PERFORM VARYING WS-R FROM 0 BY 1 UNTIL WS-R > 15
+         COMPUTE EN-T256(WS-R + 1) = WS-R * 256
+         COMPUTE EN-T16(WS-R + 1) = WS-R * 16
+     END-PERFORM
+     MOVE -16 TO EN-LOWY
+     MOVE 96 TO EN-NLY
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > 96
+         COMPUTE EN-SYTAB(WS-R) = (WS-R - 1) / 16
+     END-PERFORM
      PERFORM VARYING WS-F FROM 1 BY 1 UNTIL WS-F > 6
          MOVE 15 TO EN-FACE(2, WS-F)
      END-PERFORM
@@ -543,8 +630,180 @@
  END PROGRAM L32-INIT.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-SET-DIMENSION.
+*> USING block section count (1 to 24), minimum block section Y: sizes the columns for a dimension (EN-NS, EN-MINSEC; light sections one below the lowest block
+*> section to one above the highest, 1). Call it right after L32-INIT, before any chunk is made available.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-K                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-NS                   BINARY-LONG.
+ 01 L-MIN                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-NS L-MIN.
+     MOVE L-NS TO EN-NS
+     MOVE L-MIN TO EN-MINSEC
+     COMPUTE EN-NL = L-NS + 2
+     COMPUTE EN-LOWL = L-MIN - 1
+     COMPUTE EN-MINY = L-MIN * 16
+     COMPUTE EN-LOWY = EN-LOWL * 16
+     COMPUTE EN-NLY = EN-NL * 16
+     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > EN-NLY
+         COMPUTE EN-SYTAB(WS-K) = (WS-K - 1) / 16
+     END-PERFORM
+     MOVE 0 TO EN-M-VALID
+     GOBACK.
+ END PROGRAM L32-SET-DIMENSION.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-CLAIM-CHUNK.
+*> USING chunk x, chunk z, column made (out, 1 when the chunk had no column yet): gives a chunk of the cache (dimension row EN-DIM; nothing happens when it is not
+*> cached) its engine column, which is its cache row. A new column starts empty (L32-DROP-COLUMN), points its working layers at the row's light arrays
+*> (CELLS.cpy: CE-SKYS layer 2, CE-BLOCK-LIGHTS layer 1, light section i at byte i * 2048 + 1), counts the non-air cells of its block sections and takes the neighbour counts
+*> its light sections have among the columns already held (L32-STORAGE-ADOPT).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ COPY CELLS.
+ 01 WS-COL                 BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-BASE                BINARY-LONG.
+ 01 WS-AT                  BINARY-LONG.
+ 01 WS-ADDR                USAGE POINTER.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
+ LINKAGE SECTION.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-CHANGED              BINARY-LONG.
+ PROCEDURE DIVISION USING L-CX L-CZ L-CHANGED.
+     MOVE 0 TO L-CHANGED
+     CALL "WORLD-FIND" USING EN-DIM L-CX L-CZ WS-COL
+     IF WS-COL > 0
+         CALL "L32-ROW-ADDR" USING WS-COL WS-ADDR
+         IF EN-OWN-U(WS-COL) = 0 OR EN-OWN-X(WS-COL) NOT = L-CX OR EN-OWN-Z(WS-COL) NOT = L-CZ OR EN-OWN-D(WS-COL) NOT = EN-DIM
+                 OR EN-CADDR(WS-COL) NOT = WS-ADDR
+             MOVE 1 TO L-CHANGED
+             CALL "L32-DROP-COLUMN" USING WS-COL
+             MOVE 1 TO EN-OWN-U(WS-COL)
+             MOVE EN-DIM TO EN-OWN-D(WS-COL)
+             MOVE L-CX TO EN-OWN-X(WS-COL)
+             MOVE L-CZ TO EN-OWN-Z(WS-COL)
+             SET EN-CADDR(WS-COL) TO WS-ADDR
+             IF WS-COL > EN-MAXCOL
+                 MOVE WS-COL TO EN-MAXCOL
+             END-IF
+             SET ADDRESS OF CE-CHUNK TO WS-ADDR
+             PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 25
+                 COMPUTE WS-SID = (WS-COL - 1) * 26 + WS-I + 1
+                 COMPUTE WS-BASE = WS-I * 2048 + 1
+                 SET LY-WA(1, WS-SID) TO ADDRESS OF CE-BLOCK-LIGHT(WS-BASE)
+                 SET LY-WA(2, WS-SID) TO ADDRESS OF CE-SKY(WS-BASE)
+             END-PERFORM
+             PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I >= EN-NS
+                 MOVE 0 TO WS-N
+                 COMPUTE WS-BASE = WS-I * 4096
+*>               a section whose 4096 cells all hold the state of its first cell (the bytes equal themselves shifted by one cell) is counted from that cell
+                 COMPUTE WS-AT = WS-BASE * 2 + 1
+                 IF CE-STATES(WS-AT:8190) = CE-STATES(WS-AT + 2:8190)
+                     IF EN-ISAIR(CE-STATE(WS-BASE + 1) + 1) = 0
+                         MOVE 4096 TO WS-N
+                     END-IF
+                 ELSE
+                     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 4096
+                         IF EN-ISAIR(CE-STATE(WS-BASE + WS-J) + 1) = 0
+                             ADD 1 TO WS-N
+                         END-IF
+                     END-PERFORM
+                 END-IF
+                 MOVE WS-N TO EN-NONAIR((WS-COL - 1) * 24 + WS-I + 1)
+             END-PERFORM
+             CALL "L32-STORAGE-ADOPT" USING WS-ONE L-CX L-CZ
+             IF EN-SKY-ON = 1
+                 CALL "L32-STORAGE-ADOPT" USING WS-TWO L-CX L-CZ
+             END-IF
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM L32-CLAIM-CHUNK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-DROP-COLUMN.
+*> USING column (a cache row): the engine forgets the column: availability, sky sources, section counts, flags and every light storage of both layers; its published and
+*> queued layers are freed. The chunk's own bytes are not touched. Called for a new column, by L32-INIT, and when the cache releases the row (WORLD-CHUNK-RELEASE).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-SID                 BINARY-LONG.
+ 01 WS-FIRST               BINARY-LONG.
+ 01 WS-LAST                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-COL                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-COL.
+     MOVE 0 TO EN-M-VALID
+     MOVE 0 TO EN-OWN-U(L-COL) EN-AVAIL(L-COL) EN-PAST-INIT(L-COL) EN-LIGHT-CORRECT(L-COL)
+     SET EN-CADDR(L-COL) TO NULL
+     COMPUTE WS-FIRST = (L-COL - 1) * 26 + 1
+     COMPUTE WS-LAST = L-COL * 26
+     PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
+         MOVE 0 TO EN-EMPTYNOTE(WS-SID) EN-DIRTY(WS-SID)
+         PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
+             MOVE 0 TO LY-STATE(WS-K, WS-SID) LY-WP(WS-K, WS-SID) LY-VP(WS-K, WS-SID) LY-QP(WS-K, WS-SID)
+             MOVE 0 TO LY-PR(WS-K, WS-SID) LY-CH(WS-K, WS-SID) LY-AF(WS-K, WS-SID) LY-NOTIFY(WS-K, WS-SID)
+             SET LY-WA(WS-K, WS-SID) TO NULL
+             IF LY-VA(WS-K, WS-SID) NOT = NULL
+                 FREE LY-VA(WS-K, WS-SID)
+             END-IF
+             IF LY-QA(WS-K, WS-SID) NOT = NULL
+                 FREE LY-QA(WS-K, WS-SID)
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 2
+         MOVE 0 TO LY-ON(WS-K, L-COL) LY-RETAIN(WS-K, L-COL) LY-TOP(WS-K, L-COL) LY-TOPSET(WS-K, L-COL)
+         MOVE 0 TO LY-VTOP(WS-K, L-COL) LY-VTOPSET(WS-K, L-COL)
+     END-PERFORM
+     COMPUTE WS-FIRST = (L-COL - 1) * 24 + 1
+     COMPUTE WS-LAST = L-COL * 24
+     PERFORM VARYING WS-SID FROM WS-FIRST BY 1 UNTIL WS-SID > WS-LAST
+         MOVE 0 TO EN-NONAIR(WS-SID)
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
+         MOVE 0 TO EN-LS(L-COL, WS-I)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM L32-DROP-COLUMN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-COLUMN.
+*> USING chunk x, chunk z; gives the engine column of the chunk: its cache row in dimension row EN-DIM when the engine has made a column of it (L32-CLAIM-CHUNK), else 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-ROW                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-COL                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-CX L-CZ L-COL.
+     MOVE 0 TO L-COL
+     CALL "WORLD-FIND" USING EN-DIM L-CX L-CZ WS-ROW
+     IF WS-ROW > 0
+         IF EN-OWN-U(WS-ROW) = 1 AND EN-OWN-X(WS-ROW) = L-CX AND EN-OWN-Z(WS-ROW) = L-CZ AND EN-OWN-D(WS-ROW) = EN-DIM
+             MOVE WS-ROW TO L-COL
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM L32-COLUMN.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-DEFINE-STATE.
-*> USING state id 0 to 63, emission, dampening, canOcclude, useShapeForLightOcclusion, then the six face occlusion shapes (DOWN, UP, NORTH,
+*> USING state id 0 to 40001, emission, dampening, canOcclude, useShapeForLightOcclusion, then the six face occlusion shapes (DOWN, UP, NORTH,
 *> SOUTH, WEST, EAST) as quadrant masks 0 to 15 (0 empty, 15 a full face; the block registry's shapes are in 24, 2).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -727,36 +986,75 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-LOCATE.
-*> USING world x, y, z; gives the column 1 to 16 (0 outside the window of chunks -1 to 2), the section id 1 to 96 (0 outside the light
-*> sections -1 to 4) and the nibble index of the cell in its section (1).
+*> USING world x, y, z; gives the column (the chunk's cache row, 0 when the chunk has no column), the section id (0 outside the light
+*> sections EN-LOWL to EN-LOWL + EN-NL - 1) and the nibble index of the cell in its section (1). The local coordinate of each axis is read from the low
+*> byte of the coordinate (a binary integer's low four bits are its value mod 16, also for a negative one) through EN-TL16; the column of the chunk last found is kept (EN-M-*) so
+*> that the cells of one chunk need no search (EN-M-BASE is the section id of its lowest light section); the section comes from EN-SYTAB. The common path is MOVE, ADD and
+*> SUBTRACT of binary items and table lookups only: a COMPUTE, a GIVING or a FUNCTION goes through the decimal arithmetic of the run time.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY L32.
  01 WS-LX                  BINARY-LONG.
  01 WS-LY                  BINARY-LONG.
  01 WS-LZ                  BINARY-LONG.
+ 01 WS-OX                  BINARY-LONG.
+ 01 WS-OZ                  BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
- 01 WS-SY                  BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-SLOT                BINARY-LONG.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
+ 01 L-X-R REDEFINES L-X.
+    05 L-XB                BINARY-CHAR UNSIGNED.
  01 L-Y                    BINARY-LONG.
+ 01 L-Y-R REDEFINES L-Y.
+    05 L-YB                BINARY-CHAR UNSIGNED.
  01 L-Z                    BINARY-LONG.
+ 01 L-Z-R REDEFINES L-Z.
+    05 L-ZB                BINARY-CHAR UNSIGNED.
  01 L-COL                  BINARY-LONG.
  01 L-SID                  BINARY-LONG.
  01 L-INDEX                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-COL L-SID L-INDEX.
-     MOVE 0 TO L-COL L-SID L-INDEX
-     COMPUTE WS-LX = FUNCTION MOD(L-X, 16)
-     COMPUTE WS-LY = FUNCTION MOD(L-Y, 16)
-     COMPUTE WS-LZ = FUNCTION MOD(L-Z, 16)
-     COMPUTE WS-CX = (L-X - WS-LX) / 16
-     COMPUTE WS-CZ = (L-Z - WS-LZ) / 16
-     COMPUTE WS-SY = (L-Y - WS-LY) / 16
-     IF WS-CX >= -1 AND WS-CX <= 2 AND WS-CZ >= -1 AND WS-CZ <= 2
-         COMPUTE L-COL = (WS-CZ + 1) * 4 + WS-CX + 2
-         IF WS-SY >= -1 AND WS-SY <= 4
-             COMPUTE L-SID = (L-COL - 1) * 6 + WS-SY + 2
-             COMPUTE L-INDEX = WS-LY * 256 + WS-LZ * 16 + WS-LX
+     MOVE WS-C0 TO L-COL L-SID L-INDEX
+     MOVE EN-TL16(L-XB + 1) TO WS-LX
+     MOVE EN-TL16(L-YB + 1) TO WS-LY
+     MOVE EN-TL16(L-ZB + 1) TO WS-LZ
+     MOVE L-X TO WS-OX
+     SUBTRACT WS-LX FROM WS-OX
+     MOVE L-Z TO WS-OZ
+     SUBTRACT WS-LZ FROM WS-OZ
+     IF EN-M-VALID = 1 AND WS-OX = EN-M-OX AND WS-OZ = EN-M-OZ
+         MOVE EN-M-COL TO L-COL
+     ELSE
+         COMPUTE WS-CX = WS-OX / 16
+         COMPUTE WS-CZ = WS-OZ / 16
+         CALL "L32-COLUMN" USING WS-CX WS-CZ WS-SLOT
+         IF WS-SLOT > 0
+             MOVE WS-SLOT TO L-COL
+         END-IF
+         MOVE WS-C1 TO EN-M-VALID
+         MOVE WS-OX TO EN-M-OX
+         MOVE WS-OZ TO EN-M-OZ
+         MOVE L-COL TO EN-M-COL
+         COMPUTE EN-M-BASE = (L-COL - 1) * 26 + 1
+     END-IF
+     IF L-COL > 0
+         MOVE L-Y TO WS-K
+         SUBTRACT WS-LY FROM WS-K
+         SUBTRACT EN-LOWY FROM WS-K
+         ADD 1 TO WS-K
+         IF WS-K >= 1 AND WS-K <= EN-NLY
+             MOVE EN-M-BASE TO L-SID
+             ADD EN-SYTAB(WS-K) TO L-SID
+             MOVE EN-T256(WS-LY + 1) TO L-INDEX
+             ADD EN-T16(WS-LZ + 1) TO L-INDEX
+             ADD WS-LX TO L-INDEX
          END-IF
      END-IF
      GOBACK.
@@ -764,7 +1062,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-AVAIL-CHUNK.
-*> USING chunk x, chunk z (-1 to 2), flag: makes the chunk available to the engine's chunk getter (1) or not (0), with its sky-source table
+*> USING chunk x, chunk z (a chunk that has a column), flag: makes the chunk available to the engine's chunk getter (1) or not (0), with its sky-source table
 *> filled from the chunk's cells when it becomes available (5.3).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -777,7 +1075,10 @@
  01 L-CZ                   BINARY-LONG.
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-CX L-CZ L-FLAG.
-     COMPUTE WS-COL = (L-CZ + 1) * 4 + L-CX + 2
+     CALL "L32-COLUMN" USING L-CX L-CZ WS-COL
+     IF WS-COL = 0
+         GOBACK
+     END-IF
      MOVE L-FLAG TO EN-AVAIL(WS-COL)
      IF L-FLAG = 1
          PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 256
@@ -789,16 +1090,18 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-SET-CELL.
-*> USING x, y, z (y 0 to 63), state id: stores a block state in an available chunk without any light work (the plain store of a chunk
-*> that is being built), keeping the count of non-air cells of its block section.
+*> USING x, y, z (y inside the build height), engine state id: stores a block state in the cells of a chunk that has a column (CE-STATE of its cache row: the air state for
+*> id 0, else id - EN-STBASE) without any light work (the plain store of a chunk that is being built), keeping the count of non-air cells of its block section.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY L32.
+ COPY CELLS.
  01 WS-COL                 BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
  01 WS-CELL                BINARY-LONG.
  01 WS-SEC                 BINARY-LONG.
+ 01 WS-OLD                 BINARY-LONG.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
@@ -806,21 +1109,28 @@
  01 L-STATE                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-STATE.
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
-     COMPUTE WS-CELL = (WS-COL - 1) * 16384 + L-Y * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16) + 1
-     COMPUTE WS-SEC = (WS-COL - 1) * 4 + L-Y / 16 + 1
-     IF EN-BLK(WS-CELL) NOT = 0
+     IF WS-COL = 0
+         GOBACK
+     END-IF
+     COMPUTE WS-CELL = (L-Y - EN-MINY) * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16) + 1
+     COMPUTE WS-SEC = (WS-COL - 1) * 24 + (L-Y - EN-MINY) / 16 + 1
+     SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
+     MOVE CE-STATE(WS-CELL) TO WS-OLD
+     IF EN-ISAIR(WS-OLD + 1) = 0
          SUBTRACT 1 FROM EN-NONAIR(WS-SEC)
      END-IF
-     IF L-STATE NOT = 0
+     IF L-STATE = 0
+         MOVE EN-AIRSTATE TO CE-STATE(WS-CELL)
+     ELSE
          ADD 1 TO EN-NONAIR(WS-SEC)
+         COMPUTE CE-STATE(WS-CELL) = L-STATE - EN-STBASE
      END-IF
-     MOVE L-STATE TO EN-BLK(WS-CELL)
      GOBACK.
  END PROGRAM L32-SET-CELL.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-STATE-AT.
-*> USING x, y, z; gives the state id at the cell (getState, 2.2): bedrock for a chunk that is not available (or outside the window), air for a
+*> USING x, y, z; gives the state id at the cell (getState, 2.2): bedrock for a chunk that is not available (or has no column), air for a
 *> Y outside the block sections of an available chunk, else the stored state.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -828,19 +1138,33 @@
  01 WS-COL                 BINARY-LONG.
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
+ 01 WS-REL                 BINARY-LONG.
+ 01 WS-S                   BINARY-LONG.
+ COPY CELLS.
+*> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
+ 01 WS-C0                  BINARY-LONG VALUE 0.
+ 01 WS-C1                  BINARY-LONG VALUE 1.
+ 01 WS-CM1                 BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
  01 L-Z                    BINARY-LONG.
  01 L-STATE                BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-STATE.
-     MOVE 1 TO L-STATE
+     MOVE WS-C1 TO L-STATE
      CALL "L32-LOCATE" USING L-X L-Y L-Z WS-COL WS-SID WS-INDEX
      IF WS-COL > 0
          IF EN-AVAIL(WS-COL) = 1
-             MOVE 0 TO L-STATE
-             IF L-Y >= 0 AND L-Y <= 63
-                 MOVE EN-BLK((WS-COL - 1) * 16384 + L-Y * 256 + FUNCTION MOD(L-Z, 16) * 16 + FUNCTION MOD(L-X, 16) + 1) TO L-STATE
+             MOVE WS-C0 TO L-STATE
+             MOVE WS-SID TO WS-REL
+             SUBTRACT EN-M-BASE FROM WS-REL
+             IF WS-SID > 0 AND WS-REL >= 1 AND WS-REL <= EN-NS
+                 SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
+                 MOVE CE-STATE((WS-REL - 1) * 4096 + WS-INDEX + 1) TO WS-S
+                 IF EN-ISAIR(WS-S + 1) = 0
+                     MOVE WS-S TO L-STATE
+                     ADD EN-STBASE TO L-STATE
+                 END-IF
              END-IF
          END-IF
      END-IF
@@ -854,7 +1178,15 @@
 *> Bits 0-3 level, bit 4 + ordinal one direction, 1024 from empty shape, 2048 increase from emission.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- 01 WS-BIT                 BINARY-LONG.
+ 01 WS-BITS.
+    05 FILLER              BINARY-LONG VALUE 16.
+    05 FILLER              BINARY-LONG VALUE 32.
+    05 FILLER              BINARY-LONG VALUE 64.
+    05 FILLER              BINARY-LONG VALUE 128.
+    05 FILLER              BINARY-LONG VALUE 256.
+    05 FILLER              BINARY-LONG VALUE 512.
+ 01 WS-BIT-T REDEFINES WS-BITS.
+    05 WS-BIT              BINARY-LONG OCCURS 6 TIMES.
  LINKAGE SECTION.
  01 L-KIND                 BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
@@ -862,18 +1194,20 @@
  01 L-DIR                  BINARY-LONG.
  01 L-ENTRY                BINARY-LONG.
  PROCEDURE DIVISION USING L-KIND L-LEVEL L-EMPTY L-DIR L-ENTRY.
-     COMPUTE WS-BIT = 16 * 2 ** L-DIR
+     MOVE L-LEVEL TO L-ENTRY
      EVALUATE L-KIND
          WHEN 1
-             COMPUTE L-ENTRY = L-LEVEL + 1008
+             ADD 1008 TO L-ENTRY
          WHEN 2
-             COMPUTE L-ENTRY = L-LEVEL + 1008 - WS-BIT
+             ADD 1008 TO L-ENTRY
+             SUBTRACT WS-BIT(L-DIR + 1) FROM L-ENTRY
          WHEN 3
-             COMPUTE L-ENTRY = L-LEVEL + 1008 + 2048
+             ADD 3056 TO L-ENTRY
          WHEN 4
-             COMPUTE L-ENTRY = L-LEVEL + 1008 - WS-BIT
+             ADD 1008 TO L-ENTRY
+             SUBTRACT WS-BIT(L-DIR + 1) FROM L-ENTRY
          WHEN 5
-             COMPUTE L-ENTRY = L-LEVEL + WS-BIT
+             ADD WS-BIT(L-DIR + 1) TO L-ENTRY
      END-EVALUATE
      IF L-EMPTY = 1 AND L-KIND >= 3
          ADD 1024 TO L-ENTRY
@@ -900,9 +1234,18 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-ENTRY-DECODE.
 *> USING entry; gives the from level, the direction bits (0 to 63, bit = ordinal), the from-empty-shape flag and the from-emission flag (3).
+*> An entry is 0 to 4095: the four parts of each are in a table filled on the first call.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-REST                BINARY-LONG.
+ 01 WS-INIT                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-PARTS.
+    05 WS-PART             OCCURS 4096 TIMES.
+       10 WS-P-LEVEL       BINARY-LONG.
+       10 WS-P-BITS        BINARY-LONG.
+       10 WS-P-EMPTY       BINARY-LONG.
+       10 WS-P-EMISSION    BINARY-LONG.
  LINKAGE SECTION.
  01 L-ENTRY                BINARY-LONG.
  01 L-LEVEL                BINARY-LONG.
@@ -910,13 +1253,22 @@
  01 L-EMPTY                BINARY-LONG.
  01 L-EMISSION             BINARY-LONG.
  PROCEDURE DIVISION USING L-ENTRY L-LEVEL L-BITS L-EMPTY L-EMISSION.
-     COMPUTE L-LEVEL = FUNCTION MOD(L-ENTRY, 16)
-     COMPUTE WS-REST = L-ENTRY / 16
-     COMPUTE L-BITS = FUNCTION MOD(WS-REST, 64)
-     COMPUTE WS-REST = L-ENTRY / 1024
-     COMPUTE L-EMPTY = FUNCTION MOD(WS-REST, 2)
-     COMPUTE WS-REST = L-ENTRY / 2048
-     COMPUTE L-EMISSION = FUNCTION MOD(WS-REST, 2)
+     IF WS-INIT = 0
+         MOVE 1 TO WS-INIT
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+             COMPUTE WS-P-LEVEL(WS-I + 1) = FUNCTION MOD(WS-I, 16)
+             COMPUTE WS-REST = WS-I / 16
+             COMPUTE WS-P-BITS(WS-I + 1) = FUNCTION MOD(WS-REST, 64)
+             COMPUTE WS-REST = WS-I / 1024
+             COMPUTE WS-P-EMPTY(WS-I + 1) = FUNCTION MOD(WS-REST, 2)
+             COMPUTE WS-REST = WS-I / 2048
+             COMPUTE WS-P-EMISSION(WS-I + 1) = FUNCTION MOD(WS-REST, 2)
+         END-PERFORM
+     END-IF
+     MOVE WS-P-LEVEL(L-ENTRY + 1) TO L-LEVEL
+     MOVE WS-P-BITS(L-ENTRY + 1) TO L-BITS
+     MOVE WS-P-EMPTY(L-ENTRY + 1) TO L-EMPTY
+     MOVE WS-P-EMISSION(L-ENTRY + 1) TO L-EMISSION
      GOBACK.
  END PROGRAM L32-ENTRY-DECODE.
 

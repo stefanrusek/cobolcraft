@@ -1,6 +1,6 @@
 # Top-level commands (contracts/test-harness.md §1). Every output goes under build/.
 #   make bootstrap       check prerequisites, create build/, compile shaders
-#   make / make build    build/bin/cobolcraft and build/bin/cobolcraft-server (-debug)
+#   make / make build    build/bin/cobolcraft and build/bin/cobolcraft-server (-debug; the shim's C at -O2)
 #   make build RELEASE=1 the same non-debug with -O2, under build/release/bin (gates and coverage stay -debug)
 #   make test            build and run every package's test programs, then the Convergence tests
 #                        (tests/convergence: cross-package acceptance tests)
@@ -23,6 +23,8 @@
 #
 # JOBS (default: the number of processors) is how many compiles and test programs run at a time; builds are
 # incremental (tools/package.mk), so no command needs a clean build/ first.
+# CC_CCACHE (default auto: used when ccache is on PATH; 1 forces it, 0 turns it off) compiles every C file, the C that cobc
+# generates included, through ccache, shared across worktrees (tools/package.mk; tools/ccache-check.sh shows its hits).
 
 PYTHON   := python3
 BUILD    := $(CURDIR)/build
@@ -74,8 +76,11 @@ lint:
 # $(COVBUILD)/convergence/obj).
 # An instrumented test program also writes its own .gcda into the package folder it ran from; a stale
 # one makes the forked children of a changed test print gcov merge errors, so both are cleared.
+# A gate run starts with no world templates (tools/testlib/worldtpl.sh): the first test program per key generates
+# its world in this instrumented run, so world generation stays covered and no template carries a stale world in.
 coverage:
 	if [ -d $(COVBUILD) ]; then find $(COVBUILD) -name '*.gcda' -delete; fi
+	rm -rf $(COVBUILD)/world-templates
 	find $(PKGS) tests/convergence -maxdepth 1 -name '*.gcda' -delete
 	$(PYTHON) tools/runtests.py --coverage --build $(COVBUILD) $(PKGS) convergence
 	$(PYTHON) tools/coverage.py --build $(COVBUILD) $(PKGS)
@@ -94,6 +99,7 @@ gate-$(1):
 	$$(foreach d,$$(DEPS_$(1)),$$(MAKE) -j $$(JOBS) -C $$(d) lib BUILD=$$(BUILD) &&) true
 	$$(MAKE) -j $$(JOBS) -C $(1) $$(TARGETS_$(1)) BUILD=$$(BUILD)
 	if [ -d $$(COVBUILD)/$(1) ]; then find $$(COVBUILD)/$(1) -name '*.gcda' -delete; fi
+	rm -rf $$(COVBUILD)/world-templates
 	find $(1) -maxdepth 1 -name '*.gcda' -delete
 	$$(PYTHON) tools/runtests.py --coverage --build $$(COVBUILD) $(1)
 	$$(PYTHON) tools/coverage.py --build $$(COVBUILD) $(1)

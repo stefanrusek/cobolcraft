@@ -35,6 +35,7 @@
  01 WS-NB-OF               PIC X(4) VALUE "1243".     *> the neighbour (1 north, 2 south, 3 east, 4 west) of the faces 3 to 6
  01 WS-NB-MAP REDEFINES WS-NB-OF.
     05 WS-NBV              PIC 9 OCCURS 4 TIMES.
+ 01 WS-SHADE255            BINARY-LONG.
  01 WS-FACTORS.
     05 FILLER PIC 9V9 VALUE 1.0.
     05 FILLER PIC 9V9 VALUE 0.5.
@@ -494,8 +495,19 @@
              PERFORM VARYING WS-FPASS FROM 1 BY 1 UNTIL WS-FPASS > WS-FNPASS
                  ADD 1 TO FO-COUNT
                  MOVE AT-TRANSLUCENT(WS-SPR) TO FO-TRANSLUCENT(FO-COUNT)
-                 COMPUTE FO-BRIGHT(FO-COUNT) = FUNCTION MAX(WS-FACTOR(WS-F) * WS-BLOCK / 15, 0.1)
-                 COMPUTE FO-SKY(FO-COUNT) = WS-FACTOR(WS-F) * WS-SKY / 15
+*>               A lit vertex (CC-0066; shim-abi section 9): the light levels, the face shade and no occlusion.
+                 COMPUTE FO-BRIGHT(FO-COUNT) = WS-BLOCK * 16 + WS-SKY * 4096
+                 COMPUTE WS-SHADE255 ROUNDED = WS-FACTOR(WS-F) * 255
+*>               The nether face table (every lighting mode; 12 section 1.1; 29a section 10.4): the top and the bottom 0.9, a side
+*>               up x its own factor.
+                 IF PL-CARDINAL = 1
+                     IF WS-F < 3
+                         MOVE 230 TO WS-SHADE255
+                     ELSE
+                         COMPUTE WS-SHADE255 ROUNDED = 0.9 * WS-FACTOR(WS-F) * 255
+                     END-IF
+                 END-IF
+                 COMPUTE FO-SKY(FO-COUNT) = 0 - 65281 - WS-SHADE255
                  MOVE WS-TR TO FO-R(FO-COUNT)
                  MOVE WS-TG TO FO-G(FO-COUNT)
                  MOVE WS-TB TO FO-B(FO-COUNT)
@@ -599,10 +611,6 @@
                  DIVIDE WS-BYTE BY 16 GIVING WS-NIB REMAINDER L-BLOCK
              ELSE
                  DIVIDE WS-BYTE BY 16 GIVING L-BLOCK
-             END-IF
-*>           CC-0007 stopgap (sky-stopgap.cob): the sky light assumed where the core sent none (0); remove with it.
-             IF L-SKY = 0
-                 CALL "SKY-STOPGAP-LIGHT" USING CLIENT-STATE WS-ROW WS-NX L-Y WS-NZ L-SKY
              END-IF
      END-EVALUATE
      GOBACK.

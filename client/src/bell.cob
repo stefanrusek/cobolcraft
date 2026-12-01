@@ -320,6 +320,7 @@
                  END-PERFORM
                  CALL "WORLD-CELL" USING CLIENT-STATE BL-X(WS-I) BL-Y(WS-I) BL-Z(WS-I) WS-STATE WS-SKY WS-BLK
                  COMPUTE WS-LIGHT = FUNCTION MAX(FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLK) / 15, 0.1)
+                 CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLK WS-LIGHT
                  COMPUTE WS-OF(1) = BL-X(WS-I) - L-EYE(1)
                  COMPUTE WS-OF(2) = BL-Y(WS-I) - L-EYE(2)
                  COMPUTE WS-OF(3) = BL-Z(WS-I) - L-EYE(3)

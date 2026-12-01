@@ -154,7 +154,6 @@
  01 WS-BLOCK               BINARY-LONG.
  01 WS-DARK                BINARY-LONG.
  01 WS-BRIGHT              BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  LINKAGE SECTION.
  COPY XORO REPLACING LEADING ==XR-== BY ==L-==.
  01 L-DIM                  BINARY-LONG.
@@ -165,8 +164,6 @@
  PROCEDURE DIVISION USING L-STATE L-DIM L-X L-Y L-Z L-OK.
      MOVE 1 TO L-OK
      CALL "STDMOB-LIGHTS" USING L-DIM L-X L-Y L-Z WS-SKY WS-BLOCK
-*>   The stored sky light has no sideways spreading (light.cob): under the eaves of a house it reads 0 where the sky engine has up to 14; LIGHT-SKY-SPREAD gives the engine's level (32 section 5.2) within 7 steps of open sky.
-     CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X L-Y L-Z WS-NEAR WS-SKY
      CALL "STDMOB-DARKEN" USING CW-TIME WS-DARK
      COMPUTE WS-SKY = FUNCTION MAX(0, WS-SKY - WS-DARK)
      CALL "XORO-NEXT-INT" USING L-STATE WS-BOUND-SKY WS-SAMPLE

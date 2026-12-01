@@ -56,7 +56,10 @@
  01 WS-FIRST-ID            BINARY-LONG.
  01 WS-VIEW BASED.
     05 WS-BYTE             PIC X OCCURS 64 TIMES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 2 TO CS-VIEW-DISTANCE
      CALL "TEST-OPEN-WORLD" USING CORE-SETTINGS

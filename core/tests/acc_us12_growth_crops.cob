@@ -53,6 +53,7 @@
  01 WS-TRIES               BINARY-LONG.
  01 WS-BIG                 BINARY-LONG VALUE 1073741825.
  01 WS-STONE               BINARY-LONG VALUE 2.
+ 01 WS-STATE-LIT            BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 0 TO CS-DEFAULT-MODE
@@ -144,7 +145,10 @@
      MOVE 5 TO WS-X
      MOVE 120 TO WS-Y
      MOVE 5 TO WS-Z
-     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-LIT
+*>   The source is the content's lit glowtube (emission 15, 32 section 5.1: its neighbour holds 15 less 1): the light engine knows the states of the content set only, not a
+*>   block this test installs.
+     MOVE CR-GLOWTUBE-LIT TO WS-STATE-LIT
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-STATE-LIT
      ADD 1 TO WS-X
      CALL "LIGHT-RAW" USING WS-DIM WS-X WS-Y WS-Z WS-SKY WS-BLOCK-LIGHT WS-RAW
      MOVE WS-SKY TO WS-EDIT
@@ -155,7 +159,7 @@
      MOVE WS-RAW TO WS-EDIT3
      MOVE SPACES TO TL-OBSERVED
      STRING FUNCTION TRIM(WS-EDIT) " " FUNCTION TRIM(WS-EDIT2) " " FUNCTION TRIM(WS-EDIT3) DELIMITED BY SIZE INTO TL-OBSERVED
-     MOVE "15 11 0" TO TL-EXPECTED
+     MOVE "15 14 0" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
      MOVE "acceptance US12 32 1.2 given an opaque block at the top of its column and a height outside the dimension when the raw brightness is read then both are 0" TO TL-CASE

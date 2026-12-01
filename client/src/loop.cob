@@ -36,6 +36,10 @@
      MOVE -1 TO PL-VEHICLE
      MOVE -2000 TO HB-LAST-TIME
      MOVE 1 TO CL-PARTIAL
+*>   Title times (57-5 section 3.1: 10, 70, 20 ticks).
+     MOVE 10 TO HX-T-IN
+     MOVE 70 TO HX-T-STAY
+     MOVE 20 TO HX-T-OUT
      CALL "OPTIONS-DEFAULTS" USING CLIENT-STATE
      CALL "OPTIONS-APPLY" USING CLIENT-STATE
      CALL "PARTICLES-CLEAR" USING CLIENT-STATE
@@ -235,7 +239,7 @@
      CALL "SCREEN-INPUT" USING CLIENT-STATE
      CALL "DEBUG-OVERLAY-INPUT" USING CLIENT-STATE
      CALL "CAMERA-INPUT" USING CLIENT-STATE
-     IF SM-SCREEN = SCR-WORLD
+     IF SM-SCREEN = SCR-WORLD AND PL-SLEEP = 0
          CALL "PHYS-INPUT" USING CLIENT-STATE
      END-IF
 *>   A hosted world (US16): its due core ticks, unless paused; its console lines.
@@ -248,6 +252,7 @@
      IF CN-PHASE(CONN-GAME) = PH-PLAY
          CALL "CONTROLS-SPRINT" USING CLIENT-STATE
          CALL "CONTROLS-SNEAK" USING CLIENT-STATE
+         CALL "CONTROLS-WAKE" USING CLIENT-STATE
      END-IF
 *>   A client tick every 50 ms in play: once loaded the player moves and the server hears of it,
 *>   then Client Tick End, and the day advances one tick.
@@ -259,7 +264,9 @@
              MOVE PL-Y TO WS-PY
              MOVE PL-Z TO WS-PZ
              CALL "SMOOTH-STORE" USING CLIENT-STATE
-             CALL "PHYS-TICK" USING CLIENT-STATE
+             IF PL-SLEEP = 0
+                 CALL "PHYS-TICK" USING CLIENT-STATE
+             END-IF
              CALL "SMOOTH-WALK" USING CLIENT-STATE
              CALL "ENTITIES-SWIM-TICK" USING CLIENT-STATE
              CALL "ENTITIES-ANIM-TICK" USING CLIENT-STATE
@@ -274,6 +281,10 @@
          COMPUTE PL-TIME = FUNCTION MOD(PL-TIME + 1, 24000)
          ADD 1 TO PL-DAY-TICKS
          ADD 1 TO PL-GAME-TIME
+         CALL "CHAT-TICK" USING CLIENT-STATE
+         CALL "HUD-TITLE-TICK" USING CLIENT-STATE
+         CALL "BOSS-TICK" USING CLIENT-STATE
+         CALL "LIGHTMAP-TICK" USING CLIENT-STATE
          CALL "HUD-TICK" USING CLIENT-STATE
          CALL "CREATIVE-TICK" USING CLIENT-STATE
          CALL "SMITH-CYCLE-TICK" USING CLIENT-STATE
@@ -330,6 +341,8 @@
      CALL "PACKS-PUMP" USING CLIENT-STATE
 *>   Daylight (SKY-UPDATE) is a draw-time uniform (SUBMIT-FRAME, cc_vk_daylight): no section is meshed again.
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-WORLD
+*>   The pictures per lighting mode (light-shots.cob): the clocks held still before the sky reads them, the render list cut down to the scene after it is built.
+     CALL "LIGHT-SHOTS" USING CLIENT-STATE
      CALL "SKY-UPDATE" USING CLIENT-STATE
      CALL "DIMFX-ENV" USING CLIENT-STATE
      CALL "ANIM-TICK" USING CLIENT-STATE CL-NOW-MS
@@ -339,5 +352,6 @@
      CALL "UI-RENDER" USING CLIENT-STATE
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-RENDER-LIST
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
+     CALL "LIGHT-SHOTS-STILL" USING CLIENT-STATE
      GOBACK.
  END PROGRAM CL-STEP.

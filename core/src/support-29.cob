@@ -421,7 +421,6 @@
  01 WS-SKY                 BINARY-LONG.
  01 WS-BLOCK-LIGHT         BINARY-LONG.
  01 WS-LIGHT               BINARY-LONG.
- 01 WS-NEAR                BINARY-LONG VALUE 7.
  01 WS-HANGING             PIC X(24) VALUE "hanging".
  01 WS-NAME24              PIC X(24).
  01 WS-NAME48              PIC X(48).
@@ -673,8 +672,6 @@
              CALL "SUP-HAS-BIT" USING WS-BITS WS-BIT WS-FLAG
              IF WS-FLAG = 1
                  CALL "LIGHT-RAW" USING L-DIM L-X L-Y L-Z WS-SKY WS-BLOCK-LIGHT WS-LIGHT
-                 CALL "LIGHT-SKY-SPREAD" USING L-DIM L-X L-Y L-Z WS-NEAR WS-SKY
-                 COMPUTE WS-LIGHT = FUNCTION MAX(WS-BLOCK-LIGHT, WS-SKY)
                  IF WS-LIGHT >= 8
                      MOVE 1 TO L-OK
                  END-IF

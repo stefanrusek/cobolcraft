@@ -54,7 +54,10 @@
  01 WS-SECONDS             PIC -(6)9.999.
  01 WS-BOUND-US            BINARY-DOUBLE.
  01 WS-MIN-TICKS           BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

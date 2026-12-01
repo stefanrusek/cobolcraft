@@ -92,7 +92,10 @@
        10 PC-Y             PIC S9(4) SIGN LEADING SEPARATE.
        10 PC-Z             PIC S9(4) SIGN LEADING SEPARATE.
        10 PC-V             PIC S9(2) SIGN LEADING SEPARATE.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

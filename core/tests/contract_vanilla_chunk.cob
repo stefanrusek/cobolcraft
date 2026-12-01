@@ -39,7 +39,10 @@
  01 B-GOT                  PIC X(1073741824) BASED.
  COPY PROTO REPLACING LEADING ==PB-== BY ==WK-==.
  COPY PROTO REPLACING LEADING ==PB-== BY ==SL-==.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      CALL "TEST-OPEN-WORLD" USING CORE-SETTINGS

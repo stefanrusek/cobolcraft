@@ -1028,8 +1028,8 @@
      MOVE CL-HAND-KEY-COUNT TO WS-PREV-COUNT
      MOVE CL-HAND-KEY-GCOUNT TO WS-PREV-GCOUNT
      MOVE 0 TO CL-HAND-KEY-COUNT CL-HAND-KEY-GCOUNT
-*>   The hands are drawn in first person only, and not to a spectator (53 section 15.1).
-     IF SM-SCREEN = SCR-WORLD AND CL-CAMERA = 0 AND PL-MODE NOT = 3
+*>   The hands are drawn in first person only, and not to a spectator (53 section 15.1) or a sleeping player (lane bugsleep).
+     IF SM-SCREEN = SCR-WORLD AND CL-CAMERA = 0 AND PL-MODE NOT = 3 AND PL-SLEEP = 0
          CALL "HAND-EQUIP" USING CLIENT-STATE WS-E WS-EO WS-PART
      ELSE
          GOBACK
@@ -1070,6 +1070,7 @@
      COMPUTE WS-EZ = FUNCTION INTEGER(PL-Z)
      CALL "WORLD-CELL" USING CLIENT-STATE WS-EX WS-EY WS-EZ WS-STATE WS-SKY WS-BLK
      COMPUTE WS-LIGHT = FUNCTION MAX(WS-SKY * SK-U / 1000, WS-BLK) / 15
+     CALL "LIGHT-MARK" USING CLIENT-STATE WS-SKY WS-BLK WS-LIGHT
 *>   The view pose is the world view's: the same partial tick (CL-PARTIAL) for both.
      CALL "HAND-PREFIX" USING CLIENT-STATE CL-PARTIAL WS-M
      IF WS-ARM = 1

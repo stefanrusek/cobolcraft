@@ -317,6 +317,7 @@
  78 CL-PUMP-DEBT-MS         VALUE 250.  *> owed time SP-PUMP keeps after those ticks; more is dropped
  78 CL-MESH-BUDGET-US       VALUE 4000. *> microseconds of meshing per frame (MESH-DIRTY)
  78 CL-MESH-URGENT          VALUE 8.    *> sections a frame meshes at once for block changes, whatever the credit (MESH-DIRTY)
+ 78 CL-CMP-QUIET-MS         VALUE 2000. *> milliseconds of the frame clock without a section waiting for meshing before a picture of light-shots.cob is taken
  78 CL-MESH-CREDIT-US       VALUE 7000. *> microseconds of meshing credit each frame earns, and the most it keeps (MB-CREDIT)
  78 CL-MESH-BOOST-US        VALUE 14000. *> the same while a section within CL-MESH-NEAR chunks of the player has never been meshed (a hole in the view: MB-BOOSTED)
  78 CL-MESH-NEAR            VALUE 36.   *> squared distance in chunks (6 chunks) within which a never meshed section boosts the credit and the frame budget (x 2)
@@ -520,7 +521,13 @@
  78 GSP-HORSE-CHEST         VALUE 238.  *> container/horse/chest_slots (40-6 6.2)
  78 GSP-BUTTON-HI           VALUE 239.  *> widget/button_highlighted and widget/button_disabled (12 5.9)
  78 GSP-BUTTON-OFF          VALUE 240.
- 78 GSP-COUNT               VALUE 240.
+*> The boss bar sprites boss_bar/<colour>_background and _progress (182 x 5; 57-5 section 4.3): GSP-BOSS-BG-0 + colour (0 pink, 1 blue, 2 red, 3 green, 4 yellow, 5 purple,
+*> 6 white), GSP-BOSS-PROGRESS-0 + colour, GSP-BOSS-NOTCH-BG-0 + n and GSP-BOSS-NOTCH-PROGRESS-0 + n for the overlays notched_6, notched_10, notched_12, notched_20 (n 0 to 3).
+ 78 GSP-BOSS-BG-0            VALUE 241.
+ 78 GSP-BOSS-PROGRESS-0      VALUE 248.
+ 78 GSP-BOSS-NOTCH-BG-0      VALUE 255.
+ 78 GSP-BOSS-NOTCH-PROGRESS-0 VALUE 259.
+ 78 GSP-COUNT               VALUE 262.
  78 CL-FREEZE-TICKS         VALUE 140.  *> ticks frozen of a fully frozen player (49 open question 7: the threshold was not read; 140 assumed)
  78 CL-RK-MAX               VALUE 2048. *> recipes the book keeps (the rest are dropped)
 

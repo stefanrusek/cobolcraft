@@ -37,6 +37,8 @@
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The beta mode. Its vertices are lit vertices as in the other modes (CC-0069) and are read as one number through TEST-LIT-SCALARS (CLTEST.cpy).
+     MOVE 0 TO CL-LIGHT-MODE
      MOVE 0 TO PK-COUNT
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
      MOVE 256 TO PL-HEIGHT
@@ -61,6 +63,7 @@
          CALL "CONTENT-ENTITY-BY-KEY" USING WS-KEY WS-TYPE WS-ROW-AREA WS-STATUS
          CALL "TEST-EYE-SPAWN" USING CLIENT-STATE WS-ID WS-TYPE WS-X WS-Y WS-Z WS-YAW
          CALL "ENTITIES-MESH" USING CLIENT-STATE WS-EYE-TABLE
+         CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
          MOVE "N" TO TL-MODE
          MOVE SPACES TO TL-CASE
          STRING "acceptance US15 34-1§8.5 eyes layer: " FUNCTION TRIM(WS-NAME) " draws its model twice (body and eyes layer)"

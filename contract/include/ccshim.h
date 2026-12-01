@@ -102,6 +102,8 @@ _Noreturn void cc_fatal(const char *what);
 
 /* §3 cc_net: TCP sockets (non-blocking, TCP_NODELAY on every connection). */
 int32_t cc_net_listen(int32_t port, int32_t *handle_out, int32_t *port_out);
+/* cc_net_listen_loopback: as cc_net_listen but binds 127.0.0.1 only (the single-player child process, which no other machine may reach). */
+int32_t cc_net_listen_loopback(int32_t port, int32_t *handle_out, int32_t *port_out);
 int32_t cc_net_accept(int32_t listener, int32_t *handle_out);
 int32_t cc_net_connect(const char *host, int32_t port, int32_t *handle_out);
 int32_t cc_net_status(int32_t h);
@@ -232,6 +234,22 @@ void cc_vk_glint_offset(const float *uv);
 /* §9 addition: clears the depth attachment between the world pass and the hand pass (US20). */
 void cc_vk_clear_depth(void);
 
+/* §9 addition (CC-0066, the shared light pipeline). A vertex whose `sky` float is negative is a lit vertex: its `brightness` float holds
+ * block light + 256 x sky light (each 0 to 240: the level times 16, the smooth units of 12 section 1.4) and its `sky` float
+ * -(1 + shade + 256 x occlusion), the face shade and the occlusion value each 0 to 255 (255 = 1.0). The world shaders compute the colour of
+ * a lit vertex by the lighting mode, the first float of the parameter block: CC_LIGHT_BETA draws max(max(shade x block / 240, 0.1),
+ * shade x sky / 240 x daylight); CC_LIGHT_VANILLA and CC_LIGHT_VIBRANT draw shade x occlusion x the light map sampled linearly at
+ * clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16) (12 section 1.8). Other vertices are drawn as before in every mode.
+ * cc_vk_lightmap gives the 16 x 16 RGBA light map (texel (x, y) is block level x, sky level y; row 0 first; white until one is given)
+ * and returns 0. cc_vk_params gives the CC_VK_PARAMS floats of the parameter block (a uniform buffer of the world shaders; all 0 after
+ * cc_vk_init; floats 1 to 63 are not read yet). The light map and the parameters a frame draws with are those at its cc_vk_frame_begin. */
+#define CC_VK_PARAMS     64
+#define CC_LIGHT_BETA    0
+#define CC_LIGHT_VANILLA 1
+#define CC_LIGHT_VIBRANT 2
+int32_t cc_vk_lightmap(const uint8_t *rgba);
+void cc_vk_params(const float *values);
+
 /* §9 addition (diagnostics): with CC_GPU_STATS=1 in the environment of cc_vk_init, the program tells the shim which part of its frame it
  * enters, and the shim's once-a-second statistics line is followed by one line with the milliseconds per frame (and entries per frame) spent in
  * each phase. cc_stat_phase(p) ends the phase that was running (charging it the time since its own call) and starts phase p (CC_PHASE_*);
@@ -286,5 +304,20 @@ int32_t cc_wk_child_write(const uint8_t *buf, int32_t n);
 void cc_wk_child_exit(void);
 /* cc_wk_cpus: the number of processors online (at least 1), for sizing the worker pool. */
 int32_t cc_wk_cpus(void);
+/* §15 child programs. cc_wk_proc_spawn starts exe (a path) with the space-separated arguments `args` (a z-string, at most 16 words),
+ * a pipe on its standard input and one on its standard output (nothing else of the caller's descriptors is inherited, standard
+ * error is), and returns 0 with a slot (1 to 4), or CC_NOTFOUND (no slot, no pipe, or the program cannot be started).
+ * cc_wk_proc_write writes all n bytes to its input (n, or -1); cc_wk_proc_read reads its output without blocking (0 with
+ * got_out > 0, CC_AGAIN when nothing is there, CC_CLOSED at end of output or for an unknown slot); cc_wk_proc_close_input ends its
+ * input; cc_wk_proc_wait waits up to timeout_ms for it to end (0 with its exit status, a signal as 128 + signal, CC_AGAIN while it
+ * runs, -1 for an unknown slot); cc_wk_proc_stop kills it when it still runs, reaps it, closes its pipes and frees the slot (-1 for
+ * an unknown slot). cc_wk_self_dir writes the directory of the running executable (no trailing slash) and returns its length, or -1. */
+int32_t cc_wk_proc_spawn(const char *exe, const char *args, int32_t *slot_out);
+int32_t cc_wk_proc_write(int32_t slot, const uint8_t *buf, int32_t n);
+int32_t cc_wk_proc_read(int32_t slot, uint8_t *buf, int32_t cap, int32_t *got_out);
+void cc_wk_proc_close_input(int32_t slot);
+int32_t cc_wk_proc_wait(int32_t slot, int32_t timeout_ms, int32_t *status_out);
+int32_t cc_wk_proc_stop(int32_t slot);
+int32_t cc_wk_self_dir(uint8_t *buf, int32_t cap);
 
 #endif

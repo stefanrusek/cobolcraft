@@ -1,5 +1,5 @@
 *> The rows of the shape rule table (docs/protocol/51-block-shapes.md sections 3 and 4), read by BSH-RULES-LOAD: classes ~ mode ~ property ~ value ~ collision ~ outline.
- 78 BSD-COUNT             VALUE 215.
+ 78 BSD-COUNT             VALUE 232.
  01 BSD-DATA.
     05 FILLER PIC X(500) VALUE "|TorchBlock|RedstoneTorchBlock|~S~~~N~6 0 6 10 10 10".
     05 FILLER PIC X(500) VALUE "|WallTorchBlock|RedstoneWallTorchBlock|~Y~facing~~N~5.5 3 11 10.5 13 16".
@@ -15,7 +15,8 @@
     05 FILLER PIC X(500) VALUE "|DaylightDetectorBlock|~S~~~0 0 0 16 6 16~=".
     05 FILLER PIC X(500) VALUE "|RepeaterBlock|ComparatorBlock|~S~~~0 0 0 16 2 16~=".
     05 FILLER PIC X(500) VALUE "|StonecutterBlock|~S~~~0 0 0 16 9 16~=".
-    05 FILLER PIC X(500) VALUE "|SculkSensorBlock|CalibratedSculkSensorBlock|SculkShriekerBlock|~S~~~0 0 0 16 8 16~=".
+    05 FILLER PIC X(500) VALUE "|SculkSensorBlock|CalibratedSculkSensorBlock|~S~~~0 0 0 16 8 16~=".
+    05 FILLER PIC X(500) VALUE "|SculkShriekerBlock|~S~~~0 0 0 16 8 16~F".
     05 FILLER PIC X(500) VALUE "|CampfireBlock|~S~~~0 0 0 16 7 16~=".
     05 FILLER PIC X(500) VALUE "|BrewingStandBlock|~S~~~7 2 7 9 14 9,1 0 1 15 2 15~=".
     05 FILLER PIC X(500) VALUE "|FlowerPotBlock|~S~~~5 0 5 11 6 11~=".
@@ -75,7 +76,13 @@
     05 FILLER PIC X(500) VALUE "|LecternBlock|~Y~facing~~0 0 0 16 2 16,4 2 4 12 14 12~0 0 0 16 2 16,4 2 4 12 14 12,0 10 1 16 14 5.333333,0 12 5.333333 16 16 9.666667,0 14 9.666667 16 18 14".
     05 FILLER PIC X(500) VALUE "|SkullBlock|PlayerHeadBlock|WitherSkullBlock|~S~~~4 0 4 12 8 12~=".
     05 FILLER PIC X(500) VALUE "|ConduitBlock|~S~~~5 5 5 11 11 11~=".
-    05 FILLER PIC X(500) VALUE "|CakeBlock|~S~~~1 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~0~1 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~1~3 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~2~5 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~3~7 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~4~9 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~5~11 0 1 15 8 15~=".
+    05 FILLER PIC X(500) VALUE "|CakeBlock|~P~bites~6~13 0 1 15 8 15~=".
     05 FILLER PIC X(500) VALUE "|FenceBlock|~K~FN~~~".
     05 FILLER PIC X(500) VALUE "|FenceGateBlock|~K~GT~~~".
     05 FILLER PIC X(500) VALUE "|WallBlock|~K~WL~~~".
@@ -87,7 +94,11 @@
     05 FILLER PIC X(500) VALUE "|ButtonBlock|~A~powered~true~N~5 6 15 11 10 16/5 0 6 11 1 10/5 15 6 11 16 10".
     05 FILLER PIC X(500) VALUE "|ButtonBlock|~A~~~N~5 6 14 11 10 16/5 0 6 11 2 10/5 14 6 11 16 10".
     05 FILLER PIC X(500) VALUE "|LeverBlock|~A~~~N~5 4 10 11 12 16/5 0 4 11 6 12/5 10 4 11 16 12".
-    05 FILLER PIC X(500) VALUE "|WebBlock|KelpPlantBlock|EndGatewayBlock|FireflyBushBlock|TripWireBlock|FireBlock|SoulFireBlock|~S~~~N~F".
+    05 FILLER PIC X(500) VALUE "|WebBlock|KelpPlantBlock|EndGatewayBlock|FireflyBushBlock|~S~~~N~F".
+    05 FILLER PIC X(500) VALUE "|TripWireBlock|~P~attached~true~N~0 1 0 16 2.5 16".
+    05 FILLER PIC X(500) VALUE "|TripWireBlock|~S~~~N~0 0 0 16 8 16".
+    05 FILLER PIC X(500) VALUE "|SoulFireBlock|~S~~~N~0 0 0 16 1 16".
+    05 FILLER PIC X(500) VALUE "|FireBlock|~K~FR~~~".
     05 FILLER PIC X(500) VALUE "|StructureVoidBlock|~S~~~N~5 5 5 11 11 11".
     05 FILLER PIC X(500) VALUE "|RedstoneWireBlock|~S~~~N~3 0 3 13 1 13".
     05 FILLER PIC X(500) VALUE "|EndPortalBlock|~S~~~N~0 6 0 16 12 16".
@@ -100,12 +111,12 @@
     05 FILLER PIC X(500) VALUE "|KelpBlock|~S~~~N~0 0 0 16 9 16".
     05 FILLER PIC X(500) VALUE "|CactusFlowerBlock|~S~~~N~1 0 1 15 12 15".
     05 FILLER PIC X(500) VALUE "|StemBlock|~H~age~~N~2 2".
-    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~north~0 10 0 16 16 2,0 10 14 16 16 16,0 10 2 2 16 14,14 10 2 16 16 14,2 10 2 14 11 14,4 4 4 12 10 12,6 4 0 10 8 8~=".
-    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~east~0 10 0 16 16 2,0 10 14 16 16 16,0 10 2 2 16 14,14 10 2 16 16 14,2 10 2 14 11 14,4 4 4 12 10 12,8 4 6 16 8 10~=".
-    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~south~0 10 0 16 16 2,0 10 14 16 16 16,0 10 2 2 16 14,14 10 2 16 16 14,2 10 2 14 11 14,4 4 4 12 10 12,6 4 8 10 8 16~=".
-    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~west~0 10 0 16 16 2,0 10 14 16 16 16,0 10 2 2 16 14,14 10 2 16 16 14,2 10 2 14 11 14,4 4 4 12 10 12,0 4 6 8 8 10~=".
-    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~down~0 10 0 16 16 2,0 10 14 16 16 16,0 10 2 2 16 14,14 10 2 16 16 14,2 10 2 14 11 14,4 4 4 12 10 12,6 0 6 10 6 10~=".
-    05 FILLER PIC X(500) VALUE "|CauldronBlock|LavaCauldronBlock|LayeredCauldronBlock|~S~~~0 0 0 4 3 4,12 0 0 16 3 4,0 0 12 4 3 16,12 0 12 16 3 16,0 3 0 16 4 16,0 4 0 16 16 2,0 4 14 16 16 16,0 4 2 2 16 14,14 4 2 16 16 14~=".
+    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~north~0 10 0 16 11 16,0 11 0 2 16 16,14 11 0 16 16 16,2 11 0 14 16 2,2 11 14 14 16 16,4 4 4 12 10 12,6 4 0 10 8 8~=".
+    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~east~0 10 0 16 11 16,0 11 0 2 16 16,14 11 0 16 16 16,2 11 0 14 16 2,2 11 14 14 16 16,4 4 4 12 10 12,8 4 6 16 8 10~=".
+    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~south~0 10 0 16 11 16,0 11 0 2 16 16,14 11 0 16 16 16,2 11 0 14 16 2,2 11 14 14 16 16,4 4 4 12 10 12,6 4 8 10 8 16~=".
+    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~west~0 10 0 16 11 16,0 11 0 2 16 16,14 11 0 16 16 16,2 11 0 14 16 2,2 11 14 14 16 16,4 4 4 12 10 12,0 4 6 8 8 10~=".
+    05 FILLER PIC X(500) VALUE "|HopperBlock|~P~facing~down~0 10 0 16 11 16,0 11 0 2 16 16,14 11 0 16 16 16,2 11 0 14 16 2,2 11 14 14 16 16,4 4 4 12 10 12,6 0 6 10 6 10~=".
+    05 FILLER PIC X(500) VALUE "|CauldronBlock|LavaCauldronBlock|LayeredCauldronBlock|~S~~~0 0 0 4 3 2,0 0 2 2 3 4,12 0 0 16 3 2,14 0 2 16 3 4,0 0 14 4 3 16,0 0 12 2 3 14,12 0 14 16 3 16,14 0 12 16 3 14,0 3 0 16 4 16,0 4 0 16 16 2,0 4 14 16 16 16,0 4 2 2 16 14,14 4 2 16 16 14~=".
     05 FILLER PIC X(500) VALUE "|ComposterBlock|~P~level~0~0 0 0 16 2 16,0 2 0 16 16 2,0 2 14 16 16 16,0 2 2 2 16 14,14 2 2 16 16 14~0 0 0 16 2 16,0 2 0 16 16 2,0 2 14 16 16 16,0 2 2 2 16 14,14 2 2 16 16 14".
     05 FILLER PIC X(500) VALUE "|ComposterBlock|~P~level~1~0 0 0 16 2 16,0 2 0 16 16 2,0 2 14 16 16 16,0 2 2 2 16 14,14 2 2 16 16 14~0 0 0 16 3 16,0 3 0 16 16 2,0 3 14 16 16 16,0 3 2 2 16 14,14 3 2 16 16 14".
     05 FILLER PIC X(500) VALUE "|ComposterBlock|~P~level~2~0 0 0 16 2 16,0 2 0 16 16 2,0 2 14 16 16 16,0 2 2 2 16 14,14 2 2 16 16 14~0 0 0 16 5 16,0 5 0 16 16 2,0 5 14 16 16 16,0 5 2 2 16 14,14 5 2 16 16 14".
@@ -122,13 +133,19 @@
     05 FILLER PIC X(500) VALUE "|BellBlock|~Q~attachment~ceiling~5 6 5 11 13 11,4 4 4 12 6 12,7 13 7 9 16 9~=".
     05 FILLER PIC X(500) VALUE "|BellBlock|~Q~attachment~single_wall~5 6 5 11 13 11,4 4 4 12 6 12,7 13 0 9 15 13~=".
     05 FILLER PIC X(500) VALUE "|BellBlock|~Q~attachment~double_wall~5 6 5 11 13 11,4 4 4 12 6 12,7 13 0 9 15 16~=".
-    05 FILLER PIC X(500) VALUE "|ScaffoldingBlock|~P~bottom~false~N~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16".
-    05 FILLER PIC X(500) VALUE "|ScaffoldingBlock|~P~bottom~true~N~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16,0 0 0 16 2 16".
+    05 FILLER PIC X(500) VALUE "|ScaffoldingBlock|~P~bottom~false~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16".
+    05 FILLER PIC X(500) VALUE "|ScaffoldingBlock|~P~bottom~true~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16~0 14 0 16 16 16,0 0 0 2 16 2,14 0 0 16 16 2,14 0 14 16 16 16,0 0 14 2 16 16,0 0 0 16 2 16".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~north&short=true~0 0 0 16 16 4,6 6 4 10 10 16~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~north~0 0 0 16 16 4,6 6 4 10 10 20~=".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~south&short=true~0 0 12 16 16 16,6 6 0 10 10 12~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~south~0 0 12 16 16 16,6 6 -4 10 10 12~=".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~west&short=true~0 0 0 4 16 16,4 6 6 16 10 10~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~west~0 0 0 4 16 16,4 6 6 20 10 10~=".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~east&short=true~12 0 0 16 16 16,0 6 6 12 10 10~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~east~12 0 0 16 16 16,-4 6 6 12 10 10~=".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~down&short=true~0 0 0 16 4 16,6 4 6 10 16 10~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~down~0 0 0 16 4 16,6 4 6 10 20 10~=".
+    05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~up&short=true~0 12 0 16 16 16,6 0 6 10 12 10~=".
     05 FILLER PIC X(500) VALUE "|PistonHeadBlock|~P~facing~up~0 12 0 16 16 16,6 -4 6 10 12 10~=".
     05 FILLER PIC X(500) VALUE "|PiglinWallSkullBlock|~Y~facing~~3 4 8 13 12 16~=".
     05 FILLER PIC X(500) VALUE "|WallSkullBlock|PlayerWallHeadBlock|WitherWallSkullBlock|~Y~facing~~4 4 8 12 12 16~=".
@@ -217,4 +234,4 @@
     05 FILLER PIC X(500) VALUE "|WallHangingSignBlock|~P~facing~east~6 14 0 10 16 16~6 14 0 10 16 16,7 0 1 9 10 15".
     05 FILLER PIC X(500) VALUE "|WallHangingSignBlock|~P~facing~west~6 14 0 10 16 16~6 14 0 10 16 16,7 0 1 9 10 15".
  01 BSD-TABLE REDEFINES BSD-DATA.
-    05 BSD-ROW             PIC X(500) OCCURS 215 TIMES.
+    05 BSD-ROW             PIC X(500) OCCURS 232 TIMES.

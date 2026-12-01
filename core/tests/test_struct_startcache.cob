@@ -74,7 +74,10 @@
  01 WS-EDIT2               PIC Z(7)9.
  01 WS-EDIT3               PIC -(7)9.
  01 WS-EDIT4               PIC -(7)9.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

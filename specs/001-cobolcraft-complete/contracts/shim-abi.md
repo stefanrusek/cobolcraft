@@ -55,6 +55,7 @@ Console output (server console lines US13-3, US15; logged failures FR-012) is CO
 | Function | Behaviour |
 |---|---|
 | `int32_t cc_net_listen(int32_t port, int32_t *handle_out, int32_t *port_out)` | Binds `0.0.0.0:port` (port 0 = system-chosen, used by US17), listens. `port_out` = actual port. Returns 0, or `CC_ADDR_IN_USE = 2`. |
+| `int32_t cc_net_listen_loopback(int32_t port, int32_t *handle_out, int32_t *port_out)` | As `cc_net_listen`, bound to `127.0.0.1` only (the single-player child process, docs/design/singleplayer-process.md: no other machine may reach it). |
 | `int32_t cc_net_accept(int32_t listener, int32_t *handle_out)` | 0 with a new non-blocking connection handle, or `CC_AGAIN = 1`. |
 | `int32_t cc_net_connect(const char *host, int32_t port, int32_t *handle_out)` | Resolves `host` (blocking DNS), starts a non-blocking connect. 0 = started; `CC_UNRESOLVED = 3`. Completion is observed through `cc_net_poll` (writable) then `cc_net_status`. |
 | `int32_t cc_net_status(int32_t h)` | 0 connected, `CC_AGAIN = 1` still connecting, `CC_CLOSED = 4` refused/reset/closed. |
@@ -148,6 +149,9 @@ unless `cc_vk_texture_wrap` sets repeat for the texture id (`CC_WRAP_CLAMP = 0`,
 | `void cc_vk_daylight(const float *daylight)` | Sets the daylight factor (0 to 1; 1 until set, and again after `cc_vk_init`) that the draws recorded afterwards use (push constant, with the matrix, read by the vertex shader). |
 | `void cc_vk_fog(const float *fog)` | Sets the fog of the draws recorded afterwards (12 §3.3; 8 floats: colour r, g, b, strength a, start, end, p00, p11). A fragment's colour becomes `lerp(colour, rgb, value x a)`, `value` 0 up to `start`, 1 from `end`, `(d - start) / (end - start)` between, `d` the spherical distance from the camera, recovered by the vertex shader from the clip coordinates with the projection's focal terms `p00` and `p11` (the matrix entries scaling x and y). Strength 0 is no fog (the default, and again after `cc_vk_init`). World and entity pipelines only. The push constant block holds the matrix, the daylight factor and these 8 floats (112 bytes, both stages). |
 | `void cc_vk_glint_offset(const float *uv)` | Sets the texture coordinate offset (2 floats u, v; default 0, 0, and again after `cc_vk_init`) that the world vertex shader adds to every vertex's texture coordinate of the `CC_PIPE_GLINT` draws recorded afterwards (the scrolling translation of the glint texture matrix, 54 section 19.4; scale and rotation are baked into the vertex coordinates). The draws of the other pipelines get offset 0. Texture ids `CC_TEX_GLINT = 5` (items, entity models) and `CC_TEX_GLINT_ARMOR = 6` (armour) are the 128 x 128 glint textures (upload with `cc_vk_texture_wrap(5, CC_WRAP_REPEAT)` first; with mip levels the sampler is linear: the `blur` flag). The push constant block is now 32 floats (matrix, daylight, 13 fog floats, the 2 offset floats: 128 bytes, both stages). |
+| `int32_t cc_vk_lightmap(const uint8_t *rgba)` | CC-0066. Gives the 16 x 16 RGBA light map of the world shaders (texel (x, y): block level x, sky level y, row 0 first; 12 section 1.8), sampled linearly and clamped. White until one is given, and again after `cc_vk_init`. A frame draws with the light map present at its `cc_vk_frame_begin`. Returns 0. |
+| `void cc_vk_params(const float *values)` | CC-0066. Gives the parameter block of the world shaders: `CC_VK_PARAMS` (64) floats in a uniform buffer, all 0 after `cc_vk_init`. Float 0 is the lighting mode (`CC_LIGHT_BETA` 0, `CC_LIGHT_VANILLA` 1, `CC_LIGHT_VIBRANT` 2); floats 1 to 63 are not read yet. A frame draws with the values present at its `cc_vk_frame_begin`. |
+| lit vertex | CC-0066. A vertex whose `sky` float is negative is a lit vertex: `brightness` holds block light + 256 x sky light (each 0 to 240, the level times 16: the smooth units of 12 section 1.4) and `sky` holds -(1 + shade + 256 x occlusion), the face shade and the occlusion value each 0 to 255 (255 = 1.0). Mode 0 draws max(max(shade x block / 240, 0.1), shade x sky / 240 x daylight); modes 1 and 2 draw shade x occlusion x the light map at clamp((block, sky) / 256 + 0.5 / 16, 0.5 / 16, 15.5 / 16). The UI pipeline does not read it. Other vertices are drawn as before in every mode. |
 | `void cc_vk_draw(int32_t slot, int32_t pipeline, int32_t tex_id, const float matrix[16])` | Records a draw of the slot's triangles with the matrix as push constant (column-major). |
 | `void cc_vk_frame_end(void)` | Submits and presents (FIFO unless `CC_VK_PRESENT` asks for another mode the surface offers), without waiting for the GPU: two frames are in flight (shim-delta, "Frame loop"). |
 | `void cc_vk_shutdown(void)` | Waits idle and destroys everything. |
@@ -161,6 +165,17 @@ without blocking: bytes, 0 when nothing yet, -1 at end of file or unknown slot),
 kills first; -1 unknown slot). The child: `cc_wk_child_read` (exactly n bytes; 0 at end of input; -1 error),
 `cc_wk_child_write` (all n bytes or -1), `cc_wk_child_exit` (`_exit` after dumping coverage counters when instrumented). A
 `cc_wk_cpus` returns the processors online (at least 1). A child closes the pipe ends of every other slot, so end of input reaches it when the parent ends. SIGPIPE is ignored.
+
+Child programs (docs/design/singleplayer-process.md: the single-player host starts the server program): `cc_wk_proc_spawn(exe,
+args, *slot)` starts the program at path `exe` with the space-separated arguments `args` (a z-string, at most 16 words), a pipe
+on its standard input and one on its standard output; none of the caller's other descriptors is inherited, standard error is.
+It returns 0 with a slot (1 to 4), or `CC_NOTFOUND` (no slot, no pipe, or the program cannot be started). `cc_wk_proc_write`
+writes all n bytes to the child's input (n, or -1); `cc_wk_proc_read` reads its output without blocking (0 with `got_out` > 0,
+`CC_AGAIN` when nothing is there, `CC_CLOSED` at end of output or for an unknown slot); `cc_wk_proc_close_input` ends its
+input; `cc_wk_proc_wait(slot, timeout_ms, *status)` waits up to that long for it to end (0 with its exit status, a signal as
+128 + signal; `CC_AGAIN` while it runs; -1 for an unknown slot); `cc_wk_proc_stop` kills it when it still runs, reaps it,
+closes its pipes and frees the slot (-1 for an unknown slot). `cc_wk_self_dir(buf, cap)` writes the directory of the running
+executable (no trailing slash) and returns its length, or -1.
 
 ## 10. Contract tests
 

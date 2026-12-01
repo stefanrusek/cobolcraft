@@ -116,6 +116,10 @@
      PERFORM VARYING WS-M FROM 1 BY 1 UNTIL WS-M > WS-COUNT
          MOVE FUNCTION LENGTH(FUNCTION TRIM(SX-ID(WS-M))) TO WS-ID-LENGTH
          CALL "MODEL-RESOLVE" USING CLIENT-STATE SX-ID(WS-M) WS-ID-LENGTH MODEL-RESOLVED
+*>       The state takes the flat path when its first model has ambientocclusion false (12 section 1.2).
+         IF WS-M = 1
+             MOVE MR-NOAO TO BM-NOAO(L-S)
+         END-IF
          IF MR-MISSING = 1 OR SX-ID(WS-M) = SPACES
              CALL "MODEL-MISSING" USING MODEL-RESOLVED
          END-IF
@@ -289,6 +293,17 @@
              CALL "MODEL-TEXTURES-PARSE" USING JSON-DOC WS-NODE MODEL-RESOLVED
              CALL "DISPLAY-PARSE" USING JSON-DOC MODEL-RESOLVED
              CALL "DISPLAY-PARSE-GUI" USING JSON-DOC MODEL-RESOLVED
+*>           ambientocclusion (08 section 5.1): the nearest model of the chain that names it.
+             MOVE "ambientocclusion" TO WS-NAME
+             MOVE 16 TO WS-NAME-LENGTH
+             CALL "JSON-MEMBER" USING JSON-DOC WS-ROOT WS-NAME WS-NAME-LENGTH WS-NODE
+             IF WS-NODE > 0 AND MR-AO-NAMED = 0
+                 MOVE 1 TO MR-AO-NAMED
+                 IF JN-TYPE(WS-NODE) = JT-FALSE
+                     MOVE 1 TO MR-NOAO
+                 END-IF
+             END-IF
+             MOVE 8 TO WS-NAME-LENGTH
              MOVE "elements" TO WS-NAME
              CALL "JSON-MEMBER" USING JSON-DOC WS-ROOT WS-NAME WS-NAME-LENGTH WS-NODE
              IF WS-NODE > 0 AND MR-ELEMENT-COUNT < 0
