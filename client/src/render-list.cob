@@ -466,6 +466,7 @@
 *>                   A section in view with level water votes for the height of the next frame's mirror plane.
                      IF RL-MR-VOTING = 1 AND WR-WATER-N(WS-R, WS-S) > 0
                          CALL "MIRROR-VOTE" USING CLIENT-STATE WS-S WR-WATER-Y(WS-R, WS-S) WR-WATER-N(WS-R, WS-S)
+                             WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
                      END-IF
                  END-IF
              END-IF

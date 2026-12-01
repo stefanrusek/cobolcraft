@@ -55,6 +55,9 @@
  01 WS-KEPT                FLOAT-LONG.
  01 WS-MR-OP               BINARY-LONG VALUE 6.
  01 WS-MR-TR               BINARY-LONG VALUE 0.
+ 01 WS-MR-S                BINARY-LONG.
+ 01 WS-MR-Y                FLOAT-SHORT.
+ 01 WS-MR-N                BINARY-LONG.
  PROCEDURE DIVISION.
 *>   The light straight overhead, the map's first axis along +Z: the second axis is +X.
      MOVE 0 TO WS-DIR(1) WS-DIR(3) WS-SIDE(1) WS-SIDE(2) WS-EYE(1) WS-EYE(2) WS-EYE(3)
@@ -693,6 +696,79 @@
      MOVE "mirror section: a section under the plane and one whose mirror image lies outside a view plane are not in the mirror pass, one inside is (count 1)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE RL-MR-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The votes for the mirror's plane (MIRROR-VOTE, MIRROR-FRAME) in the vibrant mode (light mode 2): the eye at height 105.9 in a world from -64; a pool at 104.89 in
+*>   the section around the eye (150 quads); a sea at 62.89 in a section 40 blocks away along x and z (4000 quads).
+     MOVE 2 TO CL-LIGHT-MODE
+     MOVE 1 TO WS-WORLD
+     MOVE 1 TO RL-VB-PARAM(24)
+     MOVE 0 TO PL-EYE-WATER PL-EYE-LAVA
+     MOVE -64 TO PL-MIN-Y
+     MOVE 0 TO WS-EYE(1) WS-EYE(3)
+     MOVE 105.9 TO WS-EYE(2)
+     MOVE 0 TO RL-MR-VOTE-COUNT
+     MOVE 8 TO WS-MR-S
+     MOVE 14.89 TO WS-MR-Y
+     MOVE 4000 TO WS-MR-N
+     MOVE 40 TO WS-OX WS-OZ
+     MOVE -57.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     MOVE 11 TO WS-MR-S
+     MOVE 8.89 TO WS-MR-Y
+     MOVE 150 TO WS-MR-N
+     MOVE -2 TO WS-OX
+     MOVE -3 TO WS-OZ
+     MOVE -9.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "mirror vote: a pool of 150 quads 1 block under the eye wins over a sea of 4000 quads 43 blocks under it and 40 blocks away (plane at 104.89, x 100)" TO TL-CASE
+     MOVE 10489 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-MR-LEVEL * 100
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Water above the eye (a section 20 blocks away, its water at 120.89) has no vote.
+     MOVE 0 TO RL-MR-VOTE-COUNT
+     MOVE 12 TO WS-MR-S
+     MOVE 8.89 TO WS-MR-Y
+     MOVE 4000 TO WS-MR-N
+     MOVE 20 TO WS-OX WS-OZ
+     MOVE 6.1 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     MOVE 11 TO WS-MR-S
+     MOVE 150 TO WS-MR-N
+     MOVE -40 TO WS-OX WS-OZ
+     MOVE -9.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "mirror vote: water above the eye (4000 quads) has no vote, a pool under the eye 24 blocks away is the plane (104.89, x 100)" TO TL-CASE
+     MOVE 10489 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-MR-LEVEL * 100
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Eight heights of far water (sections 100 blocks away, 1700 down to 1000 quads: the last is the weakest), a ninth that is weaker than each of them (1 quad),
+*>   then the pool around the eye as the tenth height: the pool takes the place of the weakest of the eight.
+     MOVE 0 TO RL-MR-VOTE-COUNT
+     MOVE 100 TO WS-OX WS-OZ
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 8
+         MOVE WS-I TO WS-MR-S
+         MOVE 3.89 TO WS-MR-Y
+         COMPUTE WS-MR-N = 1800 - WS-I * 100
+         COMPUTE WS-OY = (WS-I - 1) * 16 - 64 - 105.9
+         CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     END-PERFORM
+     MOVE 10 TO WS-MR-S
+     MOVE 1 TO WS-MR-N
+     MOVE -25.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     MOVE 11 TO WS-MR-S
+     MOVE 8.89 TO WS-MR-Y
+     MOVE 150 TO WS-MR-N
+     MOVE -2 TO WS-OX
+     MOVE -3 TO WS-OZ
+     MOVE -9.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "mirror vote: after eight heights of far water and a weaker ninth, the pool around the eye as the tenth height is the plane (104.89, x 100)" TO TL-CASE
+     MOVE 10489 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-MR-LEVEL * 100
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RETURN-CODE
      STOP RUN.
