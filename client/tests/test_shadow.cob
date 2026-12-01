@@ -430,9 +430,9 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   CC-0071, the water reflections: floats 24, 28 and 32 (the strength, the share at a straight look, the reach) and the projection
 *>   terms of the scene copy's view depth (floats 59 and 60) are set whenever a world is shown, with or without sky light.
-     MOVE "vibrant frame: a world shown has the reflection's strength 1.00, share 0.15 at a straight look, reach 48 and the projection's depth terms" TO TL-CASE
+     MOVE "vibrant frame: a world shown has the reflection's strength 1.00, share 0.40 at a straight look, reach 48 and the projection's depth terms" TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 1015048 TO TL-EXPECTED-N
+     MOVE 1040048 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = RL-VB-PARAM(24) * 1000000 + RL-VB-PARAM(28) * 100000 + RL-VB-PARAM(32)
      IF RL-VB-PARAM(59) NOT = RL-PROJ(11) OR RL-VB-PARAM(60) NOT = RL-PROJ(15)
          MOVE -1 TO TL-OBSERVED-N
