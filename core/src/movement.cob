@@ -68,7 +68,7 @@
  01 WS-OX                  FLOAT-LONG.
  01 WS-OY                  FLOAT-LONG.
  01 WS-OZ                  FLOAT-LONG.
- 01 WS-NO-DESC             BINARY-LONG VALUE 0.
+ COPY CTBSCTX.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-X                    FLOAT-LONG.
@@ -79,6 +79,8 @@
  01 L-HIT                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-HALF L-HEIGHT L-HIT.
      MOVE 0 TO L-HIT
+     MOVE 0 TO BSX-FALL-DISTANCE BSX-DESCENDING BSX-SNOW-WALKER
+     MOVE -1 TO BSX-NOCLIP
      MOVE L-HALF TO WS-HALF
      MOVE L-HEIGHT TO WS-HEIGHT
 *>   First cell: floor(low edge + e); last cell: ceil(high edge - e) - 1. The tolerance e (1e-7
@@ -108,8 +110,9 @@
                          CALL "BSH-ENSURE-CUBE"
                      END-IF
                  ELSE
-*>               Scaffolding answers by the entity: its feet are the box bottom, it does not sneak (51 section 3.8.5).
-                     CALL "BSH-SCAFFOLD-COLL" USING WS-STATE WS-BY L-Y WS-NO-DESC WS-SHAPE
+*>               The shape by the entity (BSH-COLL-AT): its feet are the box bottom, it does not sneak, no piston moves it (51 section 3.8.5).
+                     MOVE L-Y TO BSX-FEET-Y
+                     CALL "BSH-COLL-AT" USING WS-STATE WS-BY BSX-CONTEXT WS-SHAPE
                  END-IF
                  IF WS-SHAPE NOT = 0
 *>                   The shape of an offset block is moved by its model offset (51 section 1.4): the box moves the other way.
