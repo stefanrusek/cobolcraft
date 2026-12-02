@@ -18,6 +18,11 @@
 *>     sprinting is not possible, without a forward impulse, or at a horizontal collision that is not minor, both flags of the
 *>     last move; swimming, when not possible, out of water, or without a forward impulse off the ground with shift up). The keys
 *>     become the old keys PL-OLD-FWD and PL-OLD-SHIFT. Player Command goes out with the position (CLP-MOVE-SEND).
+*>   PHYS-FLY-TOGGLE USING CLIENT-STATE, jump (the key of the tick), the world access: the flight toggle of 59 section 7.8
+*>     (step 17), only with mayfly. A spectator who is not flying flies at once. Otherwise, on a rising edge of jump (PL-OLD-JUMP 0):
+*>     with the counter PL-FLY-TRIG 0 it becomes 7; else, not swimming, the flying flag is toggled, a Player now flying on the
+*>     ground does a ground jump (MOTION-GROUND-JUMP), Player Abilities is sent and the counter becomes 0. Then the counter counts
+*>     down (step 21) and the key becomes the old key.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-KEYS.
@@ -186,3 +191,42 @@
      MOVE L-SHIFT TO PL-OLD-SHIFT
      GOBACK.
  END PROGRAM PHYS-SPRINT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PHYS-FLY-TOGGLE.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-MAY-FLY             BINARY-LONG.
+ 01 WS-CONN                BINARY-LONG VALUE 1.
+ 01 WS-WINDOW              BINARY-LONG VALUE 7.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-JUMP                 BINARY-LONG.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING CLIENT-STATE L-JUMP MW-WORLD.
+     COMPUTE WS-MAY-FLY = PL-ABILITIES / 4
+     COMPUTE WS-MAY-FLY = FUNCTION MOD(WS-MAY-FLY, 2)
+     IF WS-MAY-FLY = 1
+         EVALUATE TRUE
+             WHEN PL-MODE = 3
+                 IF PL-FLYING = 0
+                     MOVE 1 TO PL-FLYING
+                     CALL "CLP-SEND-ABILITIES" USING CLIENT-STATE WS-CONN
+                 END-IF
+             WHEN L-JUMP = 1 AND PL-OLD-JUMP = 0 AND PL-FLY-TRIG = 0
+                 MOVE WS-WINDOW TO PL-FLY-TRIG
+             WHEN L-JUMP = 1 AND PL-OLD-JUMP = 0 AND PL-SWIMMING = 0
+                 COMPUTE PL-FLYING = 1 - PL-FLYING
+                 IF PL-FLYING = 1 AND PL-ON-GROUND = 1
+                     CALL "MOTION-GROUND-JUMP" USING PL-MOTION MW-WORLD
+                 END-IF
+                 CALL "CLP-SEND-ABILITIES" USING CLIENT-STATE WS-CONN
+                 MOVE 0 TO PL-FLY-TRIG
+         END-EVALUATE
+     END-IF
+     IF PL-FLY-TRIG > 0
+         SUBTRACT 1 FROM PL-FLY-TRIG
+     END-IF
+     MOVE L-JUMP TO PL-OLD-JUMP
+     GOBACK.
+ END PROGRAM PHYS-FLY-TOGGLE.

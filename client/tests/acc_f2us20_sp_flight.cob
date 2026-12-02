@@ -44,9 +44,11 @@
      MOVE 100 TO WS-N
      CALL "TEST-TICKS" USING CLIENT-STATE WS-N
 
-*>   Double Space on the ground: flying.
-     CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
-     CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
+*>   Double Space on the ground (the second press 2 ticks after the first, docs/protocol/59 section 7.8): flying.
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
      MOVE 5 TO WS-N
      CALL "TEST-TICKS" USING CLIENT-STATE WS-N
      MOVE "sp flight a double Space on the ground of a creative world starts flying" TO TL-CASE
@@ -70,11 +72,14 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   Released: hover for 1 s.
+*>   Released: the rise glides to a stop (docs/protocol/59 section 7.8: 0.6 of the vertical speed kept a tick), then hover for 1 s.
+     MOVE 10 TO WS-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     MOVE PL-Y TO WS-Y1
      MOVE 20 TO WS-N
      CALL "TEST-TICKS" USING CLIENT-STATE WS-N
      MOVE PL-Y TO WS-Y2
-     MOVE "sp flight Space released hovers (no change of height in 1 s)" TO TL-CASE
+     MOVE "sp flight Space released: after the glide the Player hovers (no change of height in 1 s)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF FUNCTION ABS(WS-Y2 - WS-Y1) < 0.01 AND PL-FLYING = 1
@@ -83,8 +88,10 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   Double Space in the air: flying stops and the Player falls.
-     CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
-     CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
      MOVE 10 TO WS-N
      CALL "TEST-TICKS" USING CLIENT-STATE WS-N
      MOVE "sp flight a double Space in the air stops flying and the Player falls" TO TL-CASE

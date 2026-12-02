@@ -1,11 +1,12 @@
 *> The local player's controls and physics (client-surface section 3; docs/protocol/59-player-movement-simulation.md;
 *> specs/003-vanilla-movement/contracts/motion-engine.md). PHYS-INPUT runs every frame on the world screen:
 *> the captured cursor's delta turns (yaw += 0.15 x dx) and looks (pitch += 0.15 x dy, from -90 up
-*> to 90 down) in degrees per pixel; a Space press is kept for the next tick (the latch PL-JUMP), and two Space
-*> presses within 0.3 s toggle flying when the server's abilities allow flying (0x04), telling
-*> the server with Player Abilities (0x28). PHYS-TICK runs every client tick once the player is
+*> to 90 down) in degrees per pixel; a Space press is kept for the next tick (the latch PL-JUMP).
+*> PHYS-TICK runs every client tick once the player is
 *> loaded, in the order of 59 section 2.2 for the steps the client has:
 *>   - the position at the start of the tick is kept (step 1; PL-TICK-X, -Y, -Z);
+*>   - the sprint (steps 9, 15, 16; PHYS-SPRINT), the flight toggle (step 17; PHYS-FLY-TOGGLE), the flight vertical input
+*>     (steps 20, 21; MOTION-FLY-INPUT);
 *>   - the fluid update (step 5; PHYS-FLUID) and the swimming flag (step 6; 53 section 4);
 *>   - an elytra glide (17 section 3.13; physics-glide.cob): Space pressed in the air with an elytra worn starts it (PHYS-GLIDE-START,
 *>     from PHYS-INPUT, survival-like players without mayfly only), and while PL-GLIDING PHYS-GLIDE replaces the rest of the tick;
@@ -30,8 +31,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-INPUT.
-*> USING CLIENT-STATE (world screen): look and the Space presses of this frame; a spectator with
-*> mayfly flies at once (13 section 1.4).
+*> USING CLIENT-STATE (world screen): look and the Space presses of this frame.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -46,22 +46,11 @@
      COMPUTE PL-PITCH = FUNCTION MIN(90, FUNCTION MAX(-90, PL-PITCH + IN-DELTA-Y * CL-TURN))
      COMPUTE WS-CAN-FLY = PL-ABILITIES / 4
      COMPUTE WS-CAN-FLY = FUNCTION MOD(WS-CAN-FLY, 2)
-*>   Spectator (13 section 1.4): with mayfly set the Player flies at once, no double tap.
-     IF PL-MODE = 3 AND WS-CAN-FLY = 1 AND PL-FLYING = 0
-         MOVE 1 TO PL-FLYING
-         CALL "CLP-SEND-ABILITIES" USING CLIENT-STATE WS-CONN
-     END-IF
      MOVE KB-CODE(KB-JUMP) TO WS-KJ
-*>   A key repeat of the window system is not a press (13 section 1.4: a rising edge of Space).
+*>   A key repeat of the window system is not a press. The press is latched for the next tick (59 section 2.2 step 12); the
+*>   flight toggle is a matter of the tick (PHYS-FLY-TOGGLE).
      IF IN-KEY-PRESSED(WS-KJ + 1) = 1 AND IN-KEY-REPEAT(WS-KJ + 1) = 0
          MOVE 1 TO PL-JUMP
-         IF WS-CAN-FLY = 1 AND PL-SPACE-MS > 0 AND CL-NOW-MS - PL-SPACE-MS <= 300
-             COMPUTE PL-FLYING = 1 - PL-FLYING
-             MOVE 0 TO PL-SPACE-MS PL-JUMP PL-VY
-             CALL "CLP-SEND-ABILITIES" USING CLIENT-STATE WS-CONN
-         ELSE
-             MOVE CL-NOW-MS TO PL-SPACE-MS
-         END-IF
          IF WS-CAN-FLY = 0
              CALL "PHYS-GLIDE-START" USING CLIENT-STATE
          END-IF
@@ -121,6 +110,12 @@
              GOBACK
          END-IF
      END-IF
+*>   The flight toggle (step 17), then the flight vertical input and the fall distance of a flying Player (steps 20 and 21).
+     CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+     CALL "PHYS-FLY-TOGGLE" USING CLIENT-STATE WS-JUMP MW-WORLD
+     MOVE WS-JUMP TO PL-JUMPING
+     MOVE WS-SNEAK TO PL-SHIFT
+     CALL "MOTION-FLY-INPUT" USING PL-MOTION
      MOVE 0 TO WS-FLUID
      IF PL-FLYING = 0
          IF PL-IN-WATER = 1
@@ -141,7 +136,6 @@
      IF WS-FLUID > 0
          CALL "PHYS-TICK-FLUID" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK WS-FLUID
      ELSE
-         CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
          CALL "MOTION-CLEANUP" USING PL-MOTION MW-WORLD
          CALL "PHYS-MOVE-INPUT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
          CALL "MOTION-JUMP" USING PL-MOTION MW-WORLD

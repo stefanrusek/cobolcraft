@@ -1,0 +1,15 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_fly --only acc_us3_fly --only test_flight_repeat --only acc_f2us20_sp_flight client
+passed 43 failed 0
+exit status 0
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f2us7_creative_flight acc_f2us7_survival_climb acc_us14_mode_change acc_us4_controls contract_wire_client test_physics test_sneak  --only acc_f3us1_sprint_jump --only test_sprint_rules --only acc_us8_sprint --only acc_f3us1_jump --only acc_f3us1_walk --only acc_f3us1_sneak client
+passed 94 failed 0
+exit status 0
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f2us7_creative_flight --only acc_f2us7_survival_climb --only acc_us14_mode_change --only acc_us4_controls --only contract_wire_client --only test_physics client
+passed 142 failed 0
+exit status 0
+Unit T131 to T133: two red runs (T131-red, T132-red), the green runs above.
+The toggle is a matter of the tick (59 section 7.8, 13 section 1.4), so two presses inside one frame pair are one press of the tick.
+Rewritten to presses on separate ticks (down, up, down), no case removed: acc_us3_fly, test_flight_repeat, acc_f2us20_sp_flight,
+acc_f2us7_creative_flight, acc_us14_mode_change. Values rewritten: acc_us3_fly "rises 1.5, descends 0.75" -> 1.0104 and 0.39
+(59 section 7.8 worked: 0.15, 0.24, 0.294, 0.3264); acc_f2us20_sp_flight "Space released hovers" measures after the glide of 59 section 7.8.
+acc_f3us1_fly keeps the Player inside the one chunk of the test world by setting z back to 0.5 every five ticks (velocity untouched).

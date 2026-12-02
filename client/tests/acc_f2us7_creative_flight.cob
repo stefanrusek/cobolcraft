@@ -28,7 +28,7 @@
      MOVE "contract/fixtures/wire/play-s2c-41-player-abilities-creative.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      PERFORM TWENTY-DOUBLE-PRESSES
-     MOVE "acceptance US7-1 given creative when Space is pressed twice within 0.3 s, 20 times, then "
+     MOVE "acceptance US7-1 given creative when Space is pressed twice 2 ticks apart, 20 times, then "
          & "flying toggles 20 of 20 times" TO TL-CASE
      MOVE "N" TO TL-MODE
      MOVE 20 TO TL-EXPECTED-N
@@ -39,7 +39,7 @@
      MOVE "contract/fixtures/wire/play-s2c-41-player-abilities-survival.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      PERFORM TWENTY-DOUBLE-PRESSES
-     MOVE "acceptance US7-1 given survival when Space is pressed twice within 0.3 s, 20 times, then "
+     MOVE "acceptance US7-1 given survival when Space is pressed twice 2 ticks apart, 20 times, then "
          & "flying toggles 0 of 20 times" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-TOGGLES TO TL-OBSERVED-N
@@ -92,11 +92,14 @@
      MOVE 0 TO WS-TOGGLES
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
          MOVE PL-FLYING TO WS-BEFORE
-         CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
-         CALL "TEST-KEY" USING CLIENT-STATE WS-SPACE
+*>       The second press 2 ticks after the first (docs/protocol/59 section 7.8; 13 section 1.4).
+         CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
+         CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
+         CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-DOWN
          IF PL-FLYING NOT = WS-BEFORE
              ADD 1 TO WS-TOGGLES
          END-IF
+         CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-SPACE WS-UP
          CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
      END-PERFORM.
  END PROGRAM ACC-F2US7-CREATIVE-FLIGHT.

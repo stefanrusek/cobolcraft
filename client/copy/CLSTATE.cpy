@@ -612,7 +612,7 @@
        10 PL-PUSH-Z          FLOAT-LONG.
        10 PL-GLIDING         PIC 9.          *> elytra gliding (17 section 3.13; physics-glide.cob): PL-VX, PL-VY, PL-VZ then hold the glider's velocity in blocks per tick
        10 PL-JUMP            PIC 9.
-       10 PL-SPACE-MS        BINARY-DOUBLE.
+       10 PL-FLY-TRIG        BINARY-LONG.    *> the flight-toggle counter in ticks (59 section 7.8, 13 section 1.4: 7 at the first jump press, counted down each tick)
        10 PL-SENT-X          FLOAT-LONG.
        10 PL-SENT-Y          FLOAT-LONG.
        10 PL-SENT-Z          FLOAT-LONG.
@@ -657,6 +657,7 @@
        10 PL-SPRINT-TRIG     BINARY-LONG.    *> the sprint-trigger counter in ticks (59 section 5.2: set to the window of 7 by a press of forward, counted down each tick)
        10 PL-OLD-FWD         PIC 9.          *> the keys of the tick before had a forward impulse (59 section 2.2 step 10)
        10 PL-OLD-SHIFT       PIC 9.          *> the shift key of the tick before
+       10 PL-OLD-JUMP        PIC 9.          *> the jump key of the tick before
        10 PL-UNDER-WATER     PIC 9.          *> "under water" of the tick (59 section 2.2 step 3): the eyes were in water in the fluid update before this tick's
        10 PL-SENT-SPRINT     PIC 9.          *> the sprint state the server was last told (Player Command, 53 section 10.1)
        10 RG-DIM-COUNT       BINARY-LONG.    *> dimension_type registry entries received
