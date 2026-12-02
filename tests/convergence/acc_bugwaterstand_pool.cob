@@ -1,6 +1,6 @@
 *> Convergence acceptance test of the operator report "I can stand on water" (try18 play; bug lane bugwaterstand; docs/protocol/13 section 1.3 swimming and
 *> water, 29a section 1.2: a fluid cell has no collision shape, 18 section 3.2 travelInWater): a new superflat world made from the create-world screen through the
-*> client's single-player host, from the generated vanilla packs (CC_GENERATED_DIR; a pass without them). A survival Player is put 10 blocks over a pool of water
+*> client's single-player host, from the generated vanilla packs (CC_GENERATED_DIR; a failing case without them). A survival Player is put 10 blocks over a pool of water
 *> (a /fill of real water states, 4 deep, on the grass floor) and lets the client's own physics and the core's movement check run frame by frame: the Player must sink
 *> through the water to the pool floor (never rest at the surface), the core must send no Player Position correction on the way (counted at the client:
 *> PL-TELEPORTS of a replica that is only moved by the core), Space must lift a swimmer, and the client's own replica must hold no solid cell in the pool.
@@ -59,9 +59,9 @@
      CALL "CBL_CHECK_FILE_EXIST" USING WS-FILE WS-FILE-INFO
      IF RETURN-CODE NOT = 0
          MOVE "N" TO TL-MODE
-         MOVE "acceptance bugwaterstand: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance bugwaterstand: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF

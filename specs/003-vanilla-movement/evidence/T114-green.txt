@@ -1,0 +1,12 @@
+$ python3 tools/runtests.py --build build --only acc_bugstairfall_walk --only acc_bugstep_village --only acc_bugstairlight_stairs --only acc_bugwaterstand_pool convergence
+FAIL acceptance bugstep given a stairs in front of the Player when W is held (run 0 walk, 1 jump, 2 sprint, 3 sprint jump, 4 sneak: 4) then the core sends no teleport, the Player never moves backwards and gets over it as vanilla allows expected=teleports 0 bac
+passed 76 failed 1
+exit status 1
+$ (without CC_GENERATED_DIR) each program run directly from the repository root
+TEST acceptance bugstairfall: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data) FAIL expected=1 observed=0
+TEST acceptance bugstep: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data) FAIL expected=1 observed=0
+TEST acceptance bugstairlight: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data) FAIL expected=1 observed=0
+TEST acceptance bugwaterstand: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data) FAIL expected=1 observed=0
+(with the variable 76 passed, 1 failed: acc_bugstep_village, feature stairs, run 4 (sneak): the sneaking Player crosses the stairs' platform edge.
+The client tick of T105 moves through MOTION-TRAVEL, and the edge rule of MOTION-MOVE is task T120 (Phase 5). T114 stays unticked until that case is seen passing.
+No case of the four programs was rewritten: no other case changed with this slice.)
