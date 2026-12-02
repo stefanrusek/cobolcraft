@@ -379,9 +379,10 @@
 *>   Uploads of changed meshes; opaque draws; translucent candidates.
      MOVE 0 TO WS-TCOUNT
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > WR-COUNT
-*>       A forgotten chunk: every mesh slot of its row is freed (an upload with no vertices).
+*>       A forgotten chunk: every mesh slot of its row is freed (an upload with no vertices): two uploads for each of its CL-MAX-SECTIONS
+*>       sections, in a frame whose list still has room for all of them (CC-0125).
          IF WR-RELEASE(WS-R) = 1
-                 AND RL-UPLOAD-COUNT <= CL-MAX-UPLOADS - CL-UPLOAD-RESERVE - 32
+                 AND RL-UPLOAD-COUNT <= CL-MAX-UPLOADS - CL-UPLOAD-RESERVE - 2 * CL-MAX-SECTIONS
              PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > CL-MAX-SECTIONS
                  COMPUTE WS-SLOT = MESH-SLOT-BASE + ((WS-R - 1) * CL-MAX-SECTIONS + WS-S - 1) * 2
                  MOVE 0 TO WR-OP-COUNT(WS-R, WS-S) WR-TR-COUNT(WS-R, WS-S)
