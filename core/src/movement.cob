@@ -35,11 +35,14 @@
 *>   MOVE-SPRINT USING connection id, PLAY-SERVERBOUND
 *>   MOVE-ABILITIES USING connection id, flags (BINARY-LONG)
 *>   MOVE-COLLIDES USING dim, x, y, z (FLOAT-LONG feet position), hit out (BINARY-LONG 1 or 0)
+*>   MOVE-CONTEXT-OF USING player row, BSX-CONTEXT out; MOVE-COLLIDES-PLAYER USING player row, x, y, z, hit out;
+*>   MOVE-COLLIDES-CTX USING dim, x, y, z, half width, height, BSX-CONTEXT, hit out
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. MOVE-COLLIDES-BOX.
-*> USING dimension row, feet x, y, z, half width, height (FLOAT-LONG), hit out (BINARY-LONG): 1 when a box of that
-*> size at that position overlaps a solid block, else 0.
+ PROGRAM-ID. MOVE-COLLIDES-CTX.
+*> USING dimension row, feet x, y, z, half width, height (FLOAT-LONG), BSX-CONTEXT, hit out (BINARY-LONG): 1 when a box of that
+*> size at that position overlaps a collision shape of the entity's context (BSH-COLL-AT, 59 section 10.6), else 0. The feet height
+*> of the context is set to the position checked (data-model section 5).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CITEMS.
@@ -68,7 +71,6 @@
  01 WS-OX                  FLOAT-LONG.
  01 WS-OY                  FLOAT-LONG.
  01 WS-OZ                  FLOAT-LONG.
- COPY CTBSCTX.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-X                    FLOAT-LONG.
@@ -76,11 +78,10 @@
  01 L-Z                    FLOAT-LONG.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
+ COPY CTBSCTX.
  01 L-HIT                  BINARY-LONG.
- PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-HALF L-HEIGHT L-HIT.
+ PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-HALF L-HEIGHT BSX-CONTEXT L-HIT.
      MOVE 0 TO L-HIT
-     MOVE 0 TO BSX-FALL-DISTANCE BSX-DESCENDING BSX-SNOW-WALKER
-     MOVE -1 TO BSX-NOCLIP
      MOVE L-HALF TO WS-HALF
      MOVE L-HEIGHT TO WS-HEIGHT
 *>   First cell: floor(low edge + e); last cell: ceil(high edge - e) - 1. The tolerance e (1e-7
@@ -110,7 +111,7 @@
                          CALL "BSH-ENSURE-CUBE"
                      END-IF
                  ELSE
-*>               The shape by the entity (BSH-COLL-AT): its feet are the box bottom, it does not sneak, no piston moves it (51 section 3.8.5).
+*>               The shape by the entity's context (BSH-COLL-AT): its feet are the box bottom (51 section 3.8.5, 59 section 10.6).
                      MOVE L-Y TO BSX-FEET-Y
                      CALL "BSH-COLL-AT" USING WS-STATE WS-BY BSX-CONTEXT WS-SHAPE
                  END-IF
@@ -128,6 +129,29 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+     GOBACK.
+ END PROGRAM MOVE-COLLIDES-CTX.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVE-COLLIDES-BOX.
+*> USING dimension row, feet x, y, z, half width, height (FLOAT-LONG), hit out (BINARY-LONG): 1 when a box of that
+*> size at that position overlaps a solid block, else 0. The context of an entity that does not sneak, has no fall and
+*> no leather boots, and that no piston moves.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSCTX.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-HALF                 FLOAT-LONG.
+ 01 L-HEIGHT               FLOAT-LONG.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-HALF L-HEIGHT L-HIT.
+     MOVE 0 TO BSX-FALL-DISTANCE BSX-DESCENDING BSX-SNOW-WALKER
+     MOVE -1 TO BSX-NOCLIP
+     CALL "MOVE-COLLIDES-CTX" USING L-DIM L-X L-Y L-Z L-HALF L-HEIGHT BSX-CONTEXT L-HIT
      GOBACK.
  END PROGRAM MOVE-COLLIDES-BOX.
 
@@ -156,27 +180,74 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-POSE-BOX.
-*> USING pose (Pose enum id), half width out, height out (FLOAT-LONG): the player's box in that pose (docs/protocol/53 section 2.1):
-*> the standing box of the player entity (width and height of cobolcraft:operator), 1.5 high crouching, 0.6 high swimming or crawling.
+*> USING pose (Pose enum id), half width out, height out (FLOAT-LONG): the player's box in that pose: the row of PLAYER-POSE-BOX
+*> (content/src/block-movement.cob; docs/protocol/53 section 2.1, standin-content section 3).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CITEMS.
- COPY CONTENT.
+ 01 WS-EYE                 FLOAT-LONG.
  LINKAGE SECTION.
  01 L-POSE                 BINARY-LONG.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING L-POSE L-HALF L-HEIGHT.
-     COMPUTE L-HALF = ET-WIDTH-MILLI(CR-OPERATOR + 1) / 2000
-     COMPUTE L-HEIGHT = ET-HEIGHT-MILLI(CR-OPERATOR + 1) / 1000
-     EVALUATE L-POSE
-         WHEN 5
-             MOVE 1.5 TO L-HEIGHT
-         WHEN 3
-             MOVE 0.6 TO L-HEIGHT
-     END-EVALUATE
+     CALL "PLAYER-POSE-BOX" USING L-POSE L-HALF L-HEIGHT WS-EYE
      GOBACK.
  END PROGRAM MOVE-POSE-BOX.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVE-CONTEXT-OF.
+*> USING player row, BSX-CONTEXT out: the collision context of the player (data-model section 5; 59 section 10.6): the feet height
+*> the player's, descending the sneak state (Player Input shift), the fall distance the fall of today (the fall start less the feet
+*> height), the snow walker 1 when the feet slot (container slot 36) holds leather boots, no piston move.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY CITEMS.
+ 01 WS-SLOT                BINARY-LONG VALUE 36.
+ 01 WS-ITEM                BINARY-LONG.
+ 01 WS-COUNT               BINARY-LONG.
+ 01 WS-VAR                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ COPY CTBSCTX.
+ PROCEDURE DIVISION USING L-ROW BSX-CONTEXT.
+     MOVE PL-Y(L-ROW) TO BSX-FEET-Y
+     COMPUTE BSX-FALL-DISTANCE = FUNCTION MAX(0, PL-FALL-START(L-ROW) - PL-Y(L-ROW))
+     MOVE PL-SNEAKING(L-ROW) TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE -1 TO BSX-NOCLIP
+     CALL "MENU-PLAYER-GET-X" USING L-ROW WS-SLOT WS-ITEM WS-COUNT WS-VAR
+     IF WS-COUNT > 0
+         IF IT-KEY(WS-ITEM + 1) = "leather_boots" OR IT-KEY(WS-ITEM + 1) = "minecraft:leather_boots"
+             MOVE 1 TO BSX-SNOW-WALKER
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM MOVE-CONTEXT-OF.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVE-COLLIDES-PLAYER.
+*> USING player row, feet x, y, z (FLOAT-LONG), hit out (BINARY-LONG): 1 when the box of the player's pose at that position
+*> overlaps a collision shape of the player's context (MOVE-CONTEXT-OF), the fall distance counted to the height checked.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY CTBSCTX.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-HIT.
+     CALL "MOVE-CONTEXT-OF" USING L-ROW BSX-CONTEXT
+     COMPUTE BSX-FALL-DISTANCE = FUNCTION MAX(0, PL-FALL-START(L-ROW) - L-Y)
+     CALL "MOVE-POSE-BOX" USING PL-POSE(L-ROW) WS-HALF WS-HEIGHT
+     CALL "MOVE-COLLIDES-CTX" USING PL-DIM(L-ROW) L-X L-Y L-Z WS-HALF WS-HEIGHT BSX-CONTEXT L-HIT
+     GOBACK.
+ END PROGRAM MOVE-COLLIDES-PLAYER.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-COLLIDES-POSE.
@@ -249,7 +320,8 @@
      END-IF
      MOVE 0 TO WS-MOVED
      IF L-PACKET-ID = 30 OR L-PACKET-ID = 31
-         CALL "MOVE-COLLIDES-POSE" USING PL-DIM(WS-ROW) PL-POSE(WS-ROW) PSB-X PSB-Y PSB-Z WS-HIT
+*>       The box of the pose against the shapes of the player's collision context (data-model section 5).
+         CALL "MOVE-COLLIDES-PLAYER" USING WS-ROW PSB-X PSB-Y PSB-Z WS-HIT
 *>       A rise that claims the ground (on-ground 1) without support or a climbable block is refused
 *>       like a collision (move-check.cob): the endless climb of a client that claims the ground in
 *>       the air.
