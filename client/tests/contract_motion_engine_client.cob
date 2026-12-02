@@ -16,8 +16,12 @@
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
+ 01 WS-Z0                  FLOAT-LONG.
  01 WS-STATE               BINARY-LONG.
  01 WS-LOADED              BINARY-LONG.
+ 01 WS-KEY                 BINARY-LONG.
+ 01 WS-DOWN                BINARY-LONG VALUE CC-EV-KEY-DOWN.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
  PROCEDURE DIVISION.
      CALL "TEST-PLAY" USING CLIENT-STATE WS-SERVER
      MOVE 3 TO WS-X
@@ -96,6 +100,30 @@
      MOVE "contract motion engine client: the descending flag follows PL-CTX-DESC (0)" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE MWC-DESCENDING TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+*>   One client tick of a walking Player calls the entries in the order of 59 section 2.2 (clean-up, input, jump, travel with the
+*>   move inside), observed on the state: from rest on the ground with forward held the tick moves 0.098 (the acceleration is
+*>   added before the move), stores 0.098 x 0.546 = 0.0535080 (the drag after it) and ends with vy -0.0784 (gravity after the move).
+     CALL "TEST-PLAY" USING CLIENT-STATE WS-SERVER
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TWO
+     MOVE PL-Z TO WS-Z0
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE "contract motion engine client: a walking tick in the order of 59 2.2: z moves 0.0980000" TO TL-CASE
+     MOVE 980000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-Z - WS-Z0) * 10000000
+     PERFORM ASSERT-N
+     MOVE "contract motion engine client: a walking tick: the stored vz is 0.0535080" TO TL-CASE
+     MOVE 535080 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     PERFORM ASSERT-N
+     MOVE "contract motion engine client: a walking tick: the stored vy is -0.0784000" TO TL-CASE
+     MOVE -784000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     PERFORM ASSERT-N
+     MOVE "contract motion engine client: a walking tick: on ground 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE PL-ON-GROUND TO TL-OBSERVED-N
      PERFORM ASSERT-N
      STOP RUN.
 
