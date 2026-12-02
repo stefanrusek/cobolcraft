@@ -676,6 +676,34 @@
  END PROGRAM MOTION-SUFFOCATES.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FLY-INPUT.
+*> USING the motion state: the flight steps before the clean-up (59 section 2.2 steps 20 and 21) of a flying player: with
+*> n = (1 if MO-JUMPING) - (1 if MO-SHIFT) not 0, MO-VY gains f32(f32(n x flying speed) x 3.0f) (59 section 6.4: 0.15000000596
+*> with 0.05), and the fall distance is 0. Nothing for a player who is not flying.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-N                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ PROCEDURE DIVISION USING MO-STATE.
+     IF MO-FLYING = 1
+         COMPUTE WS-N = MO-JUMPING - MO-SHIFT
+         IF WS-N NOT = 0
+             MOVE MO-FLY-SPEED TO WS-F
+             COMPUTE WS-D = WS-N * WS-F
+             MOVE WS-D TO WS-F
+             COMPUTE WS-D = WS-F * 3
+             MOVE WS-D TO WS-F
+             COMPUTE MO-VY = MO-VY + WS-F
+         END-IF
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-FLY-INPUT.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-CLEANUP.
 *> USING the motion state, the world access (not read): the velocity clean-up of 59 section 4.3 for a player: MO-VX and MO-VZ both
 *> become 0 when vx^2 + vz^2 is under 9.0E-6, MO-VY becomes 0 when its size is under 0.003. Both comparisons are strict and are
@@ -862,6 +890,8 @@
 *> else w less the effective gravity (MOTION-GRAVITY), or, when the below-affecting cell taken before the move is not loaded,
 *> -0.1 above the world's minimum y and 0 at or under it. Step 7: the velocity becomes (vx x F x 0.91f, w x 0.98f, vz x F x 0.91f),
 *> the horizontal factor a single-precision product. The friction and drag modifier attributes have their defaults.
+*> Flight (59 section 7.8): a flying player's air acceleration is the flying speed MO-FLY-SPEED (twice it sprinting; section 4.1),
+*> a flying tick that starts on the ground uses the ground values, and after the travel MO-VY is 0.6 of its value before it.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTBSHAPE.
@@ -877,6 +907,7 @@
  01 WS-W                   FLOAT-LONG.
  01 WS-G                   FLOAT-LONG.
  01 WS-SIX-TENTHS          FLOAT-LONG VALUE 0.6.
+ 01 WS-REMEMBERED          FLOAT-LONG.
  01 WS-WHICH               BINARY-LONG VALUE 0.
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
@@ -890,6 +921,7 @@
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE MO-VY TO WS-REMEMBERED
 *>   Step 1.
      CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
      CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-BELOW-LOADED
@@ -934,6 +966,15 @@
          END-IF
          MOVE WS-D TO WS-F
          MOVE WS-F TO WS-ACCEL
+         IF MO-FLYING = 1
+             MOVE MO-FLY-SPEED TO WS-F
+             MOVE WS-F TO WS-ACCEL
+             IF MO-SPRINTING = 1
+                 COMPUTE WS-D = WS-F * 2
+                 MOVE WS-D TO WS-F
+                 MOVE WS-F TO WS-ACCEL
+             END-IF
+         END-IF
      END-IF
      CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
 *>   Step 4.
@@ -969,5 +1010,8 @@
      COMPUTE MO-VX = MO-VX * WS-HDRAG
      COMPUTE MO-VY = WS-W * WS-VDRAG
      COMPUTE MO-VZ = MO-VZ * WS-HDRAG
+     IF MO-FLYING = 1
+         COMPUTE MO-VY = WS-REMEMBERED * WS-SIX-TENTHS
+     END-IF
      GOBACK.
  END PROGRAM MOTION-TRAVEL.
