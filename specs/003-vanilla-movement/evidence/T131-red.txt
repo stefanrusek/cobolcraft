@@ -1,0 +1,23 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_fly client
+FAIL acceptance US1-11: Then the tick of the toggle moves up 0.3981360 (0.2481360 + 0.15) expected=3981360 observed=0
+FAIL acceptance US1-11: Then it ends with vy 0.2388816 (0.6 of it) expected=2388816 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  1: y displacement expected=1500000 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  2: y displacement expected=2400000 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  3: y displacement expected=2940000 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  4: y displacement expected=3264000 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  5: y displacement expected=3458400 observed=0
+FAIL acceptance US1-11: Given a Player flying at rest, When jump is held, Then it rises: tick  6: y displacement expected=3575040 observed=0
+FAIL acceptance US1-11: Then the rise settles at 0.375 blocks a tick (7.5 blocks a second) expected=3750000 observed=0
+FAIL acceptance US1-11: When jump is released, Then the rise glides to a stop: tick  1: y displacement expected=2250000 observed=0
+FAIL acceptance US1-11: When jump is released, Then the rise glides to a stop: tick  2: y displacement expected=1350000 observed=0
+FAIL acceptance US1-11: When jump is released, Then the rise glides to a stop: tick  3: y displacement expected=810000 observed=0
+FAIL acceptance US1-11: When jump is released, Then the rise glides to a stop: tick  4: y displacement expected=486000 observed=0
+FAIL acceptance US1-11: When shift is held, Then the Player descends 0.375 blocks a tick expected=-3750000 observed=0
+FAIL acceptance US1-11: Then it settles at 0.5444446 blocks a tick (10.89 blocks a second) expected=5444446 observed=0
+FAIL acceptance US1-11: When forward is released, Then the Player glides (0.4954446, then x 0.91): tick  1: z displacement expected=4954446 observed=0
+FAIL acceptance US1-11: When forward is released, Then the Player glides (0.4954446, then x 0.91): tick  2: z displacement expected=4508546 observed=0
+FAIL acceptance US1-11: When the Player sprints, Then it settles at 1.0888892 blocks a tick (21.78 blocks a second) expected=10888892 observed=0
+FAIL acceptance US1-11: When it descends onto the floor, Then the flight ends and Player Abilities is sent once (y 10) expected=1 observed=0
+FAIL acceptance US1-11: Given a spectator with mayfly, When a tick runs, Then it flies and Player Abilities is sent expected=1 2802 observed=1 2b00
+passed 12 failed 20
+exit status 1

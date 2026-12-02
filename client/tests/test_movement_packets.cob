@@ -25,6 +25,7 @@
  01 WS-DOWN                BINARY-LONG VALUE CC-EV-KEY-DOWN.
  01 WS-UP                  BINARY-LONG VALUE CC-EV-KEY-UP.
  01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-TWELVE              BINARY-LONG VALUE 12.
  01 WS-MS                  BINARY-LONG VALUE 50.
  01 WS-EVENT.
     05 WS-KIND             BINARY-LONG.
@@ -70,7 +71,7 @@
      CALL "TEST-SAME-AS-FIXTURE" USING PB-BUFFER WS-PATH TESTLIB-ASSERT
      CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
 
-     MOVE 1 TO PL-COLLIDED
+     MOVE 1 TO PL-HCOLL
      CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
      CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
      MOVE "movement packets changed MoveFlags alone (horizontal collision) are sent as Move "
@@ -99,8 +100,10 @@
      CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
      CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
      CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
+*>   59 section 13.2: the teleport does not change the values last sent, so the next send compares with them and a Move
+*>   Player follows (the case expected none before feature 003).
      MOVE "movement packets a server Player Position corrects the position (4.5, 54, 8.5), yaw "
-         & "-90, stops the fall and is not echoed as a move" TO TL-CASE
+         & "-90, stops the fall; the values last sent stay, so a move follows (59 13.2)" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
@@ -110,7 +113,7 @@
      IF PL-VY NOT = 0
          MOVE "still falling" TO TL-OBSERVED
      END-IF
-     MOVE "4.5000/54.0000/8.5000 -90.0/0.0 0" TO TL-EXPECTED
+     MOVE "4.5000/54.0000/8.5000 -90.0/0.0 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   Each client tick in play: the move, then Client Tick End.
@@ -122,6 +125,8 @@
      MOVE WS-TEXT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+*>   The Player comes to rest over the next ticks (59 section 7.2: the speed decays by 0.546 a tick, clean-up below 0.003).
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TWELVE
      CALL "TEST-SERVER-READ" USING WS-SERVER WS-TEXT WS-THRESHOLD
      INITIALIZE WS-EVENT
      MOVE CC-EV-CURSOR TO WS-KIND

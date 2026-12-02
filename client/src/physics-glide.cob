@@ -8,8 +8,8 @@
 *>                                               flies, or has no usable elytra; otherwise the five steps of 3.13 replace the walking step (TOOL-ELYTRA-STEP of the core's tool rules:
 *>                                               velocity and look vector in millionths, pitch in thousandths of a degree, gravity 0.08) and the player moves by the new velocity
 *>                                               (Y, then X, then Z against the replica; a blocked axis loses its speed)
-*>   PLAYER-MOTION-SET USING CLIENT-STATE, vx, vy, vz   Set Entity Motion for the local player: while gliding the velocity of the glider (a firework rocket's boost, 3.13), otherwise the
-*>                                               vertical speed and the horizontal push that decays on the ground and in the air like an Explode packet's knockback (physics.cob PHYS-TICK)
+*>   PLAYER-MOTION-SET USING CLIENT-STATE, vx, vy, vz   Set Entity Motion for the local player: the packet's velocity replaces all three components of the player's (59 section 13.1;
+*>                                               gliding or not), and nothing else changes
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-GLIDER.
@@ -147,7 +147,7 @@
      IF WS-BLOCKED = 1
          MOVE 0 TO PL-VZ
      END-IF
-     MOVE 0 TO PL-COLLIDED
+     MOVE 0 TO PL-HCOLL
      COMPUTE WS-BELOW = PL-Y - 0.001
      CALL "PHYS-COLLIDES" USING CLIENT-STATE PL-X WS-BELOW PL-Z WS-HIT
      MOVE WS-HIT TO PL-ON-GROUND
@@ -164,13 +164,8 @@
  01 L-VY                   FLOAT-LONG.
  01 L-VZ                   FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-VX L-VY L-VZ.
+     MOVE L-VX TO PL-VX
      MOVE L-VY TO PL-VY
-     IF PL-GLIDING = 1
-         MOVE L-VX TO PL-VX
-         MOVE L-VZ TO PL-VZ
-     ELSE
-         MOVE L-VX TO PL-KB-X
-         MOVE L-VZ TO PL-KB-Z
-     END-IF
+     MOVE L-VZ TO PL-VZ
      GOBACK.
  END PROGRAM PLAYER-MOTION-SET.

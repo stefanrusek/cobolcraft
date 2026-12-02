@@ -28,11 +28,6 @@
 *>     Use Item and the Player is using the item (PL-USING) until the button is released, the item is no longer held or the screen is left: then release use item (Player Action 6) is
 *>     sent; with a brush held the right press at a block (its Use Item On) is the use. The block that was aimed at has had its Use Item On first; when it took the click the server ignores that tick's Use Item. A bow, crossbow, trident and shield (also in the
 *>     off hand) are driven by USE-ITEM-INPUT (use-item.cob: ammo, the pose state), not here.
-*>   CONTROLS-SPRINT (every frame in play, before the client tick; US8-2; client-surface §3;
-*>   09 §3.3 Player Command 0x2A): the Player sprints while, on the world screen, Left Control is
-*>   held and the Player moves forward (W without S); start sprinting is sent when that begins and
-*>   stop sprinting when it ends (Left Control or W released, S pressed, the world screen left).
-*>   physics.cob moves a sprinting Player at the sprint speed.
 *>   CONTROLS-HOTBAR (world and inventory screens): keys 1 to 9 hold hotbar slot 0 to 8, the wheel
 *>   moves the held slot (up: the previous slot, down: the next, wrapping); a change is sent.
 *>   CONTROLS-THROW (world screen; US5-3; standin-content §9.1; 09 §3.3 Player Action actions 5
@@ -435,6 +430,8 @@
 *> from now.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-YAW-F               FLOAT-SHORT.
+ 01 WS-PITCH-F             FLOAT-SHORT.
  COPY CLCONST.
  COPY PROTO.
  01 WS-READY               BINARY-LONG VALUE 0.
@@ -449,7 +446,9 @@
      END-IF
      ADD 1 TO CT-SEQUENCE
      CALL "PB-RESET" USING PB-BUFFER
-     CALL "CLP-USE-ITEM" USING PB-BUFFER CT-SEQUENCE PL-YAW PL-PITCH
+     MOVE PL-YAW TO WS-YAW-F
+     MOVE PL-PITCH TO WS-PITCH-F
+     CALL "CLP-USE-ITEM" USING PB-BUFFER CT-SEQUENCE WS-YAW-F WS-PITCH-F
      CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
      MOVE 1 TO PL-EATING
      MOVE CL-NOW-MS TO PL-EAT-START
@@ -461,6 +460,8 @@
 *> USING CLIENT-STATE: Use Item with the next sequence number and the facing (the same packet as eating, without eating).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-YAW-F               FLOAT-SHORT.
+ 01 WS-PITCH-F             FLOAT-SHORT.
  COPY CLCONST.
  COPY PROTO.
  01 WS-READY               BINARY-LONG VALUE 0.
@@ -475,7 +476,9 @@
      END-IF
      ADD 1 TO CT-SEQUENCE
      CALL "PB-RESET" USING PB-BUFFER
-     CALL "CLP-USE-ITEM" USING PB-BUFFER CT-SEQUENCE PL-YAW PL-PITCH
+     MOVE PL-YAW TO WS-YAW-F
+     MOVE PL-PITCH TO WS-PITCH-F
+     CALL "CLP-USE-ITEM" USING PB-BUFFER CT-SEQUENCE WS-YAW-F WS-PITCH-F
      CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
      GOBACK.
  END PROGRAM CONTROLS-SEND-BUCKET.
@@ -515,6 +518,11 @@
  01 WS-READY               BINARY-LONG VALUE 0.
  01 WS-CAPACITY            BINARY-LONG VALUE 64.
  01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-PLAYER              BINARY-LONG.
+ 01 WS-HELD                BINARY-LONG.
+ 01 WS-DELAY               FLOAT-LONG.
+ 01 WS-SCALE               FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -525,6 +533,33 @@
      CALL "PB-RESET" USING PB-BUFFER
      CALL "CLP-ATTACK" USING PB-BUFFER TG-ENTITY
      CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
+*>   The Player's own attack (59 section 13.3): a hit the client reports on its side (another player; mobs do not) with a
+*>   knockback strength above 0 multiplies vx and vz by 0.6 and ends the sprint. The client's strength is attack_knockback / 2
+*>   (the attribute alone, 0 here: the Knockback enchantment counts on the server only), plus 0.5 when sprinting with the attack
+*>   strength scale at 0.5 ticks ahead above 0.9 (17 section 4.1: (ticker + 0.5) / D, D the full-charge delay of the held item).
+     IF PL-SPRINTING = 1
+         CALL "ENTITY-FIND" USING CLIENT-STATE TG-ENTITY WS-ROW
+         MOVE 0 TO WS-PLAYER
+         IF WS-ROW > 0
+             IF (EN-VANILLA(WS-ROW) = 1 AND EN-KEY(WS-ROW) = "player")
+                     OR (EN-VANILLA(WS-ROW) = 0 AND EN-TYPE(WS-ROW) = ET-OPERATOR)
+                 MOVE 1 TO WS-PLAYER
+             END-IF
+         END-IF
+         IF WS-PLAYER = 1
+             MOVE 0 TO WS-HELD
+             IF PL-SLOT-COUNT(PL-HELD + 1) > 0
+                 COMPUTE WS-HELD = PL-SLOT-ITEM(PL-HELD + 1) + 1
+             END-IF
+             CALL "HAND-ATTACK-DELAY" USING CLIENT-STATE WS-HELD WS-DELAY
+             COMPUTE WS-SCALE = FUNCTION MAX(0, FUNCTION MIN(1, (CL-ATK-TICKER + 0.5) / WS-DELAY))
+             IF WS-SCALE > 0.9
+                 COMPUTE PL-VX = PL-VX * 0.6
+                 COMPUTE PL-VZ = PL-VZ * 0.6
+                 MOVE 0 TO PL-SPRINTING
+             END-IF
+         END-IF
+     END-IF
      GOBACK.
  END PROGRAM CONTROLS-SEND-ATTACK.
 
@@ -643,105 +678,6 @@
      END-IF
      GOBACK.
  END PROGRAM CONTROLS-THROW.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. CONTROLS-SPRINT.
-*> USING CLIENT-STATE: the sprint rules of docs/protocol/13 section 1.5, once a frame before the client tick.
-*>   Start: forward is held (and not back), sprinting is possible (survival food above 6, no Blindness, no item in use, not moving slowly: shift
-*>   up and not crouching, unless the eyes are in water) and either the sprint key is held or forward was pressed a second time within 350 ms of
-*>   its press (the double tap; sprintWindow 7 ticks).
-*>   Stop: any of those fails, a horizontal collision of the last tick, or (a sprint started by the key) the key is released.
-*>   Player Command 0x2A start or stop is sent when the state changes.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CLCONST.
- COPY CCSHIM.
- COPY PROTO.
- 01 WS-READY               BINARY-LONG VALUE 0.
- 01 WS-CAPACITY            BINARY-LONG VALUE 64.
- 01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
- 01 WS-WANT                BINARY-LONG.
- 01 WS-K1                  BINARY-LONG.
- 01 WS-K2                  BINARY-LONG.
- 01 WS-K3                  BINARY-LONG.
- 01 WS-K4                  BINARY-LONG.
- 01 WS-ACTION              BINARY-LONG.
- 01 WS-FWD                 BINARY-LONG.
- 01 WS-KEY-DOWN            BINARY-LONG.
- 01 WS-TAP                 BINARY-LONG.
- 01 WS-CAN                 BINARY-LONG.
- 01 WS-I                   BINARY-LONG.
- 01 WS-WINDOW              BINARY-DOUBLE VALUE 350.
- 01 WS-BLINDNESS           BINARY-LONG VALUE 14.
- LINKAGE SECTION.
- COPY CLSTATE.
- PROCEDURE DIVISION USING CLIENT-STATE.
-     MOVE KB-CODE(KB-SPRINT) TO WS-K1
-     MOVE KB-CODE(KB-FORWARD) TO WS-K2
-     MOVE KB-CODE(KB-BACK) TO WS-K3
-     MOVE KB-CODE(KB-SNEAK) TO WS-K4
-     MOVE 0 TO WS-FWD WS-KEY-DOWN WS-TAP
-     IF SM-SCREEN = SCR-WORLD AND IN-KEY-DOWN(WS-K2 + 1) = 1 AND IN-KEY-DOWN(WS-K3 + 1) = 0
-         MOVE 1 TO WS-FWD
-     END-IF
-     IF SM-SCREEN = SCR-WORLD AND IN-KEY-DOWN(WS-K1 + 1) = 1
-         MOVE 1 TO WS-KEY-DOWN
-     END-IF
-*>   The double tap: the second press of forward within the window.
-     IF WS-FWD = 1 AND PL-FWD-PREV = 0
-         IF PL-TAP-MS > 0 AND CL-NOW-MS - PL-TAP-MS <= WS-WINDOW
-             MOVE 1 TO WS-TAP
-             MOVE 0 TO PL-TAP-MS
-         ELSE
-             MOVE CL-NOW-MS TO PL-TAP-MS
-         END-IF
-     END-IF
-     MOVE WS-FWD TO PL-FWD-PREV
-*>   Sprinting is possible.
-     MOVE 1 TO WS-CAN
-     IF PL-MODE NOT = 1 AND PL-FOOD <= CL-SPRINT-FOOD
-         MOVE 0 TO WS-CAN
-     END-IF
-     IF PL-EATING = 1
-         MOVE 0 TO WS-CAN
-     END-IF
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EF-COUNT
-         IF EF-ID(WS-I) = WS-BLINDNESS
-             MOVE 0 TO WS-CAN
-         END-IF
-     END-PERFORM
-     IF PL-EYE-WATER = 0 AND (PL-SNEAK-FLAG = 1 OR PL-POSE = 5 OR IN-KEY-DOWN(WS-K4 + 1) = 1)
-         MOVE 0 TO WS-CAN
-     END-IF
-*>   In shallow water (in it, the head out) a player on foot cannot sprint (13 section 1.5); a swimmer keeps its sprint while in water.
-     IF PL-IN-WATER = 1 AND PL-EYE-WATER = 0 AND PL-SWIMMING = 0 AND PL-FLYING = 0
-         MOVE 0 TO WS-CAN
-     END-IF
-     MOVE PL-SPRINTING TO WS-WANT
-     IF WS-WANT = 1
-         IF WS-FWD = 0 OR WS-CAN = 0 OR (PL-COLLIDED = 1 AND PL-SWIMMING = 0)
-                 OR (PL-SPRINT-KEY = 1 AND WS-KEY-DOWN = 0) OR (PL-SWIMMING = 1 AND PL-IN-WATER = 0)
-             MOVE 0 TO WS-WANT
-         END-IF
-     ELSE
-         IF WS-FWD = 1 AND WS-CAN = 1 AND PL-COLLIDED = 0 AND (WS-KEY-DOWN = 1 OR WS-TAP = 1)
-             MOVE 1 TO WS-WANT
-             MOVE WS-KEY-DOWN TO PL-SPRINT-KEY
-         END-IF
-     END-IF
-     IF WS-WANT NOT = PL-SPRINTING
-         IF WS-READY = 0
-             CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-             MOVE 1 TO WS-READY
-         END-IF
-         MOVE WS-WANT TO PL-SPRINTING
-         COMPUTE WS-ACTION = 2 - WS-WANT
-         CALL "PB-RESET" USING PB-BUFFER
-         CALL "CLP-PLAYER-COMMAND" USING PB-BUFFER PL-ENTITY-ID WS-ACTION
-         CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
-     END-IF
-     GOBACK.
- END PROGRAM CONTROLS-SPRINT.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CONTROLS-SNEAK.

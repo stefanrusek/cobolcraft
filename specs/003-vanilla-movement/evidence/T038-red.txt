@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_client client
+FAIL contract movement blocks client: a landing reads the restitution of BSH-BOUNCE (500): vertical speed 0.186898 after the tick expected=186898 observed=-78400
+passed 7 failed 2 (one of the two failing cases, an assertion of this test that the contract does not state, was removed from the test after this run)
+exit status: 1

@@ -7,7 +7,7 @@ SRC      := $(wildcard src/*.cob)
 TESTS    := $(wildcard tests/acc_*.cob tests/contract_*.cob tests/test_*.cob)
 # The CORETEST.cpy helpers, compiled once into build/core/tests/coretest.o and linked into every test program (CC-0092).
 TEST_HELPERS := tests/coretest.cob
-INCLUDES := -I copy -I tests -I ../content/copy
+INCLUDES := -I copy -I tests -I ../content/copy -I ../proto/copy
 DEPLIBS   = $(BUILD)/content/libcontent.a $(BUILD)/formats/libformats.a $(BUILD)/proto/libproto.a $(BUILD)/shim/libccshim.a
 LDLIBS    = $(shell $(PKG_CONFIG) --libs libcrypto) -lz
 

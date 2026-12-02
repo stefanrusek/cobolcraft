@@ -1,0 +1,37 @@
+T311: closing search of the debt survey (run at 7baa6b2c)
+$ git grep -n -E '0\.28|0\.375|0\.546' client/src/physics*.cob content/src/motion-*.cob
+content/src/motion-travel.cob:998:*> when above 0, moves d toward 0.54600006f and a toward the speed MO-ATTR-SPEED by e, in single precision; Dolphin's Grace makes
+content/src/motion-travel.cob:1046:         MOVE 0.54600006 TO WS-D
+exit 0
+
+$ git grep -n -E 'PL-SLIP-|PL-KB-|PL-PUSH-|PL-FALL-START|PL-TAP-MS|PL-SPACE-MS|PL-SPRINT-KEY|PL-FWD-PREV|MOVE-CLIMB-KEY' client core content
+exit 1
+
+$ git grep -n -E '(MOVE|=|\*|\+) *0\.[25]0* ' client/src/physics*.cob content/src/motion-*.cob   (0.2 and 0.5 as numbers)
+client/src/physics.cob:217:         COMPUTE PL-FOV-MOD = PL-FOV-MOD + (WS-F - PL-FOV-MOD) * 0.5
+client/src/physics.cob:401:         COMPUTE PL-EYE = PL-EYE + (WS-TARGET - PL-EYE) * 0.5
+content/src/motion-blocks.cob:419:         IF FUNCTION ABS(L-X + 0.5 - MO-X) + 0.0000001 - 0.4375 - WS-HALF > 0
+content/src/motion-blocks.cob:422:         IF FUNCTION ABS(L-Z + 0.5 - MO-Z) + 0.0000001 - 0.4375 - WS-HALF > 0
+content/src/motion-blocks.cob:447:                 MOVE 0.5 TO MO-STUCK-X MO-STUCK-Z
+content/src/motion-blocks.cob:607:             COMPUTE WS-FACTOR = 0.4 + FUNCTION ABS(MO-VY) * 0.2
+content/src/motion-blocks.cob:693:*>   overlaps it: with vy above -0.5 a fall distance above 1 becomes 1 (59 section 12.2); then, not flying, with vy under
+content/src/motion-blocks.cob:773:     IF MO-VY + 0.5 > 0 AND MO-FALL-DISTANCE - 1 > 0
+content/src/motion-move.cob:1074:                     COMPUTE WS-DIST = (WS-X + 0.5 - MO-X) ** 2 + (WS-Y + 0.5 - MO-Y) ** 2 + (WS-Z + 0.5 - MO-Z) ** 2
+content/src/motion-move.cob:1154:         MOVE 0.2 TO WS-OFFSET
+content/src/motion-travel.cob:154:         COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE * 0.5
+content/src/motion-travel.cob:1041:         COMPUTE WS-D = WS-E * 0.5
+content/src/motion-travel.cob:1085:             MOVE 0.2 TO MO-VY
+content/src/motion-travel.cob:1138:     COMPUTE MO-VX = MO-VX * 0.5
+content/src/motion-travel.cob:1139:     COMPUTE MO-VZ = MO-VZ * 0.5
+content/src/motion-travel.cob:1148:         COMPUTE MO-VY = MO-VY * 0.5
+content/src/motion-travel.cob:1243:     IF WS-LY + 0.2 < 0
+content/src/motion-travel.cob:1395:             MOVE 0.2 TO WS-W
+content/src/motion-travel.cob:1399:             MOVE 0.2 TO WS-W
+content/src/motion-travel.cob:1403:         COMPUTE WS-W = WS-W + (0.05 * (MO-LEVITATION + 1) - WS-W) * 0.2
+
+$ git grep -n -E 'section 11\.4' client/src content/src core/src | grep -i design
+client/src/raycast.cob:1:*> The target block (US4-1; client-surface §3; standin-content §3 eye height 1.6, §11.4 block reach):
+
+$ ls client/src/physics-fluid.cob client/src/physics-bounce.cob
+ls: client/src/physics-bounce.cob: No such file or directory
+ls: client/src/physics-fluid.cob: No such file or directory

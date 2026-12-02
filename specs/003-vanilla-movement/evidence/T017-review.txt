@@ -1,0 +1,41 @@
+# T017 review of docs/protocol/09-cobolcraft-profile.md section 3.6 (written by T016)
+Reviewed 2026-12-01 against specs/003-vanilla-movement/contracts/player-motion-wire.md sections 1 and 2 and
+docs/protocol/59-player-movement-simulation.md sections 11.5, 13.2, 13.5, 13.6, 05a 0x24, 05b 0x49/0x67/0x86 and 05c
+(lines 715 to 721). Method: each row of contract section 1 read beside 09; each value of a 09 row looked up in the cited section.
+
+## A. Contract section 1 rows the core newly sends -> 09 row
+| Contract row | 09 row | Result |
+|---|---|---|
+| Update Attributes 0x86 (when a movement attribute changed, next tracker pass, base and all modifiers) | 3.6 row 1 | present |
+| Set Entity Motion 0x67 (moments of 59 section 13.5) | 3.6 row 2 | present |
+| Explode 0x24 knockback (also added to the server velocity) | 3.6 row 3 | present |
+| Player Position, a teleport (a new id each time, a re-send included) | 3.6 row 4 and the sentence under the table | present |
+| Player Position, the lift by a growing block (flags 0x000001FF, also when the lift is 0) | 3.6 row 5; 3.2 row 0x49 already states it | present |
+| Update Mob Effect 0x87, Remove Mob Effect 0x4F "as 59 section 11.5" | 3.5.6 row Update Mob Effect (exists) | no new row: the contract states no change of what the core sends |
+| Block Event 0x07, Block Update 0x08, Section Blocks Update 0x56, Respawn 0x54, Player Abilities 0x41, Player Info Update | contract says "unchanged" | no new row |
+| Chunk data with a moving piston ("if it is not sent today", gap S18) | none | open: research.md section 5 row S18 says "Not settled. Stays with slice 9"; a 09 row follows with that slice if the core's send changes |
+
+## B. Values of the 09 rows against their sources
+| 09 statement | Source text | Result |
+|---|---|---|
+| Update Attributes: next tracker pass after a syncable attribute changed (needs a sync, interval 2 ticks due, entity data dirty) | 59 section 11.5 table, last row | same |
+| every changed attribute as base plus all current modifiers, transient ones and sprinting included | 59 section 11.5 table, Notes | same |
+| not sent explicitly at join or respawn | 59 section 11.5 "No explicit attribute packet is sent at join or respawn" | same |
+| ids 25, 26, 29, 31, 37 | 59 section 11.5 first paragraph; contract section 1 last paragraph | same |
+| fixture values: attribute 26, base 0.10000000149011612, sprinting 0.30000001192092896 op 2, effect.speed 0.4000000059604645 op 2 | 59 section 11.5 last worked example | same |
+| Set Entity Motion: only for the impact mark; full hit, not difference-only, not `no_impact` (only drown), not fully blocked, also for no-knockback types | 59 section 13.5 "When Set Entity Motion is sent to the player itself" | same |
+| sent when the tracker next processes the player, mark cleared; LpVec3, quantised | 59 section 13.5 same paragraph | same |
+| player attack full hit: sent immediately, server velocity restored | 59 section 13.5 table row 1 | same |
+| fixture: (-0.2184000, 0.2751840, 0) | 59 section 13.5 "Worked: mob hit" | same |
+| Explode: immediately, within 64 blocks; Set Entity Motion follows when also damaged | 59 section 13.5 table row "explosion" | same |
+| spectators and flying creative players get no knockback field | 59 section 13.5 paragraph under the table | same |
+| fixture: knockback (0.4634350, 0.1876912, 0) | 59 section 13.5 "Worked: explosion" | same |
+| re-send: Move Player or Move Vehicle strictly more than 20 server ticks after the send or last re-send; nothing while neither arrives | 59 section 13.2 "While a teleport is unacknowledged"; 05c line 715 | same |
+| re-send value: new id, awaited position, current yaw and pitch, zero delta, no flags | 59 section 13.2 same paragraph | same |
+| lift: at once while the block change is processed, exactly one packet, lift may be 0.0 | 59 section 13.6 "The packet" | same |
+| lift value: (0.0, lift, 0.0), velocity 0, yaw 0.0, pitch 0.0, flags 0x000001FF (511), the nine names | 59 section 13.6 table | same |
+| id counts up by 1; 2147483647 becomes 0 | 59 section 13.2 "adds 1 to the teleport id (a result of 2147483647 becomes 0)" | same |
+| while unconfirmed: rotation only, Move Vehicle dropped, Use Item On unused, only the newest id counts | 59 section 13.2 | same |
+
+Result: every contract row that the core newly sends has a 09 row, except the conditional chunk-data row (gap S18, open with slice 9); no 09 row states a value its source lacks.
+Not reviewed here: 09 section 3.4 rule 7 ("the server keeps no player motion"), written before feature 003; the task names only the new rows.

@@ -1,0 +1,32 @@
+$ python3 tools/runtests.py --build build core --only <test>   (one call per program; T218 and T219 are one unit: one red run, T216-red.txt and T217-red.txt, one green run)
+contract_motion_engine_core: passed 13 failed 0
+acc_f3us1_fall_damage: passed 17 failed 0
+acc_f3us1_effect_falls: passed 10 failed 0
+acc_f3us1_attributes: passed 33 failed 0
+test_on_ground: passed 3 failed 0
+acc_bugstairfall_landing: passed 2 failed 0
+acc_f2us7_onground_claim: passed 5 failed 0
+acc_us12_travel: passed 9 failed 0
+acc_us14_attack_wire: passed 19 failed 0
+acc_us14_combat_wire2: passed 12 failed 0
+acc_us16_pearl_egg: passed 16 failed 0
+contract_movement_blocks_core: passed 37 failed 0
+test_stdmob_credit: passed 18 failed 0
+acc_us8_food_falls: passed 9 failed 0
+test_movement: passed 8 failed 0
+acc_f3us1_server_velocity: passed 23 failed 11; the cases of T218 (resting player, position restored, no send, the current once a tick) pass; the failing ones are the cases of T220 to T224:
+FAIL edge push: worked fall damage: the next tick sends Set Entity Motion with the server velocity (0, -0.0784
+FAIL edge push: worked explosion: the server velocity x is 0.4634350 (the knockback added) expected=4634350 ob
+FAIL edge push: worked explosion: the server velocity y is 0.1092912 (the knockback added) expected=1092912 ob
+FAIL edge push: worked explosion: the damaged player's next tracker pass sends the server velocity (59 13.5 ti
+FAIL edge push: worked explosion: after its own movement tick the server velocity x is 0.2530355 expected=2530
+FAIL edge push: worked explosion: after its own movement tick the server velocity y is 0.0287054 expected=2870
+FAIL edge push: worked mob hit: the server velocity x after the default knockback is -0.4 expected=-4000000 ob
+FAIL edge push: worked mob hit: the server velocity y after the default knockback is 0.3608 expected=3608000 o
+FAIL edge push: worked mob hit: a hit of the packet phase is sent by the next pass as (-0.3999878, 0.3608008, 
+FAIL edge push: worked mob hit: the player's server movement (ground friction 0.6) leaves x -0.2184 expected=-
+FAIL edge push: worked mob hit: the player's server movement leaves y 0.2751840 expected=2751840 observed=-784
+Rewritten to the documented rule (59 section 12.1: the resets of 12.2 at the position are the server's own movement tick's; no case removed, no expected value changed): acc_f3us1_effect_falls (one tick after each packet of a fall), acc_f3us1_fall_damage RESET-CASE (a tick after each packet inside the resetting cell), test_on_ground (the own tick after the flying packet).
+The fall resets, the Slow Falling / Levitation reset, the inside hooks, the honey slide and the fluid refresh left PLAYER-FALL-STEP; case "two Move Player packets arrive in one tick then the current is not applied again" shows one application per tick.
+Soul Speed block: the supporting block of the motion record (PM-SUPPORT), kept by the own tick and per packet (MOTION-SUPPORT in PLAYER-FALL-STEP).
+MOTION-GEYSER in the block entity phase is not built: CC-0121 (draft).

@@ -52,7 +52,7 @@
      MOVE 1050 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = WS-EYE(1) * 100
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "camera place: the eye y is 70 (the given point, not feet + 1.6)" TO TL-CASE
+     MOVE "camera place: the eye y is 70 (the given point, not feet + 1.62)" TO TL-CASE
      MOVE 7000 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = WS-EYE(2) * 100
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -86,14 +86,14 @@
      MOVE CL-CAM-SET TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   Without the option the view is the player's: the eye is feet + 1.6.
+*>   Without the option the view is the player's: the eye is feet + 1.62 (standin-content section 3).
      CALL "CL-INIT" USING CLIENT-STATE
      MOVE 5 TO PL-X
      MOVE 20 TO PL-Y
      MOVE 6 TO PL-Z
      CALL "CAMERA-PLACE" USING CLIENT-STATE WS-YAW WS-PITCH WS-EYE-TABLE
-     MOVE "camera place: without the option the eye is the player's, 1.6 above the feet" TO TL-CASE
-     MOVE 2160 TO TL-EXPECTED-N
+     MOVE "camera place: without the option the eye is the player's, 1.62 above the feet" TO TL-CASE
+     MOVE 2162 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = WS-EYE(2) * 100
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.

@@ -53,20 +53,20 @@
      CALL "SKY-UPDATE" USING CLIENT-STATE
 
 *>   The sodgrazer at (12.5, 56, 3.5) facing -X (yaw 90): model +z (front) is world -X, model +x
-*>   is world +Z. Face centres relative to the eye (0.5, 55.6, 0.5).
+*>   is world +Z. Face centres relative to the eye (0.5, 55.62, 0.5: standin-content section 3 eye height 1.62).
      MOVE "contract/fixtures/wire/play-s2c-01-add-entity-sodgrazer.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE SPACES TO WS-TEXT
-     MOVE "front  11.625   0.86875 3.0" TO WS-SPEC
+     MOVE "front  11.625   0.84875 3.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "back   12.375   0.86875 3.0" TO WS-SPEC
+     MOVE "back   12.375   0.84875 3.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "top    12.0     1.15    3.0" TO WS-SPEC
+     MOVE "top    12.0     1.13    3.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "head   11.3125  1.025   3.0" TO WS-SPEC
+     MOVE "head   11.3125  1.005   3.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "leg    11.6875  0.49375 3.21875" TO WS-SPEC
+     MOVE "leg    11.6875  0.47375 3.21875" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
      CALL "TEST-ENTITY-DRAWS" USING CLIENT-STATE WS-TEXT
      MOVE "acceptance US9-1 client half: given a sodgrazer at (12.5, 56, 3.5) yaw 90 then it is "
@@ -83,9 +83,9 @@
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE SPACES TO WS-TEXT
-     MOVE "front  -4.0    -3.225  -7.375" TO WS-SPEC
+     MOVE "front  -4.0    -3.245  -7.375" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "top    -4.0    -2.85   -7.0" TO WS-SPEC
+     MOVE "top    -4.0    -2.87   -7.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
      CALL "TEST-ENTITY-DRAWS" USING CLIENT-STATE WS-TEXT
      MOVE "acceptance US9-1 client half: given an abend at (-3.5, 52, -6.5) with yaw -180 then "
@@ -102,9 +102,9 @@
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE SPACES TO WS-TEXT
-     MOVE "front  12.0625  0.86875 2.5625" TO WS-SPEC
+     MOVE "front  12.0625  0.84875 2.5625" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "head   12.0625  1.025   2.25" TO WS-SPEC
+     MOVE "head   12.0625  1.005   2.25" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
      MOVE "acceptance US9-1 client half: when the sodgrazer moves to (12.5625, 56, 3.4375) and "
          & "turns to yaw -180 then its body and head fronts are drawn there toward -Z" TO TL-CASE

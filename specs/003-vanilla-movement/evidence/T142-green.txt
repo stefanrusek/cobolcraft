@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion* content
+passed 511 failed 0
+exit status 0
+Unit T142 to T144 (one red run: T141-red.txt, 35 failing; one green run). This file: every content test_motion* program after the unit.
+T142: MOTION-FLUIDS is MOTION-FLUID-UPDATE (step 5; no current for a flying Player) and the halving in lava (step 7).

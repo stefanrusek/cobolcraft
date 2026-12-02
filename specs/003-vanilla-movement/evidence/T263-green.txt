@@ -1,0 +1,3 @@
+T263 green: the same three programs
+passed 92 failed 0
+MOTION-MOVE already handled the mover kind shulker (the stuck multiplier scales it, no edge rule: T-level tests of the stuck step); the change is MOTION-SHULKER. The cases of the lid's cell shape pass with the query of T259.

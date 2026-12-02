@@ -1,0 +1,15 @@
+Sweep findings of 2026-12-02 (coordinator message), settled at phase 14 before the terminal gate.
+
+1. client/src/physics-world.cob: PHYS-WORLD-MOVE and PHYS-CAN-FALL had no caller in any source or test (git grep: only their own definitions and two header lists). PHYS-TICK calls the engine through PHYS-WORLD-STATE; no later task calls them. Both programs and their header lines were deleted.
+   python3 tools/runtests.py --build build client --only acc_f3us1_jump acc_f3us1_sprint_jump acc_f3us1_sneak acc_f3us1_wall acc_f3us1_worked_examples acc_f3us1_start_stop_turn test_scaffold_physics test_motion_local
+passed 289 failed 0
+
+2. core/src/player-motion.cob, PLAYER-OWN-TICK. Red: core/tests/test_own_tick_chunks (the feet in a built chunk, the box 0.2 inside a neighbour chunk that is not built):
+FAIL own tick chunks: given the box reaches into a chunk that is not built when the own tick runs then that chunk is still not built expected=0 observed=363
+passed 2 failed 1
+   Fix: FLUID-TOUCHES-WATER runs only when the chunks under the four corners of the box are built. Green, with the first-fill test of the sweep and test_fall_climb:
+passed 12 failed 0
+
+3. content/src/motion-travel.cob, MOTION-GROUND-JUMP. 59 section 6.2 does specify the stop ('If p <= 1.0E-5f nothing happens'). No documented input of the engine reaches it: the strength is the constant 0.42f, the block jump factor is BSH-JUMP / 1000 with BSH-JUMP at least 1, and the Jump Boost amplifier is 0 or more (MO-JUMP-BOOST -1 means no effect), so the power is at least 0.00042. The branch was removed and the header of the program says why.
+   python3 tools/runtests.py --build build content --only test_motion_examples_jump test_motion_examples_air test_motion_examples_effects test_motion_examples_honey contract_motion_engine_content
+passed 384 failed 0

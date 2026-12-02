@@ -1,0 +1,9 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_input content
+Undefined symbols for architecture arm64:
+  "_MOTION__KEY__VECTOR", referenced from:
+  "_MOTION__MODIFY__INPUT", referenced from:
+  "_MOTION__RELATIVE", referenced from:
+  "_MOTION__SINCOS", referenced from:
+  "_TEST__SUMMARY", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+exit status 1

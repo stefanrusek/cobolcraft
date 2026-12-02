@@ -1,0 +1,10 @@
+# Fixture: Move Player Rot, on the ground against a wall
+# Phase: play. Direction: serverbound (C->S). Packet id 0x20 (32).
+# Feature 003 task T019. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Move Player.
+# Doc refs: 05c 0x20, MoveFlags (0x01 on ground, 0x02 horizontal collision); 00 section 2.
+# Stated inputs: yaw 45.0, pitch 30.0; on ground and horizontal collision (MoveFlags 0x03).
+
+20                                               # packet id: VarInt 0x20 (32) Move Player Rot
+42 34 00 00                                      # Yaw: Float 45.0
+41 f0 00 00                                      # Pitch: Float 30.0
+03                                               # Flags: UByte 0x03 (0x01 on ground | 0x02 horizontal collision)

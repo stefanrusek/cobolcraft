@@ -1,0 +1,3 @@
+T250: python3 tools/runtests.py --build build convergence --only acc_f3us1_damage_momentum (CC_GENERATED_DIR set)
+passed 6 failed 0
+The cases pass at once: T220 to T226 (the core's mark and send) and T241 (the client's replace) built the behaviour; no failing run exists for this test (tasks-index rule).

@@ -670,6 +670,10 @@
          IF BE-USED(WS-I) = 1 AND BE-DIM(WS-I) > 0 AND BE-TYPE(WS-I) = 11
              CALL "PST-MBE-TICK" USING WS-I
          END-IF
+*>       A shulker box's lid (31 part 1 section 13.2; be-31-1.cob).
+         IF BE-USED(WS-I) = 1 AND BE-DIM(WS-I) > 0 AND BE-TYPE(WS-I) = 24
+             CALL "BE-SHULKER-RUN" USING WS-I
+         END-IF
      END-PERFORM
      CALL "HEART-SWEEP"
      GOBACK.

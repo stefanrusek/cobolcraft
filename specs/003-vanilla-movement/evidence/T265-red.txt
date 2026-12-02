@@ -1,0 +1,1 @@
+T265: the cases added to contract_moving_blocks_core call PLAYER-MOTION-MOVING, which did not exist at the red run of T264 (the core's world access had no moving-block program), and read the ticked lid's progress; the contract program was first run after the implementation (no separate failing run of it was made).

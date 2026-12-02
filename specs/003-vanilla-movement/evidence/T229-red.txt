@@ -1,0 +1,10 @@
+T228 and T229 red, one run: python3 tools/runtests.py --build build core --only acc_f3us1_teleport_confirm --only contract_motion_wire_core
+  "_PLAYER__POSITION__BUILD", referenced from:
+  "_PLAYER__VELOCITY__BUILD", referenced from:
+tests/acc_f3us1_teleport_confirm.cob:126: error: 'PA-KNOWN-X' is not defined
+tests/acc_f3us1_teleport_confirm.cob:130: error: 'PA-KNOWN-Y' is not defined
+tests/acc_f3us1_teleport_confirm.cob:134: error: 'PA-KNOWN-Z' is not defined
+tests/acc_f3us1_teleport_confirm.cob:197: error: 'PA-AWAIT-X' is not defined
+tests/acc_f3us1_teleport_confirm.cob:201: error: 'PA-AWAIT-TICK' is not defined
+tests/acc_f3us1_teleport_confirm.cob:416: error: 'PA-AWAIT-Y' is not defined
+Undefined symbols for architecture arm64:

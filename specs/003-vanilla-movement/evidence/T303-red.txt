@@ -1,0 +1,11 @@
+T302, T303 and T304, one unit.
+python3 tools/runtests.py --build build client --only acc_f3us1_worked_examples
+First run:
+FAIL SC-001 client: 59 13.1: Set Entity Motion (0.4, 0.4, 0) gives (0.4, 0.4, 0): vx + 10 vy + 100 vz = 4.4 expected=44000000 observed=43998657
+passed 72 failed 1
+The failing case was a defect of the test: it compared a Set Entity Motion vector, which the packet carries quantised (05b 0x67), to 7 decimals; it now compares to 0.001 blocks (SC-001). Run after the correction:
+passed 73 failed 0
+python3 tools/runtests.py --build build core --only acc_f3us1_worked_examples
+First run that built (an earlier one aborted on the test's own directory field size):
+passed 36 failed 0
+Both programs pass on the work of the earlier slices; no production source was changed (T304). The core program takes its world and the four 13.5 examples from acc_f3us1_server_velocity.

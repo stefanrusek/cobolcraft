@@ -293,7 +293,7 @@
                  COMPUTE WS-VX = WS-DX / WS-LEN * 2500
                  COMPUTE WS-VY = WS-DY / WS-LEN * 500
                  COMPUTE WS-VZ = WS-DZ / WS-LEN * 2500
-                 CALL "COMBAT-MOTION-SEND" USING WS-P WS-VX WS-VY WS-VZ
+                 CALL "PLAYER-PUSH-SEND" USING WS-P WS-VX WS-VY WS-VZ
              END-IF
          ELSE
              CALL "HEALTH-MOB-DAMAGE" USING WS-F WS-AMOUNT CAUSE-SONIC-BOOM WS-NONE

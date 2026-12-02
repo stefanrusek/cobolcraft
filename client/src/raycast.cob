@@ -276,7 +276,7 @@
              IF WS-HKNOWN = 1 AND WS-HPATH = "light" AND BSH-CTX(L-STATE + 1) = 1
                  MOVE 1 TO L-SHAPE
              END-IF
-             IF WS-HKNOWN = 1 AND WS-HPATH = "scaffolding" AND BSH-CTX(L-STATE + 1) >= 2
+             IF WS-HKNOWN = 1 AND WS-HPATH = "scaffolding" AND BSH-CTX(L-STATE + 1) >= 2 AND BSH-CTX(L-STATE + 1) <= 4
                  MOVE 1 TO L-SHAPE
              END-IF
          END-IF

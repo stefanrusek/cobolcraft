@@ -1,0 +1,57 @@
+# T015 gate of Phase 1 (intermediate phase: changed modules' lints and tests; no production line changed in this phase)
+$ make -C tools lint
+	    probe/probe_contract.c probe/probe_contract.cob
+lint: 53 files, 0 failed
+exit status: 0 (0 s measured)
+$ make -C content lint
+lint: 123 files, 0 failed
+exit status: 0 (1 s measured)
+$ make -C client lint
+lint: 936 files, 0 failed
+exit status: 0 (22 s measured)
+$ make -C core lint
+lint: 2810 files, 0 failed
+exit status: 0 (10 s measured)
+$ python3 tools/gen/gen_contract.py --check
+contract cases: 4 seams, 16 rows, 0 problems
+exit status: 0
+$ python3 tools/runtests.py --build build --only test_f3_state_of --only test_f3_tag_need --only test_f3_moworld content
+passed 20 failed 0
+exit status: 0
+$ python3 tools/runtests.py --build build --only test_f3_course --only test_f3_keys_run client
+passed 12 failed 0
+exit status: 0
+$ python3 tools/runtests.py --build build --only test_f3_piston_helper --only test_f3_shulker_helper core
+passed 16 failed 0
+exit status: 0
+$ python3 tools/runtests.py --build build content
+passed 6065 failed 0
+exit status: 0 (45 s measured)
+$ python3 tools/runtests.py --build build client
+FAIL acceptance US1-4 the real jar tmp/minecraft-26.3-client.jar is present (the test needs it; no skips) expected=0 observed=256
+FAIL acceptance US1-4 given the real jar when the extraction tool runs then it exits 0 expected=0 observed=512
+FAIL acceptance US1-4 the extracted packs check ok expected=0 observed=1
+FAIL acceptance US1-4 the standard set opens over the extracted packs: no loader error expected=0 observed=2
+FAIL acceptance US1-4 the opened set has more than 30,000 block states and registries expected=1 observed=0
+FAIL acceptance US3-2 the real inputs are present (no skips) expected=0 observed=256
+FAIL acceptance US3-2 the extraction and the copy of the Faithful zip succeed expected=0 observed=512
+FAIL acceptance US3-2 each of the 30 checklist textures (blocks, items, mobs, GUI, particle, weather, font) resolves to the Faithful zip expected=0 observed=30
+FAIL acceptance US3-2 the 8 skin block sprites are in the block atlas at 32 pixels from Faithful expected=0 observed=8
+FAIL acceptance US3-2 no quad of a cobolcraft block state is the missing-texture stripes expected=0 observed=48
+FAIL acceptance US3-2 the item icons: pry_bar is minecraft:item/iron_pickaxe and no icon is the stripes expected=minecraft:item/iron_pickaxe bad 0 observed=missing bad 13
+FAIL acceptance US3-2 the weather atlas takes the pack's rain image under the skin (128 x 512) expected=128x512 observed=16x16
+FAIL acceptance US3-3 the real inputs are present (no skips) expected=0 observed=256
+FAIL acceptance US3-3 the extraction and the copy of the Faithful zip succeed expected=0 observed=512
+FAIL acceptance US3-3 the skin is off by default: the stack is the built-in and the generated pack (levels 1, 3) expected=13 observed=1
+FAIL acceptance US3-3 with the skin and Faithful enabled the stack is built-in (1), skin (2), generated (3), Faithful (4) expected=1234 observed=12
+FAIL acceptance US3-3 with the skin greystone's quads use minecraft:block/stone expected=minecraft:block/stone 32 observed=missing 16
+FAIL acceptance US3-1 the real inputs (tmp/Faithful 32x - 26.3.zip, tmp/minecraft-26.3-client.jar) are present (no skips) expected=0 observed=256
+FAIL acceptance US3-1 the extraction and the copy of the real packs succeed expected=0 observed=512
+FAIL client/tests/acc_f2us3_user_pack expected=exit 0 observed=exit 1
+passed 92248 failed 20
+exit status: 1 (322 s measured)
+# The 20 failed cases are of 4 programs that need tmp/minecraft-26.3-client.jar and tmp/Faithful 32x - 26.3.zip, which this worktree did not hold during that run:
+# acc_f2us1_loaders, acc_f2us3_skin, acc_f2us3_coverage_walk, acc_f2us3_user_pack. Rerun of the four with a real tmp/ dir holding two file links (removed afterwards):
+$ python3 tools/runtests.py --build build --only acc_f2us1_loaders --only acc_f2us3_skin --only acc_f2us3_coverage_walk --only acc_f2us3_user_pack client
+passed 27 failed 0
+exit status: 0

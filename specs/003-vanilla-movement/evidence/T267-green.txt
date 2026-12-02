@@ -1,0 +1,10 @@
+T266 to T271 green, one unit.
+python3 tools/runtests.py --build build core --only acc_f3us1_server_moving_blocks --only contract_moving_blocks_core
+passed 50 failed 0
+and the 99 core programs that name pistons, shulker boxes or the movement check:
+passed 2587 failed 0
+T266: PLAYER-MOTION-MOVING is the moving-block program of the core's world access (records of the block entities).
+T267: PST-MBE-TICK calls PLAYERS-MOVING-PUSH (MOTION-PISTON on each player's server motion record from the accepted position, which is restored); PST-PUSH-ENTITIES still skips players.
+T268/T269: BE-TICK-ALL runs BE-SHULKER-RUN for type 24: BE-SHULKER-TICK, the neighbour updates (BU-SHAPE-UPDATES flags 3, BU-NEIGHBORS-AT), and PLAYERS-MOVING-PUSH (MOTION-SHULKER) on the opening ticks.
+T270: MOVE-PLAYER refuses through MOVE-COLLIDES-NEW (only a block the last accepted box did not meet, moving shapes included).
+T271: the S18 case passed at once (BE-CHUNK-PACKET lists the moving piston with its tag); nothing changed in chunk-data.cob.

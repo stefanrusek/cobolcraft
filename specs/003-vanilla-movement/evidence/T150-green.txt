@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion* --only contract_motion* content
+passed 651 failed 0
+exit status 0
+MOTION-CLIMBABLE; steps 3 and 5 of 59 section 7.2 in the air branch, step 6 of 7.4 in the water branch. The powder snow half of
+step 5 (in powder snow last tick with leather boots) is left to Phase 7 (its read-first names 7.3 "powder snow climbs up").

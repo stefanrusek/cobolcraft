@@ -54,9 +54,9 @@
      CALL "PT-OPEN" USING WS-SKIP
      IF WS-SKIP = 1
          MOVE "N" TO TL-MODE
-         MOVE "acceptance US12-3 end travel: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance US12-3 end travel: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF
@@ -236,6 +236,10 @@
      MOVE 198.5 TO PL-Z(WS-ROW)
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      ADD 1 TO WS-SEQ
+*>   A teleport still unconfirmed is answered first (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     IF CN-TELEPORT-ACKED(WS-ALICE) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
+     END-IF
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQ
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      MOVE 201 TO WS-X MOVE 60 TO WS-Y MOVE 201 TO WS-Z

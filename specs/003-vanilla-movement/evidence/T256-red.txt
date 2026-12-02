@@ -1,0 +1,3 @@
+T256: the cases added to contract_moving_blocks_content call MOTION-PISTON and MOTION-BLOCKS-ONCE, the entries whose absence the link failure of T255-red.txt shows; the contract program itself was first run after the implementation (no separate failing run of it was made).
+  "_MOTION__BLOCKS__ONCE", referenced from:
+  "_MOTION__PISTON", referenced from:

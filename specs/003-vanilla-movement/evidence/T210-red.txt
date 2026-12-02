@@ -1,0 +1,9 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effect_falls core
+FAIL acceptance US1-19 given Jump Boost II when the player falls 10 blocks then the safe fall distance is 5: damage 5 (59 11.2, 12.4) expected=5 observed=7
+FAIL acceptance US1-19 given Jump Boost I when the player falls 10 blocks then the damage is 6 expected=6 observed=7
+FAIL acceptance US1-19 given Slow Falling when the player lands after 10 blocks then only the last move of 0.5 counts: no damage (59 12.2) expected=0 observed=7
+FAIL acceptance US1-19 given Slow Falling when the last move is 4.5 blocks then the damage is floor(4.500001 - 3) = 1 expected=1 observed=7
+FAIL acceptance US1-19 given Levitation when the player lands after 10 blocks then only the last move counts: no damage (59 12.2) expected=0 observed=7
+FAIL acceptance US1-19 given Levitation when a packet moves the player down then the distance before it was 0 expected=2000 observed=5000
+passed 4 failed 6
+exit status 1

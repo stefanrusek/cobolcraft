@@ -66,6 +66,9 @@
      MOVE CB-DEFAULT-STATE(WS-LUCITE + 1) TO WS-STATE
 *>   The player box reads the collision shape (51), so the test column has none: the shape of that state is the empty shape.
      MOVE 0 TO BSH-COLL(WS-STATE + 1)
+*>   The server reads a climbable state by its kind in the movement table (CTBSHAPE BSH-CLIMB, 59 section 7.3), built when the set
+*>   opened: the state gets kind 1, the kind of a state of the climbable tag.
+     MOVE 1 TO BSH-CLIMB(WS-STATE + 1)
      MOVE 23 TO WS-BX
      PERFORM VARYING WS-BY FROM 101 BY 1 UNTIL WS-BY > 110
          CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-STATE

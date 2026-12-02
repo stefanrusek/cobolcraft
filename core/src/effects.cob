@@ -16,7 +16,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. EFFECT-SEND.
-*> USING player row, packet kind (1 update, 2 remove), effect id: sends the packet of the slot to the player and its viewers.
+*> USING player row, packet kind (1 update, 2 remove, 3 update of an effect just added: the blend flag set, 4 update to the
+*> player alone), effect id: sends the packet of the slot to the player and its viewers.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -26,6 +27,7 @@
  01 WS-UPDATE-ID           BINARY-LONG VALUE 135.
  01 WS-REMOVE-ID           BINARY-LONG VALUE 79.
  01 WS-SLOT                BINARY-LONG.
+ 01 WS-FLAGS               BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-KIND                 BINARY-LONG.
@@ -33,17 +35,25 @@
  PROCEDURE DIVISION USING L-ROW L-KIND L-EFFECT.
      COMPUTE WS-SLOT = L-EFFECT + 1
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-     IF L-KIND = 1
+     IF L-KIND NOT = 2
+*>       59 section 11.5: the blend flag 0x08 is set when the effect is added and clear on every later update.
+         MOVE EF-FLAGS(L-ROW, WS-SLOT) TO WS-FLAGS
+         IF FUNCTION MOD(WS-FLAGS, 16) >= 8
+             SUBTRACT 8 FROM WS-FLAGS
+         END-IF
+         IF L-KIND = 3
+             ADD 8 TO WS-FLAGS
+         END-IF
          CALL "PB-PUT-VARINT" USING PB-BUFFER WS-UPDATE-ID
          CALL "PB-PUT-UPDATE-MOB-EFFECT" USING PB-BUFFER PL-ENTITY-ID(L-ROW) L-EFFECT
-             EF-AMPLIFIER(L-ROW, WS-SLOT) EF-DURATION(L-ROW, WS-SLOT) EF-FLAGS(L-ROW, WS-SLOT)
+             EF-AMPLIFIER(L-ROW, WS-SLOT) EF-DURATION(L-ROW, WS-SLOT) WS-FLAGS
      ELSE
          CALL "PB-PUT-VARINT" USING PB-BUFFER WS-REMOVE-ID
          CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID(L-ROW)
          CALL "PB-PUT-VARINT" USING PB-BUFFER L-EFFECT
      END-IF
      CALL "CORE-SEND" USING PL-CONN(L-ROW) PB-BUFFER
-     IF PL-ENTITY-ROW(L-ROW) > 0
+     IF PL-ENTITY-ROW(L-ROW) > 0 AND L-KIND NOT = 4
          CALL "HEALTH-VIEWERS-SEND" USING PL-ENTITY-ROW(L-ROW) PB-BUFFER
      END-IF
      CALL "PB-FREE" USING PB-BUFFER
@@ -61,7 +71,7 @@
  COPY EFFECTS.
  COPY FXCHAIN.
  01 WS-SLOT                BINARY-LONG.
- 01 WS-UPDATE              BINARY-LONG VALUE 1.
+ 01 WS-KIND                BINARY-LONG.
  01 WS-CHANGED             BINARY-LONG.
  01 WS-K                   BINARY-LONG.
  LINKAGE SECTION.
@@ -76,6 +86,7 @@
      END-IF
      COMPUTE WS-SLOT = L-EFFECT + 1
      MOVE 1 TO WS-CHANGED
+     MOVE 1 TO WS-KIND
      IF EF-ON(L-ROW, WS-SLOT) = 1 AND EF-OWNER(L-ROW, WS-SLOT) = PL-ENTITY-ID(L-ROW)
          COMPUTE FX-N = 1 + EF-HCOUNT(L-ROW, WS-SLOT)
          MOVE EF-AMPLIFIER(L-ROW, WS-SLOT) TO FX-AMP(1)
@@ -103,9 +114,10 @@
          MOVE L-DURATION TO EF-DURATION(L-ROW, WS-SLOT)
          MOVE L-FLAGS TO EF-FLAGS(L-ROW, WS-SLOT)
          MOVE 0 TO EF-HCOUNT(L-ROW, WS-SLOT)
+         MOVE 3 TO WS-KIND
      END-IF
      IF WS-CHANGED = 1
-         CALL "EFFECT-SEND" USING L-ROW WS-UPDATE L-EFFECT
+         CALL "EFFECT-SEND" USING L-ROW WS-KIND L-EFFECT
      END-IF
      GOBACK.
  END PROGRAM EFFECT-ADD.
@@ -325,3 +337,24 @@
      END-PERFORM
      GOBACK.
  END PROGRAM EFFECTS-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. EFFECTS-RESEND.
+*> USING player row: Update Mob Effect of every active effect to the player itself, the blend flag clear (59 section 11.5: join,
+*> respawn, change of dimension).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY EFFECTS.
+ 01 WS-EFFECT              BINARY-LONG.
+ 01 WS-KIND                BINARY-LONG VALUE 4.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     PERFORM VARYING WS-EFFECT FROM 0 BY 1 UNTIL WS-EFFECT >= EF-MAX-EFFECTS
+         IF EF-ON(L-ROW, WS-EFFECT + 1) = 1 AND EF-OWNER(L-ROW, WS-EFFECT + 1) = PL-ENTITY-ID(L-ROW)
+             CALL "EFFECT-SEND" USING L-ROW WS-KIND WS-EFFECT
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM EFFECTS-RESEND.

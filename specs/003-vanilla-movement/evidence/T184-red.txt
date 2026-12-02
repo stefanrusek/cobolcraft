@@ -1,0 +1,9 @@
+$ python3 tools/runtests.py --build build --only contract_motion_engine_content --only test_motion_examples_fallserver content
+Undefined symbols for architecture arm64:
+  "_MOTION__FALL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:
+  "_MOTION__FALL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+exit status 1
+T183 and T184 are one unit (both programs call MOTION-FALL): one red run.

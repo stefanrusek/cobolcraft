@@ -1,0 +1,6 @@
+# One run after BSH-MOVE-BUILD (fluids T028, restitution T029, push reaction and flag bits T030) and BSH-COLL-AT (T031) were written: the test links only with all of them.
+$ python3 tools/runtests.py --build build/alt --only contract_move_blocks_content content
+passed 52 failed 0
+exit status: 0
+$ python3 tools/runtests.py --build build/alt --only acc_f2us12_redstone_piston --only acc_f2us12_redstone_piston3 --only acc_wrapb_piston_push --only test_be_31_1_3 --only test_blocks_instrument_push --only test_ns_audit --only test_flat_column --only acc_f2us12_redstone_blocks core   (core tests that reach the programs moved to content)
+passed 287 failed 0

@@ -1,0 +1,4 @@
+T282: python3 tools/runtests.py --build build convergence --only acc_f3us1_pistons_live (CC_GENERATED_DIR set). First run:
+FAIL acceptance US1-18 live: given all the moves then the Player is still in play (no disconnect) expected=1 observed=0
+passed 11 failed 1
+The one failing case was the test's own check of 'still in play' (it asked for the world screen while the shulker box's menu of case D was open); the eleven cases of the moves passed at once: T255 to T281 built the behaviour, so no failing run of them exists (tasks-index rule).

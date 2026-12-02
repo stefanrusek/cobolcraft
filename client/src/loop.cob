@@ -34,6 +34,7 @@
      MOVE CL-TSORT-SECTIONS TO TS-SECTION-BUDGET
      MOVE 2 TO CL-GUI-SCALE
      MOVE 20 TO PL-MAX-HEALTH
+     CALL "ATTR-MAP-RESET" USING CLIENT-STATE
      MOVE 300 TO PL-MAX-AIR PL-AIR
      MOVE -1 TO PL-VEHICLE
      MOVE -2000 TO HB-LAST-TIME
@@ -250,10 +251,8 @@
          CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-PUMP
          CALL "SP-PUMP" USING CLIENT-STATE
      END-IF
-*>   Sprinting starts or stops before the tick that moves at its speed.
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-CLIENT-TICK
      IF CN-PHASE(CONN-GAME) = PH-PLAY
-         CALL "CONTROLS-SPRINT" USING CLIENT-STATE
          CALL "CONTROLS-SNEAK" USING CLIENT-STATE
          CALL "CONTROLS-WAKE" USING CLIENT-STATE
      END-IF
@@ -279,6 +278,10 @@
              CALL "ENTITIES-LERP-TICK" USING CLIENT-STATE
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
+*>           The block entity phase (59 section 2.1), after the player's tick: the moving pistons and shulker lids of the
+*>           overlay advance and push the player (moving-blocks-client.cob), then the geyser launch.
+             CALL "MB-TICK" USING CLIENT-STATE
+             CALL "PHYS-GEYSERS" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
              CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
          END-IF

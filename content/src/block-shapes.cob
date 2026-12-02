@@ -1004,12 +1004,6 @@
  01 WS-WHICH               BINARY-LONG.
  01 WS-NAME                PIC X(24).
  01 WS-VALUE               PIC X(16).
- 01 WS-SLIPPERY            BINARY-LONG.
- 01 WS-CLIMBABLE.
-    05 FILLER              PIC X(70) VALUE "|LadderBlock|VineBlock|ScaffoldingBlock|".
-    05 FILLER              PIC X(70) VALUE "|WeepingVinesBlock|WeepingVinesPlantBlock|".
-    05 FILLER              PIC X(70) VALUE "|TwistingVinesBlock|TwistingVinesPlantBlock|".
-    05 FILLER              PIC X(70) VALUE "|CaveVinesBlock|CaveVinesPlantBlock|".
  PROCEDURE DIVISION.
      IF CT-OPEN = 0
          MOVE 0 TO BSH-READY BSH-TYPE
@@ -1074,26 +1068,6 @@
                  END-IF
              END-IF
          END-PERFORM
-         MOVE 0 TO WS-HITS
-         INSPECT WS-CLIMBABLE TALLYING WS-HITS FOR ALL WS-KEY(1:WS-LENGTH)
-*>       The friction of the block (18 section 3.2).
-         EVALUATE FUNCTION TRIM(CT-BR-KEY)
-             WHEN "minecraft:ice"
-             WHEN "minecraft:packed_ice"
-             WHEN "minecraft:frosted_ice"
-             WHEN "ice"
-             WHEN "packed_ice"
-             WHEN "frosted_ice"
-                 MOVE 980 TO WS-SLIPPERY
-             WHEN "minecraft:blue_ice"
-             WHEN "blue_ice"
-                 MOVE 989 TO WS-SLIPPERY
-             WHEN "minecraft:slime_block"
-             WHEN "slime_block"
-                 MOVE 800 TO WS-SLIPPERY
-             WHEN OTHER
-                 MOVE 0 TO WS-SLIPPERY
-         END-EVALUATE
 *>       The model offset kind of the block (51 section 1.4): the flags offset:XZ and offset:XYZ, with the two blocks that have other limits.
          MOVE 0 TO WS-OFS
          MOVE 0 TO WS-OHITS
@@ -1183,10 +1157,6 @@
              MOVE WS-OCCV TO BSH-OCC(WS-S)
              MOVE WS-DAMPV TO BSH-DAMP(WS-S)
              MOVE WS-LFLG TO BSH-LFLG(WS-S)
-             IF WS-HITS > 0
-                 MOVE 1 TO BSH-CLIMB(WS-S)
-             END-IF
-             MOVE WS-SLIPPERY TO BSH-SLIP(WS-S)
              MOVE WS-OFS TO BSH-OFS(WS-S)
              MOVE WS-SOFS TO BSH-SOFS(WS-S)
              IF CT-BR-CLASS = "LightBlock"
@@ -1214,6 +1184,7 @@
              END-IF
          END-PERFORM
      END-PERFORM
+     CALL "BSH-MOVE-BUILD"
      MOVE 1 TO BSH-READY
      COMPUTE BSH-TYPE = CT-SET-TYPE + 1
      GOBACK.
@@ -1303,7 +1274,7 @@
  PROCEDURE DIVISION USING L-STATE L-CELL-Y L-BOTTOM L-DESC L-SHAPE.
      CALL "BSH-COLL-ID" USING L-STATE L-SHAPE
      IF L-STATE > 0 AND L-STATE < BSH-MAX-STATES
-         IF BSH-CTX(L-STATE + 1) >= 2
+         IF BSH-CTX(L-STATE + 1) >= 2 AND BSH-CTX(L-STATE + 1) <= 4
              COMPUTE WS-BOTTOM ROUNDED = L-BOTTOM * 1000000000
              COMPUTE WS-TOP ROUNDED = (L-CELL-Y + 1) * 1000000000 - 9999.999747378752
              IF NOT (WS-BOTTOM > WS-TOP AND L-DESC = 0)

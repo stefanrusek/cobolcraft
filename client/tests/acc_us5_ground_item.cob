@@ -48,7 +48,7 @@
      MOVE SPACES TO WS-UV
      STRING WS-EU "/" WS-EV DELIMITED BY SIZE INTO WS-UV
 
-*>   The eye is at (0.5, 11.6, 0.5), facing +Z (yaw 0): the camera's right is -X.
+*>   The eye is at (0.5, 11.62, 0.5; standin-content section 3 eye height 1.62), facing +Z (yaw 0): the camera's right is -X.
      CALL "TEST-ADD-ITEM" USING CLIENT-STATE WS-CONN WS-ID WS-X WS-Y WS-Z WS-COUNT WS-ITEM
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      CALL "TEST-LIT-SCALARS" USING CLIENT-STATE
@@ -57,10 +57,10 @@
      CALL "TEST-GI-DRAWS" USING CLIENT-STATE WS-TEXT
      MOVE "acceptance US5-1 client half: given 3 turf on the ground at (2.5, 12, 4.5) and the "
          & "camera facing +Z then the turf icon is drawn on texture 0 on a 0.3 x 0.3 quad facing "
-         & "the camera, corners at eye-relative (2.15, 0.70, 4) and (1.85, 0.40, 4)" TO TL-CASE
+         & "the camera, corners at eye-relative (2.15, 0.68, 4) and (1.85, 0.38, 4)" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-EXPECTED
-     STRING "2.15/0.70/4.00 1.85/0.40/4.00 " FUNCTION TRIM(WS-UV) " 1.00 6 1 0"
+     STRING "2.15/0.68/4.00 1.85/0.38/4.00 " FUNCTION TRIM(WS-UV) " 1.00 6 1 0"
          DELIMITED BY SIZE INTO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -71,10 +71,10 @@
      MOVE SPACES TO WS-TEXT
      CALL "TEST-GI-QUAD" USING CLIENT-STATE WS-TEXT
      MOVE "acceptance US5-1 client half: when the camera turns to face -X (yaw 90) then the quad "
-         & "turns with it: top-left (+Z side) at (2, 0.70, 4.15), bottom-right at (2, 0.40, 3.85)"
+         & "turns with it: top-left (+Z side) at (2, 0.68, 4.15), bottom-right at (2, 0.38, 3.85)"
          TO TL-CASE
      MOVE SPACES TO TL-EXPECTED
-     STRING "2.00/0.70/4.15 2.00/0.40/3.85 " FUNCTION TRIM(WS-UV) " 1.00" DELIMITED BY SIZE
+     STRING "2.00/0.68/4.15 2.00/0.38/3.85 " FUNCTION TRIM(WS-UV) " 1.00" DELIMITED BY SIZE
          INTO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
@@ -98,8 +98,8 @@
          & "to rest on the floor at y 10 then the quad follows it and the item is on the ground"
          TO TL-CASE
      MOVE SPACES TO TL-EXPECTED
-     STRING "2.15/-0.30/4.00 1.85/-0.60/4.00 " FUNCTION TRIM(WS-UV)
-         " 1.00 2.15/-1.30/4.00 1.85/-1.60/4.00 " FUNCTION TRIM(WS-UV)
+     STRING "2.15/-0.32/4.00 1.85/-0.62/4.00 " FUNCTION TRIM(WS-UV)
+         " 1.00 2.15/-1.32/4.00 1.85/-1.62/4.00 " FUNCTION TRIM(WS-UV)
          " 1.00 10 1 2.5000/10.0000/4.5000 0.0/0.0/0.0 1" DELIMITED BY SIZE INTO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

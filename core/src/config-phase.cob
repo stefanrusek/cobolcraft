@@ -603,6 +603,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  01 CONFIG-STEPS EXTERNAL.
     05 CF-STEP               PIC 9 OCCURS 64 TIMES.
  01 WS-ID                  BINARY-LONG.
@@ -622,7 +623,8 @@
              END-PERFORM
              IF WS-OWN = 0
                  MOVE CW-SPAWN-X TO PL-X(WS-ROW)
-                 MOVE CW-SPAWN-Y TO PL-Y(WS-ROW) PL-FALL-START(WS-ROW)
+                 MOVE CW-SPAWN-Y TO PL-Y(WS-ROW)
+                 MOVE 0 TO PM-FALL-DISTANCE(WS-ROW)
                  MOVE CW-SPAWN-Z TO PL-Z(WS-ROW)
                  MOVE CW-SPAWN-YAW TO PL-YAW(WS-ROW)
              END-IF

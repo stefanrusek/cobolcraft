@@ -342,7 +342,7 @@
                          IF WS-MARGINS = 0 OR WS-LARGE = 1
                              MOVE 0 TO WS-OFF(1) WS-OFF(2) WS-OFF(3)
                              IF WS-SHAPE > 1
-                                 CALL "PHYS-CELL-OFFSET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-OFFS
+                                 CALL "BSH-OFFSET" USING WS-STATE WS-X WS-Y WS-Z WS-OFF(1) WS-OFF(2) WS-OFF(3)
                              END-IF
                              PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
                                      OR WS-K >= PCL-MAX-COLLIDERS

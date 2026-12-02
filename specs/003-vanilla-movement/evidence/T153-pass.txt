@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_climb client
+passed 24 failed 0
+exit status 0
+No red run: every case passes before T154, because MOTION-TRAVEL has the climbing rules since T150 and the client's own clamp
+before the travel and its 0.2 after it give the same values on these cases (tasks-index rule).

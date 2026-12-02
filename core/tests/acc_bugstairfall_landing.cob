@@ -10,6 +10,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY COREAPI.
  01 WS-NAME                PIC X(16) VALUE "Alice".
  01 WS-NAME-LENGTH         BINARY-LONG VALUE 5.
@@ -62,8 +63,8 @@
      MOVE 100 TO WS-FY
      MOVE 1 TO WS-FLAGS
      PERFORM MOVE-ALICE
-     MOVE "acceptance bugstairfall given a landing claim whose final position strides off the step when the move is taken then it counts as ground and the fall start is the landing height" TO TL-CASE
-     MOVE "ground 1 start 100000" TO TL-EXPECTED
+     MOVE "acceptance bugstairfall given a landing claim whose final position strides off the step when the move is taken then it counts as ground and the fall distance is 0 again (59 12.1)" TO TL-CASE
+     MOVE "ground 1 fall 0" TO TL-EXPECTED
      PERFORM CHECK
 
 *>   Five more strides, each one step lower; the last claim lands on step 6 (top 95), 6 blocks under the first step; then Alice stands on it.
@@ -83,7 +84,7 @@
      PERFORM MOVE-ALICE
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      MOVE "acceptance bugstairfall given six landing claims down six one-block steps then the player stands on the last step with full health (no fall damage)" TO TL-CASE
-     MOVE "ground 1 start 95000 health 20" TO TL-EXPECTED
+     MOVE "ground 1 fall 0 health 20" TO TL-EXPECTED
      PERFORM CHECK-HEALTH
      STOP RUN.
 
@@ -91,19 +92,19 @@
      CALL "TEST-MOVE" USING WS-ALICE WS-MOVE WS-FX WS-FY WS-FZ WS-YAW WS-PITCH WS-FLAGS.
 
  CHECK.
-     COMPUTE WS-MILLI ROUNDED = PL-FALL-START(WS-ROW) * 1000
+     COMPUTE WS-MILLI ROUNDED = PM-FALL-DISTANCE(WS-ROW) * 1000
      MOVE WS-MILLI TO WS-EDIT
      MOVE SPACES TO TL-OBSERVED
-     STRING "ground " PL-ON-GROUND(WS-ROW) " start " FUNCTION TRIM(WS-EDIT) DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "ground " PL-ON-GROUND(WS-ROW) " fall " FUNCTION TRIM(WS-EDIT) DELIMITED BY SIZE INTO TL-OBSERVED
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
 
  CHECK-HEALTH.
-     COMPUTE WS-MILLI ROUNDED = PL-FALL-START(WS-ROW) * 1000
+     COMPUTE WS-MILLI ROUNDED = PM-FALL-DISTANCE(WS-ROW) * 1000
      MOVE WS-MILLI TO WS-EDIT
      MOVE SPACES TO TL-OBSERVED
      COMPUTE WS-HP = PL-HEALTH(WS-ROW)
-     STRING "ground " PL-ON-GROUND(WS-ROW) " start " FUNCTION TRIM(WS-EDIT) " health " WS-HP DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "ground " PL-ON-GROUND(WS-ROW) " fall " FUNCTION TRIM(WS-EDIT) " health " WS-HP DELIMITED BY SIZE INTO TL-OBSERVED
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
  END PROGRAM ACC-BUGSTAIRFALL-LANDING.

@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_core core
+FAIL contract movement blocks core: the landing rule of an upward dripstone tip: a fall of 10 costs 19 (59 12.4) expected=19 observed=7
+passed 36 failed 1
+exit status 1

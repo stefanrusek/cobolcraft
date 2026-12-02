@@ -1,0 +1,3 @@
+T226 green: python3 tools/runtests.py --build build core --only <each of> acc_f3us1_damage_momentum acc_f3us1_server_velocity acc_us15_evoker acc_us15_evoker_more test_covb_evoker acc_us14_attack_wire acc_us14_combat_wire2 test_damage_magic_ids test_health acc_us7_attack
+passed 252 failed 0
+Change: COMBAT-POINT-KNOCKBACK (combat.cob) pushes the server velocity through PLAYER-PUSH with the mark; COMBAT-MOTION-SEND is deleted (no caller left); the fang's knockback (mob-20-evoker.cob) only on a fresh hit (17 4.4 step 8).

@@ -1,0 +1,6 @@
+$ python3 tools/runtests.py --build build --only contract_moving_blocks_core --only acc_wrapb_piston_push --only test_f3_piston_helper --only test_f3_shulker_helper core
+passed 37 failed 0
+exit status 0
+PLAYER-MOTION-RECORD USING block entity index, MV-RECORD, found (core/src/player-motion.cob). The world access keeps no moving-block
+program until T266. acc_wrapb_piston_push has no mob case: the contract test repeats its item case A and its area effect cloud case G.
+The first run of the contract test after the program existed passed (8 cases; the unused-entry case was added after it).

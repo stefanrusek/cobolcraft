@@ -1,0 +1,19 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_fluids client
+FAIL acceptance US1-9: When jump is held in deep water, Then it rises (59 6.3: 0.04 a tick added): tick  2: y displacement expected=670000 observed=720000
+FAIL acceptance US1-9: When jump is held in deep water, Then it rises (59 6.3: 0.04 a tick added): tick  3: y displacement expected=886000 observed=976000
+FAIL acceptance US1-9: When jump is held in deep water, Then it rises (59 6.3: 0.04 a tick added): tick  4: y displacement expected=1058800 observed=1180800
+FAIL acceptance US1-9: When jump is held in deep water, Then it rises (59 6.3: 0.04 a tick added): tick  5: y displacement expected=1197040 observed=1344640
+FAIL acceptance US1-9: Given a Player on the floor of the pool, When forward is held, Then it wades as 59 7.4 lists: tick  1: z displacement expected=196000 observed=200000
+FAIL acceptance US1-9: Given a Player on the floor of the pool, When forward is held, Then it wades as 59 7.4 lists: tick  2: z displacement expected=352800 observed=360000
+FAIL acceptance US1-9: Given a Player on the floor of the pool, When forward is held, Then it wades as 59 7.4 lists: tick  3: z displacement expected=478240 observed=488000
+FAIL acceptance US1-9: Then wading settles at 0.098 blocks a tick (1.96 blocks a second) expected=980000 observed=1000000
+FAIL acceptance US1-9: Given a Player under water, When it sprints forward, Then it moves as 59 7.4 lists for a swimmer: tick  1: z displacement expected=196000 observed=200000
+FAIL acceptance US1-9: Given a Player under water, When it sprints forward, Then it moves as 59 7.4 lists for a swimmer: tick  2: z displacement expected=372400 observed=380000
+FAIL acceptance US1-9: Given a Player under water, When it sprints forward, Then it moves as 59 7.4 lists for a swimmer: tick  3: z displacement expected=531160 observed=542000
+FAIL acceptance US1-9: Then swimming settles at 0.196 blocks a tick (3.92 blocks a second) expected=1960000 observed=2000000
+FAIL acceptance US1-9: Given a Player pushing against the bank 0.7 under its top, Then no ledge assist (vy -0.009) expected=-90000 observed=3000000
+FAIL acceptance US1-9: When forward is held in deep lava, Then it moves as 59 7.5 lists: tick  1: z displacement expected=196000 observed=200000
+FAIL acceptance US1-9: When forward is held in deep lava, Then it moves as 59 7.5 lists: tick  2: z displacement expected=294000 observed=300000
+FAIL acceptance US1-9: When forward is held in deep lava, Then it moves as 59 7.5 lists: tick  3: z displacement expected=343000 observed=350000
+passed 28 failed 16
+exit status 1

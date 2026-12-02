@@ -179,6 +179,7 @@
 *> entity holding the snapshot), the head (extending), the vacated cells (flags 82) and the notifications in the order of steps 11 and 12.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY CTMWORLD.
  COPY CBLOCKS.
  COPY PSTATE.
  01 K-2                    BINARY-LONG VALUE 2.
@@ -261,7 +262,8 @@
              CALL "LEVEL-SET-BLOCK" USING L-DIM LS-HX LS-HY LS-HZ LS-AIR LS-FLAGS LS-BUDGET LS-RESULT
          END-IF
      END-IF
-     CALL "PST-RESOLVE" USING L-DIM L-X L-Y L-Z L-FACING L-EXT L-OK
+     CALL "PLAYER-MOTION-WORLD" USING L-DIM MW-WORLD
+     CALL "PST-RESOLVE" USING MW-WORLD L-X L-Y L-Z L-FACING L-EXT L-OK
      IF L-OK = 0
          GOBACK
      END-IF

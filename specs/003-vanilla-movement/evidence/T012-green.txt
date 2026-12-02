@@ -1,0 +1,13 @@
+$ python3 tools/runtests.py --build build --only test_f3_piston_helper core
+make: Nothing to be done for `lib'.
+make: Nothing to be done for `shlib'.
+make: Nothing to be done for `lib'.
+make: Nothing to be done for `shlib'.
+make: Nothing to be done for `lib'.
+make: Nothing to be done for `shlib'.
+make: Nothing to be done for `lib'.
+make: Nothing to be done for `shlib'.
+make: Nothing to be done for `lib'.
+make: Nothing to be done for `shlib'.
+passed 10 failed 0
+exit status: 0

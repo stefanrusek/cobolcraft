@@ -51,6 +51,11 @@
     05 FILLER              PIC X(32) VALUE "minecraft:white_bed".
  01 WS-KEY-TABLE REDEFINES WS-KEYS.
     05 WS-FLOOR-KEY        PIC X(32) OCCURS 4 TIMES.
+ 01 WS-RULE-PAIRS           PIC X(160).
+ 01 WS-RULE-STATE           BINARY-LONG.
+ 01 WS-RULE-SHIFT           BINARY-LONG VALUE 0.
+ 01 WS-RULE-ADDED           FLOAT-LONG.
+ 01 WS-RULE-KIND            BINARY-LONG.
  01 WS-RULES.
     05 FILLER              PIC X(48) VALUE "minecraft:stone".
     05 FILLER              PIC X(48) VALUE "slime_block".
@@ -153,9 +158,16 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-LOST TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-*>   The landing rules by key: distance factor and damage multiplier in thousandths.
+*>   The landing rules by key (BSH-FALL-ON of the block's default state since feature 003, T192; FALL-ON-KEY before): distance
+*>   factor and damage multiplier in thousandths.
      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 7
-         CALL "FALL-ON-KEY" USING WS-RULE-KEY(WS-K) WS-FACTOR WS-MULT
+         MOVE WS-RULE-KEY(WS-K) TO WS-KEY
+         IF WS-KEY(1:10) = "minecraft:"
+             MOVE WS-RULE-KEY(WS-K)(11:38) TO WS-KEY
+         END-IF
+         MOVE SPACES TO WS-RULE-PAIRS
+         CALL "BLOCKS-STATE-OF" USING WS-KEY WS-RULE-PAIRS WS-RULE-STATE
+         CALL "BSH-FALL-ON" USING WS-RULE-STATE WS-RULE-SHIFT WS-FACTOR WS-RULE-ADDED WS-MULT WS-RULE-KIND
          COMPUTE WS-F-MILLI ROUNDED = WS-FACTOR * 1000
          COMPUTE WS-M-MILLI ROUNDED = WS-MULT * 1000
          MOVE SPACES TO WS-OBS

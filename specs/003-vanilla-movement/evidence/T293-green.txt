@@ -1,0 +1,3 @@
+T291, T292 and T293, one unit: python3 tools/runtests.py --build build client --only acc_f3us1_lift_client contract_motion_wire_client
+passed 49 failed 0
+The cases of acc_f3us1_lift_client and the lift answer case of contract_motion_wire_client passed on their first run: the reader of Player Position (T238, client/src/player-position.cob) and the movement sender already do what 59 13.6 states. No failing run exists and no production source was changed (T293). New fixtures: play-c2s-00-accept-teleportation-lift.hex, play-c2s-1e-move-player-pos-lift.hex.

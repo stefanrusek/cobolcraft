@@ -29,7 +29,7 @@
 *> USING CLIENT-STATE: at the start of a client tick, before the player moves: the position, eye height and field of view modifier of the tick that ends are the
 *> state one tick ago (PL-O*). The view bobbing state of 53 section 15.2 moves on here too, as vanilla does at the start of the tick's aiStep: walkDistO and bobO take the
 *> old values, and the bob amount eases 0.4 of the way to its target f (0 when the player is in the air, dead or dying, or swimming; else the smaller of 0.1 and the
-*> horizontal speed left over from the tick before: the step of that tick after the drag of ordinary ground, 0.546, 53 section 15.2). deathTime counts up while the
+*> horizontal velocity the tick before left, after its friction: PL-VX and PL-VZ of the motion state, 53 section 15.2). deathTime counts up while the
 *> health is 0 or less, at most to 20, and is 0 while alive (12 section 6.1 step 1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -47,7 +47,7 @@
      MOVE PL-BOB TO PL-BOB-O
      MOVE 0 TO WS-F
      IF PL-ON-GROUND = 1 AND PL-HEALTH > 0 AND PL-SWIMMING = 0
-         COMPUTE WS-F = FUNCTION MIN(0.1, FUNCTION SQRT(PL-MOVE-X * PL-MOVE-X + PL-MOVE-Z * PL-MOVE-Z) * 0.546)
+         COMPUTE WS-F = FUNCTION MIN(0.1, FUNCTION SQRT(PL-VX * PL-VX + PL-VZ * PL-VZ))
      END-IF
      COMPUTE PL-BOB = PL-BOB + (WS-F - PL-BOB) * 0.4
      IF PL-HEALTH > 0

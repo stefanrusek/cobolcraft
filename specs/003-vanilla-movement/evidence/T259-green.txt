@@ -1,0 +1,6 @@
+T257 to T260 green, one unit (the limit, the at-once pass, the record's shape in the collision query and MOTION-PISTON build together).
+python3 tools/runtests.py --build build content --only test_moving_examples_piston --only contract_moving_blocks_content
+passed 73 failed 0
+with the motion engine's other content tests (test_motion_examples_*, contract_motion_engine_content, contract_movement_blocks_*, test_block_movement*):
+passed 1020 failed 0
+T259: the engine already asked one cell more all round (MOTION-COLLIDES-BOX, MOTION-AXIS); the change is MOTION-CELL-SHAPE asking the moving-block program for a moving piston (BSH-CTX 6) and taking MOVING-SHAPE with the no-clip direction.

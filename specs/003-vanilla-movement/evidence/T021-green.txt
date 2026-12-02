@@ -1,0 +1,16 @@
+$ make -C tools/probe run
+TEST contract CTBSHAPE BSH-STORE length PASS
+TEST contract CTBSHAPE BSH-CAND length PASS
+TEST contract CTBSHAPE BSH-SPEED row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-JUMP row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-BOUNCE row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-FACING row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-INSIDE row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-STEP row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-FALL row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-FLUID row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-LEVEL row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-FLAGS row length, last row BSH-MAX-STATES PASS
+TEST contract CTBSHAPE BSH-PUSH row length, last row BSH-MAX-STATES PASS
+probe: passed 117 failed 0
+exit status: 0

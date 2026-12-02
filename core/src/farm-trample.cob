@@ -6,7 +6,7 @@
 *>     when the row's landing was noted and the block under its feet (the cell of y - 0.2, the legacy cell of Entity.checkFallDamage) is farmland: one nextFloat draw of the level random,
 *>     then GB2-FARM-TRAMPLE (the draw is less than d - 0.5, the entity is a LivingEntity, a player is outside spawn protection, any other entity needs the game rule mob_griefing, the box
 *>     satisfies width x width x height > 0.512); on a trample the cell becomes dirt (BLOCK-CHANGE: flags 3, so the crop above loses its ground), the game event block_change is posted and every
-*>     entity whose box overlaps the top 1/16 of the cell is lifted onto the dirt (pushEntitiesUp, 9.5; a player by a Player Position, CMD-MOVE-PLAYER).
+*>     entity whose box overlaps the top 1/16 of the cell is lifted onto the dirt (pushEntitiesUp, 9.5): the players before the write by a relative Player Position (BLOCK-LIFT, block-lift.cob), the others after it (FARM-PUSH-UP).
 *>   Gaps: spawn protection is not modelled in the core (as for the turtle egg, mob-44-t.cob): a player is never protected. The fall damage of the same landing is the caller's own.
 
  IDENTIFICATION DIVISION.
@@ -38,6 +38,7 @@
  01 WS-DIRT-KEY            PIC X(112) VALUE "dirt".
  01 WS-PAIRS               PIC X(160).
  01 WS-DIRT                BINARY-LONG.
+ 01 WS-FARM                BINARY-LONG.
  01 WS-EV-CHANGE           PIC X(32) VALUE "block_change".
  01 WS-IN.
     05 WS-IN-SERVER        BINARY-LONG VALUE 1.
@@ -110,6 +111,9 @@
      END-IF
      MOVE SPACES TO WS-PAIRS
      CALL "BLOCKS-STATE-OF" USING WS-DIRT-KEY WS-PAIRS WS-DIRT
+*>   The players are lifted first, then the block is written (9.5.3 row 1: lift, then write; 59 section 13.6).
+     CALL "WORLD-GET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-FARM
+     CALL "BLOCK-LIFT" USING WS-DIM WS-BX WS-BY WS-BZ WS-FARM WS-DIRT
      CALL "BLOCK-CHANGE" USING WS-DIM WS-BX WS-BY WS-BZ WS-DIRT
      CALL "GAME-EVENT-CELL" USING WS-DIM WS-BX WS-BY WS-BZ WS-EV-CHANGE L-ROW WS-DIRT
      CALL "FARM-PUSH-UP" USING WS-DIM WS-BX WS-BY WS-BZ
@@ -119,7 +123,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. FARM-PUSH-UP.
 *> USING dimension row, cell x, y, z (BINARY-LONG): Block.pushEntitiesUp of the farmland that became dirt (29b part 2 section 9.5): the delta is the top 1/16 of the cell; every entity whose
-*> box overlaps it is lifted onto the dirt (a player by Player Position). A box lies from its feet up the height of its type (a player: of its pose), centred on its position.
+*> box overlaps it is lifted onto the dirt. A player is not lifted here: BLOCK-LIFT (block-lift.cob) lifts the players before the block is written (59 section 13.6). A box lies from its
+*> feet up the height of its type, centred on its position.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -154,17 +159,11 @@
              END-IF
              MOVE EN-Y(WS-E) TO WS-BOTTOM
              COMPUTE WS-TOP = EN-Y(WS-E) + WS-HEIGHT
-             IF EN-X(WS-E) + WS-HALF > L-X AND EN-X(WS-E) - WS-HALF < L-X + 1
+             IF WS-PLAYER = 0 AND EN-X(WS-E) + WS-HALF > L-X AND EN-X(WS-E) - WS-HALF < L-X + 1
                      AND EN-Z(WS-E) + WS-HALF > L-Z AND EN-Z(WS-E) - WS-HALF < L-Z + 1
                      AND WS-BOTTOM < WS-CEILING AND WS-TOP > WS-LAYER
                  MOVE WS-CEILING TO WS-NEW-Y
-                 IF WS-PLAYER > 0
-                     MOVE PL-X(WS-PLAYER) TO WS-FX
-                     MOVE PL-Z(WS-PLAYER) TO WS-FZ
-                     CALL "CMD-MOVE-PLAYER" USING WS-PLAYER PL-DIM(WS-PLAYER) WS-FX WS-NEW-Y WS-FZ
-                 ELSE
-                     MOVE WS-NEW-Y TO EN-Y(WS-E)
-                 END-IF
+                 MOVE WS-NEW-Y TO EN-Y(WS-E)
              END-IF
          END-IF
      END-PERFORM

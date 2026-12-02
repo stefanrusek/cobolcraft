@@ -1,0 +1,8 @@
+$ python3 tools/runtests.py --build build --only test_f3_shulker_helper core
+Undefined symbols for architecture arm64:
+  "_TEST__SHULKER__OPEN", referenced from:
+      _TEST__F3__SHULKER__HELPER_ in cob94110_0.o
+ld: symbol(s) not found for architecture arm64
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/test_f3_shulker_helper] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/core /Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/test_f3_shulker_helper BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status: 1

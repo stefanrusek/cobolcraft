@@ -1,0 +1,7 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_sneak client
+FAIL edge case push-out: Given a Player 0.4 inside a suffocating block, When ticks run, Then it is pushed out sideways: tick  1: x displacement expected=-1000000 observed=0
+FAIL edge case push-out: Given a Player 0.4 inside a suffocating block, When ticks run, Then it is pushed out sideways: tick  2: x displacement expected=-1000000 observed=0
+FAIL edge case push-out: Given a Player 0.4 inside a suffocating block, When ticks run, Then it is pushed out sideways: tick  3: x displacement expected=-546000 observed=0
+FAIL edge case push-out: Given a Player 0.4 inside a suffocating block, When ticks run, Then it is pushed out sideways: tick  4: x displacement expected=-298116 observed=0
+passed 10 failed 4
+exit status 1

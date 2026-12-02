@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_client client
+FAIL contract movement blocks client: climbing query 59 7.3, open trapdoor facing north above a north-facing ladder: 1 expected=1 observed=0
+FAIL contract movement blocks client: cobolcraft set, pose 0: half width, height and eye height (thousandths) of PLAYER-POSE-BOX expected=301801620 observed=351751600
+FAIL contract movement blocks client: cobolcraft set, pose 5: half width, height and eye height (thousandths) of PLAYER-POSE-BOX expected=301501270 observed=351501250
+FAIL contract movement blocks client: cobolcraft set, the standing box: half width and height (thousandths) of PLAYER-POSE-BOX pose 0 expected=301800 observed=351750
+passed 23 failed 4
+exit status 1

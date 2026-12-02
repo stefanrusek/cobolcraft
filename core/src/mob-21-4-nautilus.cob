@@ -376,11 +376,11 @@
          COMPUTE WS-DX = WS-DX / WS-LEN * WS-FORCE
          COMPUTE WS-DZ = WS-DZ / WS-LEN * WS-FORCE
          IF EN-PLAYER(L-T) > 0
-*>           The core keeps no velocity of a player: the push is the whole motion.
+*>           The push is the whole motion (PLAYER-PUSH-SEND).
              COMPUTE WS-VX = WS-DX * 1000
              MOVE 0 TO WS-VY
              COMPUTE WS-VZ = WS-DZ * 1000
-             CALL "COMBAT-MOTION-SEND" USING EN-PLAYER(L-T) WS-VX WS-VY WS-VZ
+             CALL "PLAYER-PUSH-SEND" USING EN-PLAYER(L-T) WS-VX WS-VY WS-VZ
          ELSE
              COMPUTE EN-VX(L-T) = EN-VX(L-T) / 2 + WS-DX
              COMPUTE EN-VZ(L-T) = EN-VZ(L-T) / 2 + WS-DZ

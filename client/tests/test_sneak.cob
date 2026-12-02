@@ -47,7 +47,8 @@
      CALL "TEST-STEP" USING CLIENT-STATE
      CALL "TEST-SERVER-READ-HEX" USING WS-SERVER WS-TEXT WS-THRESHOLD
 
-*>   Shift down for a tick, then W for ten ticks: Player Input once, 0.06 a tick, crouched, eye sinking toward 1.25.
+*>   Shift down for a tick, then W for ten ticks: Player Input once; the sneaking walk of 59 section 3.2 from rest (acceleration 0.0294 a
+*>   tick, drag 0.546: tick k moves 0.0647577 x (1 - 0.546^k), ten ticks 0.5698800); crouched, eye sinking toward 1.25.
      MOVE CC-KEY-LEFT-SHIFT TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      MOVE CC-KEY-W TO WS-KEY
@@ -56,16 +57,16 @@
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      CALL "TEST-SERVER-READ-HEX" USING WS-SERVER WS-TEXT WS-THRESHOLD
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     MOVE "sneak shift sends Player Input 0x20 once and ten ticks of W move 0.6 (0.06 a tick)" TO TL-CASE
+     MOVE "sneak shift sends Player Input 0x20 once" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-OBSERVED
      MOVE WS-TEXT(1:4) TO TL-OBSERVED(1:4)
      MOVE "2b20" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "sneak ten ticks of W move the Player 0.6" TO TL-CASE
+     MOVE "sneak ten ticks of W from rest move the Player 0.5699 (59 section 3.2)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     MOVE "0.5000/10.0000/1.1000" TO TL-EXPECTED
+     MOVE "0.5000/10.0000/1.0699" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "sneak the pose is crouching (5)" TO TL-CASE
      MOVE 5 TO TL-EXPECTED-N
@@ -384,7 +385,7 @@
      END-IF
      PERFORM ASSERT-N
 
-*>   Crawling (pose 3 on land) is moving slowly too: 0.06 a tick, and no sprint (53 sections 3.3, 6).
+*>   Crawling (pose 3 on land) is moving slowly too (the sneaking speed of 59 section 3.2), and no sprint (53 sections 3.3, 6).
      MOVE 270 TO PL-YAW
      MOVE 20.5 TO PL-X
      MOVE 0.5 TO PL-Z
@@ -398,7 +399,7 @@
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      MOVE 9 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
-     MOVE "crawling: ten ticks of W move 0.6 (not 2.0) and the Player is not sprinting" TO TL-CASE
+     MOVE "crawling: ten ticks of W move 0.5 to 0.7 (not 2.0) and the Player is not sprinting" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF PL-X > 21.0 AND PL-X < 21.2 AND PL-SPRINTING = 0

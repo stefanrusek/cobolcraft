@@ -1,0 +1,18 @@
+$ python3 tools/gen/gen_contract.py --check
+contract cases: 4 seams, 16 rows, 0 problems
+exit status: 0
+$ python3 tools/contract_check.py
+contract_check: 230 files, 0 failed
+contract_check: 10 copybooks, 0 failed
+exit status: 0
+$ git status --short contract/fixtures/wire
+?? contract/fixtures/wire/play-s2c-07-block-event-piston.hex
+?? contract/fixtures/wire/play-s2c-07-block-event-shulker.hex
+?? contract/fixtures/wire/play-s2c-24-explode-knockback.hex
+?? contract/fixtures/wire/play-s2c-49-player-position-lift.hex
+?? contract/fixtures/wire/play-s2c-49-player-position-teleport.hex
+?? contract/fixtures/wire/play-s2c-67-set-entity-motion-player.hex
+?? contract/fixtures/wire/play-s2c-86-update-attributes-player.hex
+# Bytes: worked out with stdlib arithmetic from 00 sections 2, 4.1 and 4.6 (no proto program was used); each file's header states inputs and sections.
+# Not written: a Respawn with and one without the keep bits. Existing fixtures cover both: play-s2c-54-respawn-main-standard.hex
+# (Data to keep 0x00), play-s2c-54-respawn-the-end-standard.hex (0x03) and play-s2c-54-respawn-the-nether-standard.hex (0x01).

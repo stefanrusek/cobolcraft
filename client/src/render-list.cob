@@ -2,7 +2,7 @@
 *> frame's clear colour (the sky), projection and view matrices, the draws and the uploads. The
 *> world is drawn on the world screen and behind every screen of the game (SCREEN-WORLD-BEHIND: the pause
 *> menu, the inventory, the containers, chat...; UI-RENDER dims it with the gradient of 12 section 5.6): the camera is the local player's
-*> eye (1.6 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
+*> eye (1.62 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
 *> (positive looks down); the projection is a 70 degree vertical perspective into Vulkan clip space
 *> (y down, depth 0 to 1, near 0.05, far 512). The draws start with the sun, the moon and the stars of a
 *> dimension with sky light (SKY-RENDER-BEHIND, UI pipeline, no depth); the clouds (SKY-RENDER-CLOUDS) come after the
@@ -69,6 +69,10 @@
  01 WS-FWD                 FLOAT-LONG OCCURS 3 TIMES.
  01 WS-RIGHT               FLOAT-LONG OCCURS 3 TIMES.
  01 WS-UP                  FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FOG-X                FLOAT-LONG.
+ 01 WS-FOG-Y                FLOAT-LONG.
+ 01 WS-FOG-Z                FLOAT-LONG.
+ 01 WS-FOG-EYE              FLOAT-LONG.
  01 WS-EYE-TABLE.
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  01 WS-PV-TABLE.
@@ -166,17 +170,20 @@
 *>   An eye in a fluid clears to its fog colour (12 section 3.3): lava #991900, water the water fog colour (#050533 unless a
 *>   biome overrides it).
      EVALUATE TRUE
-         WHEN PL-EYE-LAVA = 1
+         WHEN PL-EYES-LAVA = 1
              COMPUTE RL-CLEAR(1) = 153 / 255
              COMPUTE RL-CLEAR(2) = 25 / 255
              MOVE 0 TO RL-CLEAR(3)
-         WHEN PL-EYE-WATER = 1
+         WHEN PL-EYES-WATER = 1
              MOVE "minecraft:visual/water_fog_color" TO WS-ATTRIBUTE
              CALL "TINT-ATTRIBUTE-DEFAULT" USING WS-ATTRIBUTE WS-FOG
 *>           The biome under the eye overrides the colour and multiplies the end distance (43 section 5).
-             COMPUTE WS-EX = FUNCTION INTEGER(PL-X)
-             COMPUTE WS-EY = FUNCTION INTEGER(PL-Y + 1.6)
-             COMPUTE WS-EZ = FUNCTION INTEGER(PL-Z)
+*>           The attribute is the value at the camera (12 section 3.1): the cell of the eye, the feet plus the smoothed eye
+*>           height the camera uses (53 section 7).
+             CALL "SMOOTH-PLAYER" USING CLIENT-STATE WS-FOG-X WS-FOG-Y WS-FOG-Z WS-FOG-EYE
+             COMPUTE WS-EX = FUNCTION INTEGER(WS-FOG-X)
+             COMPUTE WS-EY = FUNCTION INTEGER(WS-FOG-Y + WS-FOG-EYE)
+             COMPUTE WS-EZ = FUNCTION INTEGER(WS-FOG-Z)
              CALL "TINT-BIOME-AT" USING CLIENT-STATE WS-EX WS-EY WS-EZ WS-BIOME
              COMPUTE WS-BIOME = WS-BIOME + 1
              IF TB-FOG(WS-BIOME) > 0
@@ -193,7 +200,7 @@
              COMPUTE RL-CLEAR(3) = FUNCTION MOD(WS-FOG, 256) / 255
      END-EVALUATE
 *>   A dimension with its own atmospheric fog (DIMFX-ENV: the Nether, the End) clears to its fog colour when the eye is in no fluid.
-     IF DX-FOG-SET = 1 AND PL-EYE-LAVA = 0 AND PL-EYE-WATER = 0
+     IF DX-FOG-SET = 1 AND PL-EYES-LAVA = 0 AND PL-EYES-WATER = 0
          MOVE DX-FOG-R TO RL-CLEAR(1)
          MOVE DX-FOG-G TO RL-CLEAR(2)
          MOVE DX-FOG-B TO RL-CLEAR(3)
@@ -240,7 +247,7 @@
          MOVE 1 TO RL-FOG(4)
      END-IF
 *>   The environmental fog of such a dimension: its colour, strength 1 and the start and end distances it sets (the Nether 10 to 96).
-     IF DX-FOG-SET = 1 AND PL-EYE-LAVA = 0 AND PL-EYE-WATER = 0
+     IF DX-FOG-SET = 1 AND PL-EYES-LAVA = 0 AND PL-EYES-WATER = 0
          MOVE RL-CLEAR(1) TO RL-FOG(1)
          MOVE RL-CLEAR(2) TO RL-FOG(2)
          MOVE RL-CLEAR(3) TO RL-FOG(3)
@@ -252,14 +259,14 @@
      END-IF
      MOVE RL-PROJ(1) TO RL-FOG(7)
      MOVE RL-PROJ(6) TO RL-FOG(8)
-     IF PL-EYE-LAVA = 1 OR PL-EYE-WATER = 1
+     IF PL-EYES-LAVA = 1 OR PL-EYES-WATER = 1
          MOVE RL-CLEAR(1) TO RL-FOG(1)
          MOVE RL-CLEAR(2) TO RL-FOG(2)
          MOVE RL-CLEAR(3) TO RL-FOG(3)
          MOVE 1 TO RL-FOG(4)
          MOVE -8 TO RL-FOG(5)
          COMPUTE RL-FOG(6) = 96 * WS-FOG-MUL
-         IF PL-EYE-LAVA = 1
+         IF PL-EYES-LAVA = 1
              MOVE 0.25 TO RL-FOG(5)
              MOVE 1 TO RL-FOG(6)
          END-IF

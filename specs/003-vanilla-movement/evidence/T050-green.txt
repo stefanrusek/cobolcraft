@@ -1,0 +1,12 @@
+$ python3 tools/runtests.py --build build --only acc_f2us12_redstone_piston2 --only test_redstone_30_3_3 --only test_redstone_30_3_5 --only test_redstone_30_3_6 --only contract_moving_blocks_content content
+passed 59 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only test_redstone_30_3_3 --only test_redstone_30_3_5 --only test_redstone_30_3_6 --only test_be_31_1_13 core
+passed 16 failed 0
+exit status 0
+Moved to content/tests on MOWORLD.cpy: acc_f2us12_redstone_piston2 (whole; the lowest-layer case now sets a stone in the cell,
+air is pushable by 30 part 3 section 5.1), and the cases of test_redstone_30_3_3 (1), _5 (2), _6 (13) that call moved programs;
+the cases of core programs stay in core/tests (7, 1, 1). test_be_31_1_13 stays in core: BE-SHULKER-TICK is a core program
+(the lid arithmetic it calls is covered by contract_moving_blocks_content). core/tests/gen/gen30_3.py is not changed.
+The chunk limit 2,097,061 of PST-PUSHABLE: docs/protocol/29-block-updates-and-placement.md constants table row 28.
+Not run: make cover-changed (the call was refused in this session; coverage is run by the sweep lane). T053 stays open for it.
