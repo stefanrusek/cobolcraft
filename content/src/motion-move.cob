@@ -270,6 +270,52 @@
      GOBACK.
  END PROGRAM MOTION-MOVE.
 
+*> MOTION-FALL USING the motion state, the world access, the vertical displacement of the accepted packet, the packet's ground
+*> flag (1 or 0): the server's fall bookkeeping for one position packet (59 section 12.1, after the replayed move). Step 1: not in
+*> water, the fluid update again (the reset in water). Step 2: not in water, a downward displacement adds its size as a
+*> single-precision value. Step 3: with the ground flag a distance above 0 fills the landing output (MO-LANDED, MO-LAND-DISTANCE,
+*> MO-LAND-STATE the state of the legacy cell; the caller runs the fall-on rule and deals the damage), then the distance is 0.
+*> Then an upward packet resets the distance (server only).
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FALL.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-FALL-F              FLOAT-SHORT.
+ 01 WS-WHICH               BINARY-LONG.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-DY                   FLOAT-LONG.
+ 01 L-GROUND               BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-DY L-GROUND.
+     MOVE 0 TO MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
+     IF MO-IN-WATER = 0
+         CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
+     END-IF
+     IF MO-IN-WATER = 0 AND L-DY < 0
+         MOVE L-DY TO WS-FALL-F
+         COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE - WS-FALL-F
+     END-IF
+     IF L-GROUND = 1
+         IF MO-FALL-DISTANCE > 0
+             MOVE 1 TO MO-LANDED
+             MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE
+             MOVE 1 TO WS-WHICH
+             CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-LX WS-LY WS-LZ
+             CALL "MOTION-CELL-STATE" USING MW-WORLD WS-LX WS-LY WS-LZ MO-LAND-STATE WS-LOADED
+         END-IF
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     IF L-DY > 0
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-FALL.
+
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-CLIP-RESET.
 *> USING the world access, a position (3 FLOAT-LONG), a collided movement m (3 FLOAT-LONG), hit out (BINARY-LONG): the clip of 59
