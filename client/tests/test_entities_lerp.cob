@@ -414,6 +414,27 @@
      MOVE "X" TO WS-WHAT
      PERFORM ADD-STATE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   15.1: the hostile mobs are living entities like the others: the stepped handler with 3 steps (ids 31 to 34).
+     MOVE SPACES TO TL-OBSERVED
+     MOVE 1 TO WS-PTR
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
+         COMPUTE WS-ID = 30 + WS-I
+         EVALUATE WS-I
+             WHEN 1 MOVE "skeleton" TO WS-KEY
+             WHEN 2 MOVE "spider" TO WS-KEY
+             WHEN 3 MOVE "creeper" TO WS-KEY
+             WHEN OTHER MOVE "enderman" TO WS-KEY
+         END-EVALUATE
+         CALL "LRP-SPAWN" USING CLIENT-STATE WS-ID WS-KEY WS-X WS-Y WS-Z
+         CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
+         MOVE EN-IP-KIND(WS-ROW) TO WS-D1
+         MOVE EN-IP-S(WS-ROW) TO WS-D2
+         STRING WS-D1 WS-D2 " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-PTR
+     END-PERFORM
+     MOVE "lerp kind and steps of skeleton spider creeper enderman" TO TL-CASE
+     MOVE "23 23 23 23" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
 *> WS-N ticks, the state of row WS-ROW after each into TL-OBSERVED (from its start).

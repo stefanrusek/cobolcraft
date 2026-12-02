@@ -2,14 +2,14 @@
 spile: ticket
 id: CC-0098
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
 created: 2026-12-01
 relations:
   depends_on: []
-  relates_to: []
+  relates_to: [CC-0103]
   supersedes: []
 implementation:
   branch: 011-lane-mobsmooth
@@ -52,4 +52,10 @@ A mob that walks in a standard world is drawn moving in every frame: its positio
 >
 > Cause: the client put a received position and rotation into the entity at once (client/src/entities-replica.cob) and drew it between the state one tick ago and that state (client/src/smooth.cob). The core sends a standard mob's movement on its type's update interval, every third tick (core/src/entities.cob ENTITY-MOVE; docs/protocol/18-mob-framework.md section 9.2; core/tests/test_mob_18_9_interval.cob), so the entity moved during one tick in three.
 >
-> Not part of this ticket: the body yaw of 44-8 section 15.7 (the client draws the body at the entity's yaw), the shift of an interpolation target by a movement between two ticks (15.3 (a)), the displays' teleport_duration, Entity Position Sync (the client does not read packet 0x23), the stand-in entity types of a cobolcraft world (they keep no handler), and the vehicle the local player rides (its packets apply at once, as before). The entity hitboxes of F3+B are drawn at the tick's position, not the frame's (client/src/render-list.cob calls HITBOX-MESH after SMOOTH-ENTITIES 0).
+> Chosen values, not from the documents: a Teleport Entity to a position more than 64 blocks away puts the entity there at once and also ends an interpolation that is under way (44-8 section 15.2 says the entity is there at once and does not say what happens to a running interpolation); the stepped handler's queue holds 8 steps, and a step that arrives while 8 are queued takes the place of the last one, whose ticks grow by the new one's (44-8 section 15.5 gives the queue no bound).
+>
+> The replica row is longer than 1024 bytes with the interpolation state; the areas that keep a whole row for the local player's figure (client/src/local-figure.cob, entities-render.cob, preview.cob) are 2048 bytes.
+>
+> Operator recordings, 2026-12-01 (/Users/stefanrusek/Code/gatefast-logs/mobsmooth/videos/cc.mov, the client before this ticket's change, and mc.mov, the reference client at the same place). In 40 frames in a row of cc.mov (from 7.5 s, contact sheet cc_sheet_a.jpg) a sheep faces three directions about a quarter turn apart, each change from one frame to the next, and its place changes between frames 10 and 11 and between frames 26 and 27; in 40 frames in a row of mc.mov (from 7.2 s, mc_sheet_a.jpg) a sheep's place and direction change a little in every frame. With a steady camera, 48 of 85 frames of cc.mov (from 7.33 s) and 19 of 68 frames of mc.mov (from 7.12 s) equal the frame before at 96 x 54 pixels.
+>
+> Not part of this ticket, recorded in CC-0103: the body yaw of 44-8 section 15.7, the vehicle the local player rides, the shift of an interpolation target (15.3 (a)), the displays' teleport_duration, Entity Position Sync, the shulker's head turn, the stand-in entity types of a cobolcraft world, the entity hitboxes of F3+B, and the one yaw the core keeps for a mob's body and head.
