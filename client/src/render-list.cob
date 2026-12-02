@@ -2,7 +2,7 @@
 *> frame's clear colour (the sky), projection and view matrices, the draws and the uploads. The
 *> world is drawn on the world screen and behind every screen of the game (SCREEN-WORLD-BEHIND: the pause
 *> menu, the inventory, the containers, chat...; UI-RENDER dims it with the gradient of 12 section 5.6): the camera is the local player's
-*> eye (1.6 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
+*> eye (1.62 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
 *> (positive looks down); the projection is a 70 degree vertical perspective into Vulkan clip space
 *> (y down, depth 0 to 1, near 0.05, far 512). The draws start with the sun, the moon and the stars of a
 *> dimension with sky light (SKY-RENDER-BEHIND, UI pipeline, no depth); the clouds (SKY-RENDER-CLOUDS) come after the
@@ -69,6 +69,10 @@
  01 WS-FWD                 FLOAT-LONG OCCURS 3 TIMES.
  01 WS-RIGHT               FLOAT-LONG OCCURS 3 TIMES.
  01 WS-UP                  FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FOG-X                FLOAT-LONG.
+ 01 WS-FOG-Y                FLOAT-LONG.
+ 01 WS-FOG-Z                FLOAT-LONG.
+ 01 WS-FOG-EYE              FLOAT-LONG.
  01 WS-EYE-TABLE.
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  01 WS-PV-TABLE.
@@ -160,9 +164,12 @@
              MOVE "minecraft:visual/water_fog_color" TO WS-ATTRIBUTE
              CALL "TINT-ATTRIBUTE-DEFAULT" USING WS-ATTRIBUTE WS-FOG
 *>           The biome under the eye overrides the colour and multiplies the end distance (43 section 5).
-             COMPUTE WS-EX = FUNCTION INTEGER(PL-X)
-             COMPUTE WS-EY = FUNCTION INTEGER(PL-Y + 1.6)
-             COMPUTE WS-EZ = FUNCTION INTEGER(PL-Z)
+*>           The attribute is the value at the camera (12 section 3.1): the cell of the eye, the feet plus the smoothed eye
+*>           height the camera uses (53 section 7).
+             CALL "SMOOTH-PLAYER" USING CLIENT-STATE WS-FOG-X WS-FOG-Y WS-FOG-Z WS-FOG-EYE
+             COMPUTE WS-EX = FUNCTION INTEGER(WS-FOG-X)
+             COMPUTE WS-EY = FUNCTION INTEGER(WS-FOG-Y + WS-FOG-EYE)
+             COMPUTE WS-EZ = FUNCTION INTEGER(WS-FOG-Z)
              CALL "TINT-BIOME-AT" USING CLIENT-STATE WS-EX WS-EY WS-EZ WS-BIOME
              COMPUTE WS-BIOME = WS-BIOME + 1
              IF TB-FOG(WS-BIOME) > 0
