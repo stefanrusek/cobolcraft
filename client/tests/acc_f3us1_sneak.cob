@@ -7,6 +7,10 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY F3TICKWS.
+ COPY CONTENT.
+ 01 WS-TAG                 PIC X(112).
+ 01 WS-BKEY                PIC X(40).
+ 01 WS-PROPS               PIC X(80).
  01 WS-SHIFT                BINARY-LONG VALUE 1.
  PROCEDURE DIVISION.
      PERFORM START-PLAY
@@ -64,8 +68,39 @@
      MOVE 1 TO TL-EXPECTED-N
      MOVE PL-SNEAK-FLAG TO TL-OBSERVED-N
      PERFORM ASSERT-N
+*>   The push out of a suffocating block (59 section 2.2 step 14 and section 4.4 worked: the box 0.4 deep in the block column on
+*>   the east side; the probes at x + 0.21 are in it, the nearest free side is WEST: vx is set to -0.1 while a probe is inside,
+*>   then 0.546 of the speed is kept a tick).
+     PERFORM START-PLAY
+*>   The standard content with stone in the tag causes_suffocation, so that the shape table marks it suffocating.
+     MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
+     MOVE 1 TO CT-OPEN
+     CALL "CONTENT-SET-COUNTS"
+     MOVE "minecraft:causes_suffocation" TO WS-TAG
+     MOVE "stone" TO WS-BKEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-BKEY
+     MOVE 0 TO ST-READY
+     CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
+     MOVE SPACES TO WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-BKEY WS-PROPS WS-BLOCK
+     MOVE 1 TO WS-BX
+     MOVE 0 TO WS-BZ
+     MOVE 10 TO WS-BY
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-BLOCK
+     MOVE 11 TO WS-BY
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-BLOCK
+     MOVE 0.9 TO PL-X
+     MOVE 2 TO WS-N
+     PERFORM RUN-TICKS
+     MOVE 0.9 TO PL-X
+     MOVE 0 TO PL-VX
+     MOVE "edge case push-out: Given a Player 0.4 inside a suffocating block, When ticks run, Then it is pushed out sideways" TO WS-NAME
+     MOVE 5 TO WS-KIND
+     MOVE "-0.1 -0.1 -0.0546 -0.0298116" TO WS-LIST
+     PERFORM RUN-LIST
      STOP RUN.
 
  COPY F3TICK.
  END PROGRAM ACC-F3US1-SNEAK.
  COPY CLTEST.
+ COPY TESTSTATE.

@@ -5,7 +5,7 @@
 *> PHYS-TICK runs every client tick once the player is
 *> loaded, in the order of 59 section 2.2 for the steps the client has:
 *>   - the position at the start of the tick is kept (step 1; PL-TICK-X, -Y, -Z);
-*>   - the sprint (steps 9, 15, 16; PHYS-SPRINT), the flight toggle (step 17; PHYS-FLY-TOGGLE), the flight vertical input
+*>   - the push out of suffocating blocks (step 14; MOTION-PUSH-OUT), the sprint (steps 9, 15, 16; PHYS-SPRINT), the flight toggle (step 17; PHYS-FLY-TOGGLE), the flight vertical input
 *>     (steps 20, 21; MOTION-FLY-INPUT);
 *>   - the fluid update (step 5; PHYS-FLUID) and the swimming flag (step 6; 53 section 4);
 *>   - an elytra glide (17 section 3.13; physics-glide.cob): Space pressed in the air with an elytra worn starts it (PHYS-GLIDE-START,
@@ -98,6 +98,11 @@
              MOVE 1 TO PL-SWIMMING
          END-IF
      END-IF
+*>   The push out of suffocating blocks (step 14; 59 section 4.4), not for a spectator.
+     CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+     IF PL-MODE NOT = 3
+         CALL "MOTION-PUSH-OUT" USING PL-MOTION MW-WORLD
+     END-IF
 *>   The sprint (59 section 5; steps 9, 15 and 16).
      CALL "PHYS-SPRINT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
 *>   Gliding (17 section 3.13): the flight step replaces the walking step; it hands the tick back to the walking step when the glide ended.
@@ -111,7 +116,6 @@
          END-IF
      END-IF
 *>   The flight toggle (step 17), then the flight vertical input and the fall distance of a flying Player (steps 20 and 21).
-     CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
      CALL "PHYS-FLY-TOGGLE" USING CLIENT-STATE WS-JUMP MW-WORLD
      MOVE WS-JUMP TO PL-JUMPING
      MOVE WS-SNEAK TO PL-SHIFT
