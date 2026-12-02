@@ -492,6 +492,10 @@
      IF WS-NEW = 1 AND (EN-NO-AI(L-ROW) = 1 OR EN-LEFTY(L-ROW) = 1)
          CALL "STDMOB-MOBFLAGS-SEND" USING L-ROW
      END-IF
+*>   The aggressive bit and the using-item bit of a mob that has one set (mob-arms.cob).
+     IF WS-NEW = 1
+         CALL "MOB-ARMS-PAIR" USING L-ROW
+     END-IF
      IF WS-NEW = 1
          CALL "STDMOB-HP-PAIR" USING L-ROW
      END-IF

@@ -90,6 +90,7 @@ project: CobolCraft
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 | [CC-0103](../CC-0103-entities-turn-and-ride-as-the-reference-client-draws-them.md) | Entities turn and ride as the reference client draws them | bug | stefanrusek |  | --- |
+| [CC-0119](../CC-0119-a-drawn-bow-shows-its-pulling-pictures.md) | A drawn bow shows its pulling pictures | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -109,6 +110,8 @@ project: CobolCraft
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ### unverified
 
