@@ -1561,44 +1561,24 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY BESTATE.
- 01 WS-STEP                FLOAT-SHORT VALUE 0.1.
- 01 WS-V                   FLOAT-SHORT.
+ COPY CTMOVING.
+ 01 WS-ENDED               BINARY-LONG.
+ 01 WS-KIND-LID            BINARY-LONG VALUE 2.
  LINKAGE SECTION.
  01 L-INDEX                BINARY-LONG.
  01 L-NEIGHBOURS           BINARY-LONG.
  01 L-PUSH                 BINARY-LONG.
  PROCEDURE DIVISION USING L-INDEX L-NEIGHBOURS L-PUSH.
-     MOVE 0 TO L-NEIGHBOURS L-PUSH
-     MOVE BE-PROGRESS(L-INDEX) TO BE-PROGRESS-OLD(L-INDEX)
-     EVALUATE BE-STATUS(L-INDEX)
-         WHEN 0
-             MOVE 0 TO BE-PROGRESS(L-INDEX)
-         WHEN 1
-             COMPUTE WS-V = BE-PROGRESS(L-INDEX) + WS-STEP
-             MOVE WS-V TO BE-PROGRESS(L-INDEX)
-             IF BE-PROGRESS-OLD(L-INDEX) = 0
-                 MOVE 1 TO L-NEIGHBOURS
-             END-IF
-             IF BE-PROGRESS(L-INDEX) >= 1
-                 MOVE 2 TO BE-STATUS(L-INDEX)
-                 MOVE 1 TO BE-PROGRESS(L-INDEX)
-                 MOVE 1 TO L-NEIGHBOURS
-             END-IF
-             MOVE 1 TO L-PUSH
-         WHEN 2
-             MOVE 1 TO BE-PROGRESS(L-INDEX)
-         WHEN OTHER
-             COMPUTE WS-V = BE-PROGRESS(L-INDEX) - WS-STEP
-             MOVE WS-V TO BE-PROGRESS(L-INDEX)
-             IF BE-PROGRESS-OLD(L-INDEX) = 1
-                 MOVE 1 TO L-NEIGHBOURS
-             END-IF
-             IF BE-PROGRESS(L-INDEX) <= 0
-                 MOVE 0 TO BE-STATUS(L-INDEX)
-                 MOVE 0 TO BE-PROGRESS(L-INDEX)
-                 MOVE 1 TO L-NEIGHBOURS
-             END-IF
-     END-EVALUATE
+*>   The status and progress arithmetic is MOVING-TICK (content/src/moving-blocks.cob); every tick of the opening status pushes.
+     MOVE 0 TO L-PUSH
+     IF BE-STATUS(L-INDEX) = 1
+         MOVE 1 TO L-PUSH
+     END-IF
+     CALL "BE-MOVING-RECORD" USING L-INDEX WS-KIND-LID MV-RECORD
+     CALL "MOVING-TICK" USING MV-RECORD WS-ENDED L-NEIGHBOURS
+     MOVE MV-STATUS TO BE-STATUS(L-INDEX)
+     MOVE MV-PROGRESS TO BE-PROGRESS(L-INDEX)
+     MOVE MV-PROGRESS-OLD TO BE-PROGRESS-OLD(L-INDEX)
      GOBACK.
  END PROGRAM BE-SHULKER-TICK.
 

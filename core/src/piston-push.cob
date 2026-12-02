@@ -4,9 +4,10 @@
 *> of a moving block of another piston is not looked at (a pushed entity may overlap one); the on-ground flag keeps its value; the honey block's sticking (8.2) and the stuck-speed multiplier of 8.3 are not done;
 *> an armor stand that is a marker is not told from an armor stand.
 *>   PST-PUSH-ENTITIES USING block entity index         moveCollidedEntities for the tick of PST-MBE-TICK that raises the progress (called before the progress changes)
-*>   PST-PUSH-ONE USING PP-ARG, tracker row             one entity: the slime launch, the push distance, the push and, for a retracting source, the fix of an entity in the base cell
+*>   PST-PUSH-ONE USING MV-RECORD (CTMOVING.cpy), tracker row   one entity: the slime launch, the push and, for a retracting source, the fix of an entity in the base cell; the geometry is MOVING-PUSH (content/src/moving-blocks.cob)
 *>   PST-PUSH-MOVE USING tracker row, amount, direction moveEntityByPiston: the per tick accumulators (at most 0.51 a block per axis and tick), the world collision, ENTITY-MOVE
 *>   PST-PUSH-BOX USING tracker row, box out            the collision box of an entity: min x y z, max x y z
+*>   BE-MOVING-RECORD USING block entity index, kind, MV-RECORD out   the moving block record of a block entity
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PST-PUSH-BOX.
@@ -132,15 +133,13 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PST-PUSH-ONE.
-*> USING PP-ARG (PUSHARG.cpy), tracker row: 8.1 steps 5.1 to 5.6 for one entity of the search box. An entity that the piston skips (the keys of Entity.getPistonPushReaction IGNORE_ENTITY, 5.2) and one whose
-*> box does not meet the search box are left alone. A slime block sets the component of the motion along the movement axis to 1 or -1 (a ground item has all three components; of another entity only the vertical
-*> EN-VY is a motion). The push is the largest overlap depth over the shape's boxes (getMovement of the movement area of each box shifted by the offset), at most the progress step, plus 0.01. A retracting source
-*> piston then pushes an entity still in its cell back out of the cell (fixEntityWithinPistonBase, 8.4).
+*> USING MV-RECORD (CTMOVING.cpy), tracker row: 8.1 steps 5.1 to 5.6 for one entity. An entity that the piston skips (the keys of Entity.getPistonPushReaction IGNORE_ENTITY, 5.2) is left alone.
+*> MOVING-PUSH gives the direction and distance of the push and whether a slime block launches the entity: the component of the motion along the movement axis becomes 1 or -1 (a ground item has all
+*> three components; of another entity only the vertical EN-VY is a motion). A retracting source piston then pushes an entity still in its cell back out of the cell (step 2 of MOVING-PUSH, 8.4).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY CITEMS.
- COPY CTBSHAPE.
  01 WS-AX-STR              PIC X(6) VALUE "223311".
  01 WS-AX-TAB REDEFINES WS-AX-STR.
     05 WS-AX               PIC 9 OCCURS 6 TIMES.
@@ -150,31 +149,16 @@
  01 LS-EBOX.
     05 LS-E                FLOAT-LONG OCCURS 6 TIMES.
  01 LS-TYPE                BINARY-LONG.
- 01 LS-AB                  FLOAT-LONG OCCURS 6 TIMES.
- 01 LS-C                   FLOAT-LONG OCCURS 6 TIMES.
- 01 LS-INT                 FLOAT-LONG OCCURS 6 TIMES.
- 01 LS-A                   BINARY-LONG.
- 01 LS-I                   BINARY-LONG.
- 01 LS-HIT                 BINARY-LONG.
- 01 LS-MA                  BINARY-LONG.
- 01 LS-MS                  BINARY-LONG.
- 01 LS-BACK                BINARY-LONG.
- 01 LS-BA                  BINARY-LONG.
- 01 LS-V                   FLOAT-LONG.
- 01 LS-MV                  FLOAT-LONG.
- 01 LS-MAXPUSH             FLOAT-LONG.
+ 01 LS-STEP                BINARY-LONG.
+ 01 LS-DIR                 BINARY-LONG.
  01 LS-PUSH                FLOAT-LONG.
- 01 LS-D1                  FLOAT-LONG.
- 01 LS-D2                  FLOAT-LONG.
- 01 LS-DIFF                FLOAT-LONG.
- 01 LS-AREA-LO             FLOAT-LONG.
- 01 LS-AREA-HI             FLOAT-LONG.
- 01 LS-W1                  BINARY-LONG.
- 01 LS-W0                  BINARY-LONG.
+ 01 LS-SLIME               BINARY-LONG.
+ 01 LS-MA                  BINARY-LONG.
+ 01 LS-V                   FLOAT-LONG.
  LINKAGE SECTION.
- COPY PUSHARG.
+ COPY CTMOVING.
  01 L-ROW                  BINARY-LONG.
- PROCEDURE DIVISION USING PP-ARG L-ROW.
+ PROCEDURE DIVISION USING MV-RECORD L-ROW.
      MOVE EN-TYPE(L-ROW) TO LS-TYPE
      MOVE ET-KEY(LS-TYPE + 1) TO LS-KEY
      CALL "KEY-BARE" USING LS-KEY LS-BARE
@@ -183,22 +167,11 @@
          GOBACK
      END-IF
      CALL "PST-PUSH-BOX" USING L-ROW LS-EBOX
-     MOVE 1 TO LS-HIT
-     PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-         IF LS-E(LS-A) >= PP-S(LS-A + 3) OR LS-E(LS-A + 3) <= PP-S(LS-A)
-             MOVE 0 TO LS-HIT
-         END-IF
-     END-PERFORM
-     IF LS-HIT = 0
-         GOBACK
-     END-IF
-     MOVE WS-AX(PP-MDIR + 1) TO LS-MA
-     COMPUTE LS-MS = 2 * FUNCTION MOD(PP-MDIR, 2) - 1
-*>   the weights of the two senses of the movement axis: W1 is 1 when it goes towards the greater coordinate, W0 when towards the smaller
-     COMPUTE LS-W1 = FUNCTION MOD(PP-MDIR, 2)
-     COMPUTE LS-W0 = 1 - LS-W1
-     IF PP-SLIME = 1
-         MOVE LS-MS TO LS-V
+     MOVE 1 TO LS-STEP
+     CALL "MOVING-PUSH" USING MV-RECORD LS-STEP LS-EBOX LS-DIR LS-PUSH LS-SLIME
+     IF LS-SLIME = 1
+         MOVE WS-AX(LS-DIR + 1) TO LS-MA
+         COMPUTE LS-V = 2 * FUNCTION MOD(LS-DIR, 2) - 1
          EVALUATE TRUE
              WHEN LS-MA = 2
                  MOVE LS-V TO EN-VY(L-ROW)
@@ -208,60 +181,14 @@
                  MOVE LS-V TO EN-VZ(L-ROW)
          END-EVALUATE
      END-IF
-     MOVE 0 TO LS-MAXPUSH
-     PERFORM VARYING LS-I FROM 1 BY 1 UNTIL LS-I > BSH-N(PP-SHAPE + 1) OR LS-MAXPUSH >= PP-DELTA
-         PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-             COMPUTE LS-AB(LS-A) = PP-CELL(LS-A) + PP-OFF(LS-A) + BSH-V(PP-SHAPE + 1, LS-I, LS-A) / 16000
-             COMPUTE LS-AB(LS-A + 3) = PP-CELL(LS-A) + PP-OFF(LS-A) + BSH-V(PP-SHAPE + 1, LS-I, LS-A + 3) / 16000
-         END-PERFORM
-*>       the movement area of the box (PistonMath.getMovementArea): the slab beyond the face the movement leaves, one progress step deep
-         COMPUTE LS-AREA-LO = LS-W1 * LS-AB(LS-MA + 3) + LS-W0 * (LS-AB(LS-MA) - PP-DELTA)
-         COMPUTE LS-AREA-HI = LS-W1 * (LS-AB(LS-MA + 3) + PP-DELTA) + LS-W0 * LS-AB(LS-MA)
-         MOVE LS-AREA-LO TO LS-AB(LS-MA)
-         MOVE LS-AREA-HI TO LS-AB(LS-MA + 3)
-         MOVE 1 TO LS-HIT
-         PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-             IF LS-AB(LS-A) >= LS-E(LS-A + 3) OR LS-AB(LS-A + 3) <= LS-E(LS-A)
-                 MOVE 0 TO LS-HIT
-             END-IF
-         END-PERFORM
-         IF LS-HIT = 1
-             COMPUTE LS-MV = LS-W1 * (LS-AB(LS-MA + 3) - LS-E(LS-MA)) + LS-W0 * (LS-E(LS-MA + 3) - LS-AB(LS-MA))
-             IF LS-MV > LS-MAXPUSH
-                 MOVE LS-MV TO LS-MAXPUSH
-             END-IF
-         END-IF
-     END-PERFORM
-     IF LS-MAXPUSH > 0
-         COMPUTE LS-PUSH = FUNCTION MIN(LS-MAXPUSH, PP-DELTA) + 0.01
-         CALL "PST-PUSH-MOVE" USING L-ROW LS-PUSH PP-MDIR
-         IF PP-EXT = 0 AND PP-SRC = 1
-*>           fixEntityWithinPistonBase (8.4): the unit cell of the piston, the entity box after the push, and the box cut to the cell
+     IF LS-PUSH > 0
+         CALL "PST-PUSH-MOVE" USING L-ROW LS-PUSH LS-DIR
+         IF MV-EXTENDING = 0 AND MV-SOURCE = 1
              CALL "PST-PUSH-BOX" USING L-ROW LS-EBOX
-             PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-                 MOVE PP-CELL(LS-A) TO LS-C(LS-A)
-                 COMPUTE LS-C(LS-A + 3) = PP-CELL(LS-A) + 1
-                 COMPUTE LS-INT(LS-A) = FUNCTION MAX(LS-E(LS-A), LS-C(LS-A))
-                 COMPUTE LS-INT(LS-A + 3) = FUNCTION MIN(LS-E(LS-A + 3), LS-C(LS-A + 3))
-             END-PERFORM
-             MOVE 1 TO LS-HIT
-             PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-                 IF LS-C(LS-A) >= LS-E(LS-A + 3) OR LS-C(LS-A + 3) <= LS-E(LS-A)
-                     MOVE 0 TO LS-HIT
-                 END-IF
-             END-PERFORM
-             IF LS-HIT = 1
-                 COMPUTE LS-BACK = PP-MDIR + 1 - 2 * FUNCTION MOD(PP-MDIR, 2)
-                 MOVE WS-AX(LS-BACK + 1) TO LS-BA
-                 COMPUTE LS-W1 = FUNCTION MOD(LS-BACK, 2)
-                 COMPUTE LS-W0 = 1 - LS-W1
-                 COMPUTE LS-D1 = LS-W1 * (LS-C(LS-BA + 3) - LS-E(LS-BA)) + LS-W0 * (LS-E(LS-BA + 3) - LS-C(LS-BA)) + 0.01
-                 COMPUTE LS-D2 = LS-W1 * (LS-C(LS-BA + 3) - LS-INT(LS-BA)) + LS-W0 * (LS-INT(LS-BA + 3) - LS-C(LS-BA)) + 0.01
-                 COMPUTE LS-DIFF = FUNCTION ABS(LS-D1 - LS-D2)
-                 IF LS-DIFF < 0.01
-                     COMPUTE LS-PUSH = FUNCTION MIN(LS-D1, PP-DELTA) + 0.01
-                     CALL "PST-PUSH-MOVE" USING L-ROW LS-PUSH LS-BACK
-                 END-IF
+             MOVE 2 TO LS-STEP
+             CALL "MOVING-PUSH" USING MV-RECORD LS-STEP LS-EBOX LS-DIR LS-PUSH LS-SLIME
+             IF LS-PUSH > 0
+                 CALL "PST-PUSH-MOVE" USING L-ROW LS-PUSH LS-DIR
              END-IF
          END-IF
      END-IF
@@ -270,115 +197,56 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PST-PUSH-ENTITIES RECURSIVE.
-*> USING block entity index: moveCollidedEntities (8.1) for the moving block entity, before its progress rises by 0.5. The collision related state is the moved state, or, for a retracting source piston, a piston head (short
-*> once the progress is above 0.25, sticky by the base, facing as the base). The shape's bounds, shifted by the offset of the current progress (the step of the piston's facing times extendedProgress) and united with the
-*> movement area, are the box the entities must meet; PST-PUSH-ONE does each entity of the level but players (spectators included, which the level does not offer to the piston).
+*> USING block entity index: moveCollidedEntities (8.1) for the moving block entity, before its progress rises by 0.5. The moving block record of the entity (CTMOVING.cpy) goes to PST-PUSH-ONE
+*> for each entity of the level but players (spectators included, which the level does not offer to the piston); MOVING-PUSH leaves an entity outside the searched box alone.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY BESTATE.
- COPY CBLOCKS.
- COPY CTBSHAPE.
- COPY PSTATE.
- 01 WS-AX-STR              PIC X(6) VALUE "223311".
- 01 WS-AX-TAB REDEFINES WS-AX-STR.
-    05 WS-AX               PIC 9 OCCURS 6 TIMES.
  LOCAL-STORAGE SECTION.
- COPY PUSHARG.
- 01 LS-MOVED               BINARY-LONG.
- 01 LS-FACE                BINARY-LONG.
- 01 LS-CSTATE              BINARY-LONG.
- 01 LS-CLASS               BINARY-LONG.
- 01 LS-HEAD                BINARY-LONG VALUE 3.
- 01 LS-SHORT               BINARY-LONG.
- 01 LS-TYPE                BINARY-LONG.
- 01 LS-P                   FLOAT-LONG.
- 01 LS-EP                  FLOAT-LONG.
- 01 LS-FSIGN               BINARY-LONG.
- 01 LS-FAXIS               BINARY-LONG.
- 01 LS-MA                  BINARY-LONG.
- 01 LS-W1                  BINARY-LONG.
- 01 LS-A                   BINARY-LONG.
- 01 LS-I                   BINARY-LONG.
+ COPY CTMOVING.
  01 LS-ROW                 BINARY-LONG.
- 01 LS-LO                  FLOAT-LONG.
- 01 LS-HI                  FLOAT-LONG.
+ 01 LS-KIND-X              BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-INDEX                BINARY-LONG.
  PROCEDURE DIVISION USING L-INDEX.
-     CALL "PST-IDS-ENSURE"
-     MOVE BE-DIM(L-INDEX) TO PP-DIM
-     MOVE BE-X(L-INDEX) TO PP-CELL(1)
-     MOVE BE-Y(L-INDEX) TO PP-CELL(2)
-     MOVE BE-Z(L-INDEX) TO PP-CELL(3)
-     MOVE BE-XI(L-INDEX, 1) TO LS-MOVED
-     MOVE BE-XI(L-INDEX, 2) TO LS-FACE
-     MOVE BE-XI(L-INDEX, 3) TO PP-EXT
-     MOVE BE-XI(L-INDEX, 4) TO PP-SRC
-     MOVE BE-PROGRESS(L-INDEX) TO LS-P
-     MOVE 0.5 TO PP-DELTA
-     IF PP-EXT = 1
-         MOVE LS-FACE TO PP-MDIR
-     ELSE
-         COMPUTE PP-MDIR = LS-FACE + 1 - 2 * FUNCTION MOD(LS-FACE, 2)
-     END-IF
-     MOVE 0 TO PP-SLIME
-     IF CB-S-BLOCK(LS-MOVED + 1) = PS-SLIME
-         MOVE 1 TO PP-SLIME
-     END-IF
-     MOVE LS-MOVED TO LS-CSTATE
-     CALL "PST-CLASS" USING LS-MOVED LS-CLASS
-     IF PP-EXT = 0 AND PP-SRC = 1 AND (LS-CLASS = 31 OR LS-CLASS = 32)
-         MOVE 0 TO LS-SHORT
-         IF LS-P > 0.25
-             MOVE 1 TO LS-SHORT
-         END-IF
-         MOVE 0 TO LS-TYPE
-         IF LS-CLASS = 32
-             MOVE 1 TO LS-TYPE
-         END-IF
-         CALL "PST-STATE-OF" USING LS-HEAD LS-FACE LS-SHORT LS-TYPE LS-CSTATE
-     END-IF
-     CALL "BSH-COLL-ID" USING LS-CSTATE PP-SHAPE
-*>   an empty collision shape is the interned shape with no boxes (an id of its own, not 0): there is nothing to push with
-     IF PP-SHAPE = 0 OR BSH-N(PP-SHAPE + 1) = 0
-         GOBACK
-     END-IF
-     IF PP-EXT = 1
-         COMPUTE LS-EP = LS-P - 1
-     ELSE
-         COMPUTE LS-EP = 1 - LS-P
-     END-IF
-     MOVE 0 TO PP-OFF(1) PP-OFF(2) PP-OFF(3)
-     MOVE WS-AX(LS-FACE + 1) TO LS-FAXIS
-     COMPUTE LS-FSIGN = 2 * FUNCTION MOD(LS-FACE, 2) - 1
-     COMPUTE PP-OFF(LS-FAXIS) = LS-FSIGN * LS-EP
-*>   the bounds of the shape, moved by the offset
-     PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-         MOVE 1000000 TO PP-S(LS-A)
-         MOVE -1000000 TO PP-S(LS-A + 3)
-     END-PERFORM
-     PERFORM VARYING LS-I FROM 1 BY 1 UNTIL LS-I > BSH-N(PP-SHAPE + 1)
-         PERFORM VARYING LS-A FROM 1 BY 1 UNTIL LS-A > 3
-             COMPUTE LS-LO = PP-CELL(LS-A) + PP-OFF(LS-A) + BSH-V(PP-SHAPE + 1, LS-I, LS-A) / 16000
-             COMPUTE LS-HI = PP-CELL(LS-A) + PP-OFF(LS-A) + BSH-V(PP-SHAPE + 1, LS-I, LS-A + 3) / 16000
-             IF LS-LO < PP-S(LS-A)
-                 MOVE LS-LO TO PP-S(LS-A)
-             END-IF
-             IF LS-HI > PP-S(LS-A + 3)
-                 MOVE LS-HI TO PP-S(LS-A + 3)
-             END-IF
-         END-PERFORM
-     END-PERFORM
-*>   united with the movement area: the bounds grown by one progress step on the side the movement goes to
-     MOVE WS-AX(PP-MDIR + 1) TO LS-MA
-     COMPUTE LS-W1 = FUNCTION MOD(PP-MDIR, 2)
-     COMPUTE PP-S(LS-MA + 3) = PP-S(LS-MA + 3) + LS-W1 * PP-DELTA
-     COMPUTE PP-S(LS-MA) = PP-S(LS-MA) - (1 - LS-W1) * PP-DELTA
+     CALL "BE-MOVING-RECORD" USING L-INDEX LS-KIND-X MV-RECORD
      PERFORM VARYING LS-ROW FROM 1 BY 1 UNTIL LS-ROW > EN-COUNT
-         IF EN-USED(LS-ROW) = 1 AND EN-DIM(LS-ROW) = PP-DIM AND EN-PLAYER(LS-ROW) = 0
-             CALL "PST-PUSH-ONE" USING PP-ARG LS-ROW
+         IF EN-USED(LS-ROW) = 1 AND EN-DIM(LS-ROW) = MV-HANDLE AND EN-PLAYER(LS-ROW) = 0
+             CALL "PST-PUSH-ONE" USING MV-RECORD LS-ROW
          END-IF
      END-PERFORM
      GOBACK.
  END PROGRAM PST-PUSH-ENTITIES.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. BE-MOVING-RECORD.
+*> USING block entity index, kind (BINARY-LONG: 1 moving piston, 2 shulker lid), MV-RECORD out (CTMOVING.cpy): the moving block record of the block entity: its level and cell, and of a moving
+*> piston the moved state, the piston's facing, extending, source and the progress pair, of a lid the status, the progress pair and the open count (state and facing 0).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY BESTATE.
+ LINKAGE SECTION.
+ 01 L-INDEX                BINARY-LONG.
+ 01 L-KIND                 BINARY-LONG.
+ COPY CTMOVING.
+ PROCEDURE DIVISION USING L-INDEX L-KIND MV-RECORD.
+     INITIALIZE MV-RECORD
+     MOVE L-KIND TO MV-KIND
+     MOVE BE-DIM(L-INDEX) TO MV-HANDLE
+     MOVE BE-X(L-INDEX) TO MV-X
+     MOVE BE-Y(L-INDEX) TO MV-Y
+     MOVE BE-Z(L-INDEX) TO MV-Z
+     MOVE BE-PROGRESS(L-INDEX) TO MV-PROGRESS
+     MOVE BE-PROGRESS-OLD(L-INDEX) TO MV-PROGRESS-OLD
+     IF L-KIND = MV-KIND-PISTON
+         MOVE BE-XI(L-INDEX, 1) TO MV-STATE
+         MOVE BE-XI(L-INDEX, 2) TO MV-FACING
+         MOVE BE-XI(L-INDEX, 3) TO MV-EXTENDING
+         MOVE BE-XI(L-INDEX, 4) TO MV-SOURCE
+     ELSE
+         MOVE BE-STATUS(L-INDEX) TO MV-STATUS
+         MOVE BE-OPEN-COUNT(L-INDEX) TO MV-OPEN-COUNT
+     END-IF
+     GOBACK.
+ END PROGRAM BE-MOVING-RECORD.

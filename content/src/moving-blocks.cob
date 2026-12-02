@@ -1,0 +1,426 @@
+*> The moving blocks of pistons and shulker boxes (specs/003-vanilla-movement/contracts/moving-blocks.md section 3), on a record of
+*> contract/copy/CTMOVING.cpy. The arithmetic is moved from core/src/piston-live-c.cob (PST-MBE-TICK), core/src/piston-push.cob
+*> (PST-PUSH-ONE, PST-PUSH-ENTITIES) and core/src/be-31-1.cob (BE-SHULKER-TICK).
+*>   MOVING-TICK USING MV-RECORD, ended out, notice out (BINARY-LONG)
+*>       A moving piston (30 part 3 section 7.2): the previous progress takes the progress; at 1 the block ends (ended 1, notice 1:
+*>       the caller places the moved state and tells the neighbours), else the progress rises by 0.5, at most 1. The caller pushes
+*>       the entities (MOVING-PUSH) before a tick that does not end. A lid (31 part 1 section 13.2): closed keeps 0, opened keeps 1,
+*>       opening adds 0.1 and closing takes 0.1 in single precision; notice 1 on the tick that leaves 0 or 1 and on the tick that
+*>       reaches 1 or 0, which also sets the status and ended 1. The caller pushes the entities after a tick that raised the progress.
+*>   MOVING-SHAPE USING MV-RECORD, no-clip direction (BINARY-LONG, -1 none), shape id out
+*>       The collision shape of the cell (30 part 3 section 7.5; 51 sections 3.8.8 and 3.8.9), boxes relative to the cell.
+*>   MOVING-PUSH USING MV-RECORD, step (BINARY-LONG), box (6 FLOAT-LONG: min x, y, z, max x, y, z), direction out (BINARY-LONG),
+*>       distance out (FLOAT-LONG, 0 for no push), slime out (BINARY-LONG)
+*>       Step 1: the push of 30 part 3 section 8.1 for a box (direction: the movement direction; slime 1 when the moved state is a
+*>       slime block and the box meets the searched area: the caller sets the velocity along the direction's axis to its step), or
+*>       of the lid's swept slab (51 section 3.8.8). Step 2, a retracting source piston only, with the box after the push: the
+*>       base rule of section 8.4 (direction: the opposite of the movement direction).
+*>   MOVING-PISTON-BOXES USING MV-RECORD, mode (1 the measured state of 7.5 step 3, 2 the collision related state of 8.1), boxes out
+*>       (count, then boxes in thousandths of a pixel, not shifted): a piston head by the facing (51 rule R-E26) or the moved state's shape.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVING-TICK.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-STEP                FLOAT-SHORT VALUE 0.1.
+ 01 WS-V                   FLOAT-SHORT.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ 01 L-ENDED                BINARY-LONG.
+ 01 L-NOTICE               BINARY-LONG.
+ PROCEDURE DIVISION USING MV-RECORD L-ENDED L-NOTICE.
+     MOVE 0 TO L-ENDED L-NOTICE
+     MOVE MV-PROGRESS TO MV-PROGRESS-OLD
+     IF MV-KIND = MV-KIND-PISTON
+         IF MV-PROGRESS-OLD >= 1
+             MOVE 1 TO L-ENDED L-NOTICE
+         ELSE
+             COMPUTE MV-PROGRESS = MV-PROGRESS + 0.5
+             IF MV-PROGRESS >= 1
+                 MOVE 1 TO MV-PROGRESS
+             END-IF
+         END-IF
+         GOBACK
+     END-IF
+     EVALUATE MV-STATUS
+         WHEN 0
+             MOVE 0 TO MV-PROGRESS
+         WHEN 1
+             COMPUTE WS-V = MV-PROGRESS + WS-STEP
+             MOVE WS-V TO MV-PROGRESS
+             IF MV-PROGRESS-OLD = 0
+                 MOVE 1 TO L-NOTICE
+             END-IF
+             IF MV-PROGRESS >= 1
+                 MOVE 2 TO MV-STATUS
+                 MOVE 1 TO MV-PROGRESS
+                 MOVE 1 TO L-NOTICE L-ENDED
+             END-IF
+         WHEN 2
+             MOVE 1 TO MV-PROGRESS
+         WHEN OTHER
+             COMPUTE WS-V = MV-PROGRESS - WS-STEP
+             MOVE WS-V TO MV-PROGRESS
+             IF MV-PROGRESS-OLD = 1
+                 MOVE 1 TO L-NOTICE
+             END-IF
+             IF MV-PROGRESS <= 0
+                 MOVE 0 TO MV-STATUS
+                 MOVE 0 TO MV-PROGRESS
+                 MOVE 1 TO L-NOTICE L-ENDED
+             END-IF
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM MOVING-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVING-PISTON-BOXES.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-HEAD                BINARY-LONG.
+ 01 WS-SHORT               BINARY-LONG.
+ 01 WS-REST                FLOAT-SHORT.
+ 01 WS-AXIS                BINARY-LONG.
+ 01 WS-POSITIVE            BINARY-LONG.
+ 01 WS-SHAPE               BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ 01 L-MODE                 BINARY-LONG.
+ 01 L-BOXES.
+    05 L-N                 BINARY-LONG.
+    05 L-BOX OCCURS 16 TIMES.
+       10 L-V              BINARY-LONG OCCURS 6 TIMES.
+ PROCEDURE DIVISION USING MV-RECORD L-MODE L-BOXES.
+     MOVE 0 TO L-N WS-HEAD WS-SHORT
+     IF L-MODE = 1
+         IF MV-SOURCE = 1
+             MOVE 1 TO WS-HEAD
+*>           short = (extending is not equal to (1 - progress < 0.25)), in floats.
+             COMPUTE WS-REST = 1 - MV-PROGRESS
+             IF (MV-EXTENDING = 1 AND NOT WS-REST < 0.25) OR (MV-EXTENDING = 0 AND WS-REST < 0.25)
+                 MOVE 1 TO WS-SHORT
+             END-IF
+         END-IF
+     ELSE
+         CALL "PST-BLOCK-KIND" USING MV-STATE WS-KIND
+         IF MV-EXTENDING = 0 AND MV-SOURCE = 1 AND (WS-KIND = 3 OR WS-KIND = 4)
+             MOVE 1 TO WS-HEAD
+             IF MV-PROGRESS > 0.25
+                 MOVE 1 TO WS-SHORT
+             END-IF
+         END-IF
+     END-IF
+     IF WS-HEAD = 0
+         CALL "BSH-COLL-ID" USING MV-STATE WS-SHAPE
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > BSH-N(WS-SHAPE + 1) OR WS-I > 15
+             ADD 1 TO L-N
+             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 6
+                 MOVE BSH-V(WS-SHAPE + 1, WS-I, WS-A) TO L-V(L-N, WS-A)
+             END-PERFORM
+         END-PERFORM
+         GOBACK
+     END-IF
+*>   The head (51 rule R-E26): the platform 4 thick on the facing side, the arm 4 by 4 behind it, 16 long, or 12 when short.
+     MOVE 3 TO WS-AXIS
+     IF MV-FACING < 2
+         MOVE 2 TO WS-AXIS
+     END-IF
+     IF MV-FACING > 3
+         MOVE 1 TO WS-AXIS
+     END-IF
+     COMPUTE WS-POSITIVE = FUNCTION MOD(MV-FACING, 2)
+     MOVE 2 TO L-N
+     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+         MOVE 0 TO L-V(1, WS-A)
+         MOVE 16000 TO L-V(1, WS-A + 3)
+         MOVE 6000 TO L-V(2, WS-A)
+         MOVE 10000 TO L-V(2, WS-A + 3)
+     END-PERFORM
+     IF WS-POSITIVE = 1
+         MOVE 12000 TO L-V(1, WS-AXIS)
+         COMPUTE L-V(2, WS-AXIS) = WS-SHORT * 4000 - 4000
+         MOVE 12000 TO L-V(2, WS-AXIS + 3)
+     ELSE
+         MOVE 4000 TO L-V(1, WS-AXIS + 3)
+         MOVE 4000 TO L-V(2, WS-AXIS)
+         COMPUTE L-V(2, WS-AXIS + 3) = 20000 - WS-SHORT * 4000
+     END-IF
+     GOBACK.
+ END PROGRAM MOVING-PISTON-BOXES.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVING-SHAPE.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-MDIR                BINARY-LONG.
+ 01 WS-AXIS                BINARY-LONG.
+ 01 WS-POSITIVE            BINARY-LONG.
+ 01 WS-EP                  FLOAT-SHORT.
+ 01 WS-SHIFT               BINARY-LONG.
+ 01 WS-TENTHS              BINARY-LONG.
+ 01 WS-MODE                BINARY-LONG VALUE 1.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-BOXES.
+    05 WS-N                BINARY-LONG.
+    05 WS-BOX OCCURS 16 TIMES.
+       10 WS-V             BINARY-LONG OCCURS 6 TIMES.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ 01 L-NOCLIP               BINARY-LONG.
+ 01 L-SHAPE                BINARY-LONG.
+ PROCEDURE DIVISION USING MV-RECORD L-NOCLIP L-SHAPE.
+     MOVE 0 TO L-SHAPE
+     IF MV-KIND = MV-KIND-SHULKER
+         COMPUTE WS-TENTHS ROUNDED = MV-PROGRESS * 10
+         CALL "BSH-SHULKER" USING MV-FACING WS-TENTHS L-SHAPE
+         GOBACK
+     END-IF
+     MOVE 3 TO WS-AXIS
+     IF MV-FACING < 2
+         MOVE 2 TO WS-AXIS
+     END-IF
+     IF MV-FACING > 3
+         MOVE 1 TO WS-AXIS
+     END-IF
+     COMPUTE WS-POSITIVE = FUNCTION MOD(MV-FACING, 2)
+     MOVE MV-FACING TO WS-MDIR
+     IF MV-EXTENDING = 0
+         COMPUTE WS-MDIR = MV-FACING + 1 - 2 * WS-POSITIVE
+     END-IF
+     INITIALIZE BSC-SHAPE
+*>   The base (7.5 step 1): the extended base of a retracting source piston, 12 thick, flush with the back (51 rule R-E25).
+     CALL "PST-BLOCK-KIND" USING MV-STATE WS-KIND
+     IF MV-EXTENDING = 0 AND MV-SOURCE = 1 AND (WS-KIND = 3 OR WS-KIND = 4)
+         MOVE 1 TO BSC-N
+         MOVE 16000 TO BSC-V(1, 4) BSC-V(1, 5) BSC-V(1, 6)
+         IF WS-POSITIVE = 1
+             MOVE 12000 TO BSC-V(1, WS-AXIS + 3)
+         ELSE
+             MOVE 4000 TO BSC-V(1, WS-AXIS)
+         END-IF
+     END-IF
+     IF NOT (MV-PROGRESS < 1 AND L-NOCLIP = WS-MDIR)
+         CALL "MOVING-PISTON-BOXES" USING MV-RECORD WS-MODE WS-BOXES
+         IF MV-EXTENDING = 1
+             COMPUTE WS-EP = MV-PROGRESS - 1
+         ELSE
+             COMPUTE WS-EP = 1 - MV-PROGRESS
+         END-IF
+         COMPUTE WS-SHIFT ROUNDED = (2 * WS-POSITIVE - 1) * WS-EP * 16000
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N OR BSC-N >= BSH-MAX-BOXES
+             ADD 1 TO BSC-N
+             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 6
+                 MOVE WS-V(WS-I, WS-A) TO BSC-V(BSC-N, WS-A)
+             END-PERFORM
+             ADD WS-SHIFT TO BSC-V(BSC-N, WS-AXIS) BSC-V(BSC-N, WS-AXIS + 3)
+         END-PERFORM
+     END-IF
+     IF BSC-N > 0
+         CALL "BSH-INTERN" USING L-SHAPE
+     END-IF
+     GOBACK.
+ END PROGRAM MOVING-SHAPE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVING-PUSH.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-FAXIS               BINARY-LONG.
+ 01 WS-FPOS                BINARY-LONG.
+ 01 WS-MA                  BINARY-LONG.
+ 01 WS-W1                  BINARY-LONG.
+ 01 WS-W0                  BINARY-LONG.
+ 01 WS-BACK                BINARY-LONG.
+ 01 WS-DELTA               FLOAT-LONG VALUE 0.5.
+ 01 WS-EP                  FLOAT-LONG.
+ 01 WS-P                   FLOAT-LONG.
+ 01 WS-POLD                FLOAT-LONG.
+ 01 WS-CELL.
+    05 WS-C                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-OFF.
+    05 WS-O                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-SEARCH.
+    05 WS-S                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-AREA.
+    05 WS-AB               FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-CUT.
+    05 WS-INT              FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-LO                  FLOAT-LONG.
+ 01 WS-HI                  FLOAT-LONG.
+ 01 WS-MV                  FLOAT-LONG.
+ 01 WS-MAXPUSH             FLOAT-LONG.
+ 01 WS-D1                  FLOAT-LONG.
+ 01 WS-D2                  FLOAT-LONG.
+ 01 WS-DIFF                FLOAT-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ 01 WS-MODE                BINARY-LONG VALUE 2.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-BOXES.
+    05 WS-N                BINARY-LONG.
+    05 WS-BOX OCCURS 16 TIMES.
+       10 WS-V             BINARY-LONG OCCURS 6 TIMES.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ 01 L-STEP                 BINARY-LONG.
+ 01 L-BOX.
+    05 L-E                 FLOAT-LONG OCCURS 6 TIMES.
+ 01 L-DIR                  BINARY-LONG.
+ 01 L-DIST                 FLOAT-LONG.
+ 01 L-SLIME                BINARY-LONG.
+ PROCEDURE DIVISION USING MV-RECORD L-STEP L-BOX L-DIR L-DIST L-SLIME.
+     MOVE 0 TO L-DIST L-SLIME
+     MOVE MV-FACING TO L-DIR
+     MOVE 3 TO WS-FAXIS
+     IF MV-FACING < 2
+         MOVE 2 TO WS-FAXIS
+     END-IF
+     IF MV-FACING > 3
+         MOVE 1 TO WS-FAXIS
+     END-IF
+     COMPUTE WS-FPOS = FUNCTION MOD(MV-FACING, 2)
+     MOVE MV-X TO WS-C(1)
+     MOVE MV-Y TO WS-C(2)
+     MOVE MV-Z TO WS-C(3)
+     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+         COMPUTE WS-C(WS-A + 3) = WS-C(WS-A) + 1
+     END-PERFORM
+     IF MV-KIND = MV-KIND-SHULKER
+*>       The swept slab (51 section 3.8.8): beyond the cell's face on the lid side, between the stored previous progress and progress.
+         MOVE MV-PROGRESS TO WS-P
+         MOVE MV-PROGRESS-OLD TO WS-POLD
+         IF L-STEP = 1 AND WS-P > WS-POLD
+             MOVE WS-CELL TO WS-AREA
+             IF WS-FPOS = 1
+                 COMPUTE WS-AB(WS-FAXIS) = WS-C(WS-FAXIS + 3) + WS-POLD
+                 COMPUTE WS-AB(WS-FAXIS + 3) = WS-C(WS-FAXIS + 3) + WS-P
+             ELSE
+                 COMPUTE WS-AB(WS-FAXIS) = WS-C(WS-FAXIS) - WS-P
+                 COMPUTE WS-AB(WS-FAXIS + 3) = WS-C(WS-FAXIS) - WS-POLD
+             END-IF
+             MOVE 1 TO WS-HIT
+             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                 IF WS-AB(WS-A) >= L-E(WS-A + 3) OR WS-AB(WS-A + 3) <= L-E(WS-A)
+                     MOVE 0 TO WS-HIT
+                 END-IF
+             END-PERFORM
+             IF WS-HIT = 1
+                 COMPUTE L-DIST = WS-P - WS-POLD + 0.01
+             END-IF
+         END-IF
+         GOBACK
+     END-IF
+     IF MV-EXTENDING = 0
+         COMPUTE L-DIR = MV-FACING + 1 - 2 * WS-FPOS
+     END-IF
+     MOVE 3 TO WS-MA
+     IF L-DIR < 2
+         MOVE 2 TO WS-MA
+     END-IF
+     IF L-DIR > 3
+         MOVE 1 TO WS-MA
+     END-IF
+     COMPUTE WS-W1 = FUNCTION MOD(L-DIR, 2)
+     COMPUTE WS-W0 = 1 - WS-W1
+     IF L-STEP = 2
+*>       fixEntityWithinPistonBase (8.4): the unit cell of the piston, the box after the push, and the box cut to the cell.
+         IF MV-EXTENDING = 0 AND MV-SOURCE = 1
+             COMPUTE WS-BACK = L-DIR + 1 - 2 * WS-W1
+             MOVE 1 TO WS-HIT
+             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                 COMPUTE WS-INT(WS-A) = FUNCTION MAX(L-E(WS-A), WS-C(WS-A))
+                 COMPUTE WS-INT(WS-A + 3) = FUNCTION MIN(L-E(WS-A + 3), WS-C(WS-A + 3))
+                 IF WS-C(WS-A) >= L-E(WS-A + 3) OR WS-C(WS-A + 3) <= L-E(WS-A)
+                     MOVE 0 TO WS-HIT
+                 END-IF
+             END-PERFORM
+             IF WS-HIT = 1
+*>               The back direction has the movement's axis and the other sense.
+                 COMPUTE WS-D1 = WS-W0 * (WS-C(WS-MA + 3) - L-E(WS-MA)) + WS-W1 * (L-E(WS-MA + 3) - WS-C(WS-MA)) + 0.01
+                 COMPUTE WS-D2 = WS-W0 * (WS-C(WS-MA + 3) - WS-INT(WS-MA)) + WS-W1 * (WS-INT(WS-MA + 3) - WS-C(WS-MA)) + 0.01
+                 COMPUTE WS-DIFF = FUNCTION ABS(WS-D1 - WS-D2)
+                 IF WS-DIFF < 0.01
+                     COMPUTE L-DIST = FUNCTION MIN(WS-D1, WS-DELTA) + 0.01
+                 END-IF
+             END-IF
+             MOVE WS-BACK TO L-DIR
+         END-IF
+         GOBACK
+     END-IF
+     CALL "MOVING-PISTON-BOXES" USING MV-RECORD WS-MODE WS-BOXES
+     IF WS-N = 0
+         GOBACK
+     END-IF
+     MOVE MV-PROGRESS TO WS-P
+     IF MV-EXTENDING = 1
+         COMPUTE WS-EP = WS-P - 1
+     ELSE
+         COMPUTE WS-EP = 1 - WS-P
+     END-IF
+     MOVE 0 TO WS-O(1) WS-O(2) WS-O(3)
+     COMPUTE WS-O(WS-FAXIS) = (2 * WS-FPOS - 1) * WS-EP
+*>   The bounds of the shape, moved by the offset and united with the movement area: the box the entity must meet.
+     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+         MOVE 1000000 TO WS-S(WS-A)
+         MOVE -1000000 TO WS-S(WS-A + 3)
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+         PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+             COMPUTE WS-LO = WS-C(WS-A) + WS-O(WS-A) + WS-V(WS-I, WS-A) / 16000
+             COMPUTE WS-HI = WS-C(WS-A) + WS-O(WS-A) + WS-V(WS-I, WS-A + 3) / 16000
+             IF WS-LO < WS-S(WS-A)
+                 MOVE WS-LO TO WS-S(WS-A)
+             END-IF
+             IF WS-HI > WS-S(WS-A + 3)
+                 MOVE WS-HI TO WS-S(WS-A + 3)
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     COMPUTE WS-S(WS-MA + 3) = WS-S(WS-MA + 3) + WS-W1 * WS-DELTA
+     COMPUTE WS-S(WS-MA) = WS-S(WS-MA) - WS-W0 * WS-DELTA
+     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+         IF L-E(WS-A) >= WS-S(WS-A + 3) OR L-E(WS-A + 3) <= WS-S(WS-A)
+             GOBACK
+         END-IF
+     END-PERFORM
+     CALL "PST-BLOCK-KIND" USING MV-STATE WS-KIND
+     IF WS-KIND = 1
+         MOVE 1 TO L-SLIME
+     END-IF
+     MOVE 0 TO WS-MAXPUSH
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N OR WS-MAXPUSH >= WS-DELTA
+         PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+             COMPUTE WS-AB(WS-A) = WS-C(WS-A) + WS-O(WS-A) + WS-V(WS-I, WS-A) / 16000
+             COMPUTE WS-AB(WS-A + 3) = WS-C(WS-A) + WS-O(WS-A) + WS-V(WS-I, WS-A + 3) / 16000
+         END-PERFORM
+*>       The movement area of the box (PistonMath.getMovementArea): the slab beyond the face the movement leaves, one progress step deep.
+         COMPUTE WS-LO = WS-W1 * WS-AB(WS-MA + 3) + WS-W0 * (WS-AB(WS-MA) - WS-DELTA)
+         COMPUTE WS-HI = WS-W1 * (WS-AB(WS-MA + 3) + WS-DELTA) + WS-W0 * WS-AB(WS-MA)
+         MOVE WS-LO TO WS-AB(WS-MA)
+         MOVE WS-HI TO WS-AB(WS-MA + 3)
+         MOVE 1 TO WS-HIT
+         PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+             IF WS-AB(WS-A) >= L-E(WS-A + 3) OR WS-AB(WS-A + 3) <= L-E(WS-A)
+                 MOVE 0 TO WS-HIT
+             END-IF
+         END-PERFORM
+         IF WS-HIT = 1
+             COMPUTE WS-MV = WS-W1 * (WS-AB(WS-MA + 3) - L-E(WS-MA)) + WS-W0 * (L-E(WS-MA + 3) - WS-AB(WS-MA))
+             IF WS-MV > WS-MAXPUSH
+                 MOVE WS-MV TO WS-MAXPUSH
+             END-IF
+         END-IF
+     END-PERFORM
+     IF WS-MAXPUSH > 0
+         COMPUTE L-DIST = FUNCTION MIN(WS-MAXPUSH, WS-DELTA) + 0.01
+     END-IF
+     GOBACK.
+ END PROGRAM MOVING-PUSH.

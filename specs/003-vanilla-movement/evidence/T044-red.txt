@@ -1,0 +1,12 @@
+$ python3 tools/runtests.py --build build --only contract_moving_blocks_content content
+tests/contract_moving_blocks_content.cob:15: error: PSTATE: No such file or directory
+tests/contract_moving_blocks_content.cob:326: error: 'PS-NPUSH' is not defined
+tests/contract_moving_blocks_content.cob:327: error: 'PS-P-X' is not defined
+tests/contract_moving_blocks_content.cob:329: error: 'PS-P-Y' is not defined
+tests/contract_moving_blocks_content.cob:331: error: 'PS-P-Z' is not defined
+tests/contract_moving_blocks_content.cob:335: error: 'PS-NDEST' is not defined
+tests/contract_moving_blocks_content.cob:336: error: 'PS-D-X' is not defined
+tests/contract_moving_blocks_content.cob:338: error: 'PS-D-Y' is not defined
+tests/contract_moving_blocks_content.cob:340: error: 'PS-D-Z' is not defined
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/content /Users/stefanrusek/Code/cobolcraft-move003/build/content/tests/contract_moving_blocks_content BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status 1

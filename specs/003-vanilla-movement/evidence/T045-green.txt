@@ -1,0 +1,7 @@
+The content contract test links only when the entries of T045 to T049 all exist; the two runs below were made with all of them in place.
+$ python3 tools/runtests.py --build build --only contract_moving_blocks_content content
+passed 30 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only acc_f2us12_redstone_piston --only acc_f2us12_redstone_piston2 --only acc_f2us12_redstone_piston3 --only acc_wrapb_piston_push --only acc_wrapb_piston_save --only test_be_31_1_13 --only test_redstone_30_3_1 ... --only test_redstone_30_3_11 core   (17 test programs)
+passed 291 failed 0
+exit status 0

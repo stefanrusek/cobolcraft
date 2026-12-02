@@ -7,6 +7,7 @@
 *> block two cells ahead is a moving block still extending that is under half way, was ticked this very game tick, or the level is inside its tick.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY CTMWORLD.
  COPY CBLOCKS.
  COPY BESTATE.
  COPY CORESTATE.
@@ -44,7 +45,8 @@
      CALL "PST-NEIGHBOR-SIGNAL" USING L-DIM L-X L-Y L-Z LS-FACING LS-POWERED
      MOVE CB-S-BLOCK(L-STATE + 1) TO LS-BLOCK
      IF LS-POWERED = 1 AND LS-EXT = 0
-         CALL "PST-RESOLVE" USING L-DIM L-X L-Y L-Z LS-FACING LS-ONE LS-OK
+         CALL "PLAYER-MOTION-WORLD" USING L-DIM MW-WORLD
+         CALL "PST-RESOLVE" USING MW-WORLD L-X L-Y L-Z LS-FACING LS-ONE LS-OK
          IF LS-OK = 1
              CALL "BE-ADD" USING L-DIM L-X L-Y L-Z LS-BLOCK LS-ZERO LS-FACING
          END-IF
@@ -149,12 +151,23 @@
  01 LS-RESULT              BINARY-LONG.
  01 LS-BLOCK               BINARY-LONG.
  01 LS-ONE                 BINARY-LONG VALUE 1.
+ 01 LS-ENDED               BINARY-LONG.
+ 01 LS-KIND-PISTON         BINARY-LONG VALUE 1.
+ 01 LS-NOTICE              BINARY-LONG.
+ COPY CTMOVING.
  LINKAGE SECTION.
  01 L-INDEX                BINARY-LONG.
  PROCEDURE DIVISION USING L-INDEX.
      MOVE CW-TICKS TO BE-TIME2(L-INDEX)
-     MOVE BE-PROGRESS(L-INDEX) TO BE-PROGRESS-OLD(L-INDEX)
-     IF BE-PROGRESS-OLD(L-INDEX) >= 1
+*>   The entities are pushed before the progress rises (8.1); the progress arithmetic is MOVING-TICK (content/src/moving-blocks.cob).
+     IF BE-PROGRESS(L-INDEX) < 1
+         CALL "PST-PUSH-ENTITIES" USING L-INDEX
+     END-IF
+     CALL "BE-MOVING-RECORD" USING L-INDEX LS-KIND-PISTON MV-RECORD
+     CALL "MOVING-TICK" USING MV-RECORD LS-ENDED LS-NOTICE
+     MOVE MV-PROGRESS TO BE-PROGRESS(L-INDEX)
+     MOVE MV-PROGRESS-OLD TO BE-PROGRESS-OLD(L-INDEX)
+     IF LS-ENDED = 1
          MOVE BE-DIM(L-INDEX) TO LS-DIM
          MOVE BE-X(L-INDEX) TO LS-X
          MOVE BE-Y(L-INDEX) TO LS-Y
@@ -178,12 +191,6 @@
                  CALL "BU-NEIGHBOR-SIMPLE" USING LS-DIM LS-X LS-Y LS-Z LS-BLOCK
              END-IF
          END-IF
-     ELSE
-         CALL "PST-PUSH-ENTITIES" USING L-INDEX
-         COMPUTE BE-PROGRESS(L-INDEX) = BE-PROGRESS(L-INDEX) + 0.5
-         IF BE-PROGRESS(L-INDEX) >= 1
-             MOVE 1 TO BE-PROGRESS(L-INDEX)
-         END-IF
      END-IF
      GOBACK.
  END PROGRAM PST-MBE-TICK.
@@ -194,6 +201,7 @@
 *> extension (type 0) is cancelled; both answer false (no packet). Type 0 moves the blocks, writes the extended base (flags 67), plays block.piston.extend and answers true. Types 1 and 2 retract.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY CTMWORLD.
  COPY CBLOCKS.
  COPY BESTATE.
  COPY RSLIVE.
@@ -328,7 +336,8 @@
                      COMPUTE LS-OPP = LS-FACING + 1 - 2 * FUNCTION MOD(LS-FACING, 2)
                      MOVE 0 TO LS-PUSHABLE
                      IF L-TYPE = 1 AND LS-TSTATE NOT = 0
-                         CALL "PST-PUSHABLE" USING L-DIM LS-TX LS-TY LS-TZ LS-OPP LS-ZERO LS-FACING LS-PUSHABLE
+                         CALL "PLAYER-MOTION-WORLD" USING L-DIM MW-WORLD
+                         CALL "PST-PUSHABLE" USING MW-WORLD LS-TX LS-TY LS-TZ LS-OPP LS-ZERO LS-FACING LS-PUSHABLE
                      END-IF
                      IF LS-PUSHABLE = 1 AND (CB-PUSH(CB-S-BLOCK(LS-TSTATE + 1) + 1) = 0 OR LS-TCLASS = 31 OR LS-TCLASS = 32)
                          CALL "PST-MOVE" USING L-DIM L-X L-Y L-Z LS-FACING LS-ZERO LS-OK
