@@ -540,9 +540,10 @@
          END-EVALUATE
          MOVE WS-DESIRED TO PL-POSE
      END-IF
-*>   The crouching flag of the next tick: not flying, the crouching box fits and (shift, or the standing box does not fit).
+*>   The crouching flag of the next tick (59 section 2.2 step 11, with this tick's shift as its old shift): not flying, not swimming,
+*>   the crouching box fits and (shift, or the standing box does not fit). PHYS-MOVE-INPUT (physics-input.cob) slows the input by it.
      MOVE 0 TO PL-SNEAK-FLAG
-     IF PL-FLYING = 0 AND WS-CROUCH-FITS = 1 AND (L-SHIFT = 1 OR WS-STAND-FITS = 0)
+     IF PL-FLYING = 0 AND PL-SWIMMING = 0 AND WS-CROUCH-FITS = 1 AND (L-SHIFT = 1 OR WS-STAND-FITS = 0)
          MOVE 1 TO PL-SNEAK-FLAG
      END-IF
 *>   Moving slowly is also visual crawling: the swimming pose out of the water (53 section 3.3).
