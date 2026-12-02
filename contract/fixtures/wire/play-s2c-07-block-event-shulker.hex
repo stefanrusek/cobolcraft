@@ -1,0 +1,13 @@
+# Fixture: Block Event of a shulker box that is opened
+# Phase: play. Direction: clientbound (S->C). Packet id 0x07 (7).
+# Feature 003 task T018. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 1, row Block Event.
+# Doc refs: 05a 0x07; 00 section 4.1 (Position); 31 part 1 section 8.3 (block event id 1 carries the number of openers);
+#   24 part 6 (block shulker_box, block id 735).
+# Stated inputs: location (10, 64, 22); param 0 = 1 (set open count); param 1 = 1 (one opener); block registry id 735
+#   (shulker_box).
+
+07                                               # packet id: VarInt 0x07 (7) Block Event
+00 00 02 80 00 01 60 40                          # Location: Position (10, 64, 22)
+01                                               # Param 0: UByte 1 (event id 1, set open count)
+01                                               # Param 1: UByte 1 (open count 1)
+df 05                                            # Block: VarInt 735 (shulker_box)

@@ -1,0 +1,27 @@
+# Fixture: Explode with a player knockback
+# Phase: play. Direction: clientbound (S->C). Packet id 0x24 (36).
+# Feature 003 task T018. 09 section 3.6 row: Explode with a player knockback.
+# Doc refs: 05a 0x24 (Explode), Particle, SoundEventInline; 05b (Holder<sound_event>: VarInt 0, then the inline sound event);
+#   46 section 5.1 (particle explosion_emitter 29); 59 section 13.5 ("Worked: explosion"); 00 section 2.
+# Stated inputs: centre (0.0, 0.0, 0.0); radius 4.0; block count 0; knockback present (0.463435, 0.1876912, 0.0);
+#   explosion particle explosion_emitter (29, no options); explosion sound inline minecraft:entity.generic.explode with no
+#   fixed range; no block particles; play sound true (particle, sound and counts are the fixture's choice).
+
+24                                               # packet id: VarInt 0x24 (36) Explode
+00 00 00 00 00 00 00 00                          # Center.X: Double 0.0
+00 00 00 00 00 00 00 00                          # Center.Y: Double 0.0
+00 00 00 00 00 00 00 00                          # Center.Z: Double 0.0
+40 80 00 00                                      # Radius: Float 4.0 (IEEE-754 binary32 40800000)
+00 00 00 00                                      # Block count: Int 0
+01                                               # Player knockback: present
+3f dd a8 eb 46 34 97 b7                          # Player knockback.X: Double 0.463435 (IEEE-754 binary64 3fdda8eb463497b7)
+3f c8 06 43 e6 df 9d 8a                          # Player knockback.Y: Double 0.1876912 (IEEE-754 binary64 3fc80643e6df9d8a)
+00 00 00 00 00 00 00 00                          # Player knockback.Z: Double 0.0
+1d                                               # Explosion particle: Particle type VarInt 29 explosion_emitter (no options)
+00                                               # Explosion sound: Holder VarInt 0 (an inline sound event follows)
+20 6d 69 6e 65 63 72 61 66 74 3a 65 6e 74 69 74  # Explosion sound: Identifier minecraft:entity.generic.explode
+79 2e 67 65 6e 65 72 69 63 2e 65 78 70 6c 6f 64  #   (continued)
+65                                               #   (continued)
+00                                               # Explosion sound: fixed range absent
+00                                               # Block particles: VarInt count 0
+01                                               # Play sound: Boolean true

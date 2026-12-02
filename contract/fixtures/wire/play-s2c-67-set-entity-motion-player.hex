@@ -1,0 +1,17 @@
+# Fixture: Set Entity Motion about the receiving player itself
+# Phase: play. Direction: clientbound (S->C). Packet id 0x67 (103).
+# Feature 003 task T018. 09 section 3.6 row: Set Entity Motion with the receiving player's own entity id.
+# Doc refs: 05b 0x67 (VarInt entity id, LpVec3); 00 section 4.6 (LpVec3 writing rules); 59 section 13.5 ("Worked: mob hit
+#   (default knockback from the east) on a standing player").
+# Stated inputs: entity id 1 (the player's own, the fixture's choice); the server velocity (-0.2184, 0.275184, 0.0).
+# LpVec3 derivation (00 section 4.6): m = 0.275184, scale = ceil(m) = 1 (no continuation);
+#   qX = round((-0.2184 * 0.5 + 0.5) * 32766) = 12805; qY = round((0.275184 * 0.5 + 0.5) * 32766) = 20891; qZ = 16383;
+#   packed = 1 | qX << 3 | qY << 18 | qZ << 33 = 0x7fff466d9029.
+# Decoded by the 00 section 4.6 read rule: (-0.2183971, 0.2751633, 0.0000000) (59 section 13.5 states the packet as
+#   (-0.2183971, 0.2751633, 0)).
+
+67                                               # packet id: VarInt 0x67 (103) Set Entity Motion
+01                                               # Entity id: VarInt 1 (the player's own)
+29                                               # Velocity: LpVec3 byte 0 = packed bits 0-7 (scale 1 in bits 0-1, no continuation bit 2)
+90                                               # Velocity: LpVec3 byte 1 = packed bits 8-15
+7f ff 46 6d                                      # Velocity: LpVec3 Int = packed bits 16-47 (big-endian)

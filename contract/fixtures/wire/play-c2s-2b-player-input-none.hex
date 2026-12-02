@@ -1,0 +1,8 @@
+# Fixture: Player Input, no key held
+# Phase: play. Direction: serverbound (C->S). Packet id 0x2B (43).
+# Feature 003 task T019. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Player Input.
+# Doc refs: 05c 0x2B (Input: Byte bit flags); 53 section 10.1.
+# Stated inputs: no key held (0x00), as sent when the shift key is released.
+
+2b                                               # packet id: VarInt 0x2B (43) Player Input
+00                                               # Input: Byte 0x00 (no key)
