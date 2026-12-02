@@ -20,6 +20,9 @@
      MOVE "minecraft:fences" TO WS-TAG
      MOVE "oak_fence" TO WS-KEY
      CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:causes_suffocation" TO WS-TAG
+     MOVE "stone" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
      CALL "BSH-BUILD"
      MOVE SPACES TO WS-PROPS
      MOVE "stone" TO WS-KEY

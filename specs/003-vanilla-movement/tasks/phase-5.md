@@ -11,8 +11,8 @@ Player Abilities); [data-model.md](../data-model.md) sections 1 and 2; research 
 (lines 674 to 744 at `aba05242`: the sprint per frame), `client/src/physics.cob` (`PHYS-INPUT`, `PHYS-FOV`,
 `PHYS-POSE`), `client/src/physics-input.cob`, `content/src/motion-move.cob`, `motion-travel.cob`.
 
-- [ ] T117 [US1] Test: Write `content/tests/test_motion_examples_pushout.cob`: the push out of suffocating blocks of 59 §4.4 (the direction chosen, the velocity set) through `content/tests/MOWORLD.cpy`. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T117-red.txt`
-- [ ] T118 [US1] Impl: Add program `MOTION-PUSH-OUT` to `content/src/motion-travel.cob` (59 §4.4, the suffocating bit of `BSH-FLAGS`) so that `test_motion_examples_pushout` passes; log `evidence/T118-green.txt`
+- [X] T117 [US1] Test: Write `content/tests/test_motion_examples_pushout.cob`: the push out of suffocating blocks of 59 §4.4 (the direction chosen, the velocity set) through `content/tests/MOWORLD.cpy`. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T117-red.txt`
+- [X] T118 [US1] Impl: Add program `MOTION-PUSH-OUT` to `content/src/motion-travel.cob` (59 §4.4, the suffocating bit of `BSH-FLAGS`) so that `test_motion_examples_pushout` passes; log `evidence/T118-green.txt`
 - [ ] T119 [US1] Test: Write `content/tests/test_motion_examples_edge.cob`: the edge rule of 59 §8.1 for a sneaking Player on the ground (the examples of 53 §5.4) and the minor horizontal collision of 59 §5.4. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T119-red.txt`
 - [ ] T120 [US1] Impl: Add the edge rule to `MOTION-MOVE` (`content/src/motion-move.cob`, mover kind "own" only) so that the edge cases pass; log `evidence/T120-green.txt`
 - [ ] T121 [US1] Impl: Set the minor-collision result of 59 §5.4 in `MOTION-MOVE` so that the minor collision cases pass; log `evidence/T121-green.txt`

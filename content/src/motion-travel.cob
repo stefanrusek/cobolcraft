@@ -531,6 +531,151 @@
  END PROGRAM MOTION-RELATIVE.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-PUSH-OUT.
+*> USING the motion state, the world access: the push out of suffocating blocks of 59 section 4.4 (step 14 of 59 section 2.2). Four
+*> probes at (x - w, z + w), (x - w, z - w), (x + w, z - w), (x + w, z + w) with w = the box width x 0.35. A probe whose cell
+*> suffocates (MOTION-SUFFOCATES) takes, among WEST, EAST, NORTH and SOUTH in that order, the side with a neighbour cell that does
+*> not suffocate and the strictly smallest distance (the probe's offset in the cell, 1 - offset for EAST and SOUTH), and sets the
+*> velocity on that side's axis to -0.1 (WEST, NORTH) or 0.1 (EAST, SOUTH); the other components are kept.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-SIGNS.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE 1.
+ 01 FILLER REDEFINES WS-SIGNS.
+    05 WS-PROBE            OCCURS 4 TIMES.
+       10 WS-SX            PIC S9.
+       10 WS-SZ            PIC S9.
+ 01 WS-SIDES.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 1.
+ 01 FILLER REDEFINES WS-SIDES.
+    05 WS-SIDE             OCCURS 4 TIMES.
+       10 WS-NX            PIC S9.
+       10 WS-NZ            PIC S9.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-W                   FLOAT-LONG.
+ 01 WS-TOP                 FLOAT-LONG.
+ 01 WS-PX                  FLOAT-LONG.
+ 01 WS-PZ                  FLOAT-LONG.
+ 01 WS-OX                  FLOAT-LONG.
+ 01 WS-OZ                  FLOAT-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-BEST                FLOAT-LONG.
+ 01 WS-PUSH                FLOAT-LONG VALUE 0.1.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-QX                  BINARY-LONG.
+ 01 WS-QZ                  BINARY-LONG.
+ 01 WS-P                   BINARY-LONG.
+ 01 WS-S                   BINARY-LONG.
+ 01 WS-PICK                BINARY-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     COMPUTE WS-W = WS-HALF * 2 * 0.35
+     COMPUTE WS-TOP = MO-Y + WS-HEIGHT
+     PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 4
+         COMPUTE WS-PX = MO-X + WS-SX(WS-P) * WS-W
+         COMPUTE WS-PZ = MO-Z + WS-SZ(WS-P) * WS-W
+         COMPUTE WS-CX = FUNCTION INTEGER(WS-PX)
+         COMPUTE WS-CZ = FUNCTION INTEGER(WS-PZ)
+         CALL "MOTION-SUFFOCATES" USING MW-WORLD WS-CX WS-CZ MO-Y WS-TOP WS-HIT
+         IF WS-HIT = 1
+             COMPUTE WS-OX = WS-PX - WS-CX
+             COMPUTE WS-OZ = WS-PZ - WS-CZ
+             MOVE 0 TO WS-PICK
+             PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > 4
+                 COMPUTE WS-QX = WS-CX + WS-NX(WS-S)
+                 COMPUTE WS-QZ = WS-CZ + WS-NZ(WS-S)
+                 CALL "MOTION-SUFFOCATES" USING MW-WORLD WS-QX WS-QZ MO-Y WS-TOP WS-HIT
+                 IF WS-HIT = 0
+                     EVALUATE WS-S
+                         WHEN 1
+                             MOVE WS-OX TO WS-DIST
+                         WHEN 2
+                             COMPUTE WS-DIST = 1 - WS-OX
+                         WHEN 3
+                             MOVE WS-OZ TO WS-DIST
+                         WHEN OTHER
+                             COMPUTE WS-DIST = 1 - WS-OZ
+                     END-EVALUATE
+                     IF WS-PICK = 0 OR WS-DIST - WS-BEST < 0
+                         MOVE WS-S TO WS-PICK
+                         MOVE WS-DIST TO WS-BEST
+                     END-IF
+                 END-IF
+             END-PERFORM
+             EVALUATE WS-PICK
+                 WHEN 1
+                     COMPUTE MO-VX = 0 - WS-PUSH
+                 WHEN 2
+                     MOVE WS-PUSH TO MO-VX
+                 WHEN 3
+                     COMPUTE MO-VZ = 0 - WS-PUSH
+                 WHEN 4
+                     MOVE WS-PUSH TO MO-VZ
+             END-EVALUATE
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-PUSH-OUT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SUFFOCATES.
+*> USING the world access, block x, z (BINARY-LONG), bottom y, top y (FLOAT-LONG), hit out: 1 when the column of the cell (x, z)
+*> from the bottom to the top, shrunk by 1.0E-7, holds a suffocating block (the bit BSH-FLAG-SUFFOCATE of BSH-FLAGS, set for the
+*> full cubes of the blocks of the predicate of 24; 59 section 4.4 step 1). A cell that is not loaded does not suffocate.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-EPSILON             FLOAT-LONG VALUE 0.0000001.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMWORLD.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-BOTTOM               FLOAT-LONG.
+ 01 L-TOP                  FLOAT-LONG.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING MW-WORLD L-X L-Z L-BOTTOM L-TOP L-HIT.
+     MOVE 0 TO L-HIT
+     COMPUTE WS-Y0 = FUNCTION INTEGER(L-BOTTOM + WS-EPSILON)
+     COMPUTE WS-Y1 = FUNCTION INTEGER(L-TOP - WS-EPSILON)
+     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1 OR L-HIT = 1
+         CALL "MOTION-CELL-STATE" USING MW-WORLD L-X WS-Y L-Z WS-STATE WS-LOADED
+         IF WS-LOADED = 1
+             COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-SUFFOCATE
+             IF FUNCTION MOD(WS-Q, 2) = 1
+                 MOVE 1 TO L-HIT
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-SUFFOCATES.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-CLEANUP.
 *> USING the motion state, the world access (not read): the velocity clean-up of 59 section 4.3 for a player: MO-VX and MO-VZ both
 *> become 0 when vx^2 + vz^2 is under 9.0E-6, MO-VY becomes 0 when its size is under 0.003. Both comparisons are strict and are
