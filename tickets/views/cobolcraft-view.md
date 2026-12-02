@@ -112,6 +112,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0099](../CC-0099-fireflies-rise-from-firefly-bushes.md) | Fireflies rise from firefly bushes | feature | stefanrusek |  | --- |
 | [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
 | [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
 | [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |

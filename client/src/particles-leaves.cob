@@ -3,13 +3,14 @@
 *> 42-particles-6 sections 2.1 and 3.4), the colour of a tinted leaf (42-particles-4 section 8.3; 43-tint-sources.md) and the block colliders of
 *> a particle (42-particles-1-shared-model-engine.md section 4.4). The particle itself is the library's (P4-LEAF-NEW, PFALL-TICK), made and
 *> ticked by particles-live.cob (class 8).
-*> Of the animate tick only the block step of the leaves is run: the other animateTick overrides, the fluid, marker and ambient steps of 42-6
+*> Of the animate tick only the block steps of the leaves and of the firefly bush (particles-firefly.cob) are run: the other animateTick overrides, the fluid, marker and ambient steps of 42-6
 *> section 1.2 and the dripping water of leaves in rain (42-6 section 3.4; its particle class is not wired in particles-live.cob) are not.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ANIMATE-TICK.
 *> USING CLIENT-STATE: one ClientLevel.animateTick around the player's block (42-6 section 1.2): 667 times a cell at radius 16 and a cell at
-*> radius 32, each coordinate the centre plus ri(r) - ri(r); a cell that holds a leaves block gets its block step (LEAVES-ANIMATE). Called by
+*> radius 32, each coordinate the centre plus ri(r) - ri(r); a cell that holds a leaves block gets its block step (LEAVES-ANIMATE), a cell that holds a
+*> firefly bush its own (FIREFLY-ANIMATE, particles-firefly.cob; CC-0099). Called by
 *> CL-STEP once per client tick before the particle engine tick (section 1.1). The level's random source of the cell pick is the C library's
 *> arc4random_uniform (a uniform integer below the radius; 8004 draws a tick), the block step's is PARTICLE-RANDOM. The samples lie within 31
 *> blocks of the player, so in the 5 x 5 chunks around the player's: their rows are looked up once a tick and the state of a sample is read
@@ -44,10 +45,12 @@
  01 WS-R                   BINARY-LONG.
  01 WS-CELL                BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
+ 01 WS-FIREFLY-BUSH        BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
      CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
+     CALL "FIREFLY-BUSH-ID" USING CLIENT-STATE WS-FIREFLY-BUSH
      COMPUTE WS-PX = FUNCTION INTEGER(PL-X)
      COMPUTE WS-PY = FUNCTION INTEGER(PL-Y)
      COMPUTE WS-PZ = FUNCTION INTEGER(PL-Z)
@@ -87,6 +90,9 @@
                      MOVE CE-STATE(WS-CELL) TO WS-STATE
                      IF ST-LEAF(WS-STATE + 1) = 1
                          CALL "LEAVES-ANIMATE" USING CLIENT-STATE WS-CX WS-CY WS-CZ WS-STATE
+                     END-IF
+                     IF WS-STATE > 0 AND ST-BLOCK(WS-STATE + 1) = WS-FIREFLY-BUSH
+                         CALL "FIREFLY-ANIMATE" USING CLIENT-STATE WS-CX WS-CY WS-CZ
                      END-IF
                  END-IF
              END-IF
