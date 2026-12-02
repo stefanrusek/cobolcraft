@@ -36,6 +36,8 @@ project: CobolCraft
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -107,8 +109,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
-| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -138,6 +138,8 @@ project: CobolCraft
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
