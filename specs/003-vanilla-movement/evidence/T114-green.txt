@@ -10,3 +10,6 @@ TEST acceptance bugwaterstand: the generated packs are found (set CC_GENERATED_D
 (with the variable 76 passed, 1 failed: acc_bugstep_village, feature stairs, run 4 (sneak): the sneaking Player crosses the stairs' platform edge.
 The client tick of T105 moves through MOTION-TRAVEL, and the edge rule of MOTION-MOVE is task T120 (Phase 5). T114 stays unticked until that case is seen passing.
 No case of the four programs was rewritten: no other case changed with this slice.)
+$ python3 tools/runtests.py --build build --only acc_bugstep_village convergence
+passed 65 failed 0
+exit status 0
