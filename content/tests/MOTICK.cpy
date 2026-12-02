@@ -4,8 +4,8 @@
 *>   NEW-PLAYER   a cleared motion state: walking speed 0.1 (as a float), no effects, the world access of the test world.
 *>   LAY-Z        the state WS-FLOOR in the cells (0, WS-CY, WS-Z0 .. WS-Z1).
 *>   SETTLE       two ticks without input: the first leaves the gravity in the velocity, the second lands (on ground, supporting block).
-*>   DO-TICK      one tick in the order of 59 section 2.2 steps 20 to 27 (with WS-FLUIDS 1 the fluid update of step 5, MOTION-FLUIDS,
-*>                first): flying, MOTION-FLY-INPUT with the jump key WS-HOLD-JUMP
+*>   DO-TICK      one tick in the order of 59 section 2.2 steps 20 to 27 (with WS-FLUIDS 1 the fluid update of steps 5 and 7, MOTION-FLUIDS,
+*>                and the sink of step 19, MOTION-SINK, first): flying, MOTION-FLY-INPUT with the jump key WS-HOLD-JUMP
 *>                and the shift the test set in MO-SHIFT; MOTION-CLEANUP, the input (WS-HOLD-FORWARD the forward impulse),
 *>                MOTION-JUMP, MOTION-TRAVEL; WS-TOTAL sums the z displacement.
 *>   RUN-LIST     one tick per value of WS-LIST (a "-" runs the tick without a check): the value of kind WS-KIND1 is compared
@@ -76,6 +76,9 @@
      MOVE MO-Z TO WS-PREV-Z
      IF WS-FLUIDS = 1
          CALL "MOTION-FLUIDS" USING MO-STATE MW-WORLD
+     END-IF
+     IF WS-FLUIDS = 1
+         CALL "MOTION-SINK" USING MO-STATE
      END-IF
      MOVE WS-HOLD-JUMP TO MO-JUMPING
      IF MO-FLYING = 1

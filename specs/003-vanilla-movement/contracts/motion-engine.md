@@ -40,6 +40,7 @@ The caller defines its cell program in the same source file as the program that 
 | Entry | Does | Rules |
 |---|---|---|
 | `MOTION-FLUIDS` | fluid heights, eyes, fall reset in water, currents | 29a §8; 59 §2.2 steps 5 and 7 |
+| `MOTION-SINK` | sink in water with shift held (step 19) | 59 §2.2 step 19, §6.3 |
 | `MOTION-PUSH-OUT` | pushes out of suffocating blocks | 59 §4.4 |
 | `MOTION-CLEANUP` | velocity clean-up | 59 §4.3 |
 | `MOTION-JUMP` | the jump decision, ground jump, swim up | 59 §6.1 to §6.3 |

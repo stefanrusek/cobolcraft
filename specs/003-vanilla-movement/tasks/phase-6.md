@@ -11,9 +11,9 @@ box). Documents: 59 §2.2 (steps 5 and 7, sink in water), §6.3, §7.1, §7.3 to
 `MOTION-JUMP`), `client/src/physics.cob`, `client/copy/CLSTATE.cpy` (`PL-PUSH-X`, `PL-PUSH-Z`).
 
 - [X] T141 [US1] Test: Write `content/tests/test_motion_examples_water.cob`: the fluid update of 59 §2.2 steps 5 and 7 (heights, eyes, currents of 29a §8, the fall reset in water), swim up and sink of 59 §6.3, every worked row of 59 §7.4, the swimming steering of 59 §7.7 and 53 §9.1, and the branch choice of 53 §9.2. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T141-red.txt`
-- [ ] T142 [US1] Impl: Change `MOTION-FLUIDS` (`content/src/motion-travel.cob`) to 59 §2.2 steps 5 and 7 and 29a §8 (currents into the one velocity, eyes in fluid, fall reset in water) so that the fluid update cases pass; log `evidence/T142-green.txt`
-- [ ] T143 [US1] Impl: Add swim up and sink (59 §6.3) to `MOTION-JUMP` so that their cases pass; log `evidence/T143-green.txt`
-- [ ] T144 [US1] Impl: Add the water branch of 59 §7.4 and the swimming steering of 59 §7.7 to `MOTION-TRAVEL` so that the water cases pass; log `evidence/T144-green.txt`
+- [X] T142 [US1] Impl: Change `MOTION-FLUIDS` (`content/src/motion-travel.cob`) to 59 §2.2 steps 5 and 7 and 29a §8 (currents into the one velocity, eyes in fluid, fall reset in water) so that the fluid update cases pass; log `evidence/T142-green.txt`
+- [X] T143 [US1] Impl: Add swim up and sink (59 §6.3) to `MOTION-JUMP` so that their cases pass; log `evidence/T143-green.txt`
+- [X] T144 [US1] Impl: Add the water branch of 59 §7.4 and the swimming steering of 59 §7.7 to `MOTION-TRAVEL` so that the water cases pass; log `evidence/T144-green.txt`
 - [ ] T145 [US1] Test: Write `content/tests/test_motion_examples_lava.cob`: every worked row of 59 §7.5, with the fast lava rule of 29a §8.3. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T145-red.txt`
 - [ ] T146 [US1] Impl: Add the lava branch of 59 §7.5 to `MOTION-TRAVEL` so that `test_motion_examples_lava` passes; log `evidence/T146-green.txt`
 - [ ] T147 [US1] Test: Write `content/tests/test_motion_examples_ledge.cob`: the ledge assist of 59 §7.6 in water and in lava. Check: the new cases are run and seen failing (or failing to link) before the next implementation task; log `evidence/T147-red.txt`
