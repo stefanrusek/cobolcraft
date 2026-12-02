@@ -63,6 +63,8 @@
  01 WS-REACH               FLOAT-LONG.
  01 WS-ABOVE               BINARY-LONG.
  01 WS-FALL                BINARY-LONG.
+ 01 WS-FROMS.
+    05 WS-FROM             FLOAT-LONG OCCURS 3 TIMES.
 *> The minor horizontal collision (59 section 5.4): 8 degrees in radians.
  01 WS-MINOR-ANGLE         FLOAT-LONG VALUE 0.13962633907794952.
  01 WS-SIN                 FLOAT-LONG.
@@ -119,6 +121,9 @@
      MOVE MO-Y TO WS-SY
      MOVE MO-Z TO WS-SZ
      MOVE 0 TO WS-BY WS-BX WS-BZ WS-STEPPED
+     MOVE MO-X TO WS-FROM(1)
+     MOVE MO-Y TO WS-FROM(2)
+     MOVE MO-Z TO WS-FROM(3)
      IF WS-DY NOT = 0
          MOVE 2 TO WS-AXIS
          CALL "MOTION-AXIS" USING MO-STATE MW-WORLD WS-AXIS WS-DY WS-BY
@@ -145,6 +150,20 @@
          IF WS-BZ = 1 OR WS-STEPPED = 1
              COMPUTE MO-MOVE-Z = MO-Z - WS-SZ
          END-IF
+     END-IF
+*>   Step 7: a move that changed the position stores a movement record of the tick (59 section 9.2).
+     IF (MO-X NOT = WS-FROM(1) OR MO-Y NOT = WS-FROM(2) OR MO-Z NOT = WS-FROM(3)) AND MO-REC-COUNT < MO-MAX-RECORDS
+         ADD 1 TO MO-REC-COUNT
+         MOVE WS-FROM(1) TO MO-REC-FROM(MO-REC-COUNT, 1)
+         MOVE WS-FROM(2) TO MO-REC-FROM(MO-REC-COUNT, 2)
+         MOVE WS-FROM(3) TO MO-REC-FROM(MO-REC-COUNT, 3)
+         MOVE MO-X TO MO-REC-TO(MO-REC-COUNT, 1)
+         MOVE MO-Y TO MO-REC-TO(MO-REC-COUNT, 2)
+         MOVE MO-Z TO MO-REC-TO(MO-REC-COUNT, 3)
+         MOVE WS-DX TO MO-REC-ASKED(MO-REC-COUNT, 1)
+         MOVE WS-DY TO MO-REC-ASKED(MO-REC-COUNT, 2)
+         MOVE WS-DZ TO MO-REC-ASKED(MO-REC-COUNT, 3)
+         MOVE 1 TO MO-REC-HAS-ASKED(MO-REC-COUNT)
      END-IF
 *>   Step 8: the flags, on-ground and the supporting block.
      MOVE 0 TO WS-CX WS-CZ
