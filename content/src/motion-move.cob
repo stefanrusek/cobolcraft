@@ -185,7 +185,12 @@
              END-IF
          END-IF
      END-IF
-*>   Step 10: the landing output of the contract (the fall rules themselves are 59 section 12).
+*>   Step 10, the fall handling (59 section 12.1 step 1; 29a section 8.3): a Player not in water gets the fluid update again (a
+*>   second current in lava, the fall reset when the move ended in water). The server's replayed move has it in its own fall step.
+     IF MO-IN-WATER = 0 AND L-KIND NOT = MO-KIND-REPLAYED
+         CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
+     END-IF
+*>   The landing output of the contract (the fall rules themselves are 59 section 12).
      IF WS-BELOW = 1 AND MO-FLYING = 0
          MOVE 1 TO MO-LANDED
          MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE

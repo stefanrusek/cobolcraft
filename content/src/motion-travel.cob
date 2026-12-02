@@ -1040,6 +1040,61 @@
  END PROGRAM MOTION-TRAVEL-WATER.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-TRAVEL-LAVA.
+*> USING the motion state, the world access: the lava branch of travel (59 section 7.5). MOTION-RELATIVE with 0.02f and MOTION-MOVE
+*> (whose fall handling runs the fluid update again and so refreshes MO-LAVA-HEIGHT); shallow lava (the height at most the jump
+*> threshold 0.4): the velocity times (0.5, 0.8f, 0.5), then the fluid falling adjustment; else times 0.5 on every axis; then,
+*> with a gravity other than 0, MO-VY less a quarter of it. The gravity and the falling flag are taken at the entry.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-ACCEL               FLOAT-LONG.
+ 01 WS-VDRAG               FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-FALLING             BINARY-LONG.
+ 01 WS-START-Y             FLOAT-LONG.
+ 01 WS-THRESHOLD           FLOAT-LONG VALUE 0.4.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-KIND                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE 0 TO WS-FALLING
+     IF MO-VY <= 0
+         MOVE 1 TO WS-FALLING
+     END-IF
+     MOVE MO-Y TO WS-START-Y
+     CALL "MOTION-GRAVITY" USING MO-STATE WS-G
+     MOVE 0.02 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-ACCEL
+     CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+     MOVE MO-VX TO WS-V(1)
+     MOVE MO-VY TO WS-V(2)
+     MOVE MO-VZ TO WS-V(3)
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+     COMPUTE MO-VX = MO-VX * 0.5
+     COMPUTE MO-VZ = MO-VZ * 0.5
+     COMPUTE WS-D = MO-LAVA-HEIGHT - WS-THRESHOLD
+     IF WS-D <= 0
+         MOVE 0.8 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-VDRAG
+         COMPUTE MO-VY = MO-VY * WS-VDRAG
+         CALL "MOTION-FLUID-FALL" USING MO-STATE WS-G WS-FALLING
+     ELSE
+         COMPUTE MO-VY = MO-VY * 0.5
+     END-IF
+     IF WS-G NOT = 0
+         COMPUTE MO-VY = MO-VY - WS-G / 4
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-TRAVEL-LAVA.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-SWIM-STEER.
 *> USING the motion state, the world access: the pitch steering of a swimming Player before travel (53 section 9.1; 59 section 7.7).
 *> Ly is the y of the look vector (minus the table sine of MO-PITCH), k 0.085 when Ly is under -0.2, else 0.06. Skipped when Ly is
@@ -1126,6 +1181,10 @@
      END-IF
      IF MO-IN-WATER = 1 AND MO-FLYING = 0
          CALL "MOTION-TRAVEL-WATER" USING MO-STATE MW-WORLD
+         GOBACK
+     END-IF
+     IF MO-IN-LAVA = 1 AND MO-FLYING = 0
+         CALL "MOTION-TRAVEL-LAVA" USING MO-STATE MW-WORLD
          GOBACK
      END-IF
      MOVE MO-VY TO WS-REMEMBERED
