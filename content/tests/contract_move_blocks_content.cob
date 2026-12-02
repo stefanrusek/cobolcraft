@@ -31,6 +31,13 @@
  01 WS-ROW-P               BINARY-LONG.
  01 WS-ROW-I               BINARY-LONG.
  01 WS-ROW-E               PIC -(9)9.
+ 01 WS-SHIFT               BINARY-LONG.
+ 01 WS-POSE                BINARY-LONG.
+ 01 WS-POSE-E              PIC -9.9(3).
+ 01 WS-FALL-G.
+    05 WS-FALL-V           FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FALL-KIND           BINARY-LONG.
+ 01 WS-FALL-E              PIC -9.9(4).
  01 WS-ROW-G.
     05 WS-ROW-N            BINARY-LONG OCCURS 10 TIMES.
  PROCEDURE DIVISION.
@@ -913,6 +920,125 @@
      MOVE 64 TO WS-BIT
      MOVE 0 TO WS-BIT-EXP
      PERFORM FLAG-CASE
+*>   BSH-FALL-ON (T066): one case per row of the table of 59 section 12.4, as factor/added/multiplier/kind (kind 0 no call,
+*>   1 fall damage, 2 stalagmite damage).
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "ordinary block" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "farmland" TO WS-KEY
+     MOVE "moisture=0" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "farmland" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "turtle_egg" TO WS-KEY
+     MOVE "eggs=1,hatch=0" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "turtle egg" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=base,vertical_direction=up,waterlogged=false" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "non-tip dripstone" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=tip,vertical_direction=down,waterlogged=false" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "downward tip" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "white_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "bed: half distance" TO WS-WHY
+     MOVE "0.5/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "shelf_mushroom" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "shelf mushroom: half distance" TO WS-WHY
+     MOVE "0.5/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "hay_block" TO WS-KEY
+     MOVE "axis=y" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "hay bale: multiplier 0.2" TO WS-WHY
+     MOVE "1.0/0.0/0.2/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "honey_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "honey block: multiplier 0.2" TO WS-WHY
+     MOVE "1.0/0.0/0.2/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "slime_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "slime, shift not held: multiplier 0" TO WS-WHY
+     MOVE "1.0/0.0/0.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "slime_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 1 TO WS-SHIFT
+     MOVE "slime, shift held: no call" TO WS-WHY
+     MOVE "1.0/0.0/1.0/0" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 1 TO WS-SHIFT
+     MOVE "ordinary block, shift held: as without" TO WS-WHY
+     MOVE "1.0/0.0/1.0/1" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "powder snow: never a call" TO WS-WHY
+     MOVE "1.0/0.0/1.0/0" TO WS-EXP
+     PERFORM FALL-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=tip,vertical_direction=up,waterlogged=false" TO WS-PROPS
+     MOVE 0 TO WS-SHIFT
+     MOVE "upward tip: distance + 2.5, multiplier 2, stalagmite" TO WS-WHY
+     MOVE "1.0/2.5/2.0/2" TO WS-EXP
+     PERFORM FALL-CASE
+*>   PLAYER-POSE-BOX (T068), the standard set: half width/height/eye height of every pose of 53 section 2.1.
+     MOVE 0 TO WS-POSE
+     MOVE "standing" TO WS-WHY
+     MOVE "0.300/1.800/1.620" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 5 TO WS-POSE
+     MOVE "crouching" TO WS-WHY
+     MOVE "0.300/1.500/1.270" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 3 TO WS-POSE
+     MOVE "swimming (and crawling)" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 1 TO WS-POSE
+     MOVE "fall flying (gliding)" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 4 TO WS-POSE
+     MOVE "spin attack" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 2 TO WS-POSE
+     MOVE "sleeping" TO WS-WHY
+     MOVE "0.100/0.200/0.200" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 7 TO WS-POSE
+     MOVE "dying" TO WS-WHY
+     MOVE "0.100/0.200/1.620" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 6 TO WS-POSE
+     MOVE "long jumping, an unlisted pose: the standing entry" TO WS-WHY
+     MOVE "0.300/1.800/1.620" TO WS-EXP
+     PERFORM POSE-CASE
 *>   The cobolcraft set (docs/design/standin-content.md section 2.2: no fluid, no bouncing block, every block PUSH_PULL).
      MOVE CT-TYPE-COBOLCRAFT TO CT-SET-TYPE
      CALL "CONTENT-SET-COUNTS"
@@ -946,6 +1072,40 @@
      PERFORM ASSERT-N
 *>   The cobolcraft set: a block without a movement rule has the defaults; a block the open set's climbable tag holds climbs.
      MOVE "cobolcraft set" TO WS-SET
+*>   PLAYER-POSE-BOX (T068), the cobolcraft set: half width/height/eye height of every pose of docs/design/standin-content.md section 3 (the operator uses the standard player box)
+*>   and 53 section 2.1.
+     MOVE 0 TO WS-POSE
+     MOVE "standing" TO WS-WHY
+     MOVE "0.300/1.800/1.620" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 5 TO WS-POSE
+     MOVE "crouching" TO WS-WHY
+     MOVE "0.300/1.500/1.270" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 3 TO WS-POSE
+     MOVE "swimming (and crawling)" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 1 TO WS-POSE
+     MOVE "fall flying (gliding)" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 4 TO WS-POSE
+     MOVE "spin attack" TO WS-WHY
+     MOVE "0.300/0.600/0.400" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 2 TO WS-POSE
+     MOVE "sleeping" TO WS-WHY
+     MOVE "0.100/0.200/0.200" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 7 TO WS-POSE
+     MOVE "dying" TO WS-WHY
+     MOVE "0.100/0.200/1.620" TO WS-EXP
+     PERFORM POSE-CASE
+     MOVE 6 TO WS-POSE
+     MOVE "long jumping, an unlisted pose: the standing entry" TO WS-WHY
+     MOVE "0.300/1.800/1.620" TO WS-EXP
+     PERFORM POSE-CASE
      MOVE "cobolcraft:greystone" TO WS-KEY
      MOVE SPACES TO WS-PROPS
      MOVE "the defaults" TO WS-WHY
@@ -1050,6 +1210,43 @@
      COMPUTE TL-OBSERVED-N = FUNCTION MOD(WS-ROW-P, 2)
      MOVE WS-BIT-EXP TO TL-EXPECTED-N
      PERFORM ASSERT-N.
+
+ FALL-CASE.
+*>   BSH-FALL-ON of the state WS-KEY WS-PROPS with the shift input WS-SHIFT
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-STATE
+     MOVE SPACES TO TL-CASE TL-OBSERVED
+     STRING "contract movement blocks: " FUNCTION TRIM(WS-SET) ", BSH-FALL-ON 59 12.4, " FUNCTION TRIM(WS-KEY) " "
+         FUNCTION TRIM(WS-PROPS) ": " FUNCTION TRIM(WS-WHY) DELIMITED BY SIZE INTO TL-CASE
+     MOVE -1 TO WS-FALL-V(1) WS-FALL-V(2) WS-FALL-V(3) WS-FALL-KIND
+     CALL "BSH-FALL-ON" USING WS-STATE WS-SHIFT WS-FALL-V(1) WS-FALL-V(2) WS-FALL-V(3) WS-FALL-KIND
+     MOVE 1 TO WS-ROW-P
+     PERFORM VARYING WS-ROW-I FROM 1 BY 1 UNTIL WS-ROW-I > 3
+         COMPUTE WS-FALL-E ROUNDED = WS-FALL-V(WS-ROW-I)
+         STRING FUNCTION TRIM(WS-FALL-E)(1:3) "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+     END-PERFORM
+     MOVE WS-FALL-KIND TO WS-ROW-E
+     STRING FUNCTION TRIM(WS-ROW-E) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+     MOVE WS-EXP TO TL-EXPECTED
+     PERFORM ASSERT-T.
+
+ POSE-CASE.
+*>   PLAYER-POSE-BOX of the pose WS-POSE under the open set
+     MOVE SPACES TO TL-CASE TL-OBSERVED
+     MOVE WS-POSE TO WS-ROW-E
+     STRING "contract movement blocks: " FUNCTION TRIM(WS-SET) ", PLAYER-POSE-BOX pose " FUNCTION TRIM(WS-ROW-E) " "
+         FUNCTION TRIM(WS-WHY) DELIMITED BY SIZE INTO TL-CASE
+     MOVE -1 TO WS-FALL-V(1) WS-FALL-V(2) WS-FALL-V(3)
+     CALL "PLAYER-POSE-BOX" USING WS-POSE WS-FALL-V(1) WS-FALL-V(2) WS-FALL-V(3)
+     MOVE 1 TO WS-ROW-P
+     PERFORM VARYING WS-ROW-I FROM 1 BY 1 UNTIL WS-ROW-I > 3
+         COMPUTE WS-POSE-E ROUNDED = WS-FALL-V(WS-ROW-I)
+         IF WS-ROW-I > 1
+             STRING "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+         END-IF
+         STRING FUNCTION TRIM(WS-POSE-E) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+     END-PERFORM
+     MOVE WS-EXP TO TL-EXPECTED
+     PERFORM ASSERT-T.
 
  ASSERT-N.
      MOVE "N" TO TL-MODE

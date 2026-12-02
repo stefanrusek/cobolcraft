@@ -560,79 +560,49 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-POSE-BOX.
-*> USING pose (BINARY-LONG), half width out, height out (FLOAT-LONG): the box of the Player's pose (docs/protocol/53 sections 1 and 2.1):
-*> standing (0) the box of MOTION-STAND-BOX, crouching (5) 1.5 high, swimming or crawling (3) and fall flying (1) 0.6 x 0.6.
+*> USING pose (BINARY-LONG), half width out, height out (FLOAT-LONG): the box of the Player's pose: the row of PLAYER-POSE-BOX
+*> (content/src/block-movement.cob; docs/protocol/53 section 2.1, standin-content section 3).
  DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-EYE                 FLOAT-LONG.
  LINKAGE SECTION.
  01 L-POSE                 BINARY-LONG.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING L-POSE L-HALF L-HEIGHT.
-     CALL "MOTION-STAND-BOX" USING L-HALF L-HEIGHT
-     EVALUATE L-POSE
-         WHEN 5
-             MOVE 1.5 TO L-HEIGHT
-         WHEN 3
-             MOVE 0.3 TO L-HALF
-             MOVE 0.6 TO L-HEIGHT
-         WHEN 1
-             MOVE 0.3 TO L-HALF
-             MOVE 0.6 TO L-HEIGHT
-     END-EVALUATE
+     CALL "PLAYER-POSE-BOX" USING L-POSE L-HALF L-HEIGHT WS-EYE
      GOBACK.
  END PROGRAM MOTION-POSE-BOX.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-STAND-BOX.
-*> USING half width out, height out (FLOAT-LONG): the standing box of the Player: the one the core's movement check uses (core/src/movement.cob reads
-*> the width and height of the set's player entity): 0.6 x 1.8 for a standard (or debug) content set (docs/protocol/53 section 2.1), 0.7 x 1.75 for
-*> the cobolcraft stand-in set (standin-content section 3) and while no set is open. A narrower or taller box than the core's is how a step onto a carpet
-*> or a slab was taken by the client and refused by the core (Player Position, every frame: the shake).
+*> USING half width out, height out (FLOAT-LONG): the standing box of the Player: the standing row of PLAYER-POSE-BOX.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CONTENT.
+ 01 WS-POSE                BINARY-LONG.
+ 01 WS-EYE                 FLOAT-LONG.
  LINKAGE SECTION.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING L-HALF L-HEIGHT.
-     MOVE 0.35 TO L-HALF
-     MOVE 1.75 TO L-HEIGHT
-     IF CT-OPEN = 1 AND CT-SET-TYPE NOT = CT-TYPE-COBOLCRAFT
-         MOVE 0.3 TO L-HALF
-         MOVE 1.8 TO L-HEIGHT
-     END-IF
+     MOVE 0 TO WS-POSE
+     CALL "PLAYER-POSE-BOX" USING WS-POSE L-HALF L-HEIGHT WS-EYE
      GOBACK.
  END PROGRAM MOTION-STAND-BOX.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-EYE.
-*> USING pose (BINARY-LONG: 5 crouching, 3 swimming or crawling, 1 fall flying, any other standing), eye height out (FLOAT-LONG, above the feet): the Player's eye height of the pose
-*> (docs/protocol/53 section 2.1): with a standard (or debug) content set 1.62 standing and 1.27 crouching; 1.6 and 1.25 for the cobolcraft stand-in set and while no set is open
-*> (the operator's box of MOTION-STAND-BOX); 0.4 swimming, crawling or fall flying whatever the set.
+*> USING pose (BINARY-LONG, Pose enum id), eye height out (FLOAT-LONG, above the feet): the Player's eye height of the pose: the
+*> row of PLAYER-POSE-BOX.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CONTENT.
- 01 WS-STANDARD            BINARY-LONG.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
  LINKAGE SECTION.
  01 L-POSE                 BINARY-LONG.
  01 L-EYE                  FLOAT-LONG.
  PROCEDURE DIVISION USING L-POSE L-EYE.
-     MOVE 0 TO WS-STANDARD
-     IF CT-OPEN = 1 AND CT-SET-TYPE NOT = CT-TYPE-COBOLCRAFT
-         MOVE 1 TO WS-STANDARD
-     END-IF
-     EVALUATE TRUE
-         WHEN L-POSE = 5 AND WS-STANDARD = 1
-             MOVE 1.27 TO L-EYE
-         WHEN L-POSE = 5
-             MOVE 1.25 TO L-EYE
-         WHEN L-POSE = 3 OR L-POSE = 1
-             MOVE 0.4 TO L-EYE
-         WHEN WS-STANDARD = 1
-             MOVE 1.62 TO L-EYE
-         WHEN OTHER
-             MOVE 1.6 TO L-EYE
-     END-EVALUATE
+     CALL "PLAYER-POSE-BOX" USING L-POSE WS-HALF WS-HEIGHT L-EYE
      GOBACK.
  END PROGRAM MOTION-EYE.
 

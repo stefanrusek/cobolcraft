@@ -452,8 +452,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-CLIMBING.
-*> USING CLIENT-STATE, climbing out (1 when the cell of the feet holds a climbable state: CTBSHAPE.cpy BSH-CLIMB; 2 for scaffolding, which does not hold a sneaking
-*> Player, 53 section 5.6).
+*> USING CLIENT-STATE, climbing out (1 when the cell of the feet holds a climbable state by its kind in CTBSHAPE.cpy BSH-CLIMB, 59 section 7.3; 2 for scaffolding,
+*> which does not hold a sneaking Player, 53 section 5.6).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTBSHAPE.
@@ -461,6 +461,7 @@
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
+ 01 WS-BELOW               BINARY-LONG.
  01 WS-SKY                 BINARY-LONG.
  01 WS-BLOCK               BINARY-LONG.
  LINKAGE SECTION.
@@ -473,13 +474,21 @@
      COMPUTE WS-Z = FUNCTION INTEGER(PL-Z)
      CALL "WORLD-CELL" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE WS-SKY WS-BLOCK
      IF BSH-READY = 1 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
-*>       BSH-CLIMB (CTBSHAPE.cpy): 1 the climbable tag, 2 scaffolding, 3 ladder, 4 open trapdoor. Until the trapdoor rule of
-*>       59 section 7.3 is read here, a ladder climbs like the tag and an open trapdoor does not climb.
+*>       BSH-CLIMB (CTBSHAPE.cpy): 1 the climbable tag, 2 scaffolding, 3 ladder, 4 open trapdoor. 59 section 7.3: an open
+*>       trapdoor climbs when the block directly below is a ladder whose facing equals the trapdoor's.
          EVALUATE BSH-CLIMB(WS-STATE + 1)
              WHEN 1 WHEN 3
                  MOVE 1 TO L-CLIMBING
              WHEN 2
                  MOVE 2 TO L-CLIMBING
+             WHEN 4
+                 SUBTRACT 1 FROM WS-Y
+                 CALL "WORLD-CELL" USING CLIENT-STATE WS-X WS-Y WS-Z WS-BELOW WS-SKY WS-BLOCK
+                 IF WS-BELOW > 0 AND WS-BELOW < BSH-MAX-STATES
+                     IF BSH-CLIMB(WS-BELOW + 1) = 3 AND BSH-FACING(WS-BELOW + 1) = BSH-FACING(WS-STATE + 1)
+                         MOVE 1 TO L-CLIMBING
+                     END-IF
+                 END-IF
          END-EVALUATE
      END-IF
      GOBACK.
@@ -520,45 +529,50 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-BOX.
-*> USING CLIENT-STATE, half width out, height out (FLOAT-LONG): the box of the Player's pose (docs/protocol/53 sections 1 and 2.1):
-*> standing (0) the operator's box 0.7 x 1.75, crouching (5) 1.5 high, swimming or crawling (3) and fall flying (1) 0.6 x 0.6.
+*> USING CLIENT-STATE, half width out, height out (FLOAT-LONG): the box of the Player's pose: the row of PLAYER-POSE-BOX
+*> (content/src/block-movement.cob; docs/protocol/53 section 2.1, standin-content section 3).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-EYE                 FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-HALF L-HEIGHT.
-     CALL "MOTION-POSE-BOX" USING PL-POSE L-HALF L-HEIGHT
+     CALL "PLAYER-POSE-BOX" USING PL-POSE L-HALF L-HEIGHT WS-EYE
      GOBACK.
  END PROGRAM PHYS-BOX.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-STAND-BOX.
-*> USING half width out, height out (FLOAT-LONG): the standing box of the Player: the one the core's movement check uses (core/src/movement.cob reads
-*> the width and height of the set's player entity): 0.6 x 1.8 for a standard (or debug) content set (docs/protocol/53 section 2.1), 0.7 x 1.75 for
-*> the cobolcraft stand-in set (standin-content section 3) and while no set is open. A narrower or taller box than the core's is how a step onto a carpet
-*> or a slab was taken by the client and refused by the core (Player Position, every frame: the shake).
+*> USING half width out, height out (FLOAT-LONG): the standing box of the Player: the standing row of PLAYER-POSE-BOX, the one
+*> the core's movement check uses (core/src/movement.cob MOVE-POSE-BOX).
  DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-POSE                BINARY-LONG.
+ 01 WS-EYE                 FLOAT-LONG.
  LINKAGE SECTION.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING L-HALF L-HEIGHT.
-     CALL "MOTION-STAND-BOX" USING L-HALF L-HEIGHT
+     MOVE 0 TO WS-POSE
+     CALL "PLAYER-POSE-BOX" USING WS-POSE L-HALF L-HEIGHT WS-EYE
      GOBACK.
  END PROGRAM PHYS-STAND-BOX.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-EYE.
-*> USING pose (BINARY-LONG: 5 crouching, 3 swimming or crawling, 1 fall flying, any other standing), eye height out (FLOAT-LONG, above the feet): the Player's eye height of the pose
-*> (docs/protocol/53 section 2.1): with a standard (or debug) content set 1.62 standing and 1.27 crouching; 1.6 and 1.25 for the cobolcraft stand-in set and while no set is open
-*> (the operator's box of PHYS-STAND-BOX); 0.4 swimming, crawling or fall flying whatever the set.
+*> USING pose (BINARY-LONG, Pose enum id), eye height out (FLOAT-LONG, above the feet): the Player's eye height of the pose: the
+*> row of PLAYER-POSE-BOX (docs/protocol/53 section 2.1, standin-content section 3).
  DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
  LINKAGE SECTION.
  01 L-POSE                 BINARY-LONG.
  01 L-EYE                  FLOAT-LONG.
  PROCEDURE DIVISION USING L-POSE L-EYE.
-     CALL "MOTION-EYE" USING L-POSE L-EYE
+     CALL "PLAYER-POSE-BOX" USING L-POSE WS-HALF WS-HEIGHT L-EYE
      GOBACK.
  END PROGRAM PHYS-EYE.
 

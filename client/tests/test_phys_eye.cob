@@ -1,6 +1,6 @@
  *> Implementation test of the Player's eye height and fluid box by content set (T58602; docs/protocol/53 section 2.1: standing box 0.6 x 1.8 with eye 1.62, crouching eye 1.27, swimming eye 0.4;
 *> client/src/physics.cob PHYS-EYE and PHYS-STAND-BOX, physics-fluid.cob PHYS-FLUID): with a standard content set open the fluid box is 0.6 wide and the eye 1.62 above the feet (the
-*> cobolcraft stand-in set and a client with no set keep the operator's 0.7 x 1.75 and eye 1.6, 1.25 crouching).
+*> cobolcraft stand-in set and a client with no set have the same box: PLAYER-POSE-BOX, standin-content section 3, 53 section 2.1).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-PHYS-EYE.
  DATA DIVISION.
@@ -31,20 +31,20 @@
      MOVE 0 TO ST-LEVEL(5) ST-OPAQUE(5)
      MOVE "T" TO TL-MODE
 
-*>   No content set: the operator's eye heights.
+*>   No content set: the eye heights of PLAYER-POSE-BOX (standin-content section 3: the operator uses the standard player box).
      PERFORM EYES
-     MOVE "phys eye no content set: standing 1.6, crouching 1.25, swimming 0.4" TO TL-CASE
-     MOVE "1.6000 1.2500 0.4000" TO TL-EXPECTED
+     MOVE "phys eye no content set: standing 1.62, crouching 1.27, swimming 0.4 (53 section 2.1)" TO TL-CASE
+     MOVE "1.6200 1.2700 0.4000" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-*>   Water in the cell x 1 of the Player's row, the Player at x 0.7: the operator's box (half width 0.35) reaches it.
+*>   Water in the cell x 1 of the Player's row, the Player at x 0.7: the box (half width 0.3) does not reach it.
      MOVE 4 TO WS-STATE
      MOVE 1 TO WS-X
      MOVE 10 TO WS-Y
      MOVE 0 TO WS-Z
      CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
      PERFORM FLUID-AT-EDGE
-     MOVE "phys eye no content set: the box 0.7 wide at x 0.7 touches the water of the next cell" TO TL-CASE
-     MOVE "1" TO TL-EXPECTED
+     MOVE "phys eye no content set: the box 0.6 wide at x 0.7 does not reach the next cell" TO TL-CASE
+     MOVE "0" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   A standard content set (an empty Update Tags opens it).

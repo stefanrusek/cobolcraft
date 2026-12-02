@@ -28,6 +28,21 @@
  01 WS-BELOW               BINARY-LONG.
  01 WS-BLOCK               PIC X(40).
  01 WS-P1                  PIC X(80).
+ 01 WS-CLIMB               BINARY-LONG.
+ 01 WS-TAG                 PIC X(112).
+ 01 WS-SET                 PIC X(16).
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-E                   PIC 9.
+ 01 WS-POSE                BINARY-LONG.
+ 01 WS-POSE-IDS            PIC X(4) VALUE "0531".
+ 01 FILLER REDEFINES WS-POSE-IDS.
+    05 WS-POSE-ID          PIC 9 OCCURS 4 TIMES.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-EYE                 FLOAT-LONG.
+ 01 WS-W-HALF              FLOAT-LONG.
+ 01 WS-W-HEIGHT            FLOAT-LONG.
+ 01 WS-W-EYE               FLOAT-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-PLAY" USING CLIENT-STATE WS-SERVER
      MOVE 1 TO CT-OPEN
@@ -101,7 +116,176 @@
      MOVE 12000000 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = PL-Y * 1000000
      PERFORM ASSERT-N
+*>   The climbing query (T070; 59 section 7.3): the cell of the feet at (2, 12, 2), answered by the BSH-CLIMB kind of its state.
+*>   The tag-defined kinds come from the open set's tags: the test makes sure of the members it asserts and builds the tables again.
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "vine" TO WS-BLOCK
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-BLOCK
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "scaffolding" TO WS-BLOCK
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-BLOCK
+     MOVE 0 TO BSH-READY
+     CALL "BSH-BUILD"
+     MOVE 2 TO WS-X WS-Z
+     MOVE 2.5 TO PL-X PL-Z
+     MOVE 12.2 TO PL-Y
+     MOVE 11 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "vine" TO WS-BLOCK
+     MOVE "east=false,north=true,south=false,up=false,west=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, a block of the climbable tag (kind 1): 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "scaffolding" TO WS-BLOCK
+     MOVE "distance=0,bottom=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, scaffolding (kind 2): 2, does not hold a sneaking Player" TO TL-CASE
+     MOVE 2 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "ladder" TO WS-BLOCK
+     MOVE "facing=north,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, a ladder (kind 3): 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "ladder" TO WS-BLOCK
+     MOVE "facing=north,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "oak_trapdoor" TO WS-BLOCK
+     MOVE "facing=north,half=bottom,open=true,powered=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, open trapdoor facing north above a north-facing ladder: 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "ladder" TO WS-BLOCK
+     MOVE "facing=north,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "oak_trapdoor" TO WS-BLOCK
+     MOVE "facing=south,half=bottom,open=true,powered=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, open trapdoor facing south above a north-facing ladder: 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "ladder" TO WS-BLOCK
+     MOVE "facing=north,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "oak_trapdoor" TO WS-BLOCK
+     MOVE "facing=north,half=bottom,open=false,powered=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, closed trapdoor above a ladder: 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "oak_trapdoor" TO WS-BLOCK
+     MOVE "facing=north,half=bottom,open=true,powered=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, open trapdoor above stone: 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "vine" TO WS-BLOCK
+     MOVE "east=false,north=true,south=false,up=false,west=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "oak_trapdoor" TO WS-BLOCK
+     MOVE "facing=north,half=bottom,open=true,powered=false,waterlogged=false" TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, open trapdoor above a vine (no other climbable counts): 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+     MOVE 11 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE 12 TO WS-Y
+     MOVE "stone" TO WS-BLOCK
+     MOVE SPACES TO WS-P1
+     CALL "TEST-STATE-OF" USING WS-BLOCK WS-P1 WS-STATE
+     CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     MOVE "contract movement blocks client: climbing query 59 7.3, stone: 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     PERFORM CLIMB-CASE
+*>   The pose boxes (T070, gap K12; 53 section 2.1, standin-content section 3): the client's box and eye height of each pose are
+*>   those of PLAYER-POSE-BOX under both content sets.
+     MOVE "standard set" TO WS-SET
+     PERFORM POSE-CASES
+     MOVE CT-TYPE-COBOLCRAFT TO CT-SET-TYPE
+     MOVE "cobolcraft set" TO WS-SET
+     PERFORM POSE-CASES
      STOP RUN.
+
+ CLIMB-CASE.
+     MOVE -1 TO WS-CLIMB
+     CALL "PHYS-CLIMBING" USING CLIENT-STATE WS-CLIMB
+     MOVE WS-CLIMB TO TL-OBSERVED-N
+     PERFORM ASSERT-N.
+
+ POSE-CASES.
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
+         MOVE WS-POSE-ID(WS-I) TO WS-POSE PL-POSE
+         MOVE WS-POSE-ID(WS-I) TO WS-E
+         CALL "PLAYER-POSE-BOX" USING WS-POSE WS-W-HALF WS-W-HEIGHT WS-W-EYE
+         MOVE -1 TO WS-HALF WS-HEIGHT WS-EYE
+         CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
+         CALL "PHYS-EYE" USING WS-POSE WS-EYE
+         MOVE SPACES TO TL-CASE
+         STRING "contract movement blocks client: " FUNCTION TRIM(WS-SET) ", pose " WS-E
+             ": half width, height and eye height (thousandths) of PLAYER-POSE-BOX" DELIMITED BY SIZE INTO TL-CASE
+         COMPUTE TL-EXPECTED-N ROUNDED = WS-W-HALF * 1000000000 + WS-W-HEIGHT * 1000000 + WS-W-EYE * 1000
+         COMPUTE TL-OBSERVED-N ROUNDED = WS-HALF * 1000000000 + WS-HEIGHT * 1000000 + WS-EYE * 1000
+         PERFORM ASSERT-N
+     END-PERFORM
+     MOVE 0 TO WS-POSE PL-POSE
+     CALL "PLAYER-POSE-BOX" USING WS-POSE WS-W-HALF WS-W-HEIGHT WS-W-EYE
+     MOVE -1 TO WS-HALF WS-HEIGHT
+     CALL "PHYS-STAND-BOX" USING WS-HALF WS-HEIGHT
+     MOVE SPACES TO TL-CASE
+     STRING "contract movement blocks client: " FUNCTION TRIM(WS-SET)
+         ", the standing box: half width and height (thousandths) of PLAYER-POSE-BOX pose 0" DELIMITED BY SIZE INTO TL-CASE
+     COMPUTE TL-EXPECTED-N ROUNDED = WS-W-HALF * 1000000 + WS-W-HEIGHT * 1000
+     COMPUTE TL-OBSERVED-N ROUNDED = WS-HALF * 1000000 + WS-HEIGHT * 1000
+     PERFORM ASSERT-N.
 
  ASSERT-SAME.
      MOVE -1 TO WS-SHAPE WS-WANT

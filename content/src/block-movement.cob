@@ -498,3 +498,82 @@
      END-EVALUATE
      GOBACK.
  END PROGRAM BSH-COLL-AT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. BSH-FALL-ON.
+*> The landing rule of 59 section 12.4 for the block state landed on (contracts/block-movement.md section 3): the fall
+*> distance is multiplied by L-FACTOR, L-ADDED is added, and the damage call takes L-MULTIPLIER. L-KIND: 0 no damage call,
+*> 1 fall damage, 2 stalagmite damage. L-SHIFT 1: the entity holds shift (the slime row).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-RULE                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-STATE                BINARY-LONG.
+ 01 L-SHIFT                BINARY-LONG.
+ 01 L-FACTOR               FLOAT-LONG.
+ 01 L-ADDED                FLOAT-LONG.
+ 01 L-MULTIPLIER           FLOAT-LONG.
+ 01 L-KIND                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-STATE L-SHIFT L-FACTOR L-ADDED L-MULTIPLIER L-KIND.
+     MOVE 1 TO L-FACTOR L-MULTIPLIER L-KIND
+     MOVE 0 TO L-ADDED WS-RULE
+     IF L-STATE > 0 AND L-STATE < BSH-MAX-STATES AND BSH-READY = 1
+         MOVE BSH-FALL(L-STATE + 1) TO WS-RULE
+     END-IF
+     EVALUATE WS-RULE
+         WHEN 1
+             MOVE 0.5 TO L-FACTOR
+         WHEN 2
+             MOVE 0.2 TO L-MULTIPLIER
+         WHEN 3
+             IF L-SHIFT = 1
+                 MOVE 0 TO L-KIND
+             ELSE
+                 MOVE 0 TO L-MULTIPLIER
+             END-IF
+         WHEN 4
+             MOVE 0 TO L-KIND
+         WHEN 5
+             MOVE 2.5 TO L-ADDED
+             MOVE 2 TO L-MULTIPLIER
+             MOVE 2 TO L-KIND
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM BSH-FALL-ON.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-POSE-BOX.
+*> USING pose (BINARY-LONG, Pose enum id of docs/protocol/53 section 1), half width, height, eye height out (FLOAT-LONG): the box
+*> of the open content set's Player for the pose (contracts/block-movement.md section 3). The standard set's rows are the table of
+*> 53 section 2.1 (an unlisted pose has the standing entry); the cobolcraft set's player (cobolcraft:operator) uses the standard
+*> player box in gameplay (docs/design/standin-content.md section 3), so both sets have the same rows.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ 01 L-POSE                 BINARY-LONG.
+ 01 L-HALF                 FLOAT-LONG.
+ 01 L-HEIGHT               FLOAT-LONG.
+ 01 L-EYE                  FLOAT-LONG.
+ PROCEDURE DIVISION USING L-POSE L-HALF L-HEIGHT L-EYE.
+     MOVE 0.3 TO L-HALF
+     MOVE 1.8 TO L-HEIGHT
+     MOVE 1.62 TO L-EYE
+     EVALUATE L-POSE
+         WHEN 5
+             MOVE 1.5 TO L-HEIGHT
+             MOVE 1.27 TO L-EYE
+         WHEN 1
+         WHEN 3
+         WHEN 4
+             MOVE 0.6 TO L-HEIGHT
+             MOVE 0.4 TO L-EYE
+         WHEN 2
+             MOVE 0.1 TO L-HALF
+             MOVE 0.2 TO L-HEIGHT
+             MOVE 0.2 TO L-EYE
+         WHEN 7
+             MOVE 0.1 TO L-HALF
+             MOVE 0.2 TO L-HEIGHT
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM PLAYER-POSE-BOX.
