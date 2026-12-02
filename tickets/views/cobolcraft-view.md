@@ -44,6 +44,8 @@ project: CobolCraft
 | [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
 | [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
 | [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -156,6 +158,8 @@ project: CobolCraft
 | [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
 | [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
 | [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

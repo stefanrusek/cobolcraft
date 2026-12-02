@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
+| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives; 15.11: the body and head yaw of a mob on the server and on the client, the body rotation control, the look control, the two look goals, the head limits per mob and which yaw each packet carries); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
 | Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21) |
 | Not here | `thunderHit` effects, item pickup and throw delays (21 Open question 13: other rounds); the area effect cloud application loop and decorations (part 9); explosion internals (20 section 6 and later rounds) |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d` (already recorded in [README.md](README.md); version 26.3, protocol 777, data version 5023) |
@@ -976,7 +976,7 @@ After `aiStep` each tick (client and server alike) `LivingEntity.tick` turns the
 1. The target body yaw `B` starts as the present `yBodyRot`.
 2. If `m` is greater than 0.0025000002 (displacement above 0.05 block per tick): `h` = `atan2`(`dz`, `dx`) x 57.295776 - 90 degrees; with `g` = |`wrapDegrees`(`yRot`) - `h`|: when 95 < `g` < 265 the entity is walking backwards and `B` = `h` - 180, otherwise `B` = `h`.
 3. If the swing animation value (15.9) is above 0, `B` = `yRot` (the body faces the look direction while swinging).
-4. `tickHeadTurn(B)`: `d` = `wrapDegrees`(`B` - `yBodyRot`); `yBodyRot` += 0.3 `d`; then `e` = `wrapDegrees`(`yRot` - `yBodyRot`) and `lim` = `getMaxHeadRotationRelativeToBody()` (50.0 for `LivingEntity`; a `Player` that is blocking with a shield uses 15.0: Open question 23); if |`e`| > `lim` then `yBodyRot` += `e` - sign(`e`) x `lim`.
+4. `tickHeadTurn(B)`. **This step is the rule of `LivingEntity` only (players, the mannequin). Every `Mob` replaces it by its body rotation control and discards `B`, and the armour stand replaces it too: 15.11.1 and 15.11.2.** The `LivingEntity` rule: `d` = `wrapDegrees`(`B` - `yBodyRot`); `yBodyRot` += 0.3 `d`; then `e` = `wrapDegrees`(`yRot` - `yBodyRot`) and `lim` = `getMaxHeadRotationRelativeToBody()` (50.0 for `LivingEntity`; a `Player` that is blocking with a shield uses 15.0: Open question 23); if |`e`| > `lim` then `yBodyRot` += `e` - sign(`e`) x `lim`.
 5. Range fix-up: for each of `yRotO`/`yRot`, `yBodyRotO`/`yBodyRot`, `xRotO`/`xRot`, `yHeadRotO`/`yHeadRot` the previous value is moved by +-360 until current minus previous lies in [-180, 180), so the render lerp takes the short way round.
 
 The renderer's per-frame values (`LivingEntityRenderer.extractRenderState`, partial tick `t`): head yaw `H` = `rotLerp`(`t`, `yHeadRotO`, `yHeadRot`); body yaw: when the entity rides a **living** vehicle, with `V` = `rotLerp`(`t`, vehicle `yBodyRotO`, vehicle `yBodyRot`): `c` = clamp(`wrapDegrees`(`H` - `V`), -85, 85), body = `H` - `c`, and when |`c`| > 50 body += 0.2 `c`; otherwise body = `rotLerp`(`t`, `yBodyRotO`, `yBodyRot`). The state's head yaw relative to the body = `wrapDegrees`(`H` - body); pitch = `lerp`(`t`, `xRotO`, `xRot`) (`getXRot(t)`); both are multiplied by -1 for an upside-down entity (name rule of 34-1). `walkAnimationPos`/`walkAnimationSpeed` come from 15.8 (zero when the entity is a passenger or dead).
@@ -1001,7 +1001,230 @@ Worked example (default 6-tick swing, started between ticks): `animation` after 
 
 ### 15.10 Open questions of this section
 
+(Items 25 to 30 belong to 15.11, which follows this list.)
+
 21. **The new minecart behaviour**: with `useExperimentalMovement` true the minecart has no handler of its own and `NewMinecartBehavior` smooths the movement itself (the Move Minecart Along Track packet fills its `lerpSteps` list; 05a `MinecartStep`): the playback of those steps, `adjustToRails` and the client rotation lerps were not read. Which levels use the experimental movement is in 4.3 (the standard world type runs the old behaviour, hence the Linear handler).
 22. **Closed.** `Entity.isLocalInstanceAuthoritative` is final: on the client it is `isLocalClientAuthoritative`, which is true when the entity has a controlling passenger and that passenger is itself locally authoritative; on a server it is the negation of `isClientAuthoritative` (true when the controlling passenger is client authoritative: `Player` always is). `Player` overrides the client test to `isLocalPlayer()` (false for `Player`, true for `LocalPlayer`; remote players are not), so on a client only the local player and a vehicle it controls (directly or through the chain of controlling passengers) are locally authoritative. `PositionAndRotation.is` (the "same target, no restart" test of 15.3) compares yaw and pitch as floats with `==` and the position with `Vec3.equals` (exact, per double component, `Double.compare`). Still not read: the single other `cancel()` call site in `ClientPacketListener`.
-23. **Closed in part.** `getMaxHeadRotationRelativeToBody` is overridden only by `Player`: 15.0 while the player is blocking, otherwise the inherited 50.0 (`LivingEntity`, read). Blocking = using an item with the `blocks_attacks` data component, for at least that component's `blockDelayTicks` of use (`LivingEntity.getItemBlockingWith`). Not read: how a server-side mob's body control sets `yBodyRot` (the client reads head and body yaw of a mob only through Rotate Head, Move Entity Rot and its own `tick`).
+23. **Closed in part.** `getMaxHeadRotationRelativeToBody` is overridden only by `Player`: 15.0 while the player is blocking, otherwise the inherited 50.0 (`LivingEntity`, read). Blocking = using an item with the `blocks_attacks` data component, for at least that component's `blockDelayTicks` of use (`LivingEntity.getItemBlockingWith`). The mob part is **closed by 15.11**: a mob's `yBodyRot` is set on each side by its body rotation control (15.11.2), which replaces 15.7 step 4; the client receives the head yaw by Rotate Head and the entity yaw by the movement packets, and never the body yaw (15.11.5).
 24. **`LivingEntityRenderer`** values other than the yaw, pitch, walk and swing ones of 15.7 to 15.9 (death time, shaking, red overlay) are not covered here.
+25. **Special look controls** (15.11.4): the wanted yaw and pitch computation of the shulker's look control (it uses the attach face), and the part of the happy ghast's look control that runs when it is not on its still timeout (it sets `yRot` from the look target or calls `Ghast.faceMovementDirection`), were seen but not expanded. `SmoothSwimmingLookControl` was not re-read in this round (18 section 4.4 has it).
+26. **Other writers of `yBodyRot`** (the list in 15.11.1: swimming and flying move controls, ridden mobs, squid, ender dragon, endermite, silverfish, ghast, `EntityType.create`, mob conversion): found by a scan for writes of the field, not read. For a mob in that list the body yaw may be overwritten before or after the rule of 15.11.2 in the same tick; the order per mob was not traced.
+27. **`Mob.clampHeadRotationToBody`** (a public helper that pulls the head yaw to within `getMaxHeadYRot()` of the body yaw): read, but its callers were not traced (none is in `Mob`, `LivingEntity` or the look control). Likewise not traced (15.11.2, "Teleports and snaps"): which server actions relocate a mob through `Entity.teleportSetPosition`, which through `Entity.snapTo`, and which by a plain position set that leaves the previous-tick position alone (and so counts as movement in the body rule).
+28. **The yaw values of a newly created mob**: closed for the common paths by 15.11.8 (natural and chunk-generation spawn, `EntityType.create` and `spawn`, spawn egg, breeding, summon, load from disk, spawner block, single-entity conversion). Still not traced: the per-mob overrides of `finalizeSpawn` (a scan for head-yaw writes found one only in `Shulker.finalizeSpawn`, not read; writes of `yRot` there were not scanned), the other callers of `EntityType.spawn` and of the plain `EntityType.create(level, reason)` (structure and event spawns, trial spawners, mob-specific reinforcements), the second conversion type (`ConversionType` split, as used when one mob becomes several), and what the `PostSpawnProcessor` of a spawn egg with custom entity data changes.
+29. **The search of `LookAtPlayerGoal`** (15.11.6): `getNearestPlayer`, `getNearestEntity`, the non-combat `TargetingConditions` and `EntitySelector.notRiding` were not re-read in this round; 18 section 4.3 is the reference.
+30. **`Mth.atan2`** (used for the wanted yaw and pitch, 15.11.4, and for 15.7 step 2) is a table-based approximation of the arc tangent; its table and correction step were seen and not expanded. The worked examples use the exact arc tangent.
+
+### 15.11 Body and head yaw of a mob
+
+This subsection answers Open question 23 and completes 15.7 for every `Mob`. It was read in the same artifact (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, the artifact recorded in [README.md](README.md)), by static reading with `javap` and no execution: `LivingEntity.tick`, `aiStep`, `tickHeadTurn`, `recreateFromPacket`, `lerpHeadTo`, `getYHeadRot`; `Mob` (constructor, `tickHeadTurn`, `serverAiStep`, `createBodyControl`, `getMaxHeadYRot`, `getMaxHeadXRot`, `getHeadRotSpeed`); `BodyRotationControl` and its six subclasses; `Entity.snapTo`, `teleportSetPosition` and `load`; the creation paths named in 15.11.8; `Control`; `LookControl` and its subclasses; `LookAtPlayerGoal`, `InteractGoal`, `RandomLookAroundGoal`, `Goal.adjustedTickDelay`; `Mth` (`wrapDegrees`, `degreesDifference`, `rotateIfNecessary`, `clamp`, `packDegrees`, `unpackDegrees`, `positiveCeilDiv`); `PathNavigation.isDone`, `Path.isDone`; `ServerEntity.sendChanges` and its constructor; the `ClientboundAddEntityPacket` constructors; `ClientboundEntityPositionSyncPacket.of`; `PositionMoveRotation.of`; `ClientPacketListener.handleRotateMob`; `ServerLevel.tickNonPassenger`; `LivingEntityRenderer.extractRenderState` and `solveBodyRot`; and, for the tables, the signatures of every class under `net.minecraft.world.entity` and `net.minecraft.client.player`.
+
+A living entity has three yaw values, all floats in degrees, none of them normalised to a fixed range by the rules below: the **entity yaw** `yRot` (the direction of travel and of the hit box; the only yaw in the movement packets), the **head yaw** `yHeadRot` and the **body yaw** `yBodyRot`. Each has a previous-tick copy (15.6.1, 15.7 step 5). The body yaw is never sent: each side computes its own.
+
+Two angle helpers are used throughout (`wrapDegrees` is in the notation of section 15; `clamp(v, lo, hi)` is `lo` when `v` < `lo`, otherwise the smaller of `v` and `hi`):
+- **turn towards**, `towards(from, to, max)` = `from` + clamp(`wrapDegrees`(`to` - `from`), -`max`, `max`): `from` moved the short way round towards `to` by at most `max` (`Control.rotateTowards`).
+- **keep within**, `within(a, centre, max)` = `centre` - clamp(`wrapDegrees`(`centre` - `a`), -`max`, `max`): `a` when it lies within `max` degrees of `centre` (the result is then `a` plus a whole multiple of 360 degrees), otherwise the point exactly `max` degrees from `centre` on the side of `a` (`Mth.rotateIfNecessary`). With `max` = 0 the result is `centre`.
+
+#### 15.11.1 Which rule sets the body yaw
+
+`LivingEntity.tick` is the same on the client and on the server: after `aiStep` it computes the target body yaw `B` of 15.7 steps 1 to 3 and passes it to `tickHeadTurn`; step 5 follows. Which `tickHeadTurn` runs depends only on the class, never on the side:
+
+| Class | `tickHeadTurn` | What it does |
+|---|---|---|
+| `LivingEntity` (players, the mannequin: every living entity that is neither a `Mob` nor an armour stand) | the base rule | 15.7 step 4 |
+| `Mob` and every subclass (no subclass of `Mob` overrides the method) | replaced | ignores `B` and runs the mob's body rotation control (15.11.2). Steps 1 to 3 of 15.7 are still computed for a mob, and their result is discarded: neither the walking direction `h`, nor the backwards test, nor the swing rule, nor the 0.3 easing and the 50 degree limit of step 4 has any effect on a mob |
+| `ArmorStand` | replaced | sets `yBodyRotO` = `yRotO` and `yBodyRot` = `yRot` |
+
+The control's method is named `clientTick`, but `Mob.tickHeadTurn` calls it without any test of the side, and the `Mob` constructor creates the control on both sides. So the **server** runs 15.11.2 for each mob each tick on its own values (the head yaw of 15.11.4, its own `yRot` and position), and the **client** runs the same rule on its values (the interpolated position and `yRot` of 15.5, the head yaw of 15.6.1). The two results are independent; nothing synchronises them after the spawn packet (15.11.5). A mob without AI (`isEffectiveAi` false) or immobile still runs the control, because the call is in `LivingEntity.tick`, outside `serverAiStep`.
+
+The control is created by `Mob.createBodyControl`. Overrides (all the subclasses of `BodyRotationControl` in the artifact):
+
+| Mob | Control behaviour |
+|---|---|
+| every other mob | the default rule (15.11.2) |
+| `Shulker` | does nothing: the control never changes any yaw |
+| `Phantom` | each tick, in this order: `yHeadRot` = `yBodyRot` (the body yaw of before this step), then `yBodyRot` = `yRot`. No state, no thresholds |
+| `Camel` | the default rule, skipped entirely (no state change) on a tick when the camel refuses to move (`refuseToMove`: it is sitting or in a pose transition) |
+| `Armadillo` | the default rule, skipped entirely on a tick when the armadillo is scared (`isScared`: its state is anything but idle) |
+| `Creaking` | the default rule, run only on a tick when its synchronised `CAN_MOVE` flag is true; skipped otherwise |
+| `HappyGhast` | when it has any passenger (`isVehicle`): first `yHeadRot` = `yRot` and `yBodyRot` = that same value; then, always, the default rule |
+
+Other code that writes `yBodyRot` directly, seen by name only and not expanded here (Open question 26): the swimming and flying move controls (`SmoothSwimmingMoveControl` and `SmoothSwimmingLookControl` of 18 section 4.4, and the move controls of `AbstractFish`, `Turtle`, `Guardian`, `Phantom`, `Vex`, `Drowned`, `AbstractCubeMob`), `Ghast.faceMovementDirection`, `Squid.aiStep`, `EnderDragon.aiStep`, `Endermite.tick`, `Silverfish.tick`, the `tickRidden` of `AbstractHorse`, `Pig`, `Strider`, `HappyGhast` and `AbstractNautilus`, the `rideTick` of `AbstractSkeleton` and `Drowned`, the `positionRider` of `AbstractHorse` and `Chicken`, `AbstractBoat.clampRotation`, `Shulker`, `AbstractCubeMob.onSyncedDataUpdated`, `Entity.load` (sets head and body yaw to the loaded `yRot`), `EntityType.create`, mob conversion, and `LivingEntity.lookAt` (the command helper). Two setters differ from the plain store: `Endermite.setYBodyRot` and `Silverfish.setYBodyRot` also set `yRot` to the same value; `ArmorStand.setYBodyRot` and `ArmorStand.setYHeadRot` both set `yRotO`, `yBodyRotO`, `yHeadRot` and `yHeadRotO` to the value and do not store `yBodyRot`; `Goat.setYHeadRot(v)` stores `yBodyRot` + clamp(`wrapDegrees`(`v` - `yBodyRot`), -15, 15) (its head never leaves 15 degrees of the body, whoever sets it, including the client's head lerp of 15.6.1).
+
+#### 15.11.2 The default body rotation rule (`BodyRotationControl`)
+
+**State** (per mob, per side, not saved, not sent): a counter `headStableTime` (integer, initial 0) and a remembered head yaw `lastStableYHeadRot` (float, initial 0, whatever the mob's yaw at creation). **Constants:** the head-stable angle 15 degrees, the delay 10 ticks, the turn duration 10 ticks, and the mob's head limit `M` = `getMaxHeadYRot()` (15.11.3; 75 unless overridden), read at each use.
+
+**Inputs** each tick, at the moment `tickHeadTurn` runs (after `aiStep`, so after this tick's movement and after this tick's change of the head yaw): the position, the previous-tick position `xo`, `zo` (stored by `setOldPosAndRot` at the start of the same tick on both sides, 15.3: so the difference is this tick's displacement; on a client it is the interpolated step), `yRot`, `yHeadRot`, `yBodyRot`, and the first passenger.
+
+**Moving test.** With `dx` = x - `xo` and `dz` = z - `zo` (doubles): the mob is moving when `dx`^2 + `dz`^2 > 2.500000277905201E-7 (strictly; a horizontal displacement above about 0.0005 block in the tick; the vertical displacement and the velocity are not used). This is not the 0.0025000002 threshold of 15.7 step 2.
+
+**Passenger test.** The mob "carries a mob" when its first passenger (`getFirstPassenger`) is a `Mob`. A player or any other non-mob first passenger, or no passenger, does not count; later passengers are not looked at.
+
+One of three cases applies:
+
+1. **Moving** (whatever the passenger). In this order: `yBodyRot` = `yRot` (the body takes the entity yaw at once, with no turn rate); `yHeadRot` = `within`(`yHeadRot`, `yBodyRot`, `M`) (the head is pulled to at most `M` degrees from the new body yaw); `lastStableYHeadRot` = the resulting `yHeadRot`; `headStableTime` = 0.
+2. **Not moving and not carrying a mob.** Let `a` = |`yHeadRot` - `lastStableYHeadRot`|, a plain float difference with no wrap (so head yaws that differ by a whole turn count as far apart).
+   - If `a` > 15 (the head turned since it was last remembered): `headStableTime` = 0; `lastStableYHeadRot` = `yHeadRot`; `yBodyRot` = `within`(`yBodyRot`, `yHeadRot`, `M`) (the body is dragged along only as far as needed to stay within `M` degrees of the head).
+   - Otherwise (the head is stable): `headStableTime` increases by 1; then, if `headStableTime` > 10: with `r` = clamp((`headStableTime` - 10) / 10, 0, 1) (float) and the limit `L` = `M` x (1 - `r`): `yBodyRot` = `within`(`yBodyRot`, `yHeadRot`, `L`). `lastStableYHeadRot` is not changed. The limit shrinks linearly from `M` to 0 over the counter values 10 to 20, so on the counter values 11 to 19 the body is at most 0.9 `M`, 0.8 `M`, ..., 0.1 `M` degrees from the head, and from the counter value 20 on (`L` = 0) `yBodyRot` equals `yHeadRot` every tick. The counter keeps increasing without bound while the head stays within 15 degrees of the remembered yaw; the remembered yaw does not follow slow drift, so a head that creeps more than 15 degrees away from it in steps of any size triggers the first bullet once.
+3. **Not moving and carrying a mob.** Nothing: no yaw and no state changes.
+
+What the rule never does: it never writes `yRot`; in case 2 it never writes `yHeadRot`; the only resets of the state are those listed (case 1 and the first bullet of case 2); there is no reset on teleport, on a change of dimension or when a goal starts.
+
+**Teleports and snaps.** The moving test compares the position with the previous-tick position, and the code that relocates an entity sets both: `Entity.snapTo` (position with yaw and pitch) and `Entity.teleportSetPosition` (the entity teleport routine; its callers were not traced) make the previous-tick position and rotation equal to the new ones, and `Entity.load` does the same. So a relocation by one of these is never seen as movement: after it the displacement of the tick is only what the mob moves afterwards in that tick, and when it happens between two ticks the next tick starts from the new position anyway (15.3: the previous-tick values are stored at the start of each tick). A plain position change inside the tick that does not go through them counts as movement like any other. `teleportSetPosition` also sets `yHeadRot` to the new `yRot` and leaves `yBodyRot` and the control's state alone; the body then follows by the rule: at once when the mob moves (case 1), otherwise through case 2 (a head jump of more than 15 degrees from the remembered yaw restarts the counter and drags the body to within `M` degrees; the body reaches the head after the counter passes 10 and runs to 20). `snapTo` changes neither the head yaw nor the body yaw.
+
+Consequences:
+- A walking mob's body yaw equals its entity yaw on every tick in which it moved, on both sides. The body turn rate while walking is therefore the turn rate of `yRot` (the move control's 90 degrees per tick, 18 section 4.4), on the client smoothed only by the rotation interpolation of 15.5.
+- A standing mob that looks aside keeps its `yRot`; its body stays where it was until the head has been still for more than 10 ticks, then follows the head over 10 ticks (unless the head is more than `M` degrees away, when the body is dragged at once to `M` degrees from it). After that `yBodyRot` differs from `yRot` for as long as the mob stands. On the first tick in which it moves again the body snaps back to `yRot` (case 1) and the head is clamped to it.
+- A mob with `M` = 0 (the scared armadillo's limit, though its control is skipped then) would have the body equal to the head.
+
+**Worked example A (standing, head turns 60 degrees).** A mob with `M` = 75, `yRot` = `yBodyRot` = `yHeadRot` = 0, state (0, 0), does not move; the head yaw before each tick's body step is 10, 20, 30, 40, 50, 60 on ticks 1 to 6 and 60 afterwards (a look target 60 degrees aside, 15.11.4).
+
+| Tick | `yHeadRot` | Case 2 branch | `headStableTime` | `lastStableYHeadRot` | `L` | `yBodyRot` |
+|---|---|---|---|---|---|---|
+| 1 | 10 | stable (10 <= 15) | 1 | 0 | | 0 |
+| 2 | 20 | turned (20 > 15) | 0 | 20 | | 0 (within 75) |
+| 3 | 30 | stable | 1 | 20 | | 0 |
+| 4 | 40 | turned | 0 | 40 | | 0 |
+| 5 | 50 | stable | 1 | 40 | | 0 |
+| 6 | 60 | turned | 0 | 60 | | 0 |
+| 7 to 16 | 60 | stable | 1 to 10 | 60 | | 0 |
+| 17 | 60 | stable | 11 | 60 | 67.5 | 0 |
+| 18 | 60 | stable | 12 | 60 | 60 | 0 |
+| 19 | 60 | stable | 13 | 60 | 52.5 | 7.5 |
+| 20 | 60 | stable | 14 | 60 | 45 | 15 |
+| 21 | 60 | stable | 15 | 60 | 37.5 | 22.5 |
+| 22 | 60 | stable | 16 | 60 | 30 | 30 |
+| 23 | 60 | stable | 17 | 60 | 22.5 | 37.5 |
+| 24 | 60 | stable | 18 | 60 | 15 | 45 |
+| 25 | 60 | stable | 19 | 60 | 7.5 | 52.5 |
+| 26 and later | 60 | stable | 20, 21, ... | 60 | 0 | 60 |
+
+`yRot` is 0 on every tick. (The values are exact to float rounding: `r` is a float quotient, so for example tick 22 gives 30.000002.)
+
+**Worked example B (head turns 120 degrees).** Same mob, head yaw 10, 20, ..., 120 on ticks 1 to 12, then 120. The "turned" branch runs on the even ticks 2 to 12. On ticks 2, 4, 6 the head is within 75 degrees of the body and the body stays 0. Tick 8 (head 80): body = 80 - 75 = 5. Tick 10 (head 100): 25. Tick 12 (head 120): 45. Ticks 13 to 22 count 1 to 10 with the body at 45. Then the body is `within` the shrinking limit: ticks 23 to 32 give 52.5, 60, 67.5, 75, 82.5, 90, 97.5, 105, 112.5, 120.
+
+**Worked example C (the look ends before the body follows).** As example A, but the head yaw goes back by 10 degrees a tick from tick 13 (15.11.4: no look target, head returns to the body yaw 0): head 50, 40, 30, 20, 10, 0 on ticks 13 to 18. Tick 13: |50 - 60| = 10, stable, counter 7. Tick 14: |40 - 60| = 20, turned, counter 0, remembered 40. Tick 15 stable (1), tick 16 turned (remembered 20), tick 17 stable, tick 18 turned (remembered 0). The body yaw is 0 throughout: a glance shorter than 11 stable ticks never turns the body.
+
+**Worked example D (walking).** A mob with `M` = 75 moves 0.1 block in the tick, `yRot` = 90, `yBodyRot` = 20, `yHeadRot` = -30 before the step. Case 1: `yBodyRot` = 90; `yHeadRot` = `within`(-30, 90, 75) = 90 - clamp(120, -75, 75) = 15; state (0, 15).
+
+#### 15.11.3 Head limits per mob
+
+`Mob` defaults: `getMaxHeadYRot()` 75 (how far the head yaw may be from the body yaw), `getHeadRotSpeed()` 10 (head yaw degrees per tick), `getMaxHeadXRot()` 40 (the pitch limit of 15.11.4). All three return integers. Every override in the artifact (the scan covered every class under `net.minecraft.world.entity`); a blank cell is the default:
+
+| Mob | `getMaxHeadYRot` | `getHeadRotSpeed` | `getMaxHeadXRot` |
+|---|---|---|---|
+| `Armadillo` | 0 while scared (15.11.1), otherwise 32 | | |
+| `Axolotl` | 1 | | 1 |
+| `Breeze` | 30 | 25 | |
+| `Camel` | 30 | | |
+| `Dolphin` | 1 | | 1 |
+| `Frog` | 5 | 35 | |
+| `Goat` | 15 | | |
+| `Guardian` (and so the elder guardian, by inheritance) | | | 180 |
+| `Ravager` | 45 | | |
+| `Shulker` | 180 | | 180 |
+| `Sniffer` | 50 | | |
+| `AbstractCubeMob` (the cube mobs: slime, magma cube, sulfur cube, by inheritance) | | | 0 |
+| `Wolf` | | | 20 while in the sitting pose, otherwise 40 |
+
+#### 15.11.4 The look control (`LookControl`, server only)
+
+The head yaw of a mob is set on the server by its look control, which runs only inside `Mob.serverAiStep`, and `LivingEntity.aiStep` calls that only on the server, for a mob that is not immobile and has effective AI. **Order within one server tick of a mob** (`Mob.serverAiStep`, the same order as 18 section 2.7 steps 2 to 6): the sensing; the target selector, then the goal selector (a full evaluation or only the running goals that ask for every tick; goals may call `setLookAt` here); the navigation; the per-mob hook `customServerAiStep` (a brain mob ticks its brain here, so its behaviours call `setLookAt` after the navigation); the move control (which may turn `yRot`); the **look control**; the jump control; then, still inside `aiStep`, the movement of the tick (`travel`); and only after `aiStep` returns, the **body rotation step** (15.11.2). So the body step of a tick sees that tick's new head yaw, new `yRot` and new position, and the look control of a tick sees the body yaw left by the previous tick.
+
+**State:** the wanted point (`wantedX`, `wantedY`, `wantedZ`, doubles), the yaw speed `yMaxRotSpeed` and the pitch limit `xMaxRotAngle` (floats), and `lookAtCooldown` (integer, initial 0).
+
+**Setting a look target** (`setLookAt`): stores the point, the two limits and `lookAtCooldown` = 2. The forms without limits use the mob's `getHeadRotSpeed()` and `getMaxHeadXRot()` (15.11.3) read at that moment; the forms that take an entity use the entity's x, eye y and z. A caller must repeat the call at least every second tick to keep the head on the target; the goals do (15.11.6).
+
+**Each tick** (`LookControl.tick`), in this order:
+1. The pitch `xRot` is set to 0 (the base control always does this: `resetXRotOnTick` is true; the frog, bee and fox controls make it conditional, table below).
+2. If `lookAtCooldown` > 0: it decreases by 1. With `dx`, `dz` = wanted point minus the mob's position and `dy` = `wantedY` minus the mob's eye y (doubles):
+   - *Yaw*: unless both |`dx`| and |`dz`| are at most 9.999999747378752E-6 (then the head yaw is left alone), the wanted yaw is `w` = (float)(`Mth.atan2`(`dz`, `dx`) x 57.2957763671875) - 90 and `yHeadRot` = `towards`(`yHeadRot`, `w`, `yMaxRotSpeed`).
+   - *Pitch*: with `hd` = sqrt(`dx`^2 + `dz`^2): unless both |`dy`| and `hd` are at most 9.999999747378752E-6, the wanted pitch is `p` = (float)(-(`Mth.atan2`(`dy`, `hd`) x 57.2957763671875)) and `xRot` = `towards`(`xRot`, `p`, `xMaxRotAngle`). Because step 1 has just set `xRot` to 0, the pitch of the tick is `p` limited to [-`xMaxRotAngle`, `xMaxRotAngle`]: the pitch has a limit and no turn rate.
+3. Otherwise (`lookAtCooldown` is 0: no look target for two ticks): `yHeadRot` = `towards`(`yHeadRot`, `yBodyRot`, 10): the head returns to the **body yaw** (not to `yRot`) by at most 10 degrees a tick, the constant 10 whatever the mob's head speed.
+4. Then, in both cases, if the navigation is **not done**: `yHeadRot` = `within`(`yHeadRot`, `yBodyRot`, `getMaxHeadYRot()`). "The navigation is done" (`PathNavigation.isDone`) means the mob has no path, or its path's next-node index has reached the node count (the path was walked to its end, 18 section 5.5). So the clamp applies while the mob follows a path; a mob with no path may turn its head any angle from the body as far as this step is concerned (the body rule of 15.11.2 then drags the body to within `M` degrees).
+
+The control writes only `yHeadRot` and `xRot`. It never writes `yRot` or `yBodyRot`.
+
+Variants (the subclasses of `LookControl` in the artifact):
+
+| Mob | Difference from the rule above |
+|---|---|
+| `Phantom` | the tick does nothing at all |
+| `Camel` | the tick is skipped while the camel has a controlling passenger |
+| `Creaking` | the tick is skipped while its `CAN_MOVE` flag is false |
+| `Fox` | the tick is skipped while the fox sleeps; step 1 is skipped while it pounces, crouches, is interested or is faceplanted |
+| `Bee` | the tick is skipped while the bee is angry; step 1 is skipped while it pollinates |
+| `Frog` | step 1 is done only when the frog has no tongue target |
+| `SulfurCube` | with a body item: instead of the rule, `yRot` becomes `yRot` - `wrapDegrees90`(`yRot`) and `yHeadRot` is set to the new `yRot`, where `wrapDegrees90`(x) is x remainder 90 (sign of x), minus 90 when that is at least 45, plus 90 when it is below -45: the yaw snaps to the nearest multiple of 90 degrees; without a body item: the rule above |
+| `Shulker` | step 4 never clamps; it replaces the computation of the wanted yaw and of the wanted pitch by its own, which use its attach face (not expanded, Open question 25) |
+| `HappyGhast` | while it is on its still timeout (`isOnStillTimeout`): the same snap of `yRot` to a multiple of 90 degrees as the sulfur cube, and `yHeadRot` = `yRot`; otherwise its own rule, which sets `yRot` from the look target or from the movement direction (not expanded, Open question 25) |
+| `Axolotl`, and the users of `SmoothSwimmingLookControl` | 18 section 4.4; the axolotl skips the tick while it plays dead |
+
+**Worked example.** A mob with the default limits (`M` 75, speed 10, pitch limit 40) stands at (0.5, 64, 0.5) with no path, `yHeadRot` = `yBodyRot` = 0, its eye at y 65.3 (a value chosen for the arithmetic, not a mob's eye height), and a goal sets the look target (-2.5, 65.3, 3.5) every second tick. `dx` = -3, `dz` = 3: `w` = `atan2`(3, -3) in degrees - 90 = 135 - 90 = 45; `dy` = 0 so `p` = 0. Head yaw after the look control on successive ticks: 10, 20, 30, 40, 45, 45. With a target 2 blocks higher and the same horizontal offset (`hd` = 4.243): `p` = -`atan2`(2, 4.243) = -25.2 degrees on every tick from the first (no easing).
+
+#### 15.11.5 What the packets carry and what the client does
+
+`getYHeadRot()` is 0 for a non-living entity (`Entity`) and the field `yHeadRot` for every `LivingEntity`; no `Mob` or other class overrides it. The server's tracker (18 section 9.2) reads the following:
+
+| Packet | Yaw it carries for a living entity | Client effect on the yaw values |
+|---|---|---|
+| Add Entity | body angles: the tracker's **last sent** packed `yRot` and `xRot`, unpacked (byte x 360 / 256); head yaw field: the tracker's last sent packed head yaw, unpacked. The tracker's last sent values start, when the tracker is created, as the packed `yRot`, `xRot` and `getYHeadRot()` of that moment and change only when a packet carrying them is sent | `LivingEntity.recreateFromPacket`: `yBodyRot` = `yHeadRot` = the packet's **head yaw**, and both previous-tick copies the same; then the position, `yRot` and `xRot` of the packet are snapped. So a new mob's body yaw is the server's head yaw at that moment, not its body yaw and not its `yRot` (confirms 15.6.1) |
+| Move Entity Rot, Move Entity Pos Rot | the packed `yRot` and `xRot` (`packDegrees`(v) = floor(v x 256 / 360), kept as a signed byte) | 15.2: the rotation target of the Stepped handler, which changes `yRot` and `xRot` only |
+| Entity Position Sync | the unpacked floats `yRot` and `xRot` of the entity | 15.2, likewise `yRot` and `xRot` only |
+| Teleport Entity | the `yRot` and `xRot` of the entity's position and rotation record (`PositionMoveRotation.of`) | 15.2, likewise |
+| Rotate Head | the packed `getYHeadRot()` (`packDegrees`, one signed byte) | the byte is unpacked (byte x 360 / 256, so a value in [-180, 178.59375] in steps of 1.40625) and given to `lerpHeadTo(yaw, 3)` (15.2, 15.6.1): the target of the head lerp; changes `yHeadRot` only, over 3 ticks. It never writes `yBodyRot` |
+
+No packet carries the body yaw after the spawn, and no packet carries the head pitch separately (`xRot` serves). On the client, the body yaw of a mob changes only through the client's own run of 15.11.2 (and the special writers listed in 15.11.1).
+
+**When Rotate Head is sent.** The head test is part of the movement block of `ServerEntity.sendChanges` (18 section 9.2 steps 4 to 8): it runs only on a tick when that block runs, that is when the entity needs a sync, or the tracker's tick count is a multiple of the type's update interval (15.1.1: every third tick for most mobs), or the entity's metadata is dirty. On such a tick, for a passenger and a non-passenger alike, after the movement packets: when the packed head yaw differs from the last sent packed head yaw, Rotate Head is sent to the tracking players and the last sent value is updated. One packed unit is 1.40625 degrees.
+
+**A standing mob that looks aside.** Nothing in 15.11.2 or 15.11.4, and nothing else read in `LivingEntity.tick`, `LivingEntity.aiStep` or `Mob.serverAiStep`, changes `yRot` because of the look: with the base controls only the move control turns `yRot`, and only while it has a position to go to (18 section 4.4). So the server sends no Move Entity Rot for the look; the client learns of it only by Rotate Head, and the client's body yaw follows through the client's own body rule: the client's `yHeadRot` moves towards each received yaw in three equal steps, the client's counter and remembered yaw see those steps, and the client's body turns when its own counter passes 10. The server's `yBodyRot` and the client's are therefore close but not equal tick for tick. Example (client, `M` 75, all yaws 0, no movement, a single Rotate Head with the byte 64, which unpacks to exactly 90 degrees; the example is idealised in that the whole turn arrives in one packet): the head is 30, 60, 90 on the three ticks after the packet, each a "turned" tick (differences 30); the body stays 0 on the first two (within 75) and becomes 90 - 75 = 15 on the third; the counter then runs 1 to 10 on the next ten ticks with the body at 15; on the following ticks the counter is 11, 12, ..., 20, the limit `L` is 67.5, 60, ..., 0 and the body is 22.5, 30, 37.5, 45, 52.5, 60, 67.5, 75, 82.5, 90. On the server a head turn of 90 degrees takes nine ticks at 10 degrees a tick, and the server sends Rotate Head only on its due ticks with floor-packed yaws, so a real client receives several packets for such a turn, each restarting the three-step lerp, and its counter restarts at each step larger than 15 degrees from the remembered yaw (derived from 15.11.2, 15.11.4 and the sending rule above).
+
+#### 15.11.6 The two look goals (`LookAtPlayerGoal`, `RandomLookAroundGoal`)
+
+Both run in the goal selector of 18 section 4.1 and draw from the mob's own random source (`Mob.getRandom()`, the entity's generator) in the order given. Which mobs have them, with which priority and parameters, is in the goal tables of documents 19, 20 and 21 (19 and 21 name them `LookAtPlayer(type, distance)` or `LookAtPlayerGoal(type, distance [, probability])` and `RandomLookAround`; 20 lists them as "look at player" and "random look around"); those tables were not re-derived here.
+
+**`LookAtPlayerGoal(mob, type, distance [, probability = 0.02 [, onlyHorizontal = false]])`.** Flag LOOK. It does not ask for an update every tick, so its `tick` runs only on the selector's full evaluations (every second server tick, 18 section 4.1). State: the entity looked at, and `lookTime`.
+- *Conditions object*, built once: non-combat targeting conditions with range = `distance`; when `type` is the player class, also the selector "not riding this mob" (`EntitySelector.notRiding(mob)`).
+- *Can start* (each evaluation while not running): one draw `nextFloat()`; the goal fails when the draw is at least `probability` (it goes on when the draw is below it). This draw is made on every evaluation, whether or not anyone is near. Then the entity looked at is searched: for the player type, the nearest player that meets the conditions, measured from (mob x, mob eye y, mob z) (`getNearestPlayer`); for another type, the nearest entity that meets the conditions among all entities of that class whose box intersects the mob's bounding box inflated by (`distance`, 3.0, `distance`), measured from the same point (`getNearestEntity`). The goal starts when one was found. (The code also stores the mob's attack target as the entity looked at just before the search, but the search result always replaces it, found or not; the attack target has no effect.) The search rules themselves are those of 18 section 4.3 (not re-read, Open question 29).
+- *On start*: one draw: `lookTime` = `adjustedTickDelay`(40 + `nextInt(40)`) = ceil((40 + n) / 2) with n in 0..39, so 20 to 40.
+- *Each goal tick*: if the entity looked at is not alive, nothing (and `lookTime` is not decreased). Otherwise the look target is set to (its x, y, its z) with y = the mob's own eye y when `onlyHorizontal`, else its eye y, using the mob's default head speed and pitch limit (15.11.4); then `lookTime` decreases by 1.
+- *Keeps running* while the entity looked at is alive, the squared distance between the two entities' positions (`distanceToSqr`) is at most `distance` x `distance` (the product is a float), and `lookTime` > 0.
+- *On stop*: the entity looked at is forgotten. The head then returns by 15.11.4 step 3 once the cooldown has run out.
+- Timing (derived from 18 section 4.1): the goal ticks on the evaluation that starts it and on each later evaluation until `lookTime` reaches 0, so the look target is set `lookTime` times, every second tick, over 40 to 80 server ticks; each setting gives the look control two ticks of turning, so the head turns on every tick in between.
+- `InteractGoal(mob, type, distance [, probability])` is the same goal with the flags LOOK and MOVE.
+
+**`RandomLookAroundGoal(mob)`.** Flags MOVE and LOOK; asks for an update every tick. State: a direction (`relX`, `relZ`, doubles) and `lookTime`.
+- *Can start*: one draw `nextFloat()` per evaluation; starts when it is below 0.02.
+- *On start*, two draws in this order: `a` = 6.283185307179586 x `nextDouble()`, `relX` = cos `a`, `relZ` = sin `a` (the platform cosine and sine in double precision, not the game's sine table); then `lookTime` = 20 + `nextInt(20)` (20 to 39; no tick-delay scaling is applied).
+- *Each tick* (every server tick): `lookTime` decreases by 1, then the look target is set to (mob x + `relX`, mob eye y, mob z + `relZ`), computed from the mob's position of that tick: a point one block away at eye height, so the wanted pitch is 0 and the wanted yaw is the direction of (`relX`, `relZ`) = `a` in degrees minus 90.
+- *Keeps running* while `lookTime` >= 0. There is no stop action.
+- Timing (derived from 18 section 4.1): the continue test is made only on the full evaluations, every second tick, so the goal ticks 2 x floor(`lookTime` / 2) + 2 times counted from its starting value: 22 to 40 server ticks.
+
+Worked example: a mob draws `nextFloat()` = 0.013 (below 0.02, the goal starts), `nextDouble()` = 0.25 and `nextInt(20)` = 7. `a` = 1.5708 rad: `relX` = 0 (6.1E-17 in double arithmetic), `relZ` = 1; the look target is one block towards +z, wanted yaw 0 degrees (`atan2`(1, 0) = 90 degrees, minus 90). `lookTime` = 27: the goal ticks 2 x 13 + 2 = 28 times. With `nextDouble()` = 0.5 the direction is -x and the wanted yaw is 90 degrees.
+
+#### 15.11.7 The renderer
+
+The last paragraph of 15.7 holds for a mob unchanged: `LivingEntityRenderer.extractRenderState` and `solveBodyRot` do not test for `Mob`, and no entity renderer under `net.minecraft.client.renderer.entity` other than `LivingEntityRenderer` writes the render state's body yaw. Per frame, for a mob that does not ride a living vehicle: body = `rotLerp`(`t`, `yBodyRotO`, `yBodyRot`), head = `rotLerp`(`t`, `yHeadRotO`, `yHeadRot`), and the head yaw given to the model is `wrapDegrees`(head - body). The values lerped are the client's own: `yBodyRot` from 15.11.2, `yHeadRot` from 15.6.1. The entity yaw `yRot` enters the drawing of a mob only through the body rule (case 1 of 15.11.2). (What individual models and renderers do with these values is in the 34 family.)
+
+#### 15.11.8 The yaw values of a newly created mob on the server
+
+What `yRot`, `yHeadRot` and `yBodyRot` are when a mob is first tracked decides the first Add Entity (15.11.5: its yaw is the packed `yRot`, its head yaw the packed `yHeadRot`, and the client makes that head yaw its body yaw too). Read: the `LivingEntity` constructor, `Entity.load`, `Entity.snapTo`, `Entity.copyPosition`, `EntityType.create` and `spawn`, `NaturalSpawner.spawnCategoryForPosition` and `spawnMobsForChunkGeneration`, `SummonCommand.createEntity`, `SpawnEggItem`, `Animal.spawnChildFromBreeding`, `BaseSpawner`, `Mob.convertTo` with the single-entity conversion type, and `Mob.finalizeSpawn`. In every path the entity is added to the level after these steps and before its first tick, so the tracker's first packed values (18 section 9.4) are the values of the table.
+
+Building blocks:
+- **Constructor** (`LivingEntity`): `yRot` = `c`, where `c` = `nextFloat()` of the entity's own random source x 6.2831855 (a number below 6.29, used as degrees); `yHeadRot` = `c`; `yBodyRot` is not assigned and so is 0.
+- **Snap** (`snapTo(x, y, z, yaw, pitch)`): sets the position, `yRot` and `xRot` and makes the previous-tick position and rotation equal to them. It does not touch `yHeadRot` or `yBodyRot`.
+- **Load** (`Entity.load`): `yRot` = the first value of the saved `Rotation` pair, `xRot` = the second (both 0 when the tag has no `Rotation`); the previous-tick values are made equal; then `yHeadRot` = `yBodyRot` = that `yRot`; later in the load `setRot` is applied to the entity's own yaw and pitch: `setRot` reduces each to its remainder by 360 and stores it through the plain setters; the clamp of the pitch to [-90, 90] is done by the pitch setter `setXRot` on every store (remainder by 360, then clamp), and the yaw setter `setYRot` stores the value as given (both setters ignore a value that is not finite). None of this changes the head or body yaw already stored.
+- `Mob.finalizeSpawn` (the base method) changes none of the three. Overrides of it in subclasses were not traced, except that a scan for writes of the head yaw found one only in the shulker's (Open question 28).
+
+| Path | `yRot` | `yHeadRot` | `yBodyRot` |
+|---|---|---|---|
+| Natural spawn (18 section 6.5), and the spawns of chunk generation (18 section 6.10) | `R` x 360, with `R` one `nextFloat()` of the level's random source (natural) or of the generation random (chunk generation); in [0, 360), not wrapped; pitch 0 | `c` (the constructor value: between 0 and 6.29) | 0 |
+| `EntityType.create` with a block position, and `EntityType.spawn` which calls it (a spawn egg used on a block; other callers of `spawn` were not listed) | `wrapDegrees`(`R` x 360), `R` one `nextFloat()` of the level's random source; in [-180, 180); pitch 0 | = `yRot` | = `yRot` |
+| A spawn egg used on a mob (the baby it makes), and breeding offspring (`spawnChildFromBreeding`) | 0 (snap with yaw 0, pitch 0) | `c` | 0 |
+| The summon command | load from the command's tag: the tag's `Rotation` yaw, 0 when absent; then a snap to the command position with that same yaw and pitch | = `yRot` as loaded | = `yRot` as loaded |
+| Load from disk | the saved `Rotation` yaw | = the saved yaw | = the saved yaw (the body and head yaw of before the save are not stored separately by this rule) |
+| Spawner block (`BaseSpawner`) | load from the spawn data tag, then a snap with yaw `R` x 360 (`R` one `nextFloat()` of the level's random source), pitch 0 | the loaded yaw (0 when the tag has no `Rotation`) | the same |
+| Mob conversion, single-entity type (`convertTo`) | the old mob's `yRot` and `xRot` (snap to the old mob's position and rotation) | `c` of the new mob (not copied) | the old mob's `yBodyRot` (copied) |
+
+Worked example (natural spawn): `R` = 0.5 and `c` = 3.0. Server: `yRot` 180, `yHeadRot` 3.0, `yBodyRot` 0. Add Entity: yaw byte floor(180 x 256 / 360) = 128, stored as the signed byte -128 and unpacked to -180 degrees; head yaw byte floor(3.0 x 256 / 360) = 2, unpacked to 2.8125 degrees. Client: `yRot` -180, `yHeadRot` = `yBodyRot` = 2.8125. So a naturally spawned mob that stands still is drawn with body and head near yaw 0 on both sides whatever its `yRot`; its body takes the entity yaw on the first tick in which it moves (15.11.2 case 1). On the server's first tick the look control, with no look target, turns the head from 3.0 to the body yaw 0 (15.11.4 step 3), and the body rule counts a stable head (|0 - 0| is not above 15); the next due tick sends Rotate Head with byte 0.

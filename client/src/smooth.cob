@@ -132,10 +132,14 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SMOOTH-ENTITIES.
 *> USING CLIENT-STATE, mode (BINARY-LONG): 2 = a client tick: the state of every used row now is the state one tick ago (EN-O*; the packets of the tick then move
-*> the rows on), 1 = every used row gets position, yaw, pitch and head yaw at the partial tick (the tick's own state is kept aside), 0 = the kept state is put back. Does nothing at partial 1 or with CL-INTERP 0 (mode 1 keeps nothing, so mode 0 puts nothing back).
+*> the rows on), 1 = every used row gets position, yaw, pitch and head yaw at the partial tick (the tick's own state is kept aside), 0 = the kept state is put back.
+*> A row with a body rule (EN-BODY-RULE above 0, CC-0105) gets its body yaw at the partial tick in EN-YAW, which the models read as the body (44-8 section
+*> 15.11.7: rotLerp of the body yaw of the last two ticks). At partial 1 or with CL-INTERP 0 mode 1 changes only that: such a row's EN-YAW becomes its body
+*> yaw, and mode 0 puts the entity yaw back.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-KEPT                BINARY-LONG VALUE 0.
+ 01 WS-KEPT-YAW            BINARY-LONG VALUE 0.
  01 WS-I                   BINARY-LONG.
  01 WS-A                   FLOAT-LONG.
  01 WS-B                   FLOAT-LONG.
@@ -161,6 +165,7 @@
                  MOVE EN-YAW(WS-I) TO EN-OYAW(WS-I)
                  MOVE EN-PITCH(WS-I) TO EN-OPITCH(WS-I)
                  MOVE EN-HEAD-YAW(WS-I) TO EN-OHEAD(WS-I)
+                 MOVE EN-BODY-YAW(WS-I) TO EN-OBODY(WS-I)
              END-IF
          END-PERFORM
          GOBACK
@@ -174,11 +179,21 @@
              MOVE WS-SPITCH(WS-I) TO EN-PITCH(WS-I)
              MOVE WS-SHEAD(WS-I) TO EN-HEAD-YAW(WS-I)
          END-PERFORM
-         MOVE 0 TO WS-KEPT
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEPT-YAW
+             MOVE WS-SYAW(WS-I) TO EN-YAW(WS-I)
+         END-PERFORM
+         MOVE 0 TO WS-KEPT WS-KEPT-YAW
          GOBACK
      END-IF
-     MOVE 0 TO WS-KEPT
+     MOVE 0 TO WS-KEPT WS-KEPT-YAW
      IF CL-INTERP = 0 OR CL-PARTIAL >= 1
+         MOVE FUNCTION MIN(EN-COUNT, 256) TO WS-KEPT-YAW
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEPT-YAW
+             MOVE EN-YAW(WS-I) TO WS-SYAW(WS-I)
+             IF EN-USED(WS-I) = 1 AND EN-BODY-RULE(WS-I) > 0
+                 MOVE EN-BODY-YAW(WS-I) TO EN-YAW(WS-I)
+             END-IF
+         END-PERFORM
          GOBACK
      END-IF
      MOVE FUNCTION MIN(EN-COUNT, 256) TO WS-KEPT
@@ -196,6 +211,10 @@
 *>           rotLerp(t, a, b) = a + t x wrapDegrees(b - a): the pitch is a plain lerp.
              MOVE EN-OYAW(WS-I) TO WS-A
              MOVE EN-YAW(WS-I) TO WS-B
+             IF EN-BODY-RULE(WS-I) > 0
+                 MOVE EN-OBODY(WS-I) TO WS-A
+                 MOVE EN-BODY-YAW(WS-I) TO WS-B
+             END-IF
              COMPUTE WS-D = FUNCTION MOD(WS-B - WS-A + 180, 360) - 180
              COMPUTE EN-YAW(WS-I) = WS-A + WS-D * CL-PARTIAL
              MOVE EN-OHEAD(WS-I) TO WS-A

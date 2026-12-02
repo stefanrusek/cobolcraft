@@ -9,7 +9,7 @@ blocked_by: []
 created: 2026-12-01
 relations:
   depends_on: []
-  relates_to: [CC-0103]
+  relates_to: [CC-0103, CC-0104, CC-0105]
   supersedes: []
 implementation:
   branch: 011-lane-mobsmooth

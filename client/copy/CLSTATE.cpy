@@ -919,6 +919,17 @@
           15 EN-IP-SPEED     FLOAT-SHORT.
           15 EN-IP-HEAD      FLOAT-SHORT.
           15 EN-IP-HEAD-N    BINARY-LONG.
+*>        The body yaw of a living entity of a standard world (CC-0105; 44-8 sections 15.7 and 15.11; ENTITY-BODY-TICK in entities-lerp.cob): EN-BODY-RULE 0 = the
+*>        body is the entity yaw (no rule: a cobolcraft world, the local figure, a non-living entity, the armour stand), 1 = the default body rotation rule of a
+*>        mob (15.11.2), 2 = the rule of a living entity that is no mob (15.7 steps 1 to 4: the player, the mannequin), 3 = the phantom (15.11.1). EN-BODY-YAW is
+*>        the body yaw and EN-OBODY the one of the previous client tick (the model is drawn at their rotLerp, smooth.cob), EN-BODY-M the head limit of the mob
+*>        (15.11.3), EN-BODY-STABLE the rule's counter (headStableTime) and EN-BODY-LAST its remembered head yaw (lastStableYHeadRot).
+          15 EN-BODY-RULE    BINARY-LONG.
+          15 EN-BODY-YAW     FLOAT-SHORT.
+          15 EN-OBODY        FLOAT-SHORT.
+          15 EN-BODY-M       FLOAT-SHORT.
+          15 EN-BODY-STABLE  BINARY-LONG.
+          15 EN-BODY-LAST    FLOAT-SHORT.
           15 EN-MOB-FLAGS    BINARY-LONG.
           15 EN-BABY         PIC 9.
           15 EN-DARK         BINARY-LONG.   *> a glow squid's dark ticks remaining (entry 18, INT) when it was set at the clock EN-DARK-MS: the counter falls 1 a tick (34-8 section 2.2)

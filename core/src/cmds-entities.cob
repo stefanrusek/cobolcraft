@@ -545,6 +545,8 @@
                      END-IF
                  END-IF
              WHEN OTHER
+*>               The mob's head and body yaw are its entity yaw (44-8 section 15.11.8).
+                 CALL "MOB-SPAWN-FACE-YAW"
                  CALL "MOB-SPAWN" USING BS-DIM WS-TYPE WS-X WS-Y WS-Z WS-YAW WS-NEW
                  IF WS-STD > 0
                      COMPUTE WS-FSEED = EN-ID(WS-NEW) * 7919 + CW-TICKS
