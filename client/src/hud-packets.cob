@@ -353,3 +353,40 @@
      END-EVALUATE
      GOBACK.
  END PROGRAM LOADING-REASON.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. EXPLODE-READ.
+*> USING CLIENT-STATE, packet (PROTO-PACKET reader): Explode 0x24 (05a): centre (3 doubles), radius (float), block count (Int), the optional knockback
+*> (Boolean, then 3 doubles); the particle, sound and block particles after it are not read. A knockback is added to all three components of the
+*> player's velocity and nothing else changes (59 section 13.1).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-X                   FLOAT-LONG.
+ 01 WS-Y                   FLOAT-LONG.
+ 01 WS-Z                   FLOAT-LONG.
+ 01 WS-RADIUS              FLOAT-SHORT.
+ 01 WS-BLOCKS              BINARY-LONG.
+ 01 WS-PRESENT             BINARY-LONG.
+ 01 WS-KX                  FLOAT-LONG.
+ 01 WS-KY                  FLOAT-LONG.
+ 01 WS-KZ                  FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ COPY PROTO.
+ PROCEDURE DIVISION USING CLIENT-STATE PB-BUFFER.
+     CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-X
+     CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-Y
+     CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-Z
+     CALL "PB-GET-FLOAT" USING PB-BUFFER WS-RADIUS
+     CALL "PB-GET-INT" USING PB-BUFFER WS-BLOCKS
+     CALL "PB-GET-BOOL" USING PB-BUFFER WS-PRESENT
+     IF WS-PRESENT = 1
+         CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-KX
+         CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-KY
+         CALL "PB-GET-DOUBLE" USING PB-BUFFER WS-KZ
+         COMPUTE PL-VX = PL-VX + WS-KX
+         COMPUTE PL-VY = PL-VY + WS-KY
+         COMPUTE PL-VZ = PL-VZ + WS-KZ
+     END-IF
+     GOBACK.
+ END PROGRAM EXPLODE-READ.

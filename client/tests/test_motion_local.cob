@@ -79,7 +79,9 @@
      PERFORM CHECK-POSITION
      MOVE 28 TO WS-STEPS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-STEPS
-     MOVE "2.489 10.000 -0.492" TO TL-EXPECTED
+*>   59 section 4.3: vx and vz are judged together by the clean-up (vx^2 + vz^2 < 9.0E-6), so z travels on while x is above the
+*>   threshold: -0.494 (the model's per-axis threshold gave -0.492).
+     MOVE "2.489 10.000 -0.494" TO TL-EXPECTED
      MOVE "test motion local: tick 40 of a knockback (the push is spent)" TO TL-CASE
      PERFORM CHECK-POSITION
      STOP RUN.
