@@ -158,6 +158,8 @@
          PL-Z(WS-ROW) PL-YAW(WS-ROW) PL-PITCH(WS-ROW) PB-BUFFER
      CALL "CORE-SEND" USING L-ID PB-BUFFER
      CALL "PB-FREE" USING PB-BUFFER
+*>   59 section 11.5: one Update Mob Effect per active effect at a join, a respawn and a change of dimension.
+     CALL "EFFECTS-RESEND" USING WS-ROW
      GOBACK.
  END PROGRAM PLAY-ARRIVE.
 

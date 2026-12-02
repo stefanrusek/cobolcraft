@@ -8,3 +8,24 @@
 *>   PLAYER-MOTION-NEW (core/src/player-motion.cob) clears the record of a row for a new player.
  01 CORE-PLMOTION EXTERNAL.
  COPY CTMOTION REPLACING ==01 MO-STATE.== BY ==05 PM-ENTRY OCCURS 64 TIMES.== LEADING ==MO-== BY ==PM-==.
+*> The movement attributes of every player (data-model section 4; 59 sections 11.2 to 11.5; core/src/player-attributes.cob).
+*>   PA-IN(row, n)     what the modifiers follow from, as PLAYER-ATTR-EVAL last found it: 1 the Speed level, 2 the Slowness level,
+*>                     3 the sprint flag, 4 the level of the active Soul Speed (0 inactive), 5 the Depth Strider level of the feet
+*>                     slot, 6 the Swift Sneak level of the legs slot, 7 the Jump Boost level.
+*>   PA-SENT(row, n)   the same as the player was last told (Update Attributes; a new player's are all 0, the defaults).
+*>   PA-SAFE-FALL      the effective safe fall distance (the other effective values are PM-ATTR-SPEED, -SNEAK, -WATER and
+*>                     -EFFICIENCY of the motion record).
+*>   PA-SEEN-*         what the Soul Speed activation last saw (11.4): the block position, the feet slot's item and patch, the mode.
+*>   PA-TICKS          the tick count of the player's tracker pass (update interval 2, 18 section 9.2).
+    05 PA-ENTRY OCCURS 64 TIMES.
+       10 PA-IN                   BINARY-LONG OCCURS 7 TIMES.
+       10 PA-SENT                 BINARY-LONG OCCURS 7 TIMES.
+       10 PA-SAFE-FALL            FLOAT-LONG.
+       10 PA-SEEN                 BINARY-LONG.
+       10 PA-SEEN-X               BINARY-LONG.
+       10 PA-SEEN-Y               BINARY-LONG.
+       10 PA-SEEN-Z               BINARY-LONG.
+       10 PA-SEEN-ITEM            BINARY-LONG.
+       10 PA-SEEN-VAR             BINARY-LONG.
+       10 PA-SEEN-MODE            BINARY-LONG.
+       10 PA-TICKS                BINARY-LONG.

@@ -44,6 +44,7 @@
  01 WS-CAUSE               BINARY-LONG.
  01 WS-NO-ENTITY           BINARY-LONG VALUE 0.
  01 WS-NO-ATTACKER         BINARY-LONG VALUE 0.
+ 01 WS-SOUL-FORCE          BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-DY                   FLOAT-LONG.
@@ -107,6 +108,10 @@
 *>   Ability flight keeps the distance at 0 (59 section 12.2: each tick).
      IF PL-FLYING(L-ROW) = 1
          MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
+     END-IF
+*>   59 section 11.4: a landing with a fall distance above 0 evaluates the Soul Speed activation again.
+     IF PM-LANDED(L-ROW) = 1
+         CALL "PLAYER-SOUL-STEP" USING L-ROW WS-SOUL-FORCE
      END-IF
      IF PM-LANDED(L-ROW) = 1 AND (PL-MODE(L-ROW) = 0 OR PL-MODE(L-ROW) = 2)
          MOVE PL-SNEAKING(L-ROW) TO WS-SHIFT

@@ -348,6 +348,26 @@ def op_build_proto_mob_effect(seam, row):
     return lines + same_as_fixture(row)
 
 
+def op_build_core_attributes(seam, row):
+    """Update Attributes of a player (entity 1) with the given sprint flag and Speed level: the packet id, then
+    PLAYER-ATTR-BUILD and PB-PUT-UPDATE-ATTRIBUTES equal the fixture's bytes (59 section 11.5)."""
+    need(row, "sprint", "speed")
+    return [
+        "     MOVE %s TO TL-CASE" % case_name(seam, row),
+        "     MOVE 1 TO WS-ROW",
+        "     INITIALIZE PL-ENTRY(WS-ROW)",
+        "     MOVE 1 TO PL-ENTITY-ID(WS-ROW)",
+        "     CALL \"PLAYER-MOTION-NEW\" USING WS-ROW",
+        "     MOVE %d TO PA-IN(WS-ROW, 3)" % number_input(row, "sprint"),
+        "     MOVE %d TO PA-IN(WS-ROW, 1)" % number_input(row, "speed"),
+        "     CALL \"PLAYER-ATTR-BUILD\" USING WS-ROW PB-ATTRIBUTES",
+        "     MOVE %d TO WS-PACKET-ID" % number_input(row, "packet"),
+        "     CALL \"PB-RESET\" USING PB-BUFFER",
+        "     CALL \"PB-PUT-VARINT\" USING PB-BUFFER WS-PACKET-ID",
+        "     CALL \"PB-PUT-UPDATE-ATTRIBUTES\" USING PB-BUFFER PB-ATTRIBUTES",
+    ] + same_as_fixture(row)
+
+
 def op_build_core_recipe_book_empty(seam, row):
     """RECBOOK-BUILD (replace) of a player who knows no recipe equals the fixture's bytes."""
     return [
@@ -388,6 +408,7 @@ OPS = {
     "build-core-set-health": ("core", op_build_core_set_health),
     "build-proto-mob-effect": ("core", op_build_proto_mob_effect),
     "build-core-chunk": ("core", op_build_core_chunk),
+    "build-core-attributes": ("core", op_build_core_attributes),
 }
 # Ops that need an opened world and a joined player (the "world" head of the core program).
 WORLD_OPS = {"core-use-on", "core-action", "core-block-change", "build-core-chunk", "build-core-recipe-book-empty"}
@@ -402,6 +423,8 @@ CORE_HEAD = """\
  COPY PLAYPKT.
  COPY CORESTATE.
  COPY COREAPI.
+ COPY PLMOTION.
+ COPY PBATTR.
  01 WS-CAPACITY            BINARY-LONG VALUE 65536.
  01 WS-PACKET-ID           BINARY-LONG.
  01 WS-OUTCOME             BINARY-LONG.

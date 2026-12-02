@@ -1,0 +1,8 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_attributes core
+tests/acc_f3us1_attributes.cob:19: error: PBATTR: No such file or directory
+tests/acc_f3us1_attributes.cob:110: error: 'PA-SAFE-FALL' is not defined
+tests/acc_f3us1_attributes.cob:277: error: 'PB-ATTRIBUTES' is not defined
+tests/acc_f3us1_attributes.cob:280: error: 'PB-AT-ENTITY' is not defined
+tests/acc_f3us1_attributes.cob:392: error: 'PB-AT-COUNT' is not defined
+tests/acc_f3us1_attributes.cob:398: error: 'PB-AT-ATTRIBUTE' is not defined
+exit status 1
