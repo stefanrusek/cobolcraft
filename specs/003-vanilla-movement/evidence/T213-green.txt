@@ -1,0 +1,4 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effects_live convergence
+passed 5 failed 0
+exit status 0
+T213: nothing changed; the run above is the test as written for T212 after its setup was corrected.

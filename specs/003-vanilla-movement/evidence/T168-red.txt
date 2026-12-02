@@ -1,0 +1,11 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_slime content
+FAIL slime 59 10.3: on ground, vy -0.0784: vx 0.1 x 0.41568 expected=415680 observed=1000000
+FAIL slime 59 10.3: on ground, vy -0.0784: vz 0.2 x 0.41568 expected=831360 observed=2000000
+FAIL slime 59 10.3: vy +0.05: vx 0.1 x 0.41 expected=410000 observed=1000000
+FAIL slime 59 9.1: no flight test in the step-on call: vx 0.1 x 0.41568 expected=415680 observed=1000000
+FAIL slime 59 10.3 worked: walking on slime: tick  2: z displacement expected=538550 observed=714420
+FAIL slime 59 10.3 worked: walking on slime: tick  3: z displacement expected=576411 observed=933535
+FAIL slime 59 10.3 worked: walking on slime: tick  4: z displacement expected=587868 observed=1093051
+FAIL slime 59 10.3 worked: walking on slime tends to 0.0592840 expected=592840 observed=1519990
+passed 7 failed 8
+exit status 1

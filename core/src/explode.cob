@@ -452,6 +452,10 @@
  01 WS-DECAY-RULE           PIC X(40) VALUE "mob_explosion_drop_decay".
  01 WS-TNT-DECAY-RULE       PIC X(40) VALUE "tnt_explosion_drop_decay".
  01 WS-DECAY                BINARY-DOUBLE.
+ COPY PLMOTION.
+ 01 WS-POSE-HALF           FLOAT-LONG.
+ 01 WS-POSE-HEIGHT         FLOAT-LONG.
+ 01 WS-POSE-EYE            FLOAT-LONG.
  01 WS-KNOCK.
     05 WS-KN OCCURS 64 TIMES.
        10 WS-KN-SET        BINARY-LONG.
@@ -484,7 +488,7 @@
  01 L-FIRE                 BINARY-LONG.
 *> USING dim, x, y, z (FLOAT-LONG), power (FLOAT-LONG), destroy blocks (0/1), source tracker row (0 none): one explosion; the damage of an entity
 *> is ((s x s + s) / 2 x 7 x 2 power + 1) with s = (1 - distance / 2 power) x seen (a player in thousandths of a point, a mob in whole points),
-*> and a hit survival player's knockback is s x the direction from the centre to its eyes (sent in the Explode packet).
+*> and a hit survival player's knockback is s x the direction from the centre to its eyes (the eye height of its pose; sent in the Explode packet and added to its server velocity).
  PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-POWER L-DESTROY L-SOURCE L-FIRE.
 *>   The game event explode is emitted first (20 section 6.2), at the centre with the source entity.
      CALL "GAME-EVENT" USING L-DIM L-X L-Y L-Z WS-EVENT-EXPLODE L-SOURCE WS-NO-STATE
@@ -534,7 +538,8 @@
                  END-IF
                  CALL "HEALTH-HURT" USING WS-P WS-MILLI WS-CAUSE WS-SOURCE-ID WS-NONE WS-RESULT
                  IF PL-MODE(WS-P) = 0 OR PL-FLYING(WS-P) = 0
-                     COMPUTE WS-DY = PL-Y(WS-P) + 1.62 - L-Y
+                     CALL "PLAYER-POSE-BOX" USING PL-POSE(WS-P) WS-POSE-HALF WS-POSE-HEIGHT WS-POSE-EYE
+                     COMPUTE WS-DY = PL-Y(WS-P) + WS-POSE-EYE - L-Y
                      COMPUTE WS-DX = PL-X(WS-P) - L-X
                      COMPUTE WS-DZ = PL-Z(WS-P) - L-Z
                      COMPUTE WS-LEN = FUNCTION SQRT(WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ)
@@ -543,6 +548,10 @@
                          COMPUTE WS-KN-X(WS-P) = WS-DX / WS-LEN * WS-S
                          COMPUTE WS-KN-Y(WS-P) = WS-DY / WS-LEN * WS-S
                          COMPUTE WS-KN-Z(WS-P) = WS-DZ / WS-LEN * WS-S
+*>                       The server adds the knockback to its velocity of the player (59 section 13.5).
+                         ADD WS-KN-X(WS-P) TO PM-VX(WS-P)
+                         ADD WS-KN-Y(WS-P) TO PM-VY(WS-P)
+                         ADD WS-KN-Z(WS-P) TO PM-VZ(WS-P)
                      END-IF
                  END-IF
              END-IF

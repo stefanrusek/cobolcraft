@@ -35,6 +35,8 @@
  01 WS-VECTOR.
     05 WS-V                 FLOAT-LONG OCCURS 3 TIMES.
  01 WS-KIND                 BINARY-LONG VALUE 0.
+ 01 WS-FALL-DY              FLOAT-LONG.
+ 01 WS-FALL-GROUND          BINARY-LONG.
  PROCEDURE DIVISION.
      MOVE 1 TO CT-OPEN
      MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
@@ -311,6 +313,52 @@
      MOVE "contract motion engine: falling onto stone: the landing cell holds stone" TO TL-CASE
      MOVE WS-STONE TO TL-EXPECTED-N
      MOVE MO-LAND-STATE TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+*>   MOTION-FALL, the server's fall bookkeeping for one position packet (59 section 12.1): a packet 1.5 down without the ground
+*>   flag accumulates, the next one 2 down with the flag lands with 3.5 on the stone, an upward packet resets.
+     PERFORM NEW-PLAYER
+     MOVE 1 TO MO-FALL-MODE
+     MOVE 0.5 TO MO-X
+     MOVE 66 TO MO-Y
+     MOVE 0.5 TO MO-Z
+     MOVE -1.5 TO WS-FALL-DY
+     MOVE 0 TO WS-FALL-GROUND
+     CALL "MOTION-FALL" USING MO-STATE MW-WORLD WS-FALL-DY WS-FALL-GROUND
+     MOVE "contract motion engine: MOTION-FALL: a packet 1.5 down in the air: fall distance 1.5" TO TL-CASE
+     MOVE 1500000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-FALL-DISTANCE * 1000000
+     PERFORM ASSERT-N
+     MOVE "contract motion engine: MOTION-FALL: a packet in the air: landed 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE MO-LANDED TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     MOVE 64 TO MO-Y
+     MOVE -2 TO WS-FALL-DY
+     MOVE 1 TO WS-FALL-GROUND
+     CALL "MOTION-FALL" USING MO-STATE MW-WORLD WS-FALL-DY WS-FALL-GROUND
+     MOVE "contract motion engine: MOTION-FALL: a packet 2 down with the ground flag: landed 1" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE MO-LANDED TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     MOVE "contract motion engine: MOTION-FALL: the landing distance is 3.5" TO TL-CASE
+     MOVE 3500000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-LAND-DISTANCE * 1000000
+     PERFORM ASSERT-N
+     MOVE "contract motion engine: MOTION-FALL: the landing cell holds stone" TO TL-CASE
+     MOVE WS-STONE TO TL-EXPECTED-N
+     MOVE MO-LAND-STATE TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     MOVE "contract motion engine: MOTION-FALL: after the landing the fall distance is 0" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-FALL-DISTANCE * 1000000
+     PERFORM ASSERT-N
+     MOVE 2 TO MO-FALL-DISTANCE
+     MOVE 0.5 TO WS-FALL-DY
+     MOVE 0 TO WS-FALL-GROUND
+     CALL "MOTION-FALL" USING MO-STATE MW-WORLD WS-FALL-DY WS-FALL-GROUND
+     MOVE "contract motion engine: MOTION-FALL: an upward packet resets the fall distance" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-FALL-DISTANCE * 1000000
      PERFORM ASSERT-N
 *>   The bounce of client/src/physics-bounce.cob: v -0.5, moved -0.3, restitution 1.0 (slime_block, BSH-BOUNCE 1000): ratio 0.6, (0.6 x 0.08 + 0.5) x (1 - 0.6 x 0.02) x 1.0 = 0.541424.
      MOVE 0 TO WS-X

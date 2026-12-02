@@ -47,8 +47,9 @@
      MOVE "0 -0.0784 -0.15 -0.15" TO WS-LIST
      MOVE "- - -0.2254 -0.2254" TO WS-LIST2
      PERFORM RUN-LIST
-     MOVE "climb 59 7.2 step 3: on a climbable the fall distance is 0" TO TL-CASE
-     MOVE 0 TO WS-WANT
+*>   The reset comes before the move (12.2), the move of the tick then adds its own 0.15 (12.1 step 2).
+     MOVE "climb 59 7.2 step 3, 12.1: on a climbable the fall distance 5 is reset; the tick's move adds 0.15" TO TL-CASE
+     MOVE 0.15 TO WS-WANT
      MOVE MO-FALL-DISTANCE TO WS-GOT
      PERFORM NEAR
      PERFORM NEW-CLIMBER

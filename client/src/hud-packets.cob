@@ -82,9 +82,120 @@
  END PROGRAM HUD-ATTRIBUTE.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. ATTR-MAP-RESET.
+*> USING CLIENT-STATE: the attribute map of a new player (data-model section 4): the default bases 0, 0.1f, 3, 0.3f and 0, no modifier.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
+         MOVE 0 TO AM-BASE(WS-I) AM-MOD-COUNT(WS-I)
+     END-PERFORM
+     MOVE 0.10000000149011612 TO AM-BASE(2)
+     MOVE 3 TO AM-BASE(3)
+     MOVE 0.30000001192092896 TO AM-BASE(4)
+     MOVE 0 TO PL-SPRINT-SEEN
+     GOBACK.
+ END PROGRAM ATTR-MAP-RESET.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ATTR-MAP-VALUE.
+*> USING CLIENT-STATE, row (1 to 5), value out (FLOAT-LONG): 59 section 11.3: the base plus every add-value modifier is B; plus
+*> B x amount per multiply-base modifier; times (1 + amount) per multiply-total modifier; movement_speed is clamped to 0 to 1024,
+*> sneaking_speed and water_movement_efficiency to 0 to 1 (11.2).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-BASE                FLOAT-LONG.
+ 01 WS-MAX                 FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-VALUE                FLOAT-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-ROW L-VALUE.
+     MOVE AM-BASE(L-ROW) TO WS-BASE
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > AM-MOD-COUNT(L-ROW)
+         IF AM-MOD-OP(L-ROW, WS-J) = 0
+             ADD AM-MOD-AMOUNT(L-ROW, WS-J) TO WS-BASE
+         END-IF
+     END-PERFORM
+     MOVE WS-BASE TO L-VALUE
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > AM-MOD-COUNT(L-ROW)
+         IF AM-MOD-OP(L-ROW, WS-J) = 1
+             COMPUTE L-VALUE = L-VALUE + WS-BASE * AM-MOD-AMOUNT(L-ROW, WS-J)
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > AM-MOD-COUNT(L-ROW)
+         IF AM-MOD-OP(L-ROW, WS-J) = 2
+             COMPUTE L-VALUE = L-VALUE * (1 + AM-MOD-AMOUNT(L-ROW, WS-J))
+         END-IF
+     END-PERFORM
+     MOVE 1 TO WS-MAX
+     IF L-ROW = 2
+         MOVE 1024 TO WS-MAX
+     END-IF
+     IF L-ROW = 2 OR L-ROW = 4 OR L-ROW = 5
+         IF L-VALUE < 0
+             MOVE 0 TO L-VALUE
+         END-IF
+         IF L-VALUE > WS-MAX
+             MOVE WS-MAX TO L-VALUE
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM ATTR-MAP-VALUE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ATTR-MAP-MODIFIER.
+*> USING CLIENT-STATE, row, modifier id (PIC X(64)), amount (FLOAT-LONG), operation, add (1 adds or replaces the modifier of
+*> that id, 0 removes it): the client's own change of one modifier (59 section 5.3: minecraft:sprinting).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-AT                  BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-ID                   PIC X(64).
+ 01 L-AMOUNT               FLOAT-LONG.
+ 01 L-OP                   BINARY-LONG.
+ 01 L-ADD                  BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-ROW L-ID L-AMOUNT L-OP L-ADD.
+     MOVE 0 TO WS-AT
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > AM-MOD-COUNT(L-ROW)
+         IF AM-MOD-ID(L-ROW, WS-J) = L-ID
+             MOVE WS-J TO WS-AT
+         END-IF
+     END-PERFORM
+     IF L-ADD = 1
+         IF WS-AT = 0 AND AM-MOD-COUNT(L-ROW) < 8
+             ADD 1 TO AM-MOD-COUNT(L-ROW)
+             MOVE AM-MOD-COUNT(L-ROW) TO WS-AT
+         END-IF
+         IF WS-AT > 0
+             MOVE L-ID TO AM-MOD-ID(L-ROW, WS-AT)
+             MOVE L-AMOUNT TO AM-MOD-AMOUNT(L-ROW, WS-AT)
+             MOVE L-OP TO AM-MOD-OP(L-ROW, WS-AT)
+         END-IF
+     ELSE
+         IF WS-AT > 0
+             PERFORM VARYING WS-J FROM WS-AT BY 1 UNTIL WS-J >= AM-MOD-COUNT(L-ROW)
+                 MOVE AM-MOD(L-ROW, WS-J + 1) TO AM-MOD(L-ROW, WS-J)
+             END-PERFORM
+             SUBTRACT 1 FROM AM-MOD-COUNT(L-ROW)
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM ATTR-MAP-MODIFIER.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAY-ATTRIBUTES-READ.
 *> USING CLIENT-STATE, packet (Update Attributes): per snapshot the base value plus its modifiers (operation 0 adds to the base, 1 adds base x amount,
 *> 2 multiplies the result by 1 + amount, in that order), handed to HUD-ATTRIBUTE.
+*> A movement attribute of the local player (ids 25, 26, 29, 31, 37) replaces the base and all modifiers of its row of the attribute
+*> map (59 section 11.5).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY PBATTR.
@@ -92,6 +203,8 @@
  01 WS-J                   BINARY-LONG.
  01 WS-BASE                FLOAT-LONG.
  01 WS-VALUE               FLOAT-LONG.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-LEN                 BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  COPY PROTO.
@@ -101,6 +214,27 @@
          GOBACK
      END-IF
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > PB-AT-COUNT
+         MOVE 0 TO WS-ROW
+         IF PB-AT-ENTITY = PL-ENTITY-ID
+             EVALUATE PB-AT-ATTRIBUTE(WS-I)
+                 WHEN 25 MOVE 1 TO WS-ROW
+                 WHEN 26 MOVE 2 TO WS-ROW
+                 WHEN 29 MOVE 3 TO WS-ROW
+                 WHEN 31 MOVE 4 TO WS-ROW
+                 WHEN 37 MOVE 5 TO WS-ROW
+             END-EVALUATE
+         END-IF
+         IF WS-ROW > 0
+             MOVE PB-AT-BASE(WS-I) TO AM-BASE(WS-ROW)
+             MOVE PB-AT-MOD-COUNT(WS-I) TO AM-MOD-COUNT(WS-ROW)
+             PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > PB-AT-MOD-COUNT(WS-I)
+                 MOVE PB-AT-MOD-ID-LENGTH(WS-I, WS-J) TO WS-LEN
+                 MOVE SPACES TO AM-MOD-ID(WS-ROW, WS-J)
+                 MOVE PB-AT-MOD-ID(WS-I, WS-J)(1:WS-LEN) TO AM-MOD-ID(WS-ROW, WS-J)
+                 MOVE PB-AT-MOD-AMOUNT(WS-I, WS-J) TO AM-MOD-AMOUNT(WS-ROW, WS-J)
+                 MOVE PB-AT-MOD-OPERATION(WS-I, WS-J) TO AM-MOD-OP(WS-ROW, WS-J)
+             END-PERFORM
+         END-IF
          MOVE PB-AT-BASE(WS-I) TO WS-BASE
          PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > PB-AT-MOD-COUNT(WS-I)
              IF PB-AT-MOD-OPERATION(WS-I, WS-J) = 0

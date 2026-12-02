@@ -694,6 +694,18 @@
        10 HB-RNG             BINARY-DOUBLE.  *> the random source of the frame (a 48-bit Java LCG state)
        10 PL-MAX-HEALTH      FLOAT-SHORT.    *> max_health attribute value
        10 PL-ARMOR           BINARY-LONG.    *> armor attribute value
+*>     The attribute map of the local player's movement attributes (specs/003-vanilla-movement/data-model.md section 4; 59 sections
+*>     11.3 and 11.5): row 1 movement_efficiency (25), 2 movement_speed (26), 3 safe_fall_distance (29), 4 sneaking_speed (31),
+*>     5 water_movement_efficiency (37). Update Attributes replaces a listed row's base and modifiers (PLAY-ATTRIBUTES-READ); the
+*>     client adds and removes minecraft:sprinting on row 2 when PL-SPRINTING differs from PL-SPRINT-SEEN (PHYS-ATTRIBUTES).
+       10 PL-SPRINT-SEEN     BINARY-LONG.
+       10 AM-ATTR OCCURS 5 TIMES.
+          15 AM-BASE         FLOAT-LONG.
+          15 AM-MOD-COUNT    BINARY-LONG.
+          15 AM-MOD OCCURS 8 TIMES.
+             20 AM-MOD-ID    PIC X(64).
+             20 AM-MOD-AMOUNT FLOAT-LONG.
+             20 AM-MOD-OP    BINARY-LONG.    *> 0 add, 1 multiply base, 2 multiply total
        10 PL-ABSORPTION      FLOAT-SHORT.
        10 PL-AIR             BINARY-LONG.
        10 PL-ON-FIRE         PIC 9.          *> the on-fire bit (entry 0 bit 0 of Set Entity Data for the local player's entity id, 18 section 1.4): flames in the third-person view

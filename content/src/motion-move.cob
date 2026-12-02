@@ -1,7 +1,7 @@
 *> The collision step of the motion engine (specs/003-vanilla-movement/contracts/motion-engine.md section 3; docs/protocol/51
 *> sections 6 and 6.1, 53 section 5, 59 section 8). The collision programs were moved from client/src/physics.cob with unchanged behaviour
 *> (plan "Execution mode", Foundational); MOTION-MOVE has the order of 59 section 8.1. Every cell is read through the cell program of the world access (CTMWORLD.cpy) and
-*> BSH-COLL-AT (block-movement.cob) with the collision context MW-CONTEXT as the caller set it.
+*> BSH-COLL-AT (block-movement.cob) with the collision context MW-CONTEXT, which MOTION-MOVE fills from the motion state before it queries (the feet y, the fall distance, shift as descending, the leather boots; 59 section 10.6); the no-clip direction stays the caller's.
 *>   MOTION-MOVE USING motion state (CTMOTION.cpy), world access, requested vector (3 FLOAT-LONG: x, y, z), mover kind (BINARY-LONG,
 *>     MO-KIND-*): the move step in the order of 59 section 8.1. Step 1: a spectator adds the movement to its position, all collision
 *>     flags clear. Step 3: a stuck multiplier of squared length above 1.0E-7 multiplies the request (not a piston's), is cleared and
@@ -13,7 +13,7 @@
 *>     MO-LAND-STATE the state of the legacy cell) for a move stopped from below while not flying. Step 11: restitution (8.2) when
 *>     (requested y not 0 and MO-VCOLL) or MO-HCOLL: a collided horizontal axis gets speed 0, a vertical collision MOTION-BOUNCE.
 *>     Step 13: MO-VX and MO-VZ times the block speed factor (MOTION-SPEED-FACTOR) while not flying. Step 4, the edge rule
-*>     (53 section 5.1): for the mover kind "own", with MO-SHIFT, not flying, a requested y of at most 0 and the Player above
+*>     (53 section 5.1): for the mover kinds "own" and "replayed" (the server's replay of Move Player is clamped too), with MO-SHIFT, not flying, a requested y of at most 0 and the Player above
 *>     ground (on the ground, or a fall distance below 0.6 and no fall of 0.6 less that distance straight down), MOTION-BACKOFF
 *>     reduces the requested x and z. Step 9: MO-MINOR, the minor horizontal collision of 59 section 5.4 from the collided
 *>     movement and the impulses MO-STRAFE and MO-FORWARD, 0 without a horizontal collision.
@@ -52,6 +52,10 @@
  01 WS-SZ                  FLOAT-LONG.
  01 WS-STEPPED             BINARY-LONG.
  01 WS-STUCK               FLOAT-LONG.
+ 01 WS-CLIP-VECTOR.
+    05 WS-CLIP-M           FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-CLIP-HIT            BINARY-LONG.
+ 01 WS-FALL-F              FLOAT-SHORT.
  01 WS-DIFF                FLOAT-LONG.
  01 WS-FACTOR              FLOAT-LONG.
 *> Requested and collided x or z that differ by less count as equal (59 section 8.1 step 8).
@@ -81,6 +85,10 @@
     05 L-V                 FLOAT-LONG OCCURS 3 TIMES.
  01 L-KIND                 BINARY-LONG.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD L-VECTOR L-KIND.
+     MOVE MO-Y TO MWC-FEET-Y
+     MOVE MO-FALL-DISTANCE TO MWC-FALL-DISTANCE
+     MOVE MO-SHIFT TO MWC-DESCENDING
+     MOVE MO-SNOW-BOOTS TO MWC-SNOW-WALKER
      MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-MINOR MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
      MOVE L-V(1) TO WS-DX
      MOVE L-V(2) TO WS-DY
@@ -107,7 +115,7 @@
          MOVE 0 TO MO-STUCK-X MO-STUCK-Y MO-STUCK-Z MO-VX MO-VY MO-VZ
      END-IF
 *>   Step 4: the edge rule changes the requested movement only.
-     IF L-KIND = MO-KIND-OWN AND MO-SHIFT = 1 AND MO-FLYING = 0 AND WS-DY <= 0
+     IF (L-KIND = MO-KIND-OWN OR L-KIND = MO-KIND-REPLAYED) AND MO-SHIFT = 1 AND MO-FLYING = 0 AND WS-DY <= 0
          MOVE MO-ON-GROUND TO WS-ABOVE
          COMPUTE WS-REACH = WS-H - MO-FALL-DISTANCE
          IF WS-ABOVE = 0 AND WS-REACH > 0
@@ -152,6 +160,16 @@
          MOVE WS-DZ TO MO-MOVE-Z
          IF WS-BZ = 1 OR WS-STEPPED = 1
              COMPUTE MO-MOVE-Z = MO-Z - WS-SZ
+         END-IF
+     END-IF
+*>   Step 6: the clip reset (59 section 12.3), in every fall mode.
+     IF MO-FALL-DISTANCE NOT = 0
+         COMPUTE WS-CLIP-M(1) = MO-X - WS-FROM(1)
+         COMPUTE WS-CLIP-M(2) = MO-Y - WS-FROM(2)
+         COMPUTE WS-CLIP-M(3) = MO-Z - WS-FROM(3)
+         CALL "MOTION-CLIP-RESET" USING MW-WORLD WS-FROMS WS-CLIP-VECTOR WS-CLIP-HIT
+         IF WS-CLIP-HIT = 1
+             MOVE 0 TO MO-FALL-DISTANCE
          END-IF
      END-IF
 *>   Step 7: a move that changed the position stores a movement record of the tick (59 section 9.2).
@@ -212,13 +230,23 @@
      IF MO-IN-WATER = 0 AND L-KIND NOT = MO-KIND-REPLAYED
          CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
      END-IF
-*>   The landing output of the contract (the fall rules themselves are 59 section 12).
+*>   Step 10, 59 section 12.1 step 2 (fall mode 0, the client; the server's replayed move has MOTION-FALL): not in water, a
+*>   downward collided movement adds its size as a single-precision value.
+     IF MO-FALL-MODE = 0 AND L-KIND NOT = MO-KIND-REPLAYED AND MO-IN-WATER = 0 AND MO-MOVE-Y < 0
+         MOVE MO-MOVE-Y TO WS-FALL-F
+         COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE - WS-FALL-F
+     END-IF
+*>   The landing output of the contract (the caller deals the damage and runs the fall-on rules of 59 section 12.4).
      IF WS-BELOW = 1 AND MO-FLYING = 0
          MOVE 1 TO MO-LANDED
          MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE
          MOVE 1 TO WS-WHICH
          CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-LX WS-LY WS-LZ
          CALL "MOTION-CELL-STATE" USING MW-WORLD WS-LX WS-LY WS-LZ MO-LAND-STATE WS-LOADED
+     END-IF
+*>   59 section 12.1 step 3: on ground the distance returns to 0 (fall mode 0).
+     IF MO-FALL-MODE = 0 AND L-KIND NOT = MO-KIND-REPLAYED AND MO-ON-GROUND = 1
+         MOVE 0 TO MO-FALL-DISTANCE
      END-IF
 *>   Step 11: restitution (8.2); a player has no bounciness of its own, so a collided horizontal axis loses its speed.
      IF (WS-DY NOT = 0 AND MO-VCOLL = 1) OR MO-HCOLL = 1
@@ -241,6 +269,166 @@
      END-IF
      GOBACK.
  END PROGRAM MOTION-MOVE.
+
+*> MOTION-FALL USING the motion state, the world access, the vertical displacement of the accepted packet, the packet's ground
+*> flag (1 or 0): the server's fall bookkeeping for one position packet (59 section 12.1, after the replayed move). Step 1: not in
+*> water, the fluid update again (the reset in water). Step 2: not in water, a downward displacement adds its size as a
+*> single-precision value. Step 3: with the ground flag a distance above 0 fills the landing output (MO-LANDED, MO-LAND-DISTANCE,
+*> MO-LAND-STATE the state of the legacy cell; the caller runs the fall-on rule and deals the damage), then the distance is 0.
+*> Then an upward packet resets the distance (server only).
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FALL.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-FALL-F              FLOAT-SHORT.
+ 01 WS-WHICH               BINARY-LONG.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-DY                   FLOAT-LONG.
+ 01 L-GROUND               BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-DY L-GROUND.
+     MOVE 0 TO MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
+     IF MO-IN-WATER = 0
+         CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
+     END-IF
+     IF MO-IN-WATER = 0 AND L-DY < 0
+         MOVE L-DY TO WS-FALL-F
+         COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE - WS-FALL-F
+     END-IF
+     IF L-GROUND = 1
+         IF MO-FALL-DISTANCE > 0
+             MOVE 1 TO MO-LANDED
+             MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE
+             MOVE 1 TO WS-WHICH
+             CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-LX WS-LY WS-LZ
+             CALL "MOTION-CELL-STATE" USING MW-WORLD WS-LX WS-LY WS-LZ MO-LAND-STATE WS-LOADED
+         END-IF
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     IF L-DY > 0
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-FALL.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-CLIP-RESET.
+*> USING the world access, a position (3 FLOAT-LONG), a collided movement m (3 FLOAT-LONG), hit out (BINARY-LONG): the clip of 59
+*> section 12.3. With |m|^2 at least 1 a ray runs from the position along m with the length min(|m|, 8.0); it hits a block with
+*> BSH-FLAG-CLIP-RESET as a full cube and water by its fluid shape (the cell up to y + 1 under water, else amount / 9). Every
+*> cell of the ray's bounding box that could be hit is tested against the segment (the slab test).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-LEN2                FLOAT-LONG.
+ 01 WS-SCALE               FLOAT-LONG.
+ 01 WS-D-GROUP.
+    05 WS-D                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-CELLS.
+    05 WS-C0               BINARY-LONG OCCURS 3 TIMES.
+    05 WS-C1               BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-END                 FLOAT-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-UP                  BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-FLUID               BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
+ 01 WS-FLUID-UP            BINARY-LONG.
+ 01 WS-TOP                 FLOAT-LONG.
+ 01 WS-BOX.
+    05 WS-B-LO             FLOAT-LONG OCCURS 3 TIMES.
+    05 WS-B-HI             FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-T0                  FLOAT-LONG.
+ 01 WS-T1                  FLOAT-LONG.
+ 01 WS-TA                  FLOAT-LONG.
+ 01 WS-TB                  FLOAT-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-MISS                BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMWORLD.
+ 01 L-POS.
+    05 L-P                 FLOAT-LONG OCCURS 3 TIMES.
+ 01 L-MOVE.
+    05 L-M                 FLOAT-LONG OCCURS 3 TIMES.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING MW-WORLD L-POS L-MOVE L-HIT.
+     MOVE 0 TO L-HIT
+     COMPUTE WS-LEN2 = L-M(1) * L-M(1) + L-M(2) * L-M(2) + L-M(3) * L-M(3)
+     IF WS-LEN2 - 1 < 0
+         GOBACK
+     END-IF
+     MOVE 1 TO WS-SCALE
+     IF WS-LEN2 - 64 > 0
+         COMPUTE WS-SCALE = 8 / FUNCTION SQRT(WS-LEN2)
+     END-IF
+     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+         COMPUTE WS-D(WS-A) = L-M(WS-A) * WS-SCALE
+         COMPUTE WS-END = L-P(WS-A) + WS-D(WS-A)
+         COMPUTE WS-C0(WS-A) = FUNCTION INTEGER(FUNCTION MIN(L-P(WS-A), WS-END))
+         COMPUTE WS-C1(WS-A) = FUNCTION INTEGER(FUNCTION MAX(L-P(WS-A), WS-END))
+     END-PERFORM
+     PERFORM VARYING WS-Y FROM WS-C0(2) BY 1 UNTIL WS-Y > WS-C1(2) OR L-HIT = 1
+         PERFORM VARYING WS-X FROM WS-C0(1) BY 1 UNTIL WS-X > WS-C1(1) OR L-HIT = 1
+             PERFORM VARYING WS-Z FROM WS-C0(3) BY 1 UNTIL WS-Z > WS-C1(3) OR L-HIT = 1
+                 CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+                 MOVE -1 TO WS-TOP
+                 IF FUNCTION MOD(FUNCTION INTEGER(BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-CLIP-RESET), 2) = 1
+                     MOVE 1 TO WS-TOP
+                 ELSE
+                     IF BSH-FLUID(WS-STATE + 1) = 1
+                         COMPUTE WS-UP = WS-Y + 1
+                         CALL "MOTION-CELL-FLUID" USING MW-WORLD WS-X WS-UP WS-Z WS-FLUID-UP WS-LEVEL WS-SOLID
+                         MOVE BSH-LEVEL(WS-STATE + 1) TO WS-LEVEL
+                         IF WS-LEVEL = 0 OR WS-LEVEL >= 8
+                             MOVE 8 TO WS-LEVEL
+                         ELSE
+                             COMPUTE WS-LEVEL = 8 - WS-LEVEL
+                         END-IF
+                         COMPUTE WS-TOP = WS-LEVEL / 9
+                         IF WS-FLUID-UP = 1
+                             MOVE 1 TO WS-TOP
+                         END-IF
+                     END-IF
+                 END-IF
+                 IF WS-TOP > 0
+                     MOVE WS-X TO WS-B-LO(1)
+                     MOVE WS-Y TO WS-B-LO(2)
+                     MOVE WS-Z TO WS-B-LO(3)
+                     COMPUTE WS-B-HI(1) = WS-X + 1
+                     COMPUTE WS-B-HI(2) = WS-Y + WS-TOP
+                     COMPUTE WS-B-HI(3) = WS-Z + 1
+                     MOVE 0 TO WS-T0 WS-MISS
+                     MOVE 1 TO WS-T1
+                     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                         IF WS-D(WS-A) = 0
+                             IF L-P(WS-A) < WS-B-LO(WS-A) OR L-P(WS-A) > WS-B-HI(WS-A)
+                                 MOVE 1 TO WS-MISS
+                             END-IF
+                         ELSE
+                             COMPUTE WS-TA = (WS-B-LO(WS-A) - L-P(WS-A)) / WS-D(WS-A)
+                             COMPUTE WS-TB = (WS-B-HI(WS-A) - L-P(WS-A)) / WS-D(WS-A)
+                             COMPUTE WS-T0 = FUNCTION MAX(WS-T0, FUNCTION MIN(WS-TA, WS-TB))
+                             COMPUTE WS-T1 = FUNCTION MIN(WS-T1, FUNCTION MAX(WS-TA, WS-TB))
+                         END-IF
+                     END-PERFORM
+                     IF WS-MISS = 0 AND WS-T0 <= WS-T1
+                         MOVE 1 TO L-HIT
+                     END-IF
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-CLIP-RESET.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-AXIS.

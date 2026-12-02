@@ -74,7 +74,8 @@
          MOVE PS-JOINING TO PL-STATE(L-ROW)
          MOVE CW-DIM(1) TO PL-DIM(L-ROW)
          MOVE CW-SPAWN-X TO PL-X(L-ROW)
-         MOVE CW-SPAWN-Y TO PL-Y(L-ROW) PL-FALL-START(L-ROW)
+         MOVE CW-SPAWN-Y TO PL-Y(L-ROW)
+         CALL "PLAYER-MOTION-NEW" USING L-ROW
          MOVE CW-SPAWN-Z TO PL-Z(L-ROW)
          MOVE CW-SPAWN-YAW TO PL-YAW(L-ROW)
          MOVE 0 TO PL-PITCH(L-ROW)
@@ -182,7 +183,8 @@
          IF CW-DIM(WS-D) = KN-DIM(L-KNOWN)
              MOVE KN-DIM(L-KNOWN) TO PL-DIM(L-ROW)
              MOVE KN-X(L-KNOWN) TO PL-X(L-ROW)
-             MOVE KN-Y(L-KNOWN) TO PL-Y(L-ROW) PL-FALL-START(L-ROW)
+             MOVE KN-Y(L-KNOWN) TO PL-Y(L-ROW)
+             CALL "PLAYER-MOTION-NEW" USING L-ROW
              MOVE KN-Z(L-KNOWN) TO PL-Z(L-ROW)
              MOVE KN-YAW(L-KNOWN) TO PL-YAW(L-ROW)
              MOVE KN-PITCH(L-KNOWN) TO PL-PITCH(L-ROW)
@@ -340,3 +342,26 @@
      END-IF
      GOBACK.
  END PROGRAM STARTER-KIT-GET.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-TRACKER-PASS.
+*> Once per server tick, for every player: the movement attributes are evaluated (59 section 11.5: equipment and effects once per
+*> tick), then the player's tracker pass when its update interval of 2 ticks is due (18 section 9.2): Update Attributes when a
+*> movement attribute changed.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ 01 WS-ROW                 BINARY-LONG.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0
+             CALL "PLAYER-ATTR-EVAL" USING WS-ROW
+             ADD 1 TO PA-TICKS(WS-ROW)
+             IF FUNCTION MOD(PA-TICKS(WS-ROW), 2) = 0
+                 CALL "PLAYER-ATTR-SEND" USING WS-ROW
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-TRACKER-PASS.

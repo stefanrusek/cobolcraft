@@ -1,0 +1,9 @@
+T220 green: python3 tools/runtests.py --build build core --only acc_f3us1_server_velocity (the mob hit cases pass; the 6 failing cases are of T222 and T224)
+Test setup changed: the explosion case gives the player Resistance IV for 3 ticks (22 points of 17 4.11 killed the 20-health player, so the mob hit case that follows hit a dead player); no expected value changed.
+FAIL edge push: worked fall damage: the next tick sends Set Entity Motion with the server velocity (0, -0.0784, 0) expected= 000000000 -000783739  000000000 observed=none
+FAIL edge push: worked explosion: the server velocity x is 0.4634350 (the knockback added) expected=4634350 observed=0
+FAIL edge push: worked explosion: the server velocity y is 0.1092912 (the knockback added) expected=1092912 observed=-784000
+FAIL edge push: worked explosion: the damaged player's next tracker pass sends the server velocity (59 13.5 tick order) expected= 000000000 -000783739  000000000 observed=none
+FAIL edge push: worked explosion: after its own movement tick the server velocity x is 0.2530355 expected=2530355 observed=0
+FAIL edge push: worked explosion: after its own movement tick the server velocity y is 0.0287054 expected=287054 observed=-784000
+passed 28 failed 6

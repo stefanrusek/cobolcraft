@@ -10,6 +10,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY COREAPI.
  COPY CTBSCTX.
  01 WS-DIM                 BINARY-LONG VALUE 1.
@@ -66,6 +67,11 @@
  01 WS-ZERO-COUNT           BINARY-LONG VALUE 0.
  01 WS-ZERO-DAMAGE          BINARY-LONG VALUE 0.
  01 WS-NUM                  PIC -(6)9.
+ 01 WS-LAND-Y               FLOAT-LONG.
+ 01 WS-LAND-PACKET          BINARY-LONG VALUE 30.
+ 01 WS-LAND-YAW             FLOAT-SHORT VALUE 0.
+ 01 WS-LAND-PITCH           FLOAT-SHORT VALUE 0.
+ 01 WS-LAND-FLAGS           BINARY-LONG.
  COPY CITEMS.
  COPY CTBSHAPE.
  PROCEDURE DIVISION.
@@ -290,7 +296,7 @@
      MOVE SPACES TO WS-PAIRS
      PERFORM PLACE-AT
 *>   The collision context of the player (T073; data-model section 5): descending the sneak state, the snow walker the feet slot
-*>   (container slot 36) holding leather boots, the fall distance the fall of today (the fall start less the feet height).
+*>   (container slot 36) holding leather boots, the fall distance the server fall distance (PLMOTION.cpy).
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > IT-COUNT
          IF IT-KEY(WS-I) = "leather_boots" OR IT-KEY(WS-I) = "minecraft:leather_boots"
              COMPUTE WS-BOOTS = WS-I - 1
@@ -300,7 +306,7 @@
          END-IF
      END-PERFORM
      MOVE 0 TO PL-SNEAKING(WS-ROW)
-     MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
+     MOVE 0 TO PM-FALL-DISTANCE(WS-ROW)
      CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO-COUNT WS-ZERO-DAMAGE
      MOVE "not sneaking, no boots, no fall" TO WS-NAME
      MOVE "descending 0 walker 0 fall 0 noclip -1" TO WS-WANT
@@ -319,7 +325,7 @@
      MOVE "descending 0 walker 0 fall 0 noclip -1" TO WS-WANT
      PERFORM CONTEXT-CASE
      CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO-COUNT WS-ZERO-DAMAGE
-     COMPUTE PL-FALL-START(WS-ROW) = PL-Y(WS-ROW) + 3
+     MOVE 3 TO PM-FALL-DISTANCE(WS-ROW)
      MOVE "a fall of 3 blocks so far" TO WS-NAME
      MOVE "descending 0 walker 0 fall 3000 noclip -1" TO WS-WANT
      PERFORM CONTEXT-CASE
@@ -332,15 +338,17 @@
      MOVE 6.5 TO WS-FX
      MOVE 54.5 TO WS-FY
      MOVE 0 TO PL-POSE(WS-ROW)
-     MOVE 57.5 TO PL-FALL-START(WS-ROW)
+     MOVE PL-Y(WS-ROW) TO WS-LAND-Y
+     MOVE 54.5 TO PL-Y(WS-ROW)
+     MOVE 3 TO PM-FALL-DISTANCE(WS-ROW)
      MOVE "contract movement blocks core: the check of a player 3 blocks into a fall meets the powder snow (59 10.6)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      PERFORM CHECK-CASE
-     MOVE 54.5 TO PL-FALL-START(WS-ROW)
+     MOVE 0 TO PM-FALL-DISTANCE(WS-ROW)
      MOVE "contract movement blocks core: the check of a player without a fall does not meet the powder snow (59 10.6)" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      PERFORM CHECK-CASE
-     MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
+     MOVE WS-LAND-Y TO PL-Y(WS-ROW)
      MOVE "air" TO WS-KEY
      PERFORM PLACE-AT
      MOVE "scaffolding" TO WS-KEY
@@ -372,7 +380,55 @@
      MOVE "stable cell, feet on its top" TO WS-NAME
      MOVE "shape 1 overlap 0 check 0" TO WS-WANT
      PERFORM COMPARE
+*>   The landing rule (T187; 59 section 12.4, contracts/block-movement.md section 3 BSH-FALL-ON): the server's fall step asks the
+*>   block tables for the rule of the legacy cell. A fall of 10.0 (packets 5, 4.5 and 0.5 down after an upward packet) onto an
+*>   upward dripstone tip in the cell (6, 70, 8) costs floor((10 + 2.5 + 0.000001 - 3) x 2) = 19; onto a hay bale floor(7.000001 x
+*>   0.2f) = 1.
+     MOVE 70 TO WS-CY
+     MOVE "hay_block" TO WS-KEY
+     MOVE SPACES TO WS-PAIRS
+     PERFORM PLACE-AT
+     MOVE 71 TO WS-LAND-Y
+     MOVE "contract movement blocks core: the landing rule of a hay bale: a fall of 10 costs 1 (59 12.4)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     PERFORM LAND-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=tip,vertical_direction=up,waterlogged=false" TO WS-PAIRS
+     PERFORM PLACE-AT
+     MOVE 71 TO WS-LAND-Y
+     MOVE 0 TO WS-HIT
+     PERFORM UNTIL WS-HIT = 1 OR WS-LAND-Y < 70.01
+         CALL "MOVE-SUPPORTED" USING WS-DIM WS-FX WS-LAND-Y WS-FZ WS-HIT
+         IF WS-HIT = 0
+             SUBTRACT 0.0625 FROM WS-LAND-Y
+         END-IF
+     END-PERFORM
+     MOVE "contract movement blocks core: the landing rule of an upward dripstone tip: a fall of 10 costs 19 (59 12.4)" TO TL-CASE
+     MOVE 19 TO TL-EXPECTED-N
+     PERFORM LAND-CASE
      STOP RUN.
+
+ LAND-CASE.
+     MOVE 30 TO PL-HEALTH(WS-ROW)
+     MOVE 0 TO PL-HURT-COOLDOWN(WS-ROW) PL-SNEAKING(WS-ROW) WS-LAND-FLAGS
+     MOVE 6.5 TO WS-FX
+     COMPUTE WS-FY = WS-LAND-Y + 9
+     PERFORM LAND-MOVE
+     COMPUTE WS-FY = WS-LAND-Y + 10
+     PERFORM LAND-MOVE
+     COMPUTE WS-FY = WS-LAND-Y + 5
+     PERFORM LAND-MOVE
+     COMPUTE WS-FY = WS-LAND-Y + 0.5
+     PERFORM LAND-MOVE
+     MOVE WS-LAND-Y TO WS-FY
+     MOVE 1 TO WS-LAND-FLAGS
+     PERFORM LAND-MOVE
+     COMPUTE TL-OBSERVED-N ROUNDED = 30 - PL-HEALTH(WS-ROW)
+     MOVE "N" TO TL-MODE
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+
+ LAND-MOVE.
+     CALL "TEST-MOVE" USING WS-ALICE WS-LAND-PACKET WS-FX WS-FY WS-FZ WS-LAND-YAW WS-LAND-PITCH WS-LAND-FLAGS.
 
  PLACE.
      CALL "BLOCKS-STATE-OF" USING WS-KEY WS-PAIRS WS-STATE

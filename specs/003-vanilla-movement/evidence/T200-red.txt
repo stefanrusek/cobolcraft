@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only contract_motion_wire_client client
+tests/contract_motion_wire_client.cob:123: error: 'AM-MOD-ID' is not defined
+tests/contract_motion_wire_client.cob:124: error: 'AM-MOD-COUNT' is not defined
+tests/contract_motion_wire_client.cob:142: error: 'AM-BASE' is not defined
+exit status 1

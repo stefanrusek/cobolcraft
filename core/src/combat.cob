@@ -436,6 +436,7 @@
  COPY PROTO.
  COPY CTOOLS.
  COPY ENCHCTX.
+ COPY PLMOTION.
  01 WS-CAPACITY            BINARY-LONG VALUE 64.
  01 WS-EVENT-DAMAGE        PIC X(32) VALUE "entity_damage".
  01 WS-ROW                 BINARY-LONG.
@@ -615,6 +616,10 @@
          CALL "PARTICLE-HIT-PLAYER" USING WS-ROW WS-LOST
      END-IF
      IF WS-FRESH = 1
+*>       The velocity is marked changed by every full hit that was not fully blocked, drowning excepted (59 section 13.5; 17 section 4.4 step 8).
+         IF WS-CAUSE NOT = CAUSE-DROWN
+             MOVE 1 TO PA-VEL-MARK(WS-ROW)
+         END-IF
          MOVE RULE-HURT-WINDOW TO PL-HURT-COOLDOWN(WS-ROW)
          CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
          CALL "DAMAGE-TYPE-ID" USING WS-CAUSE WS-DTYPE
@@ -670,59 +675,53 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. COMBAT-KNOCKBACK-HIT.
-*> USING victim player row, attacker player row, extra knockback K (thousandths, 0 none), sprint: the knockback of a fresh hit (17 section 4.6): the
-*> default 0.4 away from the attacker, then K along the attacker's facing; the velocity before is taken as 0 (the core keeps no player velocity); the
-*> victim is sent the resulting Set Entity Motion.
+*> USING victim player row, attacker player row, extra knockback K (thousandths, 0 none), fresh (1 a full hit, 0 a hit that only added the difference inside
+*> the hurt window): the knockback of a player's attack on a player (17 section 4.6; 59 section 13.5 table rows 1 and 2), on the victim's server velocity
+*> through the push entry: a full hit gives the default 0.4 away from the attacker; K, if above 0, is applied along the attacker's facing. While the
+*> velocity is marked changed the victim is sent it at once and the server velocity is restored to its value before the attack; a difference-only hit sets
+*> no mark, so its K stays on the server velocity unsent unless an earlier mark is pending.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- 01 WS-STRENGTH            BINARY-LONG VALUE 400.
- 01 WS-RESIST              BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-VX                  BINARY-LONG VALUE 0.
- 01 WS-VY                  BINARY-LONG VALUE 0.
- 01 WS-VZ                  BINARY-LONG VALUE 0.
- 01 WS-NX                  BINARY-LONG.
- 01 WS-NY                  BINARY-LONG.
- 01 WS-NZ                  BINARY-LONG.
- 01 WS-STATUS              BINARY-LONG.
- 01 WS-GROUND              BINARY-LONG.
- 01 WS-YAW                 FLOAT-LONG.
+ COPY PLMOTION.
+ 01 WS-DEFAULT-KB          FLOAT-LONG VALUE 0.4000000059604645.
+ 01 WS-STRENGTH            FLOAT-LONG.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-OLD-X               FLOAT-LONG.
+ 01 WS-OLD-Y               FLOAT-LONG.
+ 01 WS-OLD-Z               FLOAT-LONG.
  01 WS-RAD                 FLOAT-LONG.
  01 WS-PI                  FLOAT-LONG VALUE 3.14159265358979.
- 01 WS-ARMOR               BINARY-LONG.
- 01 WS-TOUGH               BINARY-LONG.
- 01 WS-PROT                BINARY-LONG.
- COPY ENCHCTX.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-ZERO                BINARY-LONG VALUE 0.
  LINKAGE SECTION.
  01 L-VICTIM               BINARY-LONG.
  01 L-ATTACKER             BINARY-LONG.
  01 L-K                    BINARY-LONG.
- PROCEDURE DIVISION USING L-VICTIM L-ATTACKER L-K.
-     MOVE 0 TO WS-VX WS-VY WS-VZ
-     MOVE PL-ON-GROUND(L-VICTIM) TO WS-GROUND
-     MOVE 0 TO EC-DIRECT
-     MOVE SPACES TO EC-DAMAGE-KEY EC-VICTIM-KEY
-     MOVE -1 TO EC-VICTIM-ID
-     CALL "COMBAT-ARMOR-STATS" USING L-VICTIM ENCH-CTX WS-ARMOR WS-TOUGH WS-RESIST WS-PROT
-     COMPUTE WS-DX ROUNDED = (PL-X(L-ATTACKER) - PL-X(L-VICTIM)) * 1000
-     COMPUTE WS-DZ ROUNDED = (PL-Z(L-ATTACKER) - PL-Z(L-VICTIM)) * 1000
-     CALL "TOOL-KNOCKBACK" USING WS-STRENGTH WS-RESIST WS-DX WS-DZ WS-VX WS-VY WS-VZ WS-GROUND WS-NX WS-NY WS-NZ WS-STATUS
-     MOVE WS-NX TO WS-VX
-     MOVE WS-NY TO WS-VY
-     MOVE WS-NZ TO WS-VZ
-     IF L-K > 0
-         MOVE PL-YAW(L-ATTACKER) TO WS-YAW
-         COMPUTE WS-RAD = WS-YAW * WS-PI / 180
-         COMPUTE WS-DX ROUNDED = FUNCTION SIN(WS-RAD) * 1000
-         COMPUTE WS-DZ ROUNDED = 0 - FUNCTION COS(WS-RAD) * 1000
-         CALL "TOOL-KNOCKBACK" USING L-K WS-RESIST WS-DX WS-DZ WS-VX WS-VY WS-VZ WS-GROUND WS-NX WS-NY WS-NZ WS-STATUS
-         MOVE WS-NX TO WS-VX
-         MOVE WS-NY TO WS-VY
-         MOVE WS-NZ TO WS-VZ
+ 01 L-FRESH                BINARY-LONG.
+ PROCEDURE DIVISION USING L-VICTIM L-ATTACKER L-K L-FRESH.
+     MOVE PM-VX(L-VICTIM) TO WS-OLD-X
+     MOVE PM-VY(L-VICTIM) TO WS-OLD-Y
+     MOVE PM-VZ(L-VICTIM) TO WS-OLD-Z
+     IF L-FRESH = 1
+         COMPUTE WS-DX = PL-X(L-ATTACKER) - PL-X(L-VICTIM)
+         COMPUTE WS-DZ = PL-Z(L-ATTACKER) - PL-Z(L-VICTIM)
+         CALL "PLAYER-PUSH" USING L-VICTIM WS-DEFAULT-KB WS-DX WS-DZ WS-ONE
      END-IF
-     CALL "COMBAT-MOTION-SEND" USING L-VICTIM WS-VX WS-VY WS-VZ
+     IF L-K > 0
+         COMPUTE WS-STRENGTH = L-K / 1000
+         COMPUTE WS-RAD = PL-YAW(L-ATTACKER) * WS-PI / 180
+         COMPUTE WS-DX = FUNCTION SIN(WS-RAD)
+         COMPUTE WS-DZ = 0 - FUNCTION COS(WS-RAD)
+         CALL "PLAYER-PUSH" USING L-VICTIM WS-STRENGTH WS-DX WS-DZ WS-ZERO
+     END-IF
+     IF PA-VEL-MARK(L-VICTIM) = 1
+         CALL "PLAYER-VELOCITY-SEND" USING L-VICTIM
+         MOVE WS-OLD-X TO PM-VX(L-VICTIM)
+         MOVE WS-OLD-Y TO PM-VY(L-VICTIM)
+         MOVE WS-OLD-Z TO PM-VZ(L-VICTIM)
+     END-IF
      GOBACK.
  END PROGRAM COMBAT-KNOCKBACK-HIT.
 
@@ -968,6 +967,8 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
+ 01 WS-FRESH-HIT           BINARY-LONG.
  COPY CITEMS.
  COPY RULES.
  COPY CTOOLS.
@@ -1103,13 +1104,13 @@
      MOVE PL-SPRINTING(L-ROW) TO WS-SPRINTING
      MOVE 0 TO WS-FALL
      MOVE PL-ON-GROUND(L-ROW) TO WS-GROUND
-     IF PL-ON-GROUND(L-ROW) = 0 AND PL-FALL-START(L-ROW) > PL-Y(L-ROW)
+     IF PL-ON-GROUND(L-ROW) = 0 AND PM-FALL-DISTANCE(L-ROW) > 0
          MOVE 1 TO WS-FALL
      END-IF
      CALL "TOOL-BREAK-MODS" USING L-ROW WS-EFFICIENCY WS-HASTE WS-FATIGUE WS-WATER
      MOVE 0 TO WS-BONUS WS-SMASH WS-FALLM
-     IF PL-ON-GROUND(L-ROW) = 0 AND PL-FALL-START(L-ROW) > PL-Y(L-ROW)
-         COMPUTE WS-FALLM = (PL-FALL-START(L-ROW) - PL-Y(L-ROW)) * 1000
+     IF PL-ON-GROUND(L-ROW) = 0 AND PM-FALL-DISTANCE(L-ROW) > 0
+         COMPUTE WS-FALLM = PM-FALL-DISTANCE(L-ROW) * 1000
      END-IF
      IF WS-SHORT = "mace"
          CALL "TOOL-MACE-CAN-SMASH" USING WS-FALLM WS-ZERO WS-SMASH
@@ -1151,18 +1152,22 @@
 *>   Fire Aspect of the held item sets the victim alight (28 ignite: 4 seconds a level).
      CALL "COMBAT-FIRE-ASPECT" USING L-ROW L-ENTITY WS-TARGET WS-HANDLE
 *>   Knockback of a fresh hit on a player: 0.4 away from the attacker, then (attack_knockback + Knockback level) / 2, plus 0.5 sprinting.
-     IF WS-TARGET > 0 AND WS-RESULT = 1 AND PL-STATE(WS-TARGET) = PS-ALIVE
+     IF WS-TARGET > 0 AND PL-STATE(WS-TARGET) = PS-ALIVE
+         MOVE 0 TO WS-FRESH-HIT
+         IF WS-RESULT = 1
+             MOVE 1 TO WS-FRESH-HIT
+         END-IF
          MOVE "minecraft:knockback" TO WS-COMPONENT
          MOVE 0 TO WS-START
          CALL "COMBAT-ENCHANT-SUM" USING WS-HANDLE WS-COMPONENT ENCH-CTX WS-START WS-SUM
          COMPUTE WS-KB-LEVEL = WS-SUM / 10000
          CALL "TOOL-ATTACK-KNOCKBACK" USING WS-ZERO WS-KB-LEVEL WS-SPRINT-KB WS-K
-         CALL "COMBAT-KNOCKBACK-HIT" USING WS-TARGET L-ROW WS-K
+         CALL "COMBAT-KNOCKBACK-HIT" USING WS-TARGET L-ROW WS-K WS-FRESH-HIT
      END-IF
 *>   The held tool wears (5.1): item_damage_per_attack 1 for a sword, mace, trident or spear, 2 for a pickaxe, axe, shovel or hoe.
 *>   A smash ends the fall (17 section 4.8); a charged ground sword hit that is no crit and no sprint hit sweeps (4.3).
      IF WS-SMASH = 1
-         MOVE PL-Y(L-ROW) TO PL-FALL-START(L-ROW)
+         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
      END-IF
      MOVE 0 TO WS-SWORD
      IF WS-LEN >= 6

@@ -5,7 +5,7 @@
 *> (05c: the server ignores movement until a matching Accept Teleportation). A move with a position
 *> whose player box would intersect a solid block is refused: the player is sent Player Position at
 *> the last valid position (a new teleport id, awaited again). An accepted move stores the position,
-*> rotation and on-ground flag, tracks the fall start, moves the chunk view (CHUNKS-FOLLOW) and the
+*> rotation and on-ground flag, runs the fall step (player-fall.cob), moves the chunk view (CHUNKS-FOLLOW) and the
 *> player's entity for the other players (ENTITY-MOVE).
 *>
 *> Player box (standin §3, cobolcraft:operator): width x height, centred on the feet position
@@ -13,11 +13,9 @@
 *> it overlaps the box with positive volume (touching faces do not overlap; edges within 1e-7 block
 *> of a cell face count as touching) and its block state is solid (BLOCKS.cpy SB-SOLID).
 *>
-*> Fall start (standin §10.3): while the player is on the ground, flying or in creative mode it
-*> follows the feet y; otherwise it is the highest feet y since the player was last on the ground.
-*> An accepted move with on-ground true ends a fall: D = fall start - the new feet y, and when
-*> floor(D) >= 5 the player takes 2 x (floor(D) - 4) fall damage (HEALTH-DAMAGE, cause fall; a
-*> creative player takes none) after the move has been applied and sent.
+*> Fall distance (59 section 12; PLMOTION.cpy PM-FALL-DISTANCE): every Move Player packet runs PLAYER-FALL-STEP with the vertical
+*> displacement of the accepted position and the ground flag as accepted: the resets at the position, the accumulation, and on
+*> a landing the rule of the block landed on and its damage (HEALTH-DAMAGE, cause fall; a creative player takes none).
 *>
 *> Exhaustion (17 section 4.9; HUNGER-EXHAUST, core/src/hunger.cob, counts it only for an alive
 *> survival player): an accepted move with a position adds 0.1 per block of horizontal distance
@@ -197,11 +195,12 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-CONTEXT-OF.
 *> USING player row, BSX-CONTEXT out: the collision context of the player (data-model section 5; 59 section 10.6): the feet height
-*> the player's, descending the sneak state (Player Input shift), the fall distance the fall of today (the fall start less the feet
-*> height), the snow walker 1 when the feet slot (container slot 36) holds leather boots, no piston move.
+*> the player's, descending the sneak state (Player Input shift), the fall distance the server fall distance of the player (PLMOTION.cpy),
+*> the snow walker 1 when the feet slot (container slot 36) holds leather boots, no piston move.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CITEMS.
  01 WS-SLOT                BINARY-LONG VALUE 36.
  01 WS-ITEM                BINARY-LONG.
@@ -212,7 +211,7 @@
  COPY CTBSCTX.
  PROCEDURE DIVISION USING L-ROW BSX-CONTEXT.
      MOVE PL-Y(L-ROW) TO BSX-FEET-Y
-     COMPUTE BSX-FALL-DISTANCE = FUNCTION MAX(0, PL-FALL-START(L-ROW) - PL-Y(L-ROW))
+     COMPUTE BSX-FALL-DISTANCE = PM-FALL-DISTANCE(L-ROW)
      MOVE PL-SNEAKING(L-ROW) TO BSX-DESCENDING
      MOVE 0 TO BSX-SNOW-WALKER
      MOVE -1 TO BSX-NOCLIP
@@ -232,6 +231,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CTBSCTX.
  01 WS-HALF                FLOAT-LONG.
  01 WS-HEIGHT              FLOAT-LONG.
@@ -243,7 +243,7 @@
  01 L-HIT                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-HIT.
      CALL "MOVE-CONTEXT-OF" USING L-ROW BSX-CONTEXT
-     COMPUTE BSX-FALL-DISTANCE = FUNCTION MAX(0, PL-FALL-START(L-ROW) - L-Y)
+     COMPUTE BSX-FALL-DISTANCE = PM-FALL-DISTANCE(L-ROW) + FUNCTION MAX(0, PL-Y(L-ROW) - L-Y)
      CALL "MOVE-POSE-BOX" USING PL-POSE(L-ROW) WS-HALF WS-HEIGHT
      CALL "MOVE-COLLIDES-CTX" USING PL-DIM(L-ROW) L-X L-Y L-Z WS-HALF WS-HEIGHT BSX-CONTEXT L-HIT
      GOBACK.
@@ -285,16 +285,11 @@
  01 WS-MOVED               PIC 9.
  01 WS-ON-GROUND           BINARY-LONG.
  01 WS-FALL                FLOAT-LONG.
- 01 WS-WET                 BINARY-LONG.
  01 WS-EGG-TRIGGER          BINARY-LONG.
  01 WS-EGG-CAREFUL          BINARY-LONG.
  01 WS-EGG-PLAYER           BINARY-LONG VALUE 3.
  01 WS-EGG-NOZOMBIE         BINARY-LONG VALUE 0.
  01 WS-EGG-HIT              BINARY-LONG.
- 01 WS-AMOUNT              BINARY-LONG.
- 01 WS-CAUSE               BINARY-LONG.
- 01 WS-NO-ENTITY           BINARY-LONG VALUE 0.
- 01 WS-NO-ATTACKER         BINARY-LONG VALUE 0.
  01 WS-OLD-X               FLOAT-LONG.
  01 WS-OLD-Y               FLOAT-LONG.
  01 WS-OLD-Z               FLOAT-LONG.
@@ -303,8 +298,7 @@
  01 WS-RATE                BINARY-LONG.
  01 WS-SUPPORTED           BINARY-LONG.
  01 WS-CLIMBING            BINARY-LONG.
- 01 WS-FALL-FACTOR         FLOAT-LONG.
- 01 WS-FALL-MULT           FLOAT-LONG.
+ 01 WS-GROUND-FLAG         BINARY-LONG.
  LINKAGE SECTION.
  COPY PLAYPKT.
  01 L-ID                   BINARY-LONG.
@@ -351,6 +345,9 @@
          MOVE PL-X(WS-ROW) TO WS-OLD-X
          MOVE PL-Y(WS-ROW) TO WS-OLD-Y
          MOVE PL-Z(WS-ROW) TO WS-OLD-Z
+*>       The accepted packet is replayed on the server velocity (59 section 13.5; PLAYER-REPLAY below).
+         COMPUTE WS-GROUND-FLAG = FUNCTION MOD(PSB-FLAGS, 2)
+         CALL "PLAYER-REPLAY" USING WS-ROW PSB-X PSB-Y PSB-Z WS-GROUND-FLAG
          MOVE PSB-X TO PL-X(WS-ROW)
          MOVE PSB-Y TO PL-Y(WS-ROW)
          MOVE PSB-Z TO PL-Z(WS-ROW)
@@ -376,24 +373,10 @@
              MOVE 0 TO PL-ON-GROUND(WS-ROW)
          END-IF
      END-IF
-*>   A player whose box touches water has no fall (29a 8.3 step 2: resetFallDistance).
-     CALL "FLUID-TOUCHES-WATER" USING PL-DIM(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW) WS-WET
-     IF WS-WET = 1
-         MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
-     END-IF
-*>   A player whose box is inside a climbable block (ladder, vines, scaffolding; 13 section 1.3) has no fall either: the fall distance is
-*>   reset while the player climbs, so landing after climbing down costs nothing (Entity.checkFallDamage; a flying or creative player has none).
-     CALL "MOVE-CLIMBING" USING PL-DIM(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW) WS-CLIMBING
-     IF WS-CLIMBING = 1
-         MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
-     END-IF
+*>   The vertical displacement of the packet, before a trampled block moves the player (farm-trample.cob).
      MOVE 0 TO WS-FALL
-     IF PL-ON-GROUND(WS-ROW) = 1
-         COMPUTE WS-FALL = PL-FALL-START(WS-ROW) - PL-Y(WS-ROW)
-     END-IF
-     IF PL-ON-GROUND(WS-ROW) = 1 OR PL-FLYING(WS-ROW) = 1 OR PL-MODE(WS-ROW) = 1
-             OR PL-Y(WS-ROW) > PL-FALL-START(WS-ROW)
-         MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
+     IF WS-MOVED = 1
+         COMPUTE WS-FALL = PL-Y(WS-ROW) - WS-OLD-Y
      END-IF
      IF WS-MOVED = 1
          CALL "CHUNKS-FOLLOW" USING L-ID
@@ -436,21 +419,57 @@
      IF PL-ON-GROUND(WS-ROW) = 1 AND PL-FLYING(WS-ROW) = 0 AND PL-MODE(WS-ROW) NOT = 3
          CALL "SHRIEKER-STEP-ON" USING WS-ROW
      END-IF
-*>   Fall damage (17 section 4.11): floor((distance + 1e-6 - 3) x multiplier), the landed-on block's fallOn rule scaling the distance and the multiplier
-*>   (slime none, hay and honey 0.2, a bed half the distance: 24-5, fall-rules.cob).
-     MOVE 1 TO WS-FALL-FACTOR WS-FALL-MULT
-     IF WS-FALL > 0
-         CALL "FALL-LANDING-RULE" USING PL-DIM(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW) WS-FALL-FACTOR WS-FALL-MULT
-     END-IF
-     COMPUTE WS-AMOUNT = FUNCTION INTEGER((WS-FALL * WS-FALL-FACTOR + 0.000001 - RULE-SAFE-FALL) * WS-FALL-MULT)
-     IF WS-AMOUNT > 0
-         MOVE CAUSE-FALL TO WS-CAUSE
-         COMPUTE PL-FALL-DISTANCE(WS-ROW) = WS-FALL * 1000
-         CALL "HEALTH-DAMAGE" USING WS-ROW WS-AMOUNT WS-CAUSE WS-NO-ENTITY WS-NO-ATTACKER
-         CALL "PARTICLE-LANDING" USING PL-DIM(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW) WS-AMOUNT
-     END-IF
+*>   The fall step of the accepted packet (59 section 12; player-fall.cob): the fall distance, the landing rule and its damage.
+     MOVE PL-ON-GROUND(WS-ROW) TO WS-ON-GROUND
+     CALL "PLAYER-FALL-STEP" USING WS-ROW WS-FALL WS-ON-GROUND
      GOBACK.
  END PROGRAM MOVE-PLAYER.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-REPLAY.
+*> USING player row, the accepted position x, y, z (FLOAT-LONG), the packet's ground flag (BINARY-LONG): the replay of an accepted
+*> Move Player position on the server velocity (59 section 13.5; contracts/motion-engine.md section 4), before the row takes
+*> the position. A packet that leaves the ground upward (the server's player on the ground, the flag 0, a rise) jumps the
+*> server's player (MOTION-JUMP with the jump held: the ground jump of 59 section 6.2 with the sprint boost). Then MOTION-MOVE
+*> from the last position by the packet's displacement as the mover kind "replayed": the collision response and the block speed
+*> factor change the velocity; the edge rule clamps the request (53 section 5.1). The motion record ends at the accepted position.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CTMWORLD.
+ 01 WS-D.
+    05 WS-DX               FLOAT-LONG.
+    05 WS-DY               FLOAT-LONG.
+    05 WS-DZ               FLOAT-LONG.
+ 01 WS-KIND                BINARY-LONG VALUE PM-KIND-REPLAYED.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-GROUND               BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-GROUND.
+     MOVE PL-X(L-ROW) TO PM-X(L-ROW)
+     MOVE PL-Y(L-ROW) TO PM-Y(L-ROW)
+     MOVE PL-Z(L-ROW) TO PM-Z(L-ROW)
+     COMPUTE WS-DX = L-X - PL-X(L-ROW)
+     COMPUTE WS-DY = L-Y - PL-Y(L-ROW)
+     COMPUTE WS-DZ = L-Z - PL-Z(L-ROW)
+     CALL "PLAYER-MOTION-SYNC" USING L-ROW
+     CALL "PLAYER-MOTION-WORLD" USING PL-DIM(L-ROW) MW-WORLD
+     IF PM-ON-GROUND(L-ROW) = 1 AND L-GROUND = 0 AND WS-DY > 0
+         MOVE 1 TO PM-JUMPING(L-ROW)
+         MOVE 0 TO PM-JUMP-DELAY(L-ROW)
+         CALL "MOTION-JUMP" USING PM-ENTRY(L-ROW) MW-WORLD
+         MOVE 0 TO PM-JUMPING(L-ROW) PM-JUMP-DELAY(L-ROW)
+     END-IF
+     CALL "MOTION-MOVE" USING PM-ENTRY(L-ROW) MW-WORLD WS-D WS-KIND
+     MOVE L-X TO PM-X(L-ROW)
+     MOVE L-Y TO PM-Y(L-ROW)
+     MOVE L-Z TO PM-Z(L-ROW)
+     GOBACK.
+ END PROGRAM PLAYER-REPLAY.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-ABILITIES.

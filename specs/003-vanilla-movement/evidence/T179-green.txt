@@ -1,0 +1,4 @@
+T178 and T179 are one unit: one green run (T178-green.txt). In the red run (T177-red.txt) the packed_ice and blue_ice cases failed for a reason in the test (a second press of forward inside the sprint window); the test now waits 8 ticks between cases.
+$ python3 tools/runtests.py --build build --only acc_f3us1_blocks client
+passed 66 failed 0
+exit status 0

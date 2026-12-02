@@ -1,0 +1,4 @@
+T222 green (with T224 built, one run): python3 tools/runtests.py --build build core --only acc_f3us1_server_velocity
+FAIL edge push: worked explosion: after its own movement tick the server velocity x is 0.2530355 expected=2530355 observed=2530356
+passed 33 failed 1
+The one failing case compared 0.25303555... rounded to 7 digits with the document's 0.2530355; the case now truncates (run of T224-green).

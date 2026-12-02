@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only contract_wire_core_core core
+/Users/stefanrusek/Code/cobolcraft-move003/build/gen/core/tests/contract_wire_core_core.cob:12: error: PBATTR: No such file or directory
+/Users/stefanrusek/Code/cobolcraft-move003/build/gen/core/tests/contract_wire_core_core.cob:91: error: 'PA-IN' is not defined
+/Users/stefanrusek/Code/cobolcraft-move003/build/gen/core/tests/contract_wire_core_core.cob:93: error: 'PB-ATTRIBUTES' is not defined
+exit status 1

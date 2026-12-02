@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_effects content
+passed 54 failed 0
+exit status 0
+T196: every case passes at once: the engine applied Jump Boost, Levitation, Slow Falling, Dolphin's Grace, their fall resets and the two efficiency attributes since the slices of MOTION-JUMP, MOTION-TRAVEL and MOTION-SPEED-FACTOR (T092 onward; content/src/motion-travel.cob lines 845, 1038, 1070, 1303, 1402, motion-move.cob 1191, 1218). The passing run is saved in place of a red run (tasks-index rule).

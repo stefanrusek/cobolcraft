@@ -12,6 +12,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY COREAPI.
  01 WS-NAME                PIC X(16).
  01 WS-NAME-LENGTH         BINARY-LONG VALUE 5.
@@ -98,14 +99,15 @@
      MOVE "exhaustion 0" TO TL-EXPECTED
      PERFORM CHECK
 
-*>   Down onto greystone at (20, 100, 20), the fall start lowered so the landing does no damage.
+*>   Down onto greystone at (20, 100, 20), the player put at the landing height so the landing packet carries no fall.
      MOVE 20 TO PL-FOOD(WS-ROW)
      MOVE 5 TO PL-SATURATION(WS-ROW)
      MOVE 20 TO WS-X
      MOVE 100 TO WS-Y
      MOVE 20 TO WS-Z
      CALL "WORLD-SET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-STATE
-     MOVE 101 TO PL-FALL-START(WS-ROW)
+     MOVE 101 TO PL-Y(WS-ROW)
+     MOVE 0 TO PM-FALL-DISTANCE(WS-ROW)
      MOVE 101 TO WS-FY
      MOVE 1 TO WS-FLAGS
      PERFORM ALICE-MOVE

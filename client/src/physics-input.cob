@@ -71,7 +71,14 @@
  01 WS-Z                   FLOAT-LONG.
  01 WS-ITEM                FLOAT-LONG VALUE 1.
  01 WS-SLOW                BINARY-LONG.
- 01 WS-F                   FLOAT-SHORT.
+ 01 WS-WEAVING             BINARY-LONG VALUE 36.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-ROW                 PIC X(270).
+ 01 WS-VIEW REDEFINES WS-ROW.
+    05 FILLER              PIC X(4).
+    05 WS-R-KEY            PIC X(38).
+    05 FILLER              PIC X(228).
+ 01 WS-STATUS              BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-MX                   BINARY-LONG.
@@ -79,14 +86,22 @@
  01 L-JUMP                 BINARY-LONG.
  01 L-SHIFT                BINARY-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-MX L-MZ L-JUMP L-SHIFT.
-     MOVE 0.1 TO WS-F
-     IF PL-SPRINTING = 1
-         MOVE 0.13000001 TO WS-F
-     END-IF
-     MOVE WS-F TO PL-ATTR-SPEED
-     MOVE 0.3 TO PL-ATTR-SNEAK
-     MOVE -1 TO PL-JUMP-BOOST PL-LEVITATION
+     CALL "PHYS-ATTRIBUTES" USING CLIENT-STATE
      MOVE 0 TO PL-FALL-MODE
+*>   Data-model section 5: leather boots in the feet slot of the inventory replica (59 section 10.6); the Weaving effect of the
+*>   effect list (mob effect 36; 44 part x1 section 2.4).
+     MOVE 0 TO PL-SNOW-BOOTS PL-WEAVING
+     IF IX-COUNT(4) > 0
+         CALL "CONTENT-ITEM-BY-ID" USING IX-ITEM(4) WS-ROW WS-STATUS
+         IF WS-STATUS = 0 AND WS-R-KEY = "leather_boots"
+             MOVE 1 TO PL-SNOW-BOOTS
+         END-IF
+     END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EF-COUNT
+         IF EF-ID(WS-I) = WS-WEAVING
+             MOVE 1 TO PL-WEAVING
+         END-IF
+     END-PERFORM
      MOVE PL-SNEAK-FLAG TO WS-SLOW
      CALL "MOTION-KEY-VECTOR" USING L-MX L-MZ WS-X WS-Z
      CALL "MOTION-MODIFY-INPUT" USING WS-X WS-Z WS-ITEM WS-SLOW PL-ATTR-SNEAK
@@ -114,7 +129,6 @@
  01 WS-SLOW                BINARY-LONG.
  01 WS-WINDOW              BINARY-LONG VALUE 7.
  01 WS-BLINDNESS           BINARY-LONG VALUE 14.
- 01 WS-F                   FLOAT-SHORT.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-MX                   BINARY-LONG.
@@ -189,11 +203,7 @@
          END-IF
      END-IF
 *>   The sprint modifier is on the movement speed attribute at once (5.3): every tick has the attribute of its sprint state.
-     MOVE 0.1 TO WS-F
-     IF PL-SPRINTING = 1
-         MOVE 0.13000001 TO WS-F
-     END-IF
-     MOVE WS-F TO PL-ATTR-SPEED
+     CALL "PHYS-ATTRIBUTES" USING CLIENT-STATE
      MOVE WS-FWD TO PL-OLD-FWD
      MOVE L-SHIFT TO PL-OLD-SHIFT
      GOBACK.
@@ -237,3 +247,38 @@
      MOVE L-JUMP TO PL-OLD-JUMP
      GOBACK.
  END PROGRAM PHYS-FLY-TOGGLE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PHYS-ATTRIBUTES.
+*> USING CLIENT-STATE: the attributes and effects of the motion state for this tick (59 sections 11.1 and 11.5). A change of the
+*> sprint flag since the last call adds or removes minecraft:sprinting (+0.30000001192092896, multiply total) on the movement
+*> speed (5.3); a modifier taken away by Update Attributes is not added again while the flag stays. The attribute values are copied
+*> from the attribute map, the movement speed as the float movement uses (11.3); the effects come from the effect list.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-ID                  PIC X(64) VALUE "minecraft:sprinting".
+ 01 WS-AMOUNT              FLOAT-LONG VALUE 0.30000001192092896.
+ 01 WS-OP                  BINARY-LONG VALUE 2.
+ 01 WS-VALUE               FLOAT-LONG.
+ 01 WS-SINGLE              FLOAT-SHORT.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     MOVE 2 TO WS-ROW
+     IF PL-SPRINTING NOT = PL-SPRINT-SEEN
+         CALL "ATTR-MAP-MODIFIER" USING CLIENT-STATE WS-ROW WS-ID WS-AMOUNT WS-OP PL-SPRINTING
+         MOVE PL-SPRINTING TO PL-SPRINT-SEEN
+     END-IF
+     CALL "ATTR-MAP-VALUE" USING CLIENT-STATE WS-ROW WS-VALUE
+     MOVE WS-VALUE TO WS-SINGLE
+     MOVE WS-SINGLE TO PL-ATTR-SPEED
+     MOVE 4 TO WS-ROW
+     CALL "ATTR-MAP-VALUE" USING CLIENT-STATE WS-ROW PL-ATTR-SNEAK
+     MOVE 5 TO WS-ROW
+     CALL "ATTR-MAP-VALUE" USING CLIENT-STATE WS-ROW PL-ATTR-WATER
+     MOVE 1 TO WS-ROW
+     CALL "ATTR-MAP-VALUE" USING CLIENT-STATE WS-ROW PL-ATTR-EFFICIENCY
+     CALL "EFFECTS-MOTION" USING CLIENT-STATE
+     GOBACK.
+ END PROGRAM PHYS-ATTRIBUTES.

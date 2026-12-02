@@ -1,0 +1,18 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_snow content
+FAIL snow 59 10.6: fall distance 3, no boots: the landing move stops on the 0.9 high box (y 10.9) expected=109000000 observed=107000000
+FAIL snow 59 10.6: that move lands (on ground) expected=1 observed=0
+FAIL snow 59 10.6 worked: with the fall distance 0 the next move sinks 0.0784 into the snow expected=108216000 observed=106216000
+FAIL snow 59 10.6: boots, standing on top: the full cube holds the Player (y 11) expected=110000000 observed=109216000
+FAIL snow 59 10.6: boots, standing on top: on ground expected=1 observed=0
+FAIL snow 59 10.6 worked: boots and shift: sinks (y 10.9216) expected=109216000 observed=108432000
+FAIL snow 59 10.6: boots, the feet inside the cell: the shape is empty (y 10.8432) expected=108432000 observed=107648000
+FAIL snow 59 10.2: a pass touching powder snow sets in-powder-snow-now expected=1 observed=0
+FAIL snow 59 2.2 step 4: at the next tick's start the last-tick flag takes the value expected=1 observed=0
+FAIL snow 59 10.2: the head of a flying Player in powder snow: the now flag is set expected=1 observed=0
+FAIL snow 59 7.3 worked: boots, jump held, inside the snow: tick  2: stored vy expected=1176000 observed=-784000
+FAIL snow 59 7.3 worked: boots, jump held, inside the snow: tick  3: y displacement expected=1764000 observed=-1176000
+FAIL snow 59 7.3 worked: boots, jump held, inside the snow: tick  3: stored vy expected=1176000 observed=-784000
+FAIL snow 59 7.3 worked: boots, jump held, inside the snow: tick  4: y displacement expected=1764000 observed=-1176000
+FAIL snow 59 7.3 worked: boots, jump held, inside the snow: tick  4: stored vy expected=1176000 observed=-784000
+passed 12 failed 15
+exit status 1

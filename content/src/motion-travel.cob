@@ -140,13 +140,15 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-FLUIDS.
-*> USING the motion state, the world access: steps 5 and 7 of 59 section 2.2: the fluid update (MOTION-FLUID-UPDATE), then in lava the
-*> fall distance is halved.
+*> USING the motion state, the world access: steps 4, 5 and 7 of 59 section 2.2: in-powder-snow-last-tick takes the value of
+*> in-powder-snow-now, which is cleared; the fluid update (MOTION-FLUID-UPDATE); then in lava the fall distance is halved.
  DATA DIVISION.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE MO-SNOW-NOW TO MO-SNOW-LAST
+     MOVE 0 TO MO-SNOW-NOW
      CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
      IF MO-IN-LAVA = 1
          COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE * 0.5
@@ -1297,6 +1299,10 @@
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+*>   Slow Falling or Levitation: the fall distance is 0 before every travel (59 section 12.2).
+     IF MO-SLOW-FALLING = 1 OR MO-LEVITATION >= 0
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
 *>   Section 7.1: the steering of a swimmer, then the fluid branch when in water or lava and not flying, else the air branch.
      IF MO-SWIMMING = 1
          CALL "MOTION-SWIM-STEER" USING MO-STATE MW-WORLD
@@ -1386,6 +1392,10 @@
      IF MO-HCOLL = 1 OR MO-JUMPING = 1
          CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
          IF WS-CLIMB > 0
+             MOVE 0.2 TO WS-W
+         END-IF
+*>       In powder snow last tick with leather boots (59 section 7.3).
+         IF MO-SNOW-LAST = 1 AND MO-SNOW-BOOTS = 1
              MOVE 0.2 TO WS-W
          END-IF
      END-IF
