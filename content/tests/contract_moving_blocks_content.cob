@@ -358,6 +358,27 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE MO-REC-COUNT TO TL-OBSERVED-N
      PERFORM ASSERT-N
+*>   MOTION-SHULKER (31 part 1 section 13.5; 59 section 10.5): the lid of section 14 example 6 after its first tick, a player
+*>   standing on the box.
+     PERFORM NEW-LID-RECORD
+     CALL "MOVING-TICK" USING MV-RECORD WS-ENDED WS-NOTICE
+     PERFORM NEW-MOTION
+     MOVE 0.5 TO MO-X MO-Z
+     MOVE 65 TO MO-Y
+     MOVE 0.3 TO MO-VZ
+     CALL "MOTION-SHULKER" USING MO-STATE MW-WORLD MV-RECORD
+     MOVE "contract moving blocks content: MOTION-SHULKER moves a player on an opening lid up by 0.11" TO TL-CASE
+     MOVE 651100 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-Y * 10000
+     PERFORM ASSERT-N
+     MOVE "contract moving blocks content: MOTION-SHULKER leaves the velocity (no pending multiplier)" TO TL-CASE
+     MOVE 3000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VZ * 10000
+     PERFORM ASSERT-N
+     MOVE "contract moving blocks content: a shulker move is recorded for the next pass (59 9.2)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE MO-REC-COUNT TO TL-OBSERVED-N
+     PERFORM ASSERT-N
      STOP RUN.
 
 *> A cleared motion state of a standing player with no effects.

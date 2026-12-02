@@ -21,6 +21,8 @@
 *>       A piston's tick on a player, called before MOVING-TICK (30 part 3 section 8; 59 sections 10.5 and 9.2).
 *>   MOTION-PISTON-MOVE USING motion state, world access, no-clip direction, amount, direction
 *>       moveEntityByPiston (30 part 3 section 8.3).
+*>   MOTION-SHULKER USING motion state, world access, MV-RECORD
+*>       An opening lid's push of a player, called after a MOVING-TICK that raised the progress (31 part 1 section 13.5).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVING-TICK.
@@ -608,3 +610,54 @@
      END-IF
      GOBACK.
  END PROGRAM MOTION-PISTON.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SHULKER.
+*> USING the motion state, the world access, a lid record (after a tick that raised its progress): an opening lid's push of a
+*> player (31 part 1 section 13.5; 59 section 10.5), not a spectator: a player whose box is in the swept slab (MOVING-PUSH step
+*> 1) is moved along the facing by the slab's size plus 0.01 as a shulker box's move (MOTION-MOVE: a pending stuck multiplier
+*> scales it and the velocity is zeroed). The move is recorded and processed by the next tick's block effect pass (59 9.2).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-STEP1               BINARY-LONG VALUE 1.
+ 01 WS-DIR                 BINARY-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-SLIME               BINARY-LONG.
+ 01 WS-AXIS                BINARY-LONG.
+ 01 WS-KIND                BINARY-LONG VALUE 3.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ COPY CTMOVING.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD MV-RECORD.
+     IF MO-SPECTATOR = 1 OR MV-KIND NOT = MV-KIND-SHULKER
+         GOBACK
+     END-IF
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     COMPUTE WS-B(1) = MO-X - WS-HALF
+     MOVE MO-Y TO WS-B(2)
+     COMPUTE WS-B(3) = MO-Z - WS-HALF
+     COMPUTE WS-B(4) = MO-X + WS-HALF
+     COMPUTE WS-B(5) = MO-Y + WS-HEIGHT
+     COMPUTE WS-B(6) = MO-Z + WS-HALF
+     CALL "MOVING-PUSH" USING MV-RECORD WS-STEP1 WS-BOX WS-DIR WS-DIST WS-SLIME
+     IF WS-DIST > 0
+         MOVE 3 TO WS-AXIS
+         IF WS-DIR < 2
+             MOVE 2 TO WS-AXIS
+         END-IF
+         IF WS-DIR > 3
+             MOVE 1 TO WS-AXIS
+         END-IF
+         MOVE 0 TO WS-V(1) WS-V(2) WS-V(3)
+         COMPUTE WS-V(WS-AXIS) = WS-DIST * (2 * FUNCTION MOD(WS-DIR, 2) - 1)
+         CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-SHULKER.
