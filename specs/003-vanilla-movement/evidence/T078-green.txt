@@ -1,0 +1,8 @@
+# Sweep worktree, 157e5a4c. No changed production line of slice 1 (T055-T076) is listed as never executed, so content/tests/test_f3_slice1_cover.cob has no case to hold and is not written.
+$ make cover-changed SINCE=origin/main JOBS=3
+passed 140414 failed 0
+UNCOVERED content/src/motion-travel.cob:386
+UNCOVERED content/src/motion-travel.cob:647
+coverage: 1061 objects, 2 uncovered changed lines
+exit status: 2
+# The two lines listed are lines of slice 2 (git blame: 8d125373).
