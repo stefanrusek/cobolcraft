@@ -1,0 +1,4 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effects_live convergence
+FAIL acceptance US1-16 live: given Soul Speed III on soul sand when the Player walks then the client settles at 0.3486124 a tick expected=348612 observed=215859
+passed 4 failed 1
+exit status 1
