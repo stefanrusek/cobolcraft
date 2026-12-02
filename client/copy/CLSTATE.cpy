@@ -619,6 +619,7 @@
        10 PL-SENT-YAW        FLOAT-SHORT.
        10 PL-SENT-PITCH      FLOAT-SHORT.
        10 PL-SENT-FLAGS      BINARY-LONG.
+       10 PL-SENT-TICKS      BINARY-LONG.    *> the reminder counter of the Move Player send rule (05c): calls since the last sent position
        10 PL-EYE             FLOAT-LONG.     *> the camera's eye height above the feet (53 section 7: half the gap to the pose's eye height a tick; 0 = not set)
 *>     The state one client tick ago (SMOOTH-STORE, smooth.cob): position, eye height and field of view modifier, lerped by CL-PARTIAL for the frame's
 *>     view (53 section 7, 12 section 7.2: lerp(partialTick, old, current)). PL-OSET 0 = no old state (a join, respawn or teleport): the frame uses the current one.
