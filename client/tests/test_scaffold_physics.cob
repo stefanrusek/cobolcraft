@@ -5,6 +5,7 @@
  PROGRAM-ID. TEST-SCAFFOLD-PHYSICS.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-LID-ONE             BINARY-LONG VALUE 1.
  COPY CLSTATE.
  COPY CLCONST.
  COPY CCSHIM.
@@ -204,8 +205,13 @@
      COMPUTE TL-OBSERVED-N = SB-COUNT * 1000 + SB-USED(1) * 100 + SB-FACE(1) * 10 + SB-READY
      MOVE 1111 TO TL-EXPECTED-N
      PERFORM ASSERT-N
-     MOVE 10 TO SB-T(1) SB-TOLD(1)
-     MOVE 2 TO SB-STATUS(1)
+*>   The lid is opened by its Block Event and ten ticks: the collision reads the lid's record of the moving-block overlay, not the
+*>   renderer's list (feature 003, gap K18; the case set SB-T and SB-STATUS of the list before).
+     MOVE 1 TO WS-LID-ONE
+     CALL "SHULKER-EVENT" USING CLIENT-STATE WS-X WS-Y WS-Z WS-LID-ONE WS-LID-ONE
+     PERFORM 10 TIMES
+         CALL "MB-TICK" USING CLIENT-STATE
+     END-PERFORM
      CALL "PHYS-COLLIDES-BOX" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-BH WS-BHT WS-BHIT
      MOVE "R4 shulker box: an open lid (up 24 pixels) collides at y 10.2" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
@@ -222,6 +228,7 @@
      MOVE SPACES TO WS-P1
      PERFORM FIND-STATE
      CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     CALL "MB-UPDATE" USING CLIENT-STATE WS-X WS-Y WS-Z
      MOVE 0 TO PL-PITCH
 
 *>   The collision of a fence reaches 1.5 blocks (24 pixels, 51 section 3.2): a Player dropped on a fence post lands on its top at y 11.5 (the cell below the feet is a collider too).

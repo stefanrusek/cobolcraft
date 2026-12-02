@@ -1036,6 +1036,27 @@
           15 SB-STATUS       BINARY-LONG.
           15 SB-T            BINARY-LONG.
           15 SB-TOLD         BINARY-LONG.
+*>     The moving-block overlay (specs/003-vanilla-movement data-model section 6; contracts/moving-blocks.md section 1;
+*>     moving-blocks-client.cob): the records of the moving pistons and shulker lids of the replica, not drawn. MB-REC has the
+*>     members of CTMOVING.cpy in its order (a group move to and from MV-RECORD); MB-DEATH the lingering ticks of a finished
+*>     piston record (30 part 3 section 7.2).
+       10 MB-BLOCK OCCURS 256 TIMES.
+          15 MB-USED         BINARY-LONG.
+          15 MB-DEATH        BINARY-LONG.
+          15 MB-REC.
+             20 MB-KIND      BINARY-LONG.
+             20 MB-HANDLE    BINARY-LONG.
+             20 MB-X         BINARY-LONG.
+             20 MB-Y         BINARY-LONG.
+             20 MB-Z         BINARY-LONG.
+             20 MB-MOVED     BINARY-LONG.
+             20 MB-FACING    BINARY-LONG.
+             20 MB-EXTENDING BINARY-LONG.
+             20 MB-SOURCE    BINARY-LONG.
+             20 MB-PROGRESS  FLOAT-SHORT.
+             20 MB-PROGRESS-OLD FLOAT-SHORT.
+             20 MB-STATUS    BINARY-LONG.
+             20 MB-OPEN-COUNT BINARY-LONG.
 *>  ---- chat (US6; client-surface §4; screens/chat.cob, screens/hud.cob): the line being typed
 *>       (UTF-8), the messages scrolled back while chat is open, and the messages received this
 *>       session, oldest first (the clock when each arrived, its rendered text) ----

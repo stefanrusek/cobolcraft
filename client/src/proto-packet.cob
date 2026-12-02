@@ -243,10 +243,14 @@
              CALL "BELL-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
 *>           The same event for a shulker box's lid (31-1 section 13.3).
              CALL "SHULKER-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
+*>           The same event for a piston: the move runs on the client's own world (30 part 3 section 10.1).
+             CALL "MB-PISTON-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
          WHEN WS-PHASE = PH-PLAY AND L-ID = 8
              CALL "PB-GET-POSITION" USING L-PACKET WS-BX WS-BY WS-BZ
              CALL "PB-GET-VARINT" USING L-PACKET WS-VALUE
              CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE
+*>           A server block update of a cell ends its moving block record (30 part 3 section 7.4).
+             CALL "MB-UPDATE" USING CLIENT-STATE WS-BX WS-BY WS-BZ
          WHEN WS-PHASE = PH-PLAY AND L-ID = 86
              CALL "WORLD-SECTION-BLOCKS" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 49
