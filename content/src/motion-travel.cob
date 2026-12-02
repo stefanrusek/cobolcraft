@@ -1036,6 +1036,8 @@
      COMPUTE MO-VY = MO-VY * WS-VDRAG
      COMPUTE MO-VZ = MO-VZ * WS-DRAG
      CALL "MOTION-FLUID-FALL" USING MO-STATE WS-G WS-FALLING
+*>   Step 9.
+     CALL "MOTION-LEDGE" USING MO-STATE MW-WORLD WS-START-Y
      GOBACK.
  END PROGRAM MOTION-TRAVEL-WATER.
 
@@ -1091,8 +1093,71 @@
      IF WS-G NOT = 0
          COMPUTE MO-VY = MO-VY - WS-G / 4
      END-IF
+     CALL "MOTION-LEDGE" USING MO-STATE MW-WORLD WS-START-Y
      GOBACK.
  END PROGRAM MOTION-TRAVEL-LAVA.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-LEDGE.
+*> USING the motion state, the world access, the y at the entry of the travel (FLOAT-LONG): the ledge assist of 59 section 7.6.
+*> With a horizontal collision the Player's box is taken at (x + vx, start y + 0.6000000238418579 + vy, z + vz); when it overlaps
+*> no collision box and no cell from floor(min) to floor(max) on each axis holds a fluid, MO-VY becomes 0.30000001192092896.
+*> Entities and the world border are not part of the test world of the engine.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BX                  FLOAT-LONG.
+ 01 WS-BY                  FLOAT-LONG.
+ 01 WS-BZ                  FLOAT-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ 01 WS-X0                  BINARY-LONG.
+ 01 WS-X1                  BINARY-LONG.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Z0                  BINARY-LONG.
+ 01 WS-Z1                  BINARY-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-FLUID               BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-START-Y              FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-START-Y.
+     IF MO-HCOLL = 0
+         GOBACK
+     END-IF
+     COMPUTE WS-BX = MO-X + MO-VX
+     COMPUTE WS-BY = L-START-Y + 0.6000000238418579 + MO-VY
+     COMPUTE WS-BZ = MO-Z + MO-VZ
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     CALL "MOTION-COLLIDES-BOX" USING MW-WORLD WS-BX WS-BY WS-BZ WS-HALF WS-HEIGHT WS-HIT
+     IF WS-HIT = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-X0 = FUNCTION INTEGER(WS-BX - WS-HALF)
+     COMPUTE WS-X1 = FUNCTION INTEGER(WS-BX + WS-HALF)
+     COMPUTE WS-Y0 = FUNCTION INTEGER(WS-BY)
+     COMPUTE WS-Y1 = FUNCTION INTEGER(WS-BY + WS-HEIGHT)
+     COMPUTE WS-Z0 = FUNCTION INTEGER(WS-BZ - WS-HALF)
+     COMPUTE WS-Z1 = FUNCTION INTEGER(WS-BZ + WS-HALF)
+     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1
+         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1
+             PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1
+                 CALL "MOTION-CELL-FLUID" USING MW-WORLD WS-X WS-Y WS-Z WS-FLUID WS-LEVEL WS-SOLID
+                 IF WS-FLUID > 0
+                     GOBACK
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     MOVE 0.30000001192092896 TO MO-VY
+     GOBACK.
+ END PROGRAM MOTION-LEDGE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-SWIM-STEER.
