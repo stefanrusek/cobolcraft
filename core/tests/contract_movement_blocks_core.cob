@@ -63,6 +63,8 @@
  01 WS-SLOT                 BINARY-LONG VALUE 36.
  01 WS-ONE                  BINARY-LONG VALUE 1.
  01 WS-ZERO                 BINARY-LONG VALUE 0.
+ 01 WS-ZERO-COUNT           BINARY-LONG VALUE 0.
+ 01 WS-ZERO-DAMAGE          BINARY-LONG VALUE 0.
  01 WS-NUM                  PIC -(6)9.
  COPY CITEMS.
  COPY CTBSHAPE.
@@ -299,7 +301,7 @@
      END-PERFORM
      MOVE 0 TO PL-SNEAKING(WS-ROW)
      MOVE PL-Y(WS-ROW) TO PL-FALL-START(WS-ROW)
-     CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO WS-ZERO
+     CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO-COUNT WS-ZERO-DAMAGE
      MOVE "not sneaking, no boots, no fall" TO WS-NAME
      MOVE "descending 0 walker 0 fall 0 noclip -1" TO WS-WANT
      PERFORM CONTEXT-CASE
@@ -316,7 +318,7 @@
      MOVE "iron boots in the feet slot" TO WS-NAME
      MOVE "descending 0 walker 0 fall 0 noclip -1" TO WS-WANT
      PERFORM CONTEXT-CASE
-     CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO WS-ZERO
+     CALL "MENU-PLAYER-SET-X" USING WS-ROW WS-SLOT WS-ZERO WS-ZERO-COUNT WS-ZERO-DAMAGE
      COMPUTE PL-FALL-START(WS-ROW) = PL-Y(WS-ROW) + 3
      MOVE "a fall of 3 blocks so far" TO WS-NAME
      MOVE "descending 0 walker 0 fall 3000 noclip -1" TO WS-WANT

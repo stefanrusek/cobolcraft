@@ -1,4 +1,4 @@
-*> Acceptance test of US4-1 on the client (client-surface §3; standin-content §3 eye height 1.6,
+*> Acceptance test of US4-1 on the client (client-surface §3; standin-content §3 eye height 1.62,
 *> §11.4 block reach 5; 08 §10.8.6 target highlight outline): the block the Player looks at within
 *> reach is the target, with the face the look enters through; the render list draws its outline
 *> (eye-relative, around the block's cube); nothing is targeted or outlined out of reach or in the
@@ -61,7 +61,7 @@
          MOVE FUNCTION MAX(WS-MAX(3), RL-HL-Z(WS-I)) TO WS-MAX(3)
      END-PERFORM
      MOVE "acceptance US4-1 the highlight is an outline of 144 vertices around the target's cube, "
-         & "relative to the eye (0.5, 11.6, 0.5)" TO TL-CASE
+         & "relative to the eye (0.5, 11.62, 0.5)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
      MOVE RL-HL-COUNT TO WS-N
      MOVE FUNCTION TRIM(WS-N) TO TL-OBSERVED
@@ -75,7 +75,7 @@
          STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION TRIM(WS-E) DELIMITED BY SIZE
              INTO TL-OBSERVED
      END-PERFORM
-     MOVE "144 -0.50 -2.60 -0.50 0.50 -1.60 0.50" TO TL-EXPECTED
+     MOVE "144 -0.50 -2.62 -0.50 0.50 -1.62 0.50" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-VERTEX-TINTS" USING CLIENT-STATE WS-VT-LAYER WS-VT-OK
      MOVE "tint channel every vertex of the target highlight is untinted white (1, 1, 1) and has no sky term"

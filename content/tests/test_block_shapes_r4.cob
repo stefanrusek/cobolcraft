@@ -157,8 +157,9 @@
      PERFORM ASSERT-N
      MOVE "ladder" TO WS-KEY
      CALL "BSH-TEST-FIND" USING WS-KEY WS-P1 WS-P2 WS-P3 WS-STATE
-     MOVE "R4 shapes: a ladder is climbable" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
+*>   The ladder is climbable kind 3 (CTBSHAPE BSH-CLIMB; 59 section 7.3).
+     MOVE "R4 shapes: a ladder is climbable, kind 3 (59 section 7.3)" TO TL-CASE
+     MOVE 3 TO TL-EXPECTED-N
      MOVE BSH-CLIMB(WS-STATE + 1) TO TL-OBSERVED-N
      PERFORM ASSERT-N
 *>   Another block answers its own collision shape.
