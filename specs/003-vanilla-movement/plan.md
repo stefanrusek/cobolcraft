@@ -293,6 +293,12 @@ packages, and this feature has one, whose packages depend on each other in a cha
 | US1 | every scenario, edge case and success criterion (slices below), convergence tests, updates of superseded tests | `make gate` |
 | Polish | quickstart walk-through, the operator's comparison with a Minecraft client (SC-003), debt check of touched files, ticket updates | `make gate` |
 
+Staging (tasks phase, 2026-12-01): Foundational materializes the copybooks, fixtures, profile rows, the entries that
+carry code moved with unchanged behaviour and the contract test programs of the sides it changes; a contract case
+whose subject a slice builds is written at the head of that slice, before its implementation, so that every contract
+case that exists passes at every gate (tasks.md "Staging of contract tests"). Intermediate gates run the changed
+modules only; the full gate command runs at the terminal phase (tasks.md conventions).
+
 Slice order inside the US1 phase (each slice starts with its tests):
 
 1. Block tables, shapes that depend on the player, pose box.
