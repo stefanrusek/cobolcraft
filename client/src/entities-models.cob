@@ -480,6 +480,7 @@
  01 WS-SWT                 BINARY-LONG.
  01 WS-SWARM               BINARY-LONG.
  01 WS-AGG                 BINARY-LONG.
+ 01 WS-BOW                 BINARY-LONG.
  01 WS-PG-POSE             BINARY-LONG.
  01 WS-PG-MAX              FLOAT-LONG.
  01 WS-PG-TICKS            FLOAT-LONG.
@@ -691,6 +692,11 @@
              END-IF
          END-IF
      END-IF
+*>   A skeleton model (code K) reads whether the main-hand stack is a bow (34-2 section 5.4 isHoldingBow; ENTITY-HOLDS-BOW).
+     MOVE 0 TO WS-BOW
+     IF WS-ANIM = "K"
+         CALL "ENTITY-HOLDS-BOW" USING CLIENT-STATE EN-EQ(WS-ROW, 1) WS-BOW
+     END-IF
 *>   An armadillo that is not idle animates with its age (34-5 10.3: roll-up, roll-out and peek start ticks count from it).
      IF EN-KEY(WS-ROW) = "armadillo" AND EN-ARMA(WS-ROW) > 0
          MOVE EN-AGE(WS-ROW) TO WS-AGE
@@ -720,7 +726,7 @@
          MOVE 1 TO WS-KN(23)
      END-IF
      COMPUTE WS-KN(20) = WS-SWT * 10 + WS-SWARM
-     COMPUTE WS-KN(21) = WS-AGG * 10 + WS-MAINARM
+     COMPUTE WS-KN(21) = WS-BOW * 100 + WS-AGG * 10 + WS-MAINARM
 *>   What the hands hold decides the arm poses of a player and whether the arm frames are kept for the held items (a shield blocking is another pose): empty or not per hand, blocking per hand.
 *>   A copper golem's state and the tick it started at (EN-X1, EN-X3): the animation of the state is in the mesh.
      MOVE 0 TO WS-KN(38)
@@ -850,6 +856,11 @@
      MOVE WS-SWARM TO WS-ST(21)
      MOVE WS-AGG TO WS-ST(18)
      MOVE WS-MAINARM TO WS-ST(13)
+*>   The skeleton family (34-2 sections 4.2 and 5.4): holding a bow, and the arm pose BOW_AND_ARROW (3) of the main arm of an aggressive one that holds a bow.
+     MOVE WS-BOW TO WS-ST(19)
+     IF WS-BOW = 1 AND WS-AGG = 1
+         MOVE 3 TO WS-ST(13 + WS-MAINARM)
+     END-IF
 *>   Extra inputs of ENTITY-POSE-MORE: 16 the squid's tentacle angle, 15 the dry flag of an aquatic mob.
      MOVE EN-TA(WS-ROW) TO WS-I(16)
      MOVE EN-DRY(WS-ROW) TO WS-I(15)
