@@ -38,6 +38,8 @@ project: CobolCraft
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
 | [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -110,8 +112,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
-| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -143,6 +143,8 @@ project: CobolCraft
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
 | [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

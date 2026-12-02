@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0117
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -55,3 +55,13 @@ A skeleton of a standard world is seen with a bow in its main hand. When it take
 > The bow's three pulling pictures while it is drawn are CC-0119.
 >
 > Not covered: a skeleton without a bow (the melee goal sets the aggressive bit, 54 section 2.3), the drowned's trident goal, the crossbow goals.
+
+> [!NOTE]
+> Built on branch 013-lane-mobarms (2026-12-02).
+>
+> The missing bow: it was not reproduced as a missing draw. In a hosted superflat world of the standard content set the client receives Set Equipment for a summoned skeleton, for a skeleton the night spawned by itself and for one loaded from the save, keeps the stack and draws the bow in the main hand in the lighting modes beta, vanilla and vibrant (client/tests/acc_cc0117_skeleton_bow.cob; pictures in gatefast-logs/mobarms: shots/modes-night.png, sheet-mobarms.png). What was missing was the pose: the arms hung at all times, so the bow hung beside the leg, edge-on to a player the skeleton faces. The held item is lit with the light of the mob's cell like the mob itself; at night the dark bow texture comes out near black (shots/skel-night.png).
+>
+> Core: core/src/mob-arms.cob sets the aggressive bit (mob flags bit 4) while the bow goal runs and the using-item bit (living flags bit 1) from the tick the skeleton starts to draw until it shoots or stops; a new viewer gets both; the arrow leaves after 20 ticks of use (core/src/arrows.cob, was 21).
+> Client: client/src/entities-bow.cob (ENTITY-HOLDS-BOW: the main-hand stack is minecraft:bow) and client/src/entities-models.cob: a model of the skeleton family (code K) gets state 19 (holding a bow) and, when aggressive, the arm pose BOW_AND_ARROW (3) for the main arm (34-2 section 4.2: main arm yRot -0.1 + head yRot, other arm 0.1 + head yRot + 0.4, both xRot -pi/2 + head xRot). Before the change an aggressive skeleton with a bow took the arms of 34-2 section 4.7 (0.2 between the arms' headings; the test reads 0.6 now).
+>
+> Not carried: the bow's pulling pictures (CC-0119, draft), the drowned's trident pose (THROW_TRIDENT), the crossbow mobs (piglin and pillager poses), mobs with a spear, a skeleton without a bow (the melee goal's aggressive bit).

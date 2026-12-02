@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0118
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -52,3 +52,11 @@ A zombie of a standard world holds its arms forward at all times, raises them fu
 > Behaviour before this ticket (branch 011-lane-mobsmooth at dd8e2523): the client drew the forward pose, the aggressive pose and the swing of 34-2 section 4.3 from the mob flags and Swing Animation (client/src/entities-models.cob, entmodel-34-2-anim.cob), so a zombie's arms were forward at all times. The core never sent the aggressive bit and sent no Swing Animation for a mob's attack (core/src/stdmobs.cob), so the arms never rose further and never swung. ZOMBIE-ARMS (core/src/mob-18-4.cob) held the rule and had no caller.
 >
 > Not covered: the drowned (its own attack goal, 20 section 4.5), a mob with a spear (the swing of the spear's own attack animation), the swing of the other melee mobs, the baby zombie with an item in its hand (34-2 section 4.3 step 2: the client's models take the main hand as empty).
+
+> [!NOTE]
+> Built on branch 013-lane-mobarms (2026-12-02).
+>
+> Core: core/src/mob-arms.cob runs the raise-arm counter (aggressive bit from 5 ticks with the target while the attack timer is below 10) and sends Swing Animation (main hand) just before the melee damage (core/src/stdmobs.cob); a new viewer gets the bit (core/src/entities.cob).
+> Client: no change. client/tests/acc_cc0118_zombie_arms.cob passed on its first valid run, because the client already drew 34-2 section 4.3 from the mob flags and Swing Animation: through the real core the hand ends of the arms are about 1.4 blocks above the feet without a target (-pi/2.25) and about 1.8 with one (-pi/1.5), and the attack arrives as a swing. Pictures: gatefast-logs/mobarms/sheet-mobarms.png (zombie idle, zombie attacking).
+>
+> Not carried: the drowned (its own attack goal), a mob with a spear, the swing of the other melee mobs, the baby zombie with an item in its hand.
