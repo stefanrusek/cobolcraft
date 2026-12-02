@@ -404,6 +404,109 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-SHAPE TO TL-OBSERVED-N
      PERFORM ASSERT-N
+*>   BSH-COLL-AT on the examples of 59 section 10.6 (T064), the cell at y 10: scaffolding by height and shift, powder snow by fall
+*>   distance, boots, height and shift; a moving piston and a shulker box without a moving block record (51 sections 3.8.8, 3.8.9).
+     MOVE "scaffolding" TO WS-KEY
+     MOVE "bottom=false,distance=0,waterlogged=false" TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 on top of a scaffolding of distance 0 without shift: the stable shape holds" TO TL-CASE
+     MOVE "stable" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "scaffolding" TO WS-KEY
+     MOVE "bottom=false,distance=0,waterlogged=false" TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 1 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 on top of a scaffolding with shift: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 3.0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, fall distance 3: the box 0.9 high" TO TL-CASE
+     MOVE "box 0 0 0 16000 14400 16000" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 3.0 TO BSX-FALL-DISTANCE
+     MOVE 1 TO BSX-DESCENDING
+     MOVE 1 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, fall distance 3 with shift and boots: still the box 0.9 high" TO TL-CASE
+     MOVE "box 0 0 0 16000 14400 16000" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 2.5 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, fall distance 2.5 without boots: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 1 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, leather boots, feet above the cell, no shift: the full cube" TO TL-CASE
+     MOVE "id 1" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 1 TO BSX-DESCENDING
+     MOVE 1 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, leather boots, feet above the cell, shift: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 10.5 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 1 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, leather boots, feet inside the cell: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 59 10.6 powder snow, no boots, feet above the cell: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "moving_piston" TO WS-KEY
+     MOVE "facing=north,type=normal" TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 51 3.8.9 a moving piston without a record: empty" TO TL-CASE
+     MOVE "id 0" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE "shulker_box" TO WS-KEY
+     MOVE "facing=up" TO WS-PROPS
+     MOVE 11.0 TO BSX-FEET-Y
+     MOVE 0 TO BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING
+     MOVE 0 TO BSX-SNOW-WALKER
+     MOVE "contract movement blocks: 51 3.8.8 a shulker box without a record: the full cube" TO TL-CASE
+     MOVE "id 1" TO TL-EXPECTED
+     PERFORM SHAPE-CASE
+     MOVE 0 TO BSX-FEET-Y BSX-FALL-DISTANCE
+     MOVE 0 TO BSX-DESCENDING BSX-SNOW-WALKER
 *>   The movement rows of data-model section 3 (specs/003-vanilla-movement; T055). The tag-defined values come from the open set's
 *>   tags: the test makes sure of the members it asserts (TEST-TAG-NEED) and builds the tables again.
      MOVE "minecraft:climbable" TO WS-TAG
@@ -905,6 +1008,34 @@
          STRING FUNCTION TRIM(WS-ROW-E) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
      END-PERFORM
      MOVE WS-EXP TO TL-EXPECTED
+     PERFORM ASSERT-T.
+
+ SHAPE-CASE.
+*>   BSH-COLL-AT of the state WS-KEY WS-PROPS in the cell at WS-CELL-Y: "stable" the id of BSH-COLL-ID, "id n" the shape id 0 or 1,
+*>   "box ..." the six values of a one-box shape.
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-STATE
+     CALL "BSH-COLL-ID" USING WS-STATE WS-WANT
+     MOVE -1 TO WS-SHAPE
+     CALL "BSH-COLL-AT" USING WS-STATE WS-CELL-Y BSX-CONTEXT WS-SHAPE
+     MOVE SPACES TO TL-OBSERVED
+     EVALUATE TRUE
+         WHEN TL-EXPECTED = "stable" AND WS-SHAPE = WS-WANT AND WS-SHAPE > 1
+             MOVE "stable" TO TL-OBSERVED
+         WHEN WS-SHAPE = 0
+             MOVE "id 0" TO TL-OBSERVED
+         WHEN WS-SHAPE = 1
+             MOVE "id 1" TO TL-OBSERVED
+         WHEN WS-SHAPE > 1 AND BSH-N(WS-SHAPE + 1) = 1
+             MOVE 5 TO WS-ROW-P
+             MOVE "box " TO TL-OBSERVED
+             PERFORM VARYING WS-ROW-I FROM 1 BY 1 UNTIL WS-ROW-I > 6
+                 MOVE BSH-V(WS-SHAPE + 1, 1, WS-ROW-I) TO WS-ROW-E
+                 STRING FUNCTION TRIM(WS-ROW-E) " " DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+             END-PERFORM
+         WHEN OTHER
+             MOVE WS-SHAPE TO WS-ROW-E
+             STRING "shape " FUNCTION TRIM(WS-ROW-E) DELIMITED BY SIZE INTO TL-OBSERVED
+     END-EVALUATE
      PERFORM ASSERT-T.
 
  FLAG-CASE.

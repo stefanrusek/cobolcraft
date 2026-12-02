@@ -9,7 +9,9 @@
 *>   BLOCKS-PUSH-OF   the push reaction of a block row (moved unchanged from core/src/block-props.cob).
 *>   BSH-COLL-AT USING state id, block y (BINARY-LONG), BSX-CONTEXT (CTBSCTX.cpy), shape id out (BINARY-LONG): the collision shape of
 *>                    the cell for the entity of the context (59 section 10.6): the id of BSH-COLL-ID for the context kinds 0 and 1
-*>                    of BSH-CTX, the answer of BSH-SCAFFOLD-COLL for the kinds 2 to 4 (51 section 3.8.5).
+*>                    of BSH-CTX, the answer of BSH-SCAFFOLD-COLL for the kinds 2 to 4 (51 section 3.8.5), the powder snow rule for kind 5,
+*>                    and for the kinds 6 and 7 the answer without a moving block record: a moving piston is empty and a shulker
+*>                    box the full cube (51 sections 3.8.9 and 3.8.8).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. BSH-MOVE-BUILD.
@@ -450,6 +452,9 @@
  WORKING-STORAGE SECTION.
  COPY CTBSHAPE.
  01 WS-KIND                BINARY-LONG.
+ 01 WS-FALL                BINARY-DOUBLE.
+ 01 WS-BOTTOM              BINARY-DOUBLE.
+ 01 WS-TOP                 BINARY-DOUBLE.
  LINKAGE SECTION.
  01 L-STATE                BINARY-LONG.
  01 L-CELL-Y               BINARY-LONG.
@@ -460,10 +465,36 @@
      IF L-STATE > 0 AND L-STATE < BSH-MAX-STATES AND BSH-READY = 1
          MOVE BSH-CTX(L-STATE + 1) TO WS-KIND
      END-IF
-     IF WS-KIND >= 2 AND WS-KIND <= 4
-         CALL "BSH-SCAFFOLD-COLL" USING L-STATE L-CELL-Y BSX-FEET-Y BSX-DESCENDING L-SHAPE
-     ELSE
-         CALL "BSH-COLL-ID" USING L-STATE L-SHAPE
-     END-IF
+     EVALUATE WS-KIND
+         WHEN 2 THRU 4
+             CALL "BSH-SCAFFOLD-COLL" USING L-STATE L-CELL-Y BSX-FEET-Y BSX-DESCENDING L-SHAPE
+         WHEN 5
+*>           Powder snow (59 section 10.6): a fall distance above 2.5 gives the box 0.9 high; else leather boots with the feet
+*>           above the cell's top (y > cell y + 1 - 1.0E-5) and no shift give the full cube; else nothing. The floats are
+*>           compared as integers (nanoblocks, millionths of a block).
+             MOVE 0 TO L-SHAPE
+             COMPUTE WS-FALL ROUNDED = BSX-FALL-DISTANCE * 1000000
+             COMPUTE WS-BOTTOM ROUNDED = BSX-FEET-Y * 1000000000
+             COMPUTE WS-TOP ROUNDED = (L-CELL-Y + 1) * 1000000000 - 9999.999747378752
+             IF WS-FALL > 2500000
+                 INITIALIZE BSC-SHAPE
+                 MOVE 1 TO BSC-N
+                 MOVE 16000 TO BSC-V(1, 4) BSC-V(1, 6)
+                 MOVE 14400 TO BSC-V(1, 5)
+                 CALL "BSH-INTERN" USING L-SHAPE
+             ELSE
+                 IF BSX-SNOW-WALKER = 1 AND WS-BOTTOM > WS-TOP AND BSX-DESCENDING = 0
+                     MOVE 1 TO L-SHAPE
+                 END-IF
+             END-IF
+         WHEN 6
+*>           A moving piston without a moving block record is empty (51 section 3.8.9).
+             MOVE 0 TO L-SHAPE
+         WHEN 7
+*>           A shulker box without a moving block record is the full cube (51 section 3.8.8).
+             MOVE 1 TO L-SHAPE
+         WHEN OTHER
+             CALL "BSH-COLL-ID" USING L-STATE L-SHAPE
+     END-EVALUATE
      GOBACK.
  END PROGRAM BSH-COLL-AT.

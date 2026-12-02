@@ -1,0 +1,9 @@
+$ python3 tools/runtests.py --build build --only contract_move_blocks_content --only contract_motion_engine_content --only contract_moving_blocks_content --only test_block_shapes --only test_f3_moworld content
+passed 747 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_core --only test_move_shapes --only acc_f2us7_onground_claim --only contract_moving_blocks_core core
+passed 37 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_client --only test_physics_shapes --only test_scaffold_physics --only test_physics_step client
+passed 62 failed 0
+exit status 0
