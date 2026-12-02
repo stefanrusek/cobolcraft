@@ -1,5 +1,6 @@
 *> The block effect pass of the motion engine (specs/003-vanilla-movement/contracts/motion-engine.md section 3;
 *> docs/protocol/59-player-movement-simulation.md section 9).
+*>   MOTION-BLOCKS-ONCE   the pass at once over one given movement, the latest record dropped (9.2).
 *>   MOTION-BLOCKS        the pass of a tick (9.1): not for a spectator; the records of the tick (MOTION-PASS-RECORDS), each cut
 *>                        into legs (MOTION-LEGS) whose cells are listed in order (MOTION-LEG-CELLS) under a budget of 16 steps a
 *>                        record, each listed cell given to MOTION-CELL-HOOK once a pass; a record whose budget is used up has
@@ -490,7 +491,69 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-BLOCKS.
-*> USING the motion state, the world access: the block effect pass (59 section 9.1), not for a spectator. First, on ground, the
+*> USING the motion state, the world access: the block effect pass of the player's tick (59 section 9.1), not for a spectator: the
+*> records of the tick (MOTION-PASS-RECORDS) are given to MOTION-BLOCKS-PASS. The pass of the tick also starts a new game tick for
+*> the piston accumulators (30 part 3 section 8.3: they are zero again; MO-PISTON-TIME counts the passes): it runs once a tick on
+*> both sides, before the block entity phase of the client and after the one of the server.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE 0 TO MO-PISTON-X MO-PISTON-Y MO-PISTON-Z
+     ADD 1 TO MO-PISTON-TIME
+     IF MO-SPECTATOR = 1
+         MOVE 0 TO MO-REC-COUNT
+         GOBACK
+     END-IF
+     CALL "MOTION-PASS-RECORDS" USING MO-STATE
+     CALL "MOTION-BLOCKS-PASS" USING MO-STATE MW-WORLD
+     GOBACK.
+ END PROGRAM MOTION-BLOCKS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-BLOCKS-ONCE.
+*> USING the motion state, the world access, a start and an end position (3 FLOAT-LONG each): the block effect pass at once over
+*> one movement (59 section 9.2; a piston's move, 30 part 3 section 8.3): the whole pass (step-on when on the ground, then the
+*> inside pass) over one record from the start to the end without a requested movement, and then the latest stored movement
+*> record is dropped (the one the move added, or with none the latest earlier one); the other records stay for the tick's pass.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-KEEP-COUNT          BINARY-LONG.
+ 01 WS-KEEP.
+    05 WS-KEEP-REC         PIC X(128) OCCURS 8 TIMES.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-FROM.
+    05 L-F                 FLOAT-LONG OCCURS 3 TIMES.
+ 01 L-TO.
+    05 L-T                 FLOAT-LONG OCCURS 3 TIMES.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-FROM L-TO.
+     COMPUTE WS-KEEP-COUNT = FUNCTION MAX(0, MO-REC-COUNT - 1)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEEP-COUNT
+         MOVE MO-REC(WS-I) TO WS-KEEP-REC(WS-I)
+     END-PERFORM
+     IF MO-SPECTATOR = 0
+         MOVE 1 TO MO-REC-COUNT
+         INITIALIZE MO-REC(1)
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
+             MOVE L-F(WS-I) TO MO-REC-FROM(1, WS-I)
+             MOVE L-T(WS-I) TO MO-REC-TO(1, WS-I)
+         END-PERFORM
+         CALL "MOTION-BLOCKS-PASS" USING MO-STATE MW-WORLD
+     END-IF
+     MOVE WS-KEEP-COUNT TO MO-REC-COUNT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEEP-COUNT
+         MOVE WS-KEEP-REC(WS-I) TO MO-REC(WS-I)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-BLOCKS-ONCE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-BLOCKS-PASS.
+*> USING the motion state, the world access: the pass of 59 section 9.1 over the stored records. First, on ground, the
 *> step-on rule of the block at the legacy cell (BSH-STEP 1, the slime block of section 10.3: with |vy| under 0.1 and shift not
 *> held vx and vz are multiplied by 0.4 + |vy| x 0.2). Then the records of the tick,
 *> each with a budget of 16 steps shared by its legs, the cells of every leg listed in the order of section 9.3 and given to
@@ -536,10 +599,6 @@
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
-     IF MO-SPECTATOR = 1
-         MOVE 0 TO MO-REC-COUNT
-         GOBACK
-     END-IF
      IF MO-ON-GROUND = 1
          CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-LEGACY WS-CX WS-CY WS-CZ
          CALL "MOTION-CELL-STATE" USING MW-WORLD WS-CX WS-CY WS-CZ WS-STATE WS-LOADED
@@ -550,7 +609,6 @@
              COMPUTE MO-VZ = MO-VZ * WS-FACTOR
          END-IF
      END-IF
-     CALL "MOTION-PASS-RECORDS" USING MO-STATE
      CALL "MOTION-POSE-BOX" USING MO-POSE MC-HALF MC-HEIGHT
      MOVE 0 TO WS-VN
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > MO-REC-COUNT
@@ -621,7 +679,7 @@
      END-PERFORM
      MOVE 0 TO MO-REC-COUNT
      GOBACK.
- END PROGRAM MOTION-BLOCKS.
+ END PROGRAM MOTION-BLOCKS-PASS.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-GEYSER.

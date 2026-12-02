@@ -89,10 +89,42 @@
      MOVE MO-FALL-DISTANCE TO MWC-FALL-DISTANCE
      MOVE MO-SHIFT TO MWC-DESCENDING
      MOVE MO-SNOW-BOOTS TO MWC-SNOW-WALKER
-     MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-MINOR MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
      MOVE L-V(1) TO WS-DX
      MOVE L-V(2) TO WS-DY
      MOVE L-V(3) TO WS-DZ
+*>   A piston's move is limited first (30 part 3 section 8.3): a movement of squared length above 1.0E-7 keeps its first non-zero
+*>   axis of x, y, z only, by as much as that axis's accumulator can still change within -0.51 to 0.51 in this game tick; a
+*>   change of at most 9.999999747378752E-6 is no movement and the move returns without moving.
+     IF L-KIND = MO-KIND-PISTON AND MO-SPECTATOR = 0
+         COMPUTE WS-M2 = WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ
+         IF WS-M2 > 0.0000001
+             EVALUATE TRUE
+                 WHEN WS-DX NOT = 0
+                     COMPUTE WS-D2 = FUNCTION MAX(-0.51, FUNCTION MIN(0.51, MO-PISTON-X + WS-DX))
+                     COMPUTE WS-DX = WS-D2 - MO-PISTON-X
+                     MOVE WS-D2 TO MO-PISTON-X
+                     MOVE WS-DX TO WS-QUOT
+                     MOVE 0 TO WS-DY WS-DZ
+                 WHEN WS-DY NOT = 0
+                     COMPUTE WS-D2 = FUNCTION MAX(-0.51, FUNCTION MIN(0.51, MO-PISTON-Y + WS-DY))
+                     COMPUTE WS-DY = WS-D2 - MO-PISTON-Y
+                     MOVE WS-D2 TO MO-PISTON-Y
+                     MOVE WS-DY TO WS-QUOT
+                     MOVE 0 TO WS-DZ
+                 WHEN OTHER
+                     COMPUTE WS-D2 = FUNCTION MAX(-0.51, FUNCTION MIN(0.51, MO-PISTON-Z + WS-DZ))
+                     COMPUTE WS-DZ = WS-D2 - MO-PISTON-Z
+                     MOVE WS-D2 TO MO-PISTON-Z
+                     MOVE WS-DZ TO WS-QUOT
+             END-EVALUATE
+             COMPUTE WS-DIFF = FUNCTION ABS(WS-QUOT) - WS-TOLERANCE
+             IF WS-DIFF <= 0
+                 MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z
+                 GOBACK
+             END-IF
+         END-IF
+     END-IF
+     MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-MINOR MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
 *>   Step 1: no-physics.
      IF MO-SPECTATOR = 1
          COMPUTE MO-X = MO-X + WS-DX
@@ -874,12 +906,16 @@
 *>           A shulker box the caller keeps is the box of its lid (51 section 3.8.8): asked of the moving-block program for a state with a block entity.
              IF MW-MOVING-PROGRAM NOT = NULL AND BSH-READY = 1 AND WS-STATE < BSH-MAX-STATES
                  COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-ENTITY
-                 IF FUNCTION MOD(WS-Q, 2) = 1
+                 IF FUNCTION MOD(WS-Q, 2) = 1 OR BSH-CTX(WS-STATE + 1) = 6 OR BSH-CTX(WS-STATE + 1) = 7
                      MOVE 0 TO WS-FOUND
                      CALL MW-MOVING-PROGRAM USING MW-HANDLE L-X L-Y L-Z MV-RECORD WS-FOUND
                      IF WS-FOUND = 1 AND MV-KIND = MV-KIND-SHULKER
                          COMPUTE WS-TENTHS ROUNDED = MV-PROGRESS * 10
                          CALL "BSH-SHULKER" USING MV-FACING WS-TENTHS L-SHAPE
+                     END-IF
+*>                   A moving piston is the shape of its record, with the no-clip direction of the context (30 part 3 section 7.5).
+                     IF WS-FOUND = 1 AND MV-KIND = MV-KIND-PISTON
+                         CALL "MOVING-SHAPE" USING MV-RECORD MWC-NOCLIP L-SHAPE
                      END-IF
                  END-IF
              END-IF

@@ -17,6 +17,10 @@
 *>       base rule of section 8.4 (direction: the opposite of the movement direction).
 *>   MOVING-PISTON-BOXES USING MV-RECORD, mode (1 the measured state of 7.5 step 3, 2 the collision related state of 8.1), boxes out
 *>       (count, then boxes in thousandths of a pixel, not shifted): a piston head by the facing (51 rule R-E26) or the moved state's shape.
+*>   MOTION-PISTON USING motion state, world access, MV-RECORD
+*>       A piston's tick on a player, called before MOVING-TICK (30 part 3 section 8; 59 sections 10.5 and 9.2).
+*>   MOTION-PISTON-MOVE USING motion state, world access, no-clip direction, amount, direction
+*>       moveEntityByPiston (30 part 3 section 8.3).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVING-TICK.
@@ -424,3 +428,183 @@
      END-IF
      GOBACK.
  END PROGRAM MOVING-PUSH.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-PISTON-MOVE.
+*> USING the motion state, the world access, the no-clip direction, an amount (FLOAT-LONG), a direction (0 down, 1 up, 2 north,
+*> 3 south, 4 west, 5 east): moveEntityByPiston (30 part 3 section 8.3): with the no-clip direction in the collision context the
+*> player moves by the amount along the direction as a piston's move (MOTION-MOVE), the block effect pass runs at once over the
+*> movement and the latest movement record is dropped (59 section 9.2), then the no-clip direction is cleared.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-KIND                BINARY-LONG VALUE 2.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FROM.
+    05 WS-F                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-TO.
+    05 WS-T                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-AXIS                BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-NOCLIP               BINARY-LONG.
+ 01 L-AMOUNT               FLOAT-LONG.
+ 01 L-DIR                  BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-NOCLIP L-AMOUNT L-DIR.
+     MOVE 3 TO WS-AXIS
+     IF L-DIR < 2
+         MOVE 2 TO WS-AXIS
+     END-IF
+     IF L-DIR > 3
+         MOVE 1 TO WS-AXIS
+     END-IF
+     MOVE 0 TO WS-V(1) WS-V(2) WS-V(3)
+     COMPUTE WS-V(WS-AXIS) = L-AMOUNT * (2 * FUNCTION MOD(L-DIR, 2) - 1)
+     MOVE MO-X TO WS-F(1)
+     MOVE MO-Y TO WS-F(2)
+     MOVE MO-Z TO WS-F(3)
+     MOVE L-NOCLIP TO MWC-NOCLIP
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+     MOVE MO-X TO WS-T(1)
+     MOVE MO-Y TO WS-T(2)
+     MOVE MO-Z TO WS-T(3)
+     CALL "MOTION-BLOCKS-ONCE" USING MO-STATE MW-WORLD WS-FROM WS-TO
+     MOVE -1 TO MWC-NOCLIP
+     GOBACK.
+ END PROGRAM MOTION-PISTON-MOVE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-PISTON.
+*> USING the motion state, the world access, a moving piston record (before its tick): a piston's tick on a player (30 part 3
+*> section 8; 59 section 10.5), not a spectator. The push of section 8.1 (MOVING-PUSH step 1): a moved slime block first sets
+*> the velocity on the movement's axis to its step; a push above 0 moves the player along the movement (MOTION-PISTON-MOVE, the
+*> no-clip direction the movement's), and for a retracting source piston the base rule of 8.4 follows with the box after the
+*> push (MOVING-PUSH step 2). Then the honey rule of 8.2: a honey block that moves horizontally carries a player who is on the
+*> ground, whose box meets the unit-wide box from the block's top to 1.500001 above its floor at the current offset, and who
+*> is supported by the block's cell or has its x and z inside that box: by the progress step 0.5 along the movement.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-STEP1               BINARY-LONG VALUE 1.
+ 01 WS-STEP2               BINARY-LONG VALUE 2.
+ 01 WS-DIR                 BINARY-LONG.
+ 01 WS-MDIR                BINARY-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-SLIME               BINARY-LONG.
+ 01 WS-AXIS                BINARY-LONG.
+ 01 WS-FAXIS               BINARY-LONG.
+ 01 WS-SIGN                FLOAT-LONG.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-MODE                BINARY-LONG VALUE 2.
+ 01 WS-BOXES.
+    05 WS-N                BINARY-LONG.
+    05 WS-PBOX OCCURS 16 TIMES.
+       10 WS-V             BINARY-LONG OCCURS 6 TIMES.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-TOP                 FLOAT-LONG.
+ 01 WS-EP                  FLOAT-LONG.
+ 01 WS-P                   FLOAT-LONG.
+ 01 WS-PROBE.
+    05 WS-PB               FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-STICKS              BINARY-LONG.
+ 01 WS-DELTA               FLOAT-LONG VALUE 0.5.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ COPY CTMOVING.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD MV-RECORD.
+     IF MO-SPECTATOR = 1 OR MV-KIND NOT = MV-KIND-PISTON
+         GOBACK
+     END-IF
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     COMPUTE WS-B(1) = MO-X - WS-HALF
+     MOVE MO-Y TO WS-B(2)
+     COMPUTE WS-B(3) = MO-Z - WS-HALF
+     COMPUTE WS-B(4) = MO-X + WS-HALF
+     COMPUTE WS-B(5) = MO-Y + WS-HEIGHT
+     COMPUTE WS-B(6) = MO-Z + WS-HALF
+     CALL "MOVING-PUSH" USING MV-RECORD WS-STEP1 WS-BOX WS-MDIR WS-DIST WS-SLIME
+     MOVE 3 TO WS-AXIS
+     IF WS-MDIR < 2
+         MOVE 2 TO WS-AXIS
+     END-IF
+     IF WS-MDIR > 3
+         MOVE 1 TO WS-AXIS
+     END-IF
+     COMPUTE WS-SIGN = 2 * FUNCTION MOD(WS-MDIR, 2) - 1
+     IF WS-SLIME = 1
+         EVALUATE WS-AXIS
+             WHEN 1
+                 MOVE WS-SIGN TO MO-VX
+             WHEN 2
+                 MOVE WS-SIGN TO MO-VY
+             WHEN OTHER
+                 MOVE WS-SIGN TO MO-VZ
+         END-EVALUATE
+     END-IF
+     IF WS-DIST > 0
+         CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-MDIR WS-DIST WS-MDIR
+         IF MV-EXTENDING = 0 AND MV-SOURCE = 1
+             COMPUTE WS-B(1) = MO-X - WS-HALF
+             MOVE MO-Y TO WS-B(2)
+             COMPUTE WS-B(3) = MO-Z - WS-HALF
+             COMPUTE WS-B(4) = MO-X + WS-HALF
+             COMPUTE WS-B(5) = MO-Y + WS-HEIGHT
+             COMPUTE WS-B(6) = MO-Z + WS-HALF
+             CALL "MOVING-PUSH" USING MV-RECORD WS-STEP2 WS-BOX WS-DIR WS-DIST WS-SLIME
+             IF WS-DIST > 0
+                 CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-MDIR WS-DIST WS-DIR
+             END-IF
+         END-IF
+     END-IF
+*>   The honey rule (8.2).
+     CALL "PST-BLOCK-KIND" USING MV-STATE WS-KIND
+     IF WS-KIND = 2 AND WS-MDIR >= 2 AND MO-ON-GROUND = 1
+         CALL "MOVING-PISTON-BOXES" USING MV-RECORD WS-MODE WS-BOXES
+         MOVE 0 TO WS-TOP
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
+             IF WS-V(WS-I, 5) / 16000 > WS-TOP
+                 COMPUTE WS-TOP = WS-V(WS-I, 5) / 16000
+             END-IF
+         END-PERFORM
+         MOVE 3 TO WS-FAXIS
+         IF MV-FACING < 2
+             MOVE 2 TO WS-FAXIS
+         END-IF
+         IF MV-FACING > 3
+             MOVE 1 TO WS-FAXIS
+         END-IF
+         MOVE MV-PROGRESS TO WS-P
+         IF MV-EXTENDING = 1
+             COMPUTE WS-EP = WS-P - 1
+         ELSE
+             COMPUTE WS-EP = 1 - WS-P
+         END-IF
+         MOVE MV-X TO WS-PB(1)
+         COMPUTE WS-PB(2) = MV-Y + WS-TOP
+         MOVE MV-Z TO WS-PB(3)
+         COMPUTE WS-PB(4) = MV-X + 1
+         COMPUTE WS-PB(5) = MV-Y + 1.500001
+         COMPUTE WS-PB(6) = MV-Z + 1
+         COMPUTE WS-PB(WS-FAXIS) = WS-PB(WS-FAXIS) + (2 * FUNCTION MOD(MV-FACING, 2) - 1) * WS-EP
+         COMPUTE WS-PB(WS-FAXIS + 3) = WS-PB(WS-FAXIS + 3) + (2 * FUNCTION MOD(MV-FACING, 2) - 1) * WS-EP
+         MOVE 0 TO WS-STICKS
+         IF MO-X - WS-HALF < WS-PB(4) AND MO-X + WS-HALF > WS-PB(1) AND MO-Y < WS-PB(5) AND MO-Y + WS-HEIGHT > WS-PB(2)
+                 AND MO-Z - WS-HALF < WS-PB(6) AND MO-Z + WS-HALF > WS-PB(3)
+             IF MO-SUPPORT = 1 AND MO-SUPPORT-X = MV-X AND MO-SUPPORT-Y = MV-Y AND MO-SUPPORT-Z = MV-Z
+                 MOVE 1 TO WS-STICKS
+             END-IF
+             IF MO-X >= WS-PB(1) AND MO-X <= WS-PB(4) AND MO-Z >= WS-PB(3) AND MO-Z <= WS-PB(6)
+                 MOVE 1 TO WS-STICKS
+             END-IF
+         END-IF
+         IF WS-STICKS = 1
+             CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-MDIR WS-DELTA WS-MDIR
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-PISTON.

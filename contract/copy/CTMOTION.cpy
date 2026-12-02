@@ -25,7 +25,8 @@
 *> Fluids (engine): MO-WATER-HEIGHT, MO-LAVA-HEIGHT; MO-EYES-WATER, MO-EYES-LAVA; MO-IN-WATER, MO-IN-LAVA.
 *> Landing output (engine, section 3): MO-LANDED 1 when the call found a landing, MO-LAND-DISTANCE the fall distance at
 *>   the landing, MO-LAND-STATE the landing cell's block state. The caller deals damage.
-*> Piston accumulators (engine; 30 part 3 section 8.3): MO-PISTON-X, -Y, -Z of the game time MO-PISTON-TIME.
+*> Piston accumulators (engine; 30 part 3 section 8.3): MO-PISTON-X, -Y, -Z of the game tick; the pass of the player's tick
+*>   (MOTION-BLOCKS) starts a new game tick: it zeroes them and counts the ticks in MO-PISTON-TIME.
 *> The mover kinds of MOTION-MOVE (contracts/motion-engine.md section 3): the entity's own move, a replayed move of the
 *> server, a piston's push, a shulker lid's push.
  78 MO-MAX-RECORDS                VALUE 8.
