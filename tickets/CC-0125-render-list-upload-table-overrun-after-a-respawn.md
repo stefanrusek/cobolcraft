@@ -54,5 +54,5 @@ entity mesh, the UI mesh and the 19 meshes of `RENDER-MESH-ADD`: 21).
 - Test: `client/tests/acc_cc0125_death_frames.cob`. Under `-debug` it ended with `subscript of 'RL-U-SLOT' out of
   bounds: 4097` at `src/render-list.cob:390` before the fix of the row guard, and at `src/render-list.cob:845`
   (`RENDER-MESH-ADD`) with the row guard fixed and `CL-UPLOAD-RESERVE` 7.
-- `CL-DRAW-RESERVE` is 7 and was not changed; the draws a frame lists after the section draws were not counted here.
+- `CL-DRAW-RESERVE`: CC-0126.
 - Not verified in the release build with a window (the play-test of the operator).
