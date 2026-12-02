@@ -67,7 +67,10 @@
        10 WS-OZ0           BINARY-LONG.
  01 WS-CASE                PIC X(160).
  01 WS-NUM                 PIC -(7)9.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   Its locate model near the spawn chunk sees the spawn area a created world holds in memory; a reopened template does not (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

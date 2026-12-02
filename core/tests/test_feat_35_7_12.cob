@@ -84,7 +84,10 @@
  01 WS-AIR-AT              BINARY-LONG.
  01 WS-S-AIR               BINARY-LONG.
  01 WS-S-CAVE              BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

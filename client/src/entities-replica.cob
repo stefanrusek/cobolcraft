@@ -183,6 +183,9 @@
  01 WS-SWTYPE              BINARY-LONG.
  01 WS-DUR                 BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
+ 01 WS-ROTFLAG             BINARY-LONG.
+ 01 WS-SNAP                BINARY-LONG.
+ COPY CLLERP.
  COPY PROTO REPLACING LEADING ==PB-== BY ==MD-==.
  LINKAGE SECTION.
  COPY CLSTATE.
@@ -246,6 +249,13 @@
                  MOVE WS-X TO EN-OX(WS-ROW)
                  MOVE WS-Y TO EN-OY(WS-ROW)
                  MOVE WS-Z TO EN-OZ(WS-ROW)
+*>               No interpolation handler until the type is known (44-8 section 15.1); a new entity's interpolation target is the origin with no rotation (15.5).
+                 MOVE 0 TO EN-IP-KIND(WS-ROW) EN-IP-S(WS-ROW) EN-IP-HEAD-N(WS-ROW) EN-IP-CUR(WS-ROW) EN-IP-HEAD(WS-ROW)
+                 MOVE 0 TO EN-IP-TX(WS-ROW) EN-IP-TY(WS-ROW) EN-IP-TZ(WS-ROW) EN-IP-TYAW(WS-ROW) EN-IP-TPITCH(WS-ROW)
+                 CALL "ENTITY-LERP-CANCEL" USING CLIENT-STATE WS-ROW
+                 MOVE WS-X TO EN-CB-X(WS-ROW)
+                 MOVE WS-Y TO EN-CB-Y(WS-ROW)
+                 MOVE WS-Z TO EN-CB-Z(WS-ROW)
                  MOVE 0 TO EN-MOB-FLAGS(WS-ROW) EN-BABY(WS-ROW) EN-DARK(WS-ROW) EN-DARK-MS(WS-ROW)
                  MOVE 0 TO EN-SW-ACTIVE(WS-ROW) EN-SW-TICKS(WS-ROW) EN-SW-DUR(WS-ROW) EN-SW-HAND(WS-ROW) EN-SW-TYPE(WS-ROW)
                  MOVE 0 TO EN-SW-ANIM(WS-ROW) EN-AGE(WS-ROW)
@@ -292,6 +302,7 @@
                      CALL "ENTITY-ROW-AT" USING WS-TYPE WS-ENTITY-ROW WS-STATUS WS-ROWS
                      IF WS-STATUS = CT-OK
                          MOVE WS-ER-KEY TO EN-KEY(WS-ROW)
+                         CALL "ENTITY-LERP-KIND" USING CLIENT-STATE WS-ROW WS-ER-KEY WS-ER-CATEGORY
                          CALL "ENTITY-MODEL-FIND" USING EN-KEY(WS-ROW) EN-MODEL(WS-ROW)
 *>                       A villager's data that never arrives is the default one (plains, no profession, level 1), which the layers draw (34-3 1.5).
                          IF EN-KEY(WS-ROW) = "villager" OR "zombie_villager"
@@ -446,11 +457,30 @@
              CALL "PB-GET-VARINT" USING PB-BUFFER WS-PROPS
              CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
              DIVIDE WS-PROPS BY 2 GIVING WS-STEPS REMAINDER WS-FLAGS
+*>           The base of the delta is the end of the last movement packet (05a VecDelta): the row's own position while the type has no interpolation handler,
+*>           the codec base (EN-CB-*) while it has one and the row is still on its way there (44-8 section 15.2).
              MOVE 0 TO WS-P(1) WS-P(2) WS-P(3)
+             MOVE 1 TO WS-SNAP
              IF WS-ROW > 0
                  MOVE EN-X(WS-ROW) TO WS-P(1)
                  MOVE EN-Y(WS-ROW) TO WS-P(2)
                  MOVE EN-Z(WS-ROW) TO WS-P(3)
+             END-IF
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0
+                 MOVE EN-CB-X(WS-ROW) TO WS-P(1)
+                 MOVE EN-CB-Y(WS-ROW) TO WS-P(2)
+                 MOVE EN-CB-Z(WS-ROW) TO WS-P(3)
+                 MOVE 0 TO WS-SNAP
+             END-IF
+*>           The vehicle the local player rides is not interpolated: its packets apply at once, as before.
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) = PL-VEHICLE
+                 MOVE 1 TO WS-SNAP
+                 CALL "ENTITY-LERP-CANCEL" USING CLIENT-STATE WS-ROW
+             END-IF
+*>           The path: one entry in the linear form, an entry per step in the stepped form (a ninth and later step takes the place of the eighth, its ticks added).
+             MOVE 0 TO LP-N LP-STEPPED WS-TICKS
+             IF WS-STEPS > 0
+                 MOVE 1 TO LP-STEPPED
              END-IF
              COMPUTE WS-N = FUNCTION MAX(WS-STEPS, 1)
              PERFORM WS-N TIMES
@@ -462,20 +492,38 @@
                      COMPUTE WS-P(WS-K) = (FUNCTION INTEGER(WS-P(WS-K) * 4096 + 0.5)
                          + WS-DELTA(WS-K)) / 4096
                  END-PERFORM
+                 IF LP-N < 8
+                     ADD 1 TO LP-N
+                     MOVE 0 TO LP-T(LP-N)
+                 END-IF
+                 MOVE WS-P(1) TO LP-X(LP-N)
+                 MOVE WS-P(2) TO LP-Y(LP-N)
+                 MOVE WS-P(3) TO LP-Z(LP-N)
+                 ADD WS-TICKS TO LP-T(LP-N)
              END-PERFORM
+             MOVE 0 TO WS-ROTFLAG
              IF L-PACKET = 55
                  CALL "PB-GET-ANGLE" USING PB-BUFFER WS-YAW
                  CALL "PB-GET-ANGLE" USING PB-BUFFER WS-PITCH
+                 MOVE 1 TO WS-ROTFLAG
              END-IF
              IF WS-ROW > 0
+                 MOVE WS-P(1) TO EN-CB-X(WS-ROW)
+                 MOVE WS-P(2) TO EN-CB-Y(WS-ROW)
+                 MOVE WS-P(3) TO EN-CB-Z(WS-ROW)
+                 MOVE WS-FLAGS TO EN-ON-GROUND(WS-ROW)
+             END-IF
+             IF WS-ROW > 0 AND WS-SNAP = 1
                  MOVE WS-P(1) TO EN-X(WS-ROW)
                  MOVE WS-P(2) TO EN-Y(WS-ROW)
                  MOVE WS-P(3) TO EN-Z(WS-ROW)
-                 MOVE WS-FLAGS TO EN-ON-GROUND(WS-ROW)
              END-IF
-             IF WS-ROW > 0 AND L-PACKET = 55
+             IF WS-ROW > 0 AND WS-SNAP = 1 AND L-PACKET = 55
                  MOVE WS-YAW TO EN-YAW(WS-ROW)
                  MOVE WS-PITCH TO EN-PITCH(WS-ROW)
+             END-IF
+             IF WS-ROW > 0 AND WS-SNAP = 0
+                 CALL "ENTITY-LERP-TO" USING CLIENT-STATE WS-ROW LERP-PATH WS-YAW WS-PITCH WS-ROTFLAG
              END-IF
          WHEN 57
 *>           Move Entity Rot: the on-ground flag comes before the angles.
@@ -484,17 +532,34 @@
              CALL "PB-GET-ANGLE" USING PB-BUFFER WS-YAW
              CALL "PB-GET-ANGLE" USING PB-BUFFER WS-PITCH
              CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
+             MOVE 1 TO WS-SNAP
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) NOT = PL-VEHICLE
+                 MOVE 0 TO WS-SNAP
+             END-IF
              IF WS-ROW > 0
                  MOVE WS-FLAGS TO EN-ON-GROUND(WS-ROW)
+             END-IF
+             IF WS-ROW > 0 AND WS-SNAP = 1
                  MOVE WS-YAW TO EN-YAW(WS-ROW)
                  MOVE WS-PITCH TO EN-PITCH(WS-ROW)
+             END-IF
+*>           A type with an interpolation handler turns towards the rotation over its steps; the position target stays (44-8 section 15.2).
+             IF WS-ROW > 0 AND WS-SNAP = 0
+                 MOVE 0 TO LP-N LP-STEPPED
+                 MOVE 1 TO WS-ROTFLAG
+                 CALL "ENTITY-LERP-TO" USING CLIENT-STATE WS-ROW LERP-PATH WS-YAW WS-PITCH WS-ROTFLAG
              END-IF
          WHEN 85
              CALL "PB-GET-VARINT" USING PB-BUFFER WS-ID
              CALL "PB-GET-ANGLE" USING PB-BUFFER WS-HEAD
              CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
-             IF WS-ROW > 0
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) NOT = 2
                  MOVE WS-HEAD TO EN-HEAD-YAW(WS-ROW)
+             END-IF
+*>           A living entity's head turns to the yaw in 3 client ticks (44-8 section 15.6.1).
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) = 2
+                 MOVE WS-HEAD TO EN-IP-HEAD(WS-ROW)
+                 MOVE 3 TO EN-IP-HEAD-N(WS-ROW)
              END-IF
          WHEN 128
 *>           Teleport Entity: position, current motion, yaw, pitch, relative flags, on ground.
@@ -510,7 +575,30 @@
              CALL "PB-GET-INT" USING PB-BUFFER WS-DATA
              CALL "PB-GET-BOOL" USING PB-BUFFER WS-FLAGS
              CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
+*>           A type with an interpolation handler moves there over its steps when the new position is at most 64 blocks away (44-8 section 15.2); farther
+*>           away, or with no handler, or the local player's vehicle, the row is there at once and no interpolation is left.
+             MOVE 1 TO WS-SNAP
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) NOT = PL-VEHICLE
+                 IF (WS-X - EN-X(WS-ROW)) ** 2 + (WS-Y - EN-Y(WS-ROW)) ** 2 + (WS-Z - EN-Z(WS-ROW)) ** 2 <= 4096
+                     MOVE 0 TO WS-SNAP
+                 END-IF
+             END-IF
              IF WS-ROW > 0
+                 MOVE WS-X TO EN-CB-X(WS-ROW)
+                 MOVE WS-Y TO EN-CB-Y(WS-ROW)
+                 MOVE WS-Z TO EN-CB-Z(WS-ROW)
+             END-IF
+             IF WS-ROW > 0 AND WS-SNAP = 0
+                 MOVE 1 TO LP-N WS-ROTFLAG
+                 MOVE 0 TO LP-STEPPED
+                 MOVE WS-X TO LP-X(1)
+                 MOVE WS-Y TO LP-Y(1)
+                 MOVE WS-Z TO LP-Z(1)
+                 CALL "ENTITY-LERP-TO" USING CLIENT-STATE WS-ROW LERP-PATH WS-YAW WS-PITCH WS-ROTFLAG
+                 MOVE WS-FLAGS TO EN-ON-GROUND(WS-ROW)
+             END-IF
+             IF WS-ROW > 0 AND WS-SNAP = 1
+                 CALL "ENTITY-LERP-CANCEL" USING CLIENT-STATE WS-ROW
                  MOVE WS-X TO EN-X(WS-ROW)
                  MOVE WS-Y TO EN-Y(WS-ROW)
                  MOVE WS-Z TO EN-Z(WS-ROW)

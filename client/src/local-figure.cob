@@ -52,7 +52,7 @@
  WORKING-STORAGE SECTION.
  COPY CLCONST.
  01 WS-R                   BINARY-LONG.
- 01 WS-SAVED               PIC X(1024).
+ 01 WS-SAVED               PIC X(2048).
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-MODEL                BINARY-LONG.

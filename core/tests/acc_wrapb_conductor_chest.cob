@@ -53,7 +53,10 @@
  01 WS-BLOCKKEY            PIC X(48).
  01 WS-BLOCKPN             PIC X(16).
  01 WS-BLOCKPV             PIC X(16).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "T" TO TL-MODE
      CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
      IF WS-SKIP = 1

@@ -38,7 +38,10 @@
  01 WS-EDIT                PIC -(9)9.
 *>   A standard world with the generated packs: one section holding 12 different biomes needs 4-bit data
 *>   (07 §7.2: 9 to 16 entries), and the round trip gives every cell back.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

@@ -25,7 +25,10 @@
     05 WS-KEY              PIC X(80) OCCURS 4 TIMES.
  01 WS-WANT.
     05 WS-W                BINARY-LONG OCCURS 4 TIMES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

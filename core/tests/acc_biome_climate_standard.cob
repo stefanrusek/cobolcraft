@@ -23,7 +23,10 @@
  01 WS-P                   PIC 9.
  01 WS-F                   PIC 9.
  01 WS-TEXT                PIC X(300).
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"
      IF WS-ENV = SPACES

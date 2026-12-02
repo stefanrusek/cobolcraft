@@ -60,7 +60,10 @@
     05 WS-KEEP-KEY         PIC X(80) OCCURS 64 TIMES.
  01 WS-FAR-BYTES.
     05 WS-FAR-CHUNK        PIC X(304640) OCCURS 9 TIMES.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"

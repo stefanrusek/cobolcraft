@@ -62,6 +62,7 @@
  01 WS-EDIT                PIC -(9)9.
  01 WS-STATE-KEY           PIC X(112) VALUE "minecraft:jigsaw".
  01 WS-STATE-PAIRS         PIC X(600) VALUE "orientation=east_up".
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
      MOVE "N" TO TL-MODE
      MOVE SPACES TO WS-ENV
@@ -88,6 +89,8 @@
      MOVE 1 TO CS-VIEW-DISTANCE
      MOVE 0 TO CS-HOSTILE-MOBS
      MOVE "12345" TO CS-SEED-TEXT
+*>   /place jigsaw without a position needs the source chunk a created world holds in memory; a reopened template answers argument.pos.unloaded (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      CALL "TEST-OPEN-WORLD" USING CORE-SETTINGS
      MOVE CW-DIM(1) TO WS-DIM
      MOVE "Opal" TO WS-NAME

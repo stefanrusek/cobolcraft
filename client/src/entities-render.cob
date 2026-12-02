@@ -218,7 +218,7 @@
  01 WS-B                   BINARY-LONG.
  01 WS-A                   BINARY-LONG.
  01 WS-T                   BINARY-LONG.
- 01 WS-SAVED               PIC X(1024).
+ 01 WS-SAVED               PIC X(2048).
  01 WS-SAVED-MODEL         BINARY-LONG.
  01 WS-ADULT-MODEL         BINARY-LONG.
  01 WS-SEEN                BINARY-LONG.

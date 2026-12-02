@@ -77,7 +77,10 @@
  01 WS-INT                 BINARY-LONG.
  01 WS-SCALED              BINARY-LONG.
  01 WS-FL                  FLOAT-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      PERFORM TABLE-CASES
      MOVE SPACES TO WS-ENV

@@ -181,7 +181,9 @@ implementing. If this file and tasks.md disagree, tasks.md and the constitution 
 - Tests run from the repository root, so open fixtures as `contract/fixtures/wire/<name>.hex`.
 - `<test>.stdin` feeds standard input. `<test>.expect` holds the expected exit status on line 1, and
   optionally on line 2 text that stderr must contain.
-- Core test helpers live in `core/tests/CORETEST.cpy` (COPY it after the test program):
+- Core test helpers live in `core/tests/CORETEST.cpy` (COPY it after the test program; CC-0092: the helpers sit inside
+  `>>IF CORETEST-OBJECT IS DEFINED` and are compiled once into `build/core/tests/coretest.o` by `core/tests/coretest.cob`,
+  linked into every core test, so a new helper goes inside that `>>IF` and a test's own COPY adds nothing):
   `TEST-JOIN` (a memory connection that logs in, configures and loads), `TEST-MOVE`,
   `TEST-JOIN-NETWORK` (the same join over a network connection: Set Compression, then compressed
   frames, so drain it with threshold 256),

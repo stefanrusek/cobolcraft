@@ -24,7 +24,10 @@
  01 WS-WATERLOGGED         BINARY-LONG.
  01 WS-FOUND               BINARY-LONG.
  01 WS-PLACED-SEEDS        BINARY-LONG.
+ COPY WORLDTPL.
  PROCEDURE DIVISION.
+*>   A test of the world creation itself (or on a stand-in for it): it always generates its world, never a template (WORLDTPL.cpy).
+     MOVE 1 TO WT-FRESH
      MOVE "N" TO TL-MODE
      MOVE "core/tests/fixtures/covb-geode" TO WS-DIR
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
