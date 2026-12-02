@@ -35,6 +35,7 @@
  01 WS-ARROW-TYPE          BINARY-LONG.
  01 WS-ONE                 BINARY-LONG VALUE 1.
  01 WS-NONE                BINARY-LONG VALUE -1.
+ 01 WS-NONE-2              BINARY-LONG VALUE -1.
  01 WS-T                   BINARY-LONG.
  01 WS-T0                  BINARY-LONG.
  01 WS-REL                 BINARY-LONG.
@@ -65,7 +66,7 @@
      COMPUTE WS-FZ = FUNCTION INTEGER(PL-Z(WS-PLAYER)) - 12
      CALL "MS-TEST-FLOOR" USING WS-DIM WS-FX WS-FZ WS-SIZE WS-FY WS-KIND
      MOVE SPACES TO WS-LOG
-     CALL "ARMS-EVENTS" USING WS-CONN WS-NONE WS-NONE WS-ARROW-TYPE WS-LOG
+     CALL "ARMS-EVENTS" USING WS-CONN WS-NONE WS-NONE-2 WS-ARROW-TYPE WS-LOG
 *>   A skeleton without armour (the armour roll of the seed is looked for), a creative player for now: no target.
      MOVE 1 TO PL-MODE(WS-PLAYER)
      MOVE 0 TO WS-ROW
