@@ -26,6 +26,8 @@
 *> §11.4 with the walking speed. The box is the player's
 *> collision box (PHYS-STAND-BOX: 0.6 wide and 1.8 high with a standard content set like the core's, the cobolcraft stand-in set's operator 0.7 x 1.75), centred on the feet position; it overlaps a cell when the
 *> overlap exceeds 1e-7 in every axis (core/src/movement.cob counts touching faces the same way).
+*> The collision step, the step-up, the fluid contact and the landing bounce are the motion engine's (content/src/motion-move.cob, motion-travel.cob), reached through
+*> physics-world.cob (feature 003).
 *> A cell's collision shape is the one of its state (CTBSHAPE.cpy; a full cube when no content set is open); a cell of a chunk the
 *> client does not have is a full cube, as for mobs (standin §12.2); outside the dimension's height range nothing collides.
 
@@ -103,7 +105,6 @@
  01 WS-ICE-HX              FLOAT-LONG.
  01 WS-ICE-HZ              FLOAT-LONG.
  01 WS-HZ                  FLOAT-LONG.
- 01 WS-AXIS                BINARY-LONG.
  01 WS-BLOCKED             BINARY-LONG.
  01 WS-BX                  BINARY-LONG.
  01 WS-HIT                 BINARY-LONG.
@@ -117,15 +118,12 @@
  01 WS-REACH               FLOAT-LONG VALUE 0.6.
  01 WS-FALL                BINARY-LONG.
  01 WS-WAS-GROUND          BINARY-LONG.
- 01 WS-SX                  FLOAT-LONG.
- 01 WS-SY                  FLOAT-LONG.
- 01 WS-SZ                  FLOAT-LONG.
- 01 WS-STEPPED             BINARY-LONG.
  01 WS-CLIMB               BINARY-LONG.
- 01 WS-NEW-VY              FLOAT-LONG.
  01 WS-LANDED              BINARY-LONG.
- 01 WS-MOVED               FLOAT-LONG.
  01 WS-CONN                BINARY-LONG VALUE 1.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ COPY CTMOTION.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -268,24 +266,19 @@
          END-IF
      END-IF
      MOVE PL-VY TO WS-DY
-     MOVE PL-Y TO WS-SY
 *>   The collision context of the tick (51 section 1.8.2): the entity bottom and the descending flag as they are when the move starts.
      MOVE PL-Y TO PL-CTX-Y
      MOVE WS-SNEAK TO PL-CTX-DESC
-     MOVE 2 TO WS-AXIS
-     CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS PL-VY WS-BLOCKED
-*>   A downward move stopped by a floor: the speed becomes the bounce of the block (slime, a bed: physics-bounce.cob) or 0.
+     MOVE 0 TO WS-V(1) WS-V(3)
+     MOVE PL-VY TO WS-V(2)
+     CALL "PHYS-WORLD-MOVE" USING CLIENT-STATE WS-VECTOR WS-SNEAK MO-STATE
+*>   A downward move stopped by a floor: the speed becomes the bounce of the block (slime, a bed: MOTION-BOUNCE, content/src/motion-move.cob) or 0.
 *>   That is a landing (docs/protocol/18 section 3: Entity.move sets onGround when the vertical movement was blocked while moving down, the move going along y
 *>   first): the tick reports the ground even when the horizontal move that follows takes the box off the step it landed on.
      MOVE 0 TO WS-LANDED
-     IF WS-BLOCKED = 1
-         MOVE 0 TO WS-NEW-VY
-         IF WS-DY < 0 AND PL-FLYING = 0
-             MOVE 1 TO WS-LANDED
-             COMPUTE WS-MOVED = PL-Y - WS-SY
-             CALL "PHYS-BOUNCE" USING CLIENT-STATE WS-DY WS-MOVED WS-SNEAK WS-NEW-VY
-         END-IF
-         MOVE WS-NEW-VY TO PL-VY
+     IF MO-VCOLL = 1
+         MOVE MO-LANDED TO WS-LANDED
+         MOVE MO-VY TO PL-VY
      END-IF
      IF PL-FLYING = 0 AND WS-FLUID = 0
          COMPUTE PL-VY = (PL-VY - 0.08) * 0.98
@@ -342,20 +335,24 @@
              CALL "PHYS-BACKOFF" USING CLIENT-STATE WS-HX WS-HZ
          END-IF
      END-IF
-     MOVE PL-X TO WS-SX
-     MOVE PL-Y TO WS-SY
-     MOVE PL-Z TO WS-SZ
-     CALL "PHYS-HORIZONTAL" USING CLIENT-STATE WS-HX WS-HZ WS-BX WS-BLOCKED
-     COMPUTE PL-COLLIDED = FUNCTION MAX(WS-BX, WS-BLOCKED)
-     MOVE WS-HX TO PL-MOVE-X
-     MOVE WS-HZ TO PL-MOVE-Z
-*>   The step-up: a blocked move on the ground goes over a step of up to 0.6 (13 section 1.4).
-     IF PL-COLLIDED = 1 AND PL-ON-GROUND = 1 AND PL-FLYING = 0 AND WS-FLUID = 0
-         CALL "PHYS-STEP-UP" USING CLIENT-STATE WS-SX WS-SY WS-SZ WS-HX WS-HZ WS-STEPPED
-         IF WS-STEPPED = 1
-             MOVE 0 TO PL-COLLIDED WS-BX WS-BLOCKED
+*>   The horizontal move with the step-up: a blocked move on the ground goes over a step of up to 0.6 (13 section 1.4; MOTION-MOVE). An axis was
+*>   blocked when the collided displacement differs from the wanted one; after a step-up nothing is blocked.
+     MOVE WS-HX TO WS-V(1)
+     MOVE 0 TO WS-V(2)
+     MOVE WS-HZ TO WS-V(3)
+     CALL "PHYS-WORLD-MOVE" USING CLIENT-STATE WS-VECTOR WS-SNEAK MO-STATE
+     MOVE MO-HCOLL TO PL-COLLIDED
+     MOVE 0 TO WS-BX WS-BLOCKED
+     IF MO-HCOLL = 1
+         IF FUNCTION ABS(MO-MOVE-X - WS-HX) > 0.000000001
+             MOVE 1 TO WS-BX
+         END-IF
+         IF FUNCTION ABS(MO-MOVE-Z - WS-HZ) > 0.000000001
+             MOVE 1 TO WS-BLOCKED
          END-IF
      END-IF
+     MOVE WS-HX TO PL-MOVE-X
+     MOVE WS-HZ TO PL-MOVE-Z
 *>   Climbing: blocked sideways against the ladder, or Space held, the vertical speed becomes 0.2 before this tick's gravity (13 section 1.3).
      IF WS-CLIMB > 0 AND (PL-COLLIDED = 1 OR WS-JUMP = 1)
          COMPUTE PL-VY = (0.2 - 0.08) * 0.98
@@ -454,86 +451,6 @@
  END PROGRAM PHYS-FOV.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-MOVE.
-*> USING CLIENT-STATE, axis (1 x, 2 y, 3 z), distance (FLOAT-LONG), blocked out (1 = stopped short of the distance by a collision
-*> box). The player moves along the axis as far as the collision shapes of the cells its box sweeps allow (BSH-CLIP of each).
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-DIST                FLOAT-LONG.
- 01 WS-BOX.
-    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
- 01 WS-SBOX.
-    05 WS-SB               FLOAT-LONG OCCURS 6 TIMES.
- 01 WS-OFFS.
-    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
- 01 WS-LOW                 FLOAT-LONG.
- 01 WS-HIGH                FLOAT-LONG.
- 01 WS-LO-CELL             BINARY-LONG OCCURS 3 TIMES.
- 01 WS-HI-CELL             BINARY-LONG OCCURS 3 TIMES.
- 01 WS-A                   BINARY-LONG.
- 01 WS-X                   BINARY-LONG.
- 01 WS-Y                   BINARY-LONG.
- 01 WS-Z                   BINARY-LONG.
- 01 WS-SHAPE               BINARY-LONG.
- 01 WS-HALF                FLOAT-LONG.
- 01 WS-HEIGHT              FLOAT-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-AXIS                 BINARY-LONG.
- 01 L-DISTANCE             FLOAT-LONG.
- 01 L-BLOCKED              BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-AXIS L-DISTANCE L-BLOCKED.
-     MOVE 0 TO L-BLOCKED
-     MOVE L-DISTANCE TO WS-DIST
-     CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
-     COMPUTE WS-B(1) = PL-X - WS-HALF
-     MOVE PL-Y TO WS-B(2)
-     COMPUTE WS-B(3) = PL-Z - WS-HALF
-     COMPUTE WS-B(4) = PL-X + WS-HALF
-     COMPUTE WS-B(5) = PL-Y + WS-HEIGHT
-     COMPUTE WS-B(6) = PL-Z + WS-HALF
-*>   The cells the box covers, widened along the axis by the move (a superset: a cell it only touches clips nothing).
-     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
-         MOVE WS-B(WS-A) TO WS-LOW
-         MOVE WS-B(WS-A + 3) TO WS-HIGH
-         IF WS-A = L-AXIS
-             COMPUTE WS-LOW = FUNCTION MIN(WS-LOW, WS-LOW + L-DISTANCE)
-             COMPUTE WS-HIGH = FUNCTION MAX(WS-HIGH, WS-HIGH + L-DISTANCE)
-         END-IF
-*>       One cell more all round: a shape may reach out of its cell (a fence 1.5 high, a shulker lid, 51 section 6), and its cell is a collider too.
-         COMPUTE WS-LO-CELL(WS-A) = FUNCTION INTEGER(WS-LOW) - 1
-         COMPUTE WS-HI-CELL(WS-A) = FUNCTION INTEGER(WS-HIGH) + 1
-     END-PERFORM
-     PERFORM VARYING WS-Y FROM WS-LO-CELL(2) BY 1 UNTIL WS-Y > WS-HI-CELL(2)
-         PERFORM VARYING WS-Z FROM WS-LO-CELL(3) BY 1 UNTIL WS-Z > WS-HI-CELL(3)
-             PERFORM VARYING WS-X FROM WS-LO-CELL(1) BY 1 UNTIL WS-X > WS-HI-CELL(1)
-                 CALL "PHYS-CELL-SHAPE" USING CLIENT-STATE WS-X WS-Y WS-Z WS-SHAPE
-                 IF WS-SHAPE NOT = 0
-                     CALL "PHYS-CELL-OFFSET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-OFFS
-                     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
-                         COMPUTE WS-SB(WS-A) = WS-B(WS-A) - WS-OFF(WS-A)
-                         COMPUTE WS-SB(WS-A + 3) = WS-B(WS-A + 3) - WS-OFF(WS-A)
-                     END-PERFORM
-                     CALL "BSH-CLIP" USING WS-SHAPE WS-X WS-Y WS-Z WS-SBOX L-AXIS WS-DIST
-                 END-IF
-             END-PERFORM
-         END-PERFORM
-     END-PERFORM
-     IF FUNCTION ABS(WS-DIST - L-DISTANCE) > 0.000000001
-         MOVE 1 TO L-BLOCKED
-     END-IF
-     EVALUATE L-AXIS
-         WHEN 1
-             COMPUTE PL-X = PL-X + WS-DIST
-         WHEN 2
-             COMPUTE PL-Y = PL-Y + WS-DIST
-         WHEN OTHER
-             COMPUTE PL-Z = PL-Z + WS-DIST
-     END-EVALUATE
-     GOBACK.
- END PROGRAM PHYS-MOVE.
-
- IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-CLIMBING.
 *> USING CLIENT-STATE, climbing out (1 when the cell of the feet holds a climbable state: CTBSHAPE.cpy BSH-CLIMB; 2 for scaffolding, which does not hold a sneaking
 *> Player, 53 section 5.6).
@@ -598,152 +515,6 @@
  END PROGRAM PHYS-FRICTION.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-HORIZONTAL.
-*> USING CLIENT-STATE, wanted dx, dz (FLOAT-LONG), blocked x, blocked z out (1 = that move was stopped short by a collision box): the horizontal axes of a move in the order of
-*> Direction.axisStepOrder (51 section 6.1): Z then X when |dx| < |dz|, else X then Z, each against the position the other left.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-AXIS                BINARY-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-DX                   FLOAT-LONG.
- 01 L-DZ                   FLOAT-LONG.
- 01 L-BX                   BINARY-LONG.
- 01 L-BZ                   BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-DX L-DZ L-BX L-BZ.
-     IF FUNCTION ABS(L-DX) < FUNCTION ABS(L-DZ)
-         MOVE 3 TO WS-AXIS
-         CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS L-DZ L-BZ
-         MOVE 1 TO WS-AXIS
-         CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS L-DX L-BX
-     ELSE
-         MOVE 1 TO WS-AXIS
-         CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS L-DX L-BX
-         MOVE 3 TO WS-AXIS
-         CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS L-DZ L-BZ
-     END-IF
-     GOBACK.
- END PROGRAM PHYS-HORIZONTAL.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-STEP-UP.
-*> USING CLIENT-STATE, start x, y, z (FLOAT-LONG: where the horizontal move began), wanted dx, dz (FLOAT-LONG), stepped out (1 when the step-up was taken): the player was stopped by a
-*> horizontal collision on the ground (51 section 6.1). The heights h (0 < h <= 0.6, the step height) at which a box of a collider near the move starts or ends, measured from the feet, are
-*> tried in ascending order: the player rises by h (as far as nothing above stops it), makes the wanted move in the axis order of PHYS-HORIZONTAL and keeps that position when it
-*> carried further along the ground than the plain move did (the first such height ends the search); no height does: the plain move is restored. The cells of the move itself are
-*> searched for the colliders (those only reaching into them from a neighbour are not).
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CTBSHAPE.
- 01 WS-CAND-TABLE.
-    05 WS-CAND             FLOAT-LONG OCCURS 64 TIMES.
- 01 WS-N                   BINARY-LONG.
- 01 WS-I                   BINARY-LONG.
- 01 WS-J                   BINARY-LONG.
- 01 WS-HOLD                FLOAT-LONG.
- 01 WS-H                   FLOAT-LONG.
- 01 WS-LIMIT               FLOAT-LONG VALUE 0.6000000238.
- 01 WS-X                   BINARY-LONG.
- 01 WS-Y                   BINARY-LONG.
- 01 WS-Z                   BINARY-LONG.
- 01 WS-X0                  BINARY-LONG.
- 01 WS-X1                  BINARY-LONG.
- 01 WS-Y0                  BINARY-LONG.
- 01 WS-Y1                  BINARY-LONG.
- 01 WS-Z0                  BINARY-LONG.
- 01 WS-Z1                  BINARY-LONG.
- 01 WS-SHAPE               BINARY-LONG.
- 01 WS-BOX                 BINARY-LONG.
- 01 WS-K                   BINARY-LONG.
- 01 WS-HALF                FLOAT-LONG.
- 01 WS-HEIGHT              FLOAT-LONG.
- 01 WS-OFFS.
-    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
- 01 WS-AXIS                BINARY-LONG.
- 01 WS-RISE                FLOAT-LONG.
- 01 WS-BLOCKED             BINARY-LONG.
- 01 WS-BX                  BINARY-LONG.
- 01 WS-BZ                  BINARY-LONG.
- 01 WS-P1                  FLOAT-LONG OCCURS 3 TIMES.
- 01 WS-PLAIN               FLOAT-LONG.
- 01 WS-STEP                FLOAT-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-SX                   FLOAT-LONG.
- 01 L-SY                   FLOAT-LONG.
- 01 L-SZ                   FLOAT-LONG.
- 01 L-DX                   FLOAT-LONG.
- 01 L-DZ                   FLOAT-LONG.
- 01 L-STEPPED              BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-SX L-SY L-SZ L-DX L-DZ L-STEPPED.
-     MOVE 0 TO L-STEPPED
-     MOVE PL-X TO WS-P1(1)
-     MOVE PL-Y TO WS-P1(2)
-     MOVE PL-Z TO WS-P1(3)
-     COMPUTE WS-PLAIN = (PL-X - L-SX) ** 2 + (PL-Z - L-SZ) ** 2
-     CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
-*>   The heights of the colliders' boxes in the cells of the move.
-     COMPUTE WS-X0 = FUNCTION INTEGER(L-SX - WS-HALF + FUNCTION MIN(0, L-DX))
-     COMPUTE WS-X1 = FUNCTION INTEGER(L-SX + WS-HALF + FUNCTION MAX(0, L-DX))
-     COMPUTE WS-Z0 = FUNCTION INTEGER(L-SZ - WS-HALF + FUNCTION MIN(0, L-DZ))
-     COMPUTE WS-Z1 = FUNCTION INTEGER(L-SZ + WS-HALF + FUNCTION MAX(0, L-DZ))
-     COMPUTE WS-Y0 = FUNCTION INTEGER(L-SY) - 1
-     COMPUTE WS-Y1 = FUNCTION INTEGER(L-SY + WS-LIMIT) + 1
-     MOVE 0 TO WS-N
-     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1
-         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1
-             PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1
-                 CALL "PHYS-CELL-SHAPE" USING CLIENT-STATE WS-X WS-Y WS-Z WS-SHAPE
-                 IF WS-SHAPE NOT = 0
-                     CALL "PHYS-CELL-OFFSET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-OFFS
-                     PERFORM VARYING WS-BOX FROM 1 BY 1 UNTIL WS-BOX > BSH-N(WS-SHAPE + 1)
-                         PERFORM VARYING WS-K FROM 2 BY 3 UNTIL WS-K > 5
-                             COMPUTE WS-H = WS-Y + BSH-V(WS-SHAPE + 1, WS-BOX, WS-K) / 16000 + WS-OFF(2) - L-SY
-                             IF WS-H > 0.000001 AND WS-H <= WS-LIMIT AND WS-N < 64
-                                 ADD 1 TO WS-N
-                                 MOVE WS-H TO WS-CAND(WS-N)
-                             END-IF
-                         END-PERFORM
-                     END-PERFORM
-                 END-IF
-             END-PERFORM
-         END-PERFORM
-     END-PERFORM
-*>   Ascending order.
-     PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-N
-         MOVE WS-CAND(WS-I) TO WS-HOLD
-         MOVE WS-I TO WS-J
-         PERFORM UNTIL WS-J < 2
-             IF WS-CAND(WS-J - 1) <= WS-HOLD
-                 EXIT PERFORM
-             END-IF
-             MOVE WS-CAND(WS-J - 1) TO WS-CAND(WS-J)
-             SUBTRACT 1 FROM WS-J
-         END-PERFORM
-         MOVE WS-HOLD TO WS-CAND(WS-J)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N OR L-STEPPED = 1
-         MOVE L-SX TO PL-X
-         MOVE L-SY TO PL-Y
-         MOVE L-SZ TO PL-Z
-         MOVE 2 TO WS-AXIS
-         MOVE WS-CAND(WS-I) TO WS-RISE
-         CALL "PHYS-MOVE" USING CLIENT-STATE WS-AXIS WS-RISE WS-BLOCKED
-         CALL "PHYS-HORIZONTAL" USING CLIENT-STATE L-DX L-DZ WS-BX WS-BZ
-         COMPUTE WS-STEP = (PL-X - L-SX) ** 2 + (PL-Z - L-SZ) ** 2
-         IF WS-STEP > WS-PLAIN + 0.000000001
-             MOVE 1 TO L-STEPPED
-         END-IF
-     END-PERFORM
-     IF L-STEPPED = 0
-         MOVE WS-P1(1) TO PL-X
-         MOVE WS-P1(2) TO PL-Y
-         MOVE WS-P1(3) TO PL-Z
-     END-IF
-     GOBACK.
- END PROGRAM PHYS-STEP-UP.
-
- IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-BOX.
 *> USING CLIENT-STATE, half width out, height out (FLOAT-LONG): the box of the Player's pose (docs/protocol/53 sections 1 and 2.1):
 *> standing (0) the operator's box 0.7 x 1.75, crouching (5) 1.5 high, swimming or crawling (3) and fall flying (1) 0.6 x 0.6.
@@ -754,17 +525,7 @@
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-HALF L-HEIGHT.
-     CALL "PHYS-STAND-BOX" USING L-HALF L-HEIGHT
-     EVALUATE PL-POSE
-         WHEN 5
-             MOVE 1.5 TO L-HEIGHT
-         WHEN 3
-             MOVE 0.3 TO L-HALF
-             MOVE 0.6 TO L-HEIGHT
-         WHEN 1
-             MOVE 0.3 TO L-HALF
-             MOVE 0.6 TO L-HEIGHT
-     END-EVALUATE
+     CALL "MOTION-POSE-BOX" USING PL-POSE L-HALF L-HEIGHT
      GOBACK.
  END PROGRAM PHYS-BOX.
 
@@ -775,18 +536,11 @@
 *> the cobolcraft stand-in set (standin-content section 3) and while no set is open. A narrower or taller box than the core's is how a step onto a carpet
 *> or a slab was taken by the client and refused by the core (Player Position, every frame: the shake).
  DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CONTENT.
  LINKAGE SECTION.
  01 L-HALF                 FLOAT-LONG.
  01 L-HEIGHT               FLOAT-LONG.
  PROCEDURE DIVISION USING L-HALF L-HEIGHT.
-     MOVE 0.35 TO L-HALF
-     MOVE 1.75 TO L-HEIGHT
-     IF CT-OPEN = 1 AND CT-SET-TYPE NOT = CT-TYPE-COBOLCRAFT
-         MOVE 0.3 TO L-HALF
-         MOVE 1.8 TO L-HEIGHT
-     END-IF
+     CALL "MOTION-STAND-BOX" USING L-HALF L-HEIGHT
      GOBACK.
  END PROGRAM PHYS-STAND-BOX.
 
@@ -796,205 +550,13 @@
 *> (docs/protocol/53 section 2.1): with a standard (or debug) content set 1.62 standing and 1.27 crouching; 1.6 and 1.25 for the cobolcraft stand-in set and while no set is open
 *> (the operator's box of PHYS-STAND-BOX); 0.4 swimming, crawling or fall flying whatever the set.
  DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CONTENT.
- 01 WS-STANDARD            BINARY-LONG.
  LINKAGE SECTION.
  01 L-POSE                 BINARY-LONG.
  01 L-EYE                  FLOAT-LONG.
  PROCEDURE DIVISION USING L-POSE L-EYE.
-     MOVE 0 TO WS-STANDARD
-     IF CT-OPEN = 1 AND CT-SET-TYPE NOT = CT-TYPE-COBOLCRAFT
-         MOVE 1 TO WS-STANDARD
-     END-IF
-     EVALUATE TRUE
-         WHEN L-POSE = 5 AND WS-STANDARD = 1
-             MOVE 1.27 TO L-EYE
-         WHEN L-POSE = 5
-             MOVE 1.25 TO L-EYE
-         WHEN L-POSE = 3 OR L-POSE = 1
-             MOVE 0.4 TO L-EYE
-         WHEN WS-STANDARD = 1
-             MOVE 1.62 TO L-EYE
-         WHEN OTHER
-             MOVE 1.6 TO L-EYE
-     END-EVALUATE
+     CALL "MOTION-EYE" USING L-POSE L-EYE
      GOBACK.
  END PROGRAM PHYS-EYE.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-COLLIDES.
-*> USING CLIENT-STATE, feet x, y, z (FLOAT-LONG), hit out (1 = the box of the Player's pose overlaps a collision box of a cell).
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-HALF                FLOAT-LONG.
- 01 WS-HEIGHT              FLOAT-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-X                    FLOAT-LONG.
- 01 L-Y                    FLOAT-LONG.
- 01 L-Z                    FLOAT-LONG.
- 01 L-HIT                  BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-X L-Y L-Z L-HIT.
-     CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
-     CALL "PHYS-COLLIDES-BOX" USING CLIENT-STATE L-X L-Y L-Z WS-HALF WS-HEIGHT L-HIT
-     GOBACK.
- END PROGRAM PHYS-COLLIDES.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-COLLIDES-BOX.
-*> USING CLIENT-STATE, feet x, y, z, half width, height (FLOAT-LONG), hit out (1 = a box of that size at that position overlaps a
-*> collision box of a cell). The cells of the box and one more all round are tested: a shape may reach out of its cell (a fence 1.5 high, a shulker lid, 51 section 6).
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-EPSILON             FLOAT-LONG VALUE 0.0000001.
- 01 WS-X0                  BINARY-LONG.
- 01 WS-X1                  BINARY-LONG.
- 01 WS-Y0                  BINARY-LONG.
- 01 WS-Y1                  BINARY-LONG.
- 01 WS-Z0                  BINARY-LONG.
- 01 WS-Z1                  BINARY-LONG.
- 01 WS-X                   BINARY-LONG.
- 01 WS-Y                   BINARY-LONG.
- 01 WS-Z                   BINARY-LONG.
- 01 WS-SHAPE               BINARY-LONG.
- 01 WS-BOX.
-    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
- 01 WS-SBOX.
-    05 WS-SB               FLOAT-LONG OCCURS 6 TIMES.
- 01 WS-OFFS.
-    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
- 01 WS-A                   BINARY-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-X                    FLOAT-LONG.
- 01 L-Y                    FLOAT-LONG.
- 01 L-Z                    FLOAT-LONG.
- 01 L-HALF                 FLOAT-LONG.
- 01 L-HEIGHT               FLOAT-LONG.
- 01 L-HIT                  BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-X L-Y L-Z L-HALF L-HEIGHT L-HIT.
-     COMPUTE WS-X0 = FUNCTION INTEGER(L-X - L-HALF + WS-EPSILON) - 1
-     COMPUTE WS-X1 = FUNCTION INTEGER(L-X + L-HALF - WS-EPSILON) + 1
-     COMPUTE WS-Y0 = FUNCTION INTEGER(L-Y + WS-EPSILON) - 1
-     COMPUTE WS-Y1 = FUNCTION INTEGER(L-Y + L-HEIGHT - WS-EPSILON) + 1
-     COMPUTE WS-Z0 = FUNCTION INTEGER(L-Z - L-HALF + WS-EPSILON) - 1
-     COMPUTE WS-Z1 = FUNCTION INTEGER(L-Z + L-HALF - WS-EPSILON) + 1
-     COMPUTE WS-B(1) = L-X - L-HALF
-     MOVE L-Y TO WS-B(2)
-     COMPUTE WS-B(3) = L-Z - L-HALF
-     COMPUTE WS-B(4) = L-X + L-HALF
-     COMPUTE WS-B(5) = L-Y + L-HEIGHT
-     COMPUTE WS-B(6) = L-Z + L-HALF
-     MOVE 0 TO L-HIT
-     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1 OR L-HIT = 1
-         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1 OR L-HIT = 1
-             PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1 OR L-HIT = 1
-                 CALL "PHYS-CELL-SHAPE" USING CLIENT-STATE WS-X WS-Y WS-Z WS-SHAPE
-                 IF WS-SHAPE NOT = 0
-                     CALL "PHYS-CELL-OFFSET" USING CLIENT-STATE WS-X WS-Y WS-Z WS-OFFS
-                     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
-                         COMPUTE WS-SB(WS-A) = WS-B(WS-A) - WS-OFF(WS-A)
-                         COMPUTE WS-SB(WS-A + 3) = WS-B(WS-A + 3) - WS-OFF(WS-A)
-                     END-PERFORM
-                     CALL "BSH-OVERLAPS" USING WS-SHAPE WS-X WS-Y WS-Z WS-SBOX L-HIT
-                 END-IF
-             END-PERFORM
-         END-PERFORM
-     END-PERFORM
-     GOBACK.
- END PROGRAM PHYS-COLLIDES-BOX.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-CAN-FALL.
-*> USING CLIENT-STATE, dx, dz (FLOAT-LONG: the offset of the Player's footprint), h (the depth), fall out (1 when the offset footprint could
-*> fall at least h: docs/protocol/53 section 5.2): the slab under the feet, h + 1e-7 thick, is free of collision boxes. The probe is the
-*> footprint of the pose shrunk by 1e-7 horizontally, from feet y - h - 1e-7 up to the feet.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-HALF                FLOAT-LONG.
- 01 WS-HEIGHT              FLOAT-LONG.
- 01 WS-PROBE-HALF          FLOAT-LONG.
- 01 WS-PROBE-HEIGHT        FLOAT-LONG.
- 01 WS-PX                  FLOAT-LONG.
- 01 WS-PY                  FLOAT-LONG.
- 01 WS-PZ                  FLOAT-LONG.
- 01 WS-HIT                 BINARY-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-DX                   FLOAT-LONG.
- 01 L-DZ                   FLOAT-LONG.
- 01 L-H                    FLOAT-LONG.
- 01 L-FALL                 BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-DX L-DZ L-H L-FALL.
-     CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
-     COMPUTE WS-PROBE-HALF = WS-HALF - 0.0000001
-     COMPUTE WS-PROBE-HEIGHT = L-H + 0.0000001
-     COMPUTE WS-PX = PL-X + L-DX
-     COMPUTE WS-PY = PL-Y - WS-PROBE-HEIGHT
-     COMPUTE WS-PZ = PL-Z + L-DZ
-     CALL "PHYS-COLLIDES-BOX" USING CLIENT-STATE WS-PX WS-PY WS-PZ WS-PROBE-HALF WS-PROBE-HEIGHT WS-HIT
-     MOVE 1 TO L-FALL
-     IF WS-HIT = 1
-         MOVE 0 TO L-FALL
-     END-IF
-     GOBACK.
- END PROGRAM PHYS-CAN-FALL.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-BACKOFF.
-*> USING CLIENT-STATE, dx, dz (FLOAT-LONG, in and out): the sneak edge clamp (docs/protocol/53 section 5.3), H = 0.6, steps of 0.05:
-*> x alone while the footprint shifted by x could fall at least H, then z alone, then both together.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-H                   FLOAT-LONG VALUE 0.6.
- 01 WS-ZERO                FLOAT-LONG VALUE 0.
- 01 WS-FALL                BINARY-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-DX                   FLOAT-LONG.
- 01 L-DZ                   FLOAT-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-DX L-DZ.
-     MOVE 1 TO WS-FALL
-     PERFORM UNTIL L-DX = 0 OR WS-FALL = 0
-         CALL "PHYS-CAN-FALL" USING CLIENT-STATE L-DX WS-ZERO WS-H WS-FALL
-         IF WS-FALL = 1
-             IF FUNCTION ABS(L-DX) <= 0.05
-                 MOVE 0 TO L-DX
-             ELSE
-                 COMPUTE L-DX = L-DX - FUNCTION SIGN(L-DX) * 0.05
-             END-IF
-         END-IF
-     END-PERFORM
-     MOVE 1 TO WS-FALL
-     PERFORM UNTIL L-DZ = 0 OR WS-FALL = 0
-         CALL "PHYS-CAN-FALL" USING CLIENT-STATE WS-ZERO L-DZ WS-H WS-FALL
-         IF WS-FALL = 1
-             IF FUNCTION ABS(L-DZ) <= 0.05
-                 MOVE 0 TO L-DZ
-             ELSE
-                 COMPUTE L-DZ = L-DZ - FUNCTION SIGN(L-DZ) * 0.05
-             END-IF
-         END-IF
-     END-PERFORM
-     MOVE 1 TO WS-FALL
-     PERFORM UNTIL L-DX = 0 OR L-DZ = 0 OR WS-FALL = 0
-         CALL "PHYS-CAN-FALL" USING CLIENT-STATE L-DX L-DZ WS-H WS-FALL
-         IF WS-FALL = 1
-             IF FUNCTION ABS(L-DX) <= 0.05
-                 MOVE 0 TO L-DX
-             ELSE
-                 COMPUTE L-DX = L-DX - FUNCTION SIGN(L-DX) * 0.05
-             END-IF
-             IF FUNCTION ABS(L-DZ) <= 0.05
-                 MOVE 0 TO L-DZ
-             ELSE
-                 COMPUTE L-DZ = L-DZ - FUNCTION SIGN(L-DZ) * 0.05
-             END-IF
-         END-IF
-     END-PERFORM
-     GOBACK.
- END PROGRAM PHYS-BACKOFF.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-POSE.
@@ -1084,80 +646,6 @@
      END-IF
      GOBACK.
  END PROGRAM PHYS-POSE.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-CELL-SHAPE.
-*> USING CLIENT-STATE, block x, y, z, collision shape id out (CTBSHAPE.cpy: 0 none, 1 the full cube): a cell of a chunk the client
-*> does not have is a full cube, a cell outside the height range has none, and a fluid cell has none (29a section 1.2; a waterlogged
-*> block (4) keeps its own).
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-CX                  BINARY-LONG.
- 01 WS-CZ                  BINARY-LONG.
- 01 WS-ROW                 BINARY-LONG.
- 01 WS-STATE               BINARY-LONG.
- 01 WS-SKY                 BINARY-LONG.
- 01 WS-BLOCK               BINARY-LONG.
- 01 WS-DESC                BINARY-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-X                    BINARY-LONG.
- 01 L-Y                    BINARY-LONG.
- 01 L-Z                    BINARY-LONG.
- 01 L-SHAPE                BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-X L-Y L-Z L-SHAPE.
-     MOVE 0 TO L-SHAPE
-     COMPUTE WS-CX = FUNCTION INTEGER(L-X / 16)
-     COMPUTE WS-CZ = FUNCTION INTEGER(L-Z / 16)
-     CALL "WORLD-ROW" USING CLIENT-STATE WS-CX WS-CZ WS-ROW
-     EVALUATE TRUE
-         WHEN L-Y < PL-MIN-Y OR L-Y >= PL-MIN-Y + PL-HEIGHT
-             CONTINUE
-         WHEN WS-ROW = 0
-             MOVE 1 TO L-SHAPE
-         WHEN OTHER
-             CALL "WORLD-CELL" USING CLIENT-STATE L-X L-Y L-Z WS-STATE WS-SKY WS-BLOCK
-             IF WS-STATE NOT = 0
-                 CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
-                 IF ST-FLUID(WS-STATE + 1) = 0 OR ST-FLUID(WS-STATE + 1) = 4
-*>                   Scaffolding answers by the entity (51 section 3.8.5): its y when the tick began and whether it sneaks.
-                     MOVE PL-CTX-DESC TO WS-DESC
-                     CALL "BSH-SCAFFOLD-COLL" USING WS-STATE L-Y PL-CTX-Y WS-DESC L-SHAPE
-*>                   A shulker box is the box of its lid (51 section 3.8.8).
-                     CALL "SHULKER-SHAPE" USING CLIENT-STATE L-X L-Y L-Z WS-STATE L-SHAPE
-                 END-IF
-             END-IF
-     END-EVALUATE
-     GOBACK.
- END PROGRAM PHYS-CELL-SHAPE.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-CELL-OFFSET.
-*> USING CLIENT-STATE, block x, y, z, offset out (3 FLOAT-LONG, blocks): the model offset of the block in the cell (BSH-OFFSET, 51 section 1.4) that moves its collision
-*> shape; 0 for a cell with no offset block or none in the replica.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-STATE               BINARY-LONG.
- 01 WS-SKY                 BINARY-LONG.
- 01 WS-BLOCK               BINARY-LONG.
- 01 WS-OX                  FLOAT-LONG.
- 01 WS-OY                  FLOAT-LONG.
- 01 WS-OZ                  FLOAT-LONG.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-X                    BINARY-LONG.
- 01 L-Y                    BINARY-LONG.
- 01 L-Z                    BINARY-LONG.
- 01 L-OFFS.
-    05 L-OFF               FLOAT-LONG OCCURS 3 TIMES.
- PROCEDURE DIVISION USING CLIENT-STATE L-X L-Y L-Z L-OFFS.
-     CALL "WORLD-CELL" USING CLIENT-STATE L-X L-Y L-Z WS-STATE WS-SKY WS-BLOCK
-     CALL "BSH-OFFSET" USING WS-STATE L-X L-Y L-Z WS-OX WS-OY WS-OZ
-     MOVE WS-OX TO L-OFF(1)
-     MOVE WS-OY TO L-OFF(2)
-     MOVE WS-OZ TO L-OFF(3)
-     GOBACK.
- END PROGRAM PHYS-CELL-OFFSET.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-SOLID.

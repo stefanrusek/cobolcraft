@@ -495,12 +495,17 @@
  PROGRAM-ID. MOTION-CELL-SHAPE.
 *> USING the world access, block x, y, z, collision shape id out (CTBSHAPE.cpy: 0 none, 1 the full cube), offset out (3 FLOAT-LONG, blocks):
 *> a cell outside the height range has no shape, a cell that is not loaded is a full cube, any other the shape BSH-COLL-AT gives its
-*> state with the context of the world access. The offset is the model offset of the block (BSH-OFFSET, 51 section 1.4) that moves its
+*> state with the context of the world access, or the lid of a shulker box the caller's moving-block program answers (51 section 3.8.8). The offset is the model offset of the block (BSH-OFFSET, 51 section 1.4) that moves its
 *> collision shape, set when the shape is not 0.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ COPY CTMOVING.
  01 WS-STATE               BINARY-LONG.
  01 WS-LOADED              BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-TENTHS              BINARY-LONG.
  01 WS-OX                  FLOAT-LONG.
  01 WS-OY                  FLOAT-LONG.
  01 WS-OZ                  FLOAT-LONG.
@@ -524,6 +529,24 @@
          END-IF
          IF WS-STATE NOT = 0
              CALL "BSH-COLL-AT" USING WS-STATE L-Y MW-CONTEXT L-SHAPE
+*>           A shulker box the caller keeps is the box of its lid (51 section 3.8.8): asked of the moving-block program for a state with a block entity.
+             IF MW-MOVING-PROGRAM NOT = NULL AND BSH-READY = 1 AND WS-STATE < BSH-MAX-STATES
+                 COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-ENTITY
+                 IF FUNCTION MOD(WS-Q, 2) = 1
+                     MOVE 0 TO WS-FOUND
+                     CALL MW-MOVING-PROGRAM USING MW-HANDLE L-X L-Y L-Z MV-RECORD WS-FOUND
+                     IF WS-FOUND = 1 AND MV-KIND = MV-KIND-SHULKER
+                         COMPUTE WS-TENTHS ROUNDED = MV-PROGRESS * 10
+                         CALL "BSH-SHULKER" USING MV-FACING WS-TENTHS L-SHAPE
+                     END-IF
+                 END-IF
+             END-IF
+         END-IF
+*>       Without built tables (BSH-READY 0) every state is a full cube, but one its caller tabled as a fluid without a shape (29a section 1.2) has none.
+         IF L-SHAPE NOT = 0 AND BSH-READY = 0 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+             IF BSH-FLUID(WS-STATE + 1) NOT = 0 AND BSH-COLL(WS-STATE + 1) = 0
+                 MOVE 0 TO L-SHAPE
+             END-IF
          END-IF
          IF L-SHAPE NOT = 0
              CALL "BSH-OFFSET" USING WS-STATE L-X L-Y L-Z WS-OX WS-OY WS-OZ

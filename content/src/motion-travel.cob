@@ -7,14 +7,13 @@
 *> water the fall distance is reset (8.3 step 2). The current (8.3) is the flow vector of each such cell (MOTION-CELL-FLOW, 1.4), scaled
 *> by the running height while that is below 0.4, averaged over the cells and multiplied by 0.014 (water), 0.0023333 (lava) or 0.007
 *> (lava with MW-FAST-LAVA), lifted to 0.0045 when weaker and the entity is nearly at rest (MOTION-CURRENT); it is added to the velocity.
-*> Without built shape tables (BSH-READY 0) no cell holds a fluid.
+*> The tables are read whether or not they were built from a set (BSH-READY): a caller without an open set tables its own states.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-FLUIDS.
 *> USING the motion state, the world access: sets MO-IN-WATER, MO-IN-LAVA, MO-EYES-WATER, MO-EYES-LAVA, MO-WATER-HEIGHT and MO-LAVA-HEIGHT of the position, resets MO-FALL-DISTANCE in water and adds the currents to MO-VX and MO-VZ.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CTBSHAPE.
  01 WS-X0                  BINARY-LONG.
  01 WS-X1                  BINARY-LONG.
  01 WS-Y0                  BINARY-LONG.
@@ -59,9 +58,6 @@
      MOVE 0.0023333333333333335 TO WS-STRENGTH-LAVA
      MOVE 0 TO MO-IN-WATER MO-IN-LAVA MO-EYES-WATER MO-EYES-LAVA MO-WATER-HEIGHT MO-LAVA-HEIGHT
      INITIALIZE WS-SUMS
-     IF BSH-READY = 0
-         GOBACK
-     END-IF
 *>   The standing box and the eye of the Player's pose (MOTION-STAND-BOX, MOTION-EYE: 0.6 x 1.8 and 1.62 with a standard content set, 53 section 2.1). The cells scanned are those of
 *>   the standing box in every pose: the depth MO-WATER-HEIGHT that the swimming steering reads (53 section 9.1) must not be cut to the 0.6 of the swimming box.
      CALL "MOTION-STAND-BOX" USING WS-HALF WS-BOX-HEIGHT
