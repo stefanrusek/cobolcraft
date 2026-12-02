@@ -1,0 +1,17 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_sprint_jump --only test_sprint_rules --only acc_us8_sprint --only acc_f3us1_move_send --only acc_f3us1_sneak --only acc_f3us1_walk --only test_sneak --only contract_motion_wire_client client
+passed 126 failed 0
+exit status 0
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_us5_throw --only test_debug_select --only test_land_ground --only test_swim --only test_physics_fluid --only test_superflat_ui client
+passed 58 failed 0
+exit status 0
+Unit T127 to T130: three red runs (T127-red, T128-red, T129-red), one green run above.
+Cases rewritten to the documented rule (none removed):
+- test_sprint_rules "using an item stops sprinting" -> "using an item does not end a sprint" and "while an item is used the sprint does not start":
+  59 section 5.3 lists three stops (not possible, no forward impulse, a collision that is not minor); the item is in "may start" (5.1) only.
+- test_sprint_rules "holding shift stops sprinting" -> "holding shift does not end a sprint", "with shift held the sprint does not start",
+  and the two ticks around the release (59 sections 5.1, 5.3, 2.3).
+- test_sprint_rules "0.28 a tick (1.4 in five ticks)" -> 1.3608; "the jump tick goes 0.28 + 0.2" -> 0.4765 (59 sections 4.1, 6.2, 7.2).
+- acc_us8_sprint "Left Control released: stop sprinting is sent, 0.2 a tick" -> nothing is sent, the sprint goes on (59 section 5.3);
+  positions from the ticks of 59 section 7.2 (0.1274 and 0.098 added, 0.546 kept).
+- acc_f3us1_sprint_jump: the sprint is started as in the worked example of 59 section 5.3; the scenario 7 values are unchanged.
+The Player Command is sent by CLP-MOVE-SEND before the Move Player packet (53 section 10.1).

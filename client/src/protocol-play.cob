@@ -135,7 +135,8 @@
 *> reached 20; a rotation is due when yaw or pitch (as singles) differs. Both due: Pos Rot; position only: Pos; rotation only:
 *> Rot; neither, but the MoveFlags (0x01 on ground, 0x02 horizontal collision) differ from the last call's: Status Only;
 *> otherwise nothing. A sent position is stored and zeroes the counter; a sent rotation is stored; the flags are stored on
-*> every call.
+*> every call. Before all that, when the sprint state differs from the one last sent (PL-SENT-SPRINT): Player Command 0x2A,
+*> action 1 start sprinting or 2 stop sprinting (docs/protocol/53 section 10.1: right before the position packet).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-YAW-F               FLOAT-SHORT.
@@ -152,6 +153,7 @@
  01 WS-DZ                  FLOAT-LONG.
  01 WS-OVER                FLOAT-LONG.
  01 WS-LIMIT               FLOAT-LONG VALUE 4.0E-8.
+ 01 WS-ACTION              BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-CONN                 BINARY-LONG.
@@ -159,6 +161,13 @@
      IF WS-READY = 0
          CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
          MOVE 1 TO WS-READY
+     END-IF
+     IF PL-SPRINTING NOT = PL-SENT-SPRINT
+         MOVE PL-SPRINTING TO PL-SENT-SPRINT
+         COMPUTE WS-ACTION = 2 - PL-SPRINTING
+         CALL "PB-RESET" USING PB-BUFFER
+         CALL "CLP-PLAYER-COMMAND" USING PB-BUFFER PL-ENTITY-ID WS-ACTION
+         CALL "NET-SEND" USING CLIENT-STATE L-CONN PB-BUFFER
      END-IF
      COMPUTE WS-FLAGS = PL-ON-GROUND + PL-HCOLL * 2
      MOVE 0 TO WS-MOVED WS-TURNED WS-ID

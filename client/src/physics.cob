@@ -95,18 +95,10 @@
      MOVE PL-X TO PL-TICK-X
      MOVE PL-Y TO PL-TICK-Y
      MOVE PL-Z TO PL-TICK-Z
+*>   "Under water" of this tick (59 section 2.2 step 3): the eyes of the fluid update before this one.
+     MOVE PL-EYES-WATER TO PL-UNDER-WATER
      CALL "PHYS-FLUID" USING CLIENT-STATE
      CALL "PHYS-KEYS" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
-*>   Gliding (17 section 3.13): the flight step replaces the walking step; it hands the tick back to the walking step when the glide ended.
-     IF PL-GLIDING = 1
-         CALL "PHYS-GLIDE" USING CLIENT-STATE
-         IF PL-GLIDING = 1
-             MOVE 0 TO WS-SNEAK
-             CALL "PHYS-POSE" USING CLIENT-STATE WS-SNEAK
-             CALL "PHYS-FOV" USING CLIENT-STATE
-             GOBACK
-         END-IF
-     END-IF
 *>   The swimming flag (53 section 4): kept while sprinting in water, set when sprinting with the eyes under water; never while flying.
      IF PL-SWIMMING = 1
          IF PL-SPRINTING = 0 OR PL-IN-WATER = 0 OR PL-FLYING = 1
@@ -115,6 +107,18 @@
      ELSE
          IF PL-SPRINTING = 1 AND PL-IN-WATER = 1 AND PL-EYES-WATER = 1 AND PL-FLYING = 0
              MOVE 1 TO PL-SWIMMING
+         END-IF
+     END-IF
+*>   The sprint (59 section 5; steps 9, 15 and 16).
+     CALL "PHYS-SPRINT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
+*>   Gliding (17 section 3.13): the flight step replaces the walking step; it hands the tick back to the walking step when the glide ended.
+     IF PL-GLIDING = 1
+         CALL "PHYS-GLIDE" USING CLIENT-STATE
+         IF PL-GLIDING = 1
+             MOVE 0 TO WS-SNEAK
+             CALL "PHYS-POSE" USING CLIENT-STATE WS-SNEAK
+             CALL "PHYS-FOV" USING CLIENT-STATE
+             GOBACK
          END-IF
      END-IF
      MOVE 0 TO WS-FLUID

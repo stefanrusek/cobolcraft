@@ -654,9 +654,11 @@
        10 PL-CTX-Y           FLOAT-LONG.     *> the Player's y when the tick's collision context was built (51 section 1.8.2: entityBottom), read by the scaffolding rule
        10 PL-CTX-DESC        PIC 9.          *> 1 when the shift key was down in that tick (the context's descending flag)
        10 PL-FOV-MOD         FLOAT-LONG.     *> the camera's field of view modifier (53 section 8: 1, 1.15 while sprinting; 0 = not set)
-       10 PL-TAP-MS          BINARY-DOUBLE.  *> CL-NOW-MS of the last press of forward that may be the first of a double tap (0 none)
-       10 PL-FWD-PREV        PIC 9.          *> forward was down in the frame before
-       10 PL-SPRINT-KEY      PIC 9.          *> 1 when the sprint was started with the sprint key (it ends when the key is released), 0 by a double tap
+       10 PL-SPRINT-TRIG     BINARY-LONG.    *> the sprint-trigger counter in ticks (59 section 5.2: set to the window of 7 by a press of forward, counted down each tick)
+       10 PL-OLD-FWD         PIC 9.          *> the keys of the tick before had a forward impulse (59 section 2.2 step 10)
+       10 PL-OLD-SHIFT       PIC 9.          *> the shift key of the tick before
+       10 PL-UNDER-WATER     PIC 9.          *> "under water" of the tick (59 section 2.2 step 3): the eyes were in water in the fluid update before this tick's
+       10 PL-SENT-SPRINT     PIC 9.          *> the sprint state the server was last told (Player Command, 53 section 10.1)
        10 RG-DIM-COUNT       BINARY-LONG.    *> dimension_type registry entries received
        10 RG-DIM OCCURS 8 TIMES.
           15 RG-DIM-NAME     PIC X(64).
