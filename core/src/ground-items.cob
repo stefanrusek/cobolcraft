@@ -284,7 +284,7 @@
                  CALL "GI-SOLID-CELL" USING L-DIM WS-BX WS-BY WS-BZ WS-SOLID
 *>               Scaffolding (BSH-CTX 2 to 4) is not a solid block but collides by the entity (51 section 3.8.5): its cell is looked at like a solid one.
                  IF WS-SOLID = 0 AND CT-SET-TYPE NOT = CT-TYPE-COBOLCRAFT AND VD-LAST-STATE > 0 AND VD-LAST-STATE < BSH-MAX-STATES
-                     IF BSH-CTX(VD-LAST-STATE + 1) >= 2
+                     IF BSH-CTX(VD-LAST-STATE + 1) >= 2 AND BSH-CTX(VD-LAST-STATE + 1) <= 4
                          MOVE 1 TO WS-SOLID
                      END-IF
                  END-IF
@@ -304,7 +304,7 @@
                              CALL "BSH-SCAFFOLD-COLL" USING WS-STATE WS-BY L-Y WS-NO-DESC WS-SHAPE
 *>                           Scaffolding that has no shape for this entity (below its top, the cell unstable and the box over the plate) is no collider.
                              IF WS-SHAPE = 0 AND WS-STATE < BSH-MAX-STATES
-                                 IF BSH-CTX(WS-STATE + 1) >= 2
+                                 IF BSH-CTX(WS-STATE + 1) >= 2 AND BSH-CTX(WS-STATE + 1) <= 4
                                      MOVE -1000000 TO WS-CELL-TOP
                                  END-IF
                              END-IF

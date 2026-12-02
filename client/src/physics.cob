@@ -473,10 +473,14 @@
      COMPUTE WS-Z = FUNCTION INTEGER(PL-Z)
      CALL "WORLD-CELL" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE WS-SKY WS-BLOCK
      IF BSH-READY = 1 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
-         MOVE BSH-CLIMB(WS-STATE + 1) TO L-CLIMBING
-         IF L-CLIMBING = 1 AND BSH-CTX(WS-STATE + 1) >= 2
-             MOVE 2 TO L-CLIMBING
-         END-IF
+*>       BSH-CLIMB (CTBSHAPE.cpy): 1 the climbable tag, 2 scaffolding, 3 ladder, 4 open trapdoor. Until the trapdoor rule of
+*>       59 section 7.3 is read here, a ladder climbs like the tag and an open trapdoor does not climb.
+         EVALUATE BSH-CLIMB(WS-STATE + 1)
+             WHEN 1 WHEN 3
+                 MOVE 1 TO L-CLIMBING
+             WHEN 2
+                 MOVE 2 TO L-CLIMBING
+         END-EVALUATE
      END-IF
      GOBACK.
  END PROGRAM PHYS-CLIMBING.

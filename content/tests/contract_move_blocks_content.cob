@@ -22,6 +22,17 @@
  01 WS-WANT                 BINARY-LONG.
  01 WS-EDITS.
     05 WS-EDIT              PIC Z(8)9 OCCURS 6 TIMES.
+ 01 WS-TAG                 PIC X(112).
+ 01 WS-SET                 PIC X(16).
+ 01 WS-WHY                 PIC X(100).
+ 01 WS-EXP                 PIC X(60).
+ 01 WS-BIT                 BINARY-LONG.
+ 01 WS-BIT-EXP             BINARY-LONG.
+ 01 WS-ROW-P               BINARY-LONG.
+ 01 WS-ROW-I               BINARY-LONG.
+ 01 WS-ROW-E               PIC -(9)9.
+ 01 WS-ROW-G.
+    05 WS-ROW-N            BINARY-LONG OCCURS 10 TIMES.
  PROCEDURE DIVISION.
 *>   The standard set. Fluids (29a section 1.2: the liquid block's level, 0 the source, 8 and over falling; a waterlogged state holds
 *>   a water source; kelp, seagrass and the bubble column are always wet).
@@ -393,6 +404,412 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-SHAPE TO TL-OBSERVED-N
      PERFORM ASSERT-N
+*>   The movement rows of data-model section 3 (specs/003-vanilla-movement; T055). The tag-defined values come from the open set's
+*>   tags: the test makes sure of the members it asserts (TEST-TAG-NEED) and builds the tables again.
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "ladder" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "vine" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "scaffolding" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:suppresses_bounce" TO WS-TAG
+     MOVE "honey_block" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:causes_suffocation" TO WS-TAG
+     MOVE "stone" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:causes_suffocation" TO WS-TAG
+     MOVE "oak_slab" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:fall_damage_resetting" TO WS-TAG
+     MOVE "cobweb" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:fall_damage_resetting" TO WS-TAG
+     MOVE "sweet_berry_bush" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:fall_damage_resetting" TO WS-TAG
+     MOVE "ladder" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:fences" TO WS-TAG
+     MOVE "oak_fence" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:walls" TO WS-TAG
+     MOVE "cobblestone_wall" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+*>   BSH-BUILD builds once per set type: the tables are built again for the changed tags.
+     MOVE 0 TO BSH-READY
+     CALL "BSH-BUILD"
+     MOVE "standard set" TO WS-SET
+     MOVE "ice" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "friction (59 4.2)" TO WS-WHY
+     MOVE "980/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "packed_ice" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "friction (59 4.2)" TO WS-WHY
+     MOVE "980/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "blue_ice" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "friction (59 4.2)" TO WS-WHY
+     MOVE "989/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "frosted_ice" TO WS-KEY
+     MOVE "age=0" TO WS-PROPS
+     MOVE "friction (59 4.2)" TO WS-WHY
+     MOVE "980/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "slime_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "friction, restitution, step slow-down, slime landing (59 8.2, 10.3, 12.4)" TO WS-WHY
+     MOVE "800/0/0/1000/0/0/0/1/3/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "white_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "orange_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "magenta_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "light_blue_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "yellow_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "lime_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "pink_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "gray_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "light_gray_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "cyan_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "purple_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "blue_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "brown_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "green_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "red_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "black_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "shelf_mushroom" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "restitution 0.75, half fall distance (59 10.1, 12.4)" TO WS-WHY
+     MOVE "0/0/0/750/0/0/0/0/1/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "straw_bed" TO WS-KEY
+     MOVE "part=foot" TO WS-PROPS
+     MOVE "the straw bed has neither (59 10.1)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "soul_sand" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "speed 0.4 (59 8.3)" TO WS-WHY
+     MOVE "0/400/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "honey_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "speed 0.4, jump 0.5, slide, fall multiplier 0.2 (59 8.3, 8.4, 10.4, 12.4)" TO WS-WHY
+     MOVE "0/400/500/0/0/0/4/0/2/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "hay_block" TO WS-KEY
+     MOVE "axis=y" TO WS-PROPS
+     MOVE "fall multiplier 0.2 (59 12.4)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/2/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=tip,vertical_direction=up,waterlogged=false" TO WS-PROPS
+     MOVE "upward tip (59 12.4)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/5/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=tip,vertical_direction=down,waterlogged=false" TO WS-PROPS
+     MOVE "a downward tip lands by default (59 12.4)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "pointed_dripstone" TO WS-KEY
+     MOVE "thickness=base,vertical_direction=up,waterlogged=false" TO WS-PROPS
+     MOVE "no tip lands by default (59 12.4)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "cobweb" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "stuck (59 10.2)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/1/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "sweet_berry_bush" TO WS-KEY
+     MOVE "age=0" TO WS-PROPS
+     MOVE "stuck (59 10.2)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/2/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "powder_snow" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "stuck, no fall damage, shape by the entity (59 10.2, 10.6, 12.4)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/3/0/4/5" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "bubble_column" TO WS-KEY
+     MOVE "drag=false" TO WS-PROPS
+     MOVE "column up (59 10.2)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/5/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "bubble_column" TO WS-KEY
+     MOVE "drag=true" TO WS-PROPS
+     MOVE "column down (59 10.2)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/6/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "ladder" TO WS-KEY
+     MOVE "facing=north,waterlogged=false" TO WS-PROPS
+     MOVE "ladder (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/3/1/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "ladder" TO WS-KEY
+     MOVE "facing=south,waterlogged=false" TO WS-PROPS
+     MOVE "ladder (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/3/2/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "ladder" TO WS-KEY
+     MOVE "facing=west,waterlogged=false" TO WS-PROPS
+     MOVE "ladder (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/3/3/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "ladder" TO WS-KEY
+     MOVE "facing=east,waterlogged=false" TO WS-PROPS
+     MOVE "ladder (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/3/4/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "vine" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "climbable tag (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/1/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "scaffolding" TO WS-KEY
+     MOVE "bottom=false,distance=0,waterlogged=false" TO WS-PROPS
+     MOVE "scaffolding, no sneak hold (59 7.3, 10.6)" TO WS-WHY
+     MOVE "0/0/0/0/2/0/0/0/0/2" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "oak_trapdoor" TO WS-KEY
+     MOVE "facing=south,half=bottom,open=true,powered=false,waterlogged=false" TO WS-PROPS
+     MOVE "open trapdoor (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/4/2/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "oak_trapdoor" TO WS-KEY
+     MOVE "facing=east,half=bottom,open=false,powered=false,waterlogged=false" TO WS-PROPS
+     MOVE "a closed trapdoor does not climb (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/0/4/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "moving_piston" TO WS-KEY
+     MOVE "facing=north,type=normal" TO WS-PROPS
+     MOVE "shape of its record (59 10.5)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/6" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "shulker_box" TO WS-KEY
+     MOVE "facing=up" TO WS-PROPS
+     MOVE "lid shape of its record (59 10.5)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/7" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "white_shulker_box" TO WS-KEY
+     MOVE "facing=up" TO WS-PROPS
+     MOVE "lid shape of its record (59 10.5)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/7" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "the defaults" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "mud" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "no movement rule beyond its shape (59 10.1)" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "honey_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "suppresses bounce (59 8.2: tag suppresses_bounce)" TO WS-WHY
+     MOVE 1 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "slime_block" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "does not suppress bounce" TO WS-WHY
+     MOVE 1 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "suffocating: in tag causes_suffocation and a full cube (24 part 1 section 12; 59 4.4)" TO WS-WHY
+     MOVE 2 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "oak_slab" TO WS-KEY
+     MOVE "type=bottom,waterlogged=false" TO WS-PROPS
+     MOVE "in the tag but no full cube: not suffocating" TO WS-WHY
+     MOVE 2 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "cobweb" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "not in the tag: not suffocating" TO WS-WHY
+     MOVE 2 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "solid for fluid flow: a full cube (29a section 1.4 step 3)" TO WS-WHY
+     MOVE 4 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "ice" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "ice is never a solid face for a flow (29a section 1.4)" TO WS-WHY
+     MOVE 4 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "oak_slab" TO WS-KEY
+     MOVE "type=bottom,waterlogged=false" TO WS-PROPS
+     MOVE "no full cube: not solid for a flow" TO WS-WHY
+     MOVE 4 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "cobweb" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "resets a fall in the clip (59 12.3: tag fall_damage_resetting)" TO WS-WHY
+     MOVE 8 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "ladder" TO WS-KEY
+     MOVE "facing=north,waterlogged=false" TO WS-PROPS
+     MOVE "resets a fall in the clip (59 12.3)" TO WS-WHY
+     MOVE 8 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "does not reset a fall in the clip" TO WS-WHY
+     MOVE 8 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "oak_fence" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "a fence is a supporting block of the legacy cell (30 part 8 section 14.1.3)" TO WS-WHY
+     MOVE 16 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "cobblestone_wall" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "a wall likewise" TO WS-WHY
+     MOVE 16 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "oak_fence_gate" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "a fence gate likewise" TO WS-WHY
+     MOVE 16 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "no fence, wall or fence gate" TO WS-WHY
+     MOVE 16 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "potent_sulfur" TO WS-KEY
+     MOVE "potent_sulfur_state=erupting" TO WS-PROPS
+     MOVE "an erupting geyser (31 part 8 section 9.6)" TO WS-WHY
+     MOVE 32 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "potent_sulfur" TO WS-KEY
+     MOVE "potent_sulfur_state=continuous" TO WS-PROPS
+     MOVE "a continuous geyser" TO WS-WHY
+     MOVE 32 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "potent_sulfur" TO WS-KEY
+     MOVE "potent_sulfur_state=dry" TO WS-PROPS
+     MOVE "a dry sulfur block launches nothing" TO WS-WHY
+     MOVE 32 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "air" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "geyser-passable: air (31 part 8 section 9.5)" TO WS-WHY
+     MOVE 64 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "water" TO WS-KEY
+     MOVE "level=0" TO WS-PROPS
+     MOVE "geyser-passable: the water block" TO WS-WHY
+     MOVE 64 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "torch" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "geyser-passable: an empty collision shape" TO WS-WHY
+     MOVE 64 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "stone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "not geyser-passable" TO WS-WHY
+     MOVE 64 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
 *>   The cobolcraft set (docs/design/standin-content.md section 2.2: no fluid, no bouncing block, every block PUSH_PULL).
      MOVE CT-TYPE-COBOLCRAFT TO CT-SET-TYPE
      CALL "CONTENT-SET-COUNTS"
@@ -424,7 +841,84 @@
      MOVE WS-WANT TO TL-EXPECTED-N
      MOVE WS-SHAPE TO TL-OBSERVED-N
      PERFORM ASSERT-N
+*>   The cobolcraft set: a block without a movement rule has the defaults; a block the open set's climbable tag holds climbs.
+     MOVE "cobolcraft set" TO WS-SET
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "the defaults" TO WS-WHY
+     MOVE "0/0/0/0/0/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "solid for fluid flow: a full cube" TO WS-WHY
+     MOVE 4 TO WS-BIT
+     MOVE 1 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "not geyser-passable" TO WS-WHY
+     MOVE 64 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "does not reset a fall in the clip" TO WS-WHY
+     MOVE 8 TO WS-BIT
+     MOVE 0 TO WS-BIT-EXP
+     PERFORM FLAG-CASE
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+*>   BSH-BUILD builds once per set type: the tables are built again for the changed tags.
+     MOVE 0 TO BSH-READY
+     CALL "BSH-BUILD"
+     MOVE "cobolcraft:greystone" TO WS-KEY
+     MOVE SPACES TO WS-PROPS
+     MOVE "a member of the open set's climbable tag climbs (59 7.3)" TO WS-WHY
+     MOVE "0/0/0/0/1/0/0/0/0/0" TO WS-EXP
+     PERFORM ROW-CASE
      STOP RUN.
+
+ ROW-CASE.
+*>   slip/speed/jump/bounce/climb/facing/inside/step/fall/ctx of the state WS-KEY WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-STATE
+     COMPUTE WS-S = WS-STATE + 1
+     MOVE SPACES TO TL-CASE TL-OBSERVED
+     STRING "contract movement blocks: " FUNCTION TRIM(WS-SET) ", " FUNCTION TRIM(WS-KEY) " " FUNCTION TRIM(WS-PROPS) ": "
+         FUNCTION TRIM(WS-WHY) DELIMITED BY SIZE INTO TL-CASE
+     MOVE BSH-SLIP(WS-S) TO WS-ROW-N(1)
+     MOVE BSH-SPEED(WS-S) TO WS-ROW-N(2)
+     MOVE BSH-JUMP(WS-S) TO WS-ROW-N(3)
+     MOVE BSH-BOUNCE(WS-S) TO WS-ROW-N(4)
+     MOVE BSH-CLIMB(WS-S) TO WS-ROW-N(5)
+     MOVE BSH-FACING(WS-S) TO WS-ROW-N(6)
+     MOVE BSH-INSIDE(WS-S) TO WS-ROW-N(7)
+     MOVE BSH-STEP(WS-S) TO WS-ROW-N(8)
+     MOVE BSH-FALL(WS-S) TO WS-ROW-N(9)
+     MOVE BSH-CTX(WS-S) TO WS-ROW-N(10)
+     MOVE 1 TO WS-ROW-P
+     PERFORM VARYING WS-ROW-I FROM 1 BY 1 UNTIL WS-ROW-I > 10
+         MOVE WS-ROW-N(WS-ROW-I) TO WS-ROW-E
+         IF WS-ROW-I > 1
+             STRING "/" DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+         END-IF
+         STRING FUNCTION TRIM(WS-ROW-E) DELIMITED BY SIZE INTO TL-OBSERVED WITH POINTER WS-ROW-P
+     END-PERFORM
+     MOVE WS-EXP TO TL-EXPECTED
+     PERFORM ASSERT-T.
+
+ FLAG-CASE.
+*>   the bit WS-BIT of BSH-FLAGS of the state WS-KEY WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-STATE
+     COMPUTE WS-S = WS-STATE + 1
+     MOVE SPACES TO TL-CASE
+     MOVE WS-BIT TO WS-ROW-E
+     STRING "contract movement blocks: " FUNCTION TRIM(WS-SET) ", " FUNCTION TRIM(WS-KEY) " " FUNCTION TRIM(WS-PROPS) ": bit "
+         FUNCTION TRIM(WS-ROW-E) " of BSH-FLAGS, " FUNCTION TRIM(WS-WHY) DELIMITED BY SIZE INTO TL-CASE
+     DIVIDE BSH-FLAGS(WS-S) BY WS-BIT GIVING WS-ROW-P
+     COMPUTE TL-OBSERVED-N = FUNCTION MOD(WS-ROW-P, 2)
+     MOVE WS-BIT-EXP TO TL-EXPECTED-N
+     PERFORM ASSERT-N.
 
  ASSERT-N.
      MOVE "N" TO TL-MODE

@@ -1,8 +1,11 @@
 *> The movement tables of contract/copy/CTBSHAPE.cpy and the collision entry of
 *> specs/003-vanilla-movement/contracts/block-movement.md:
 *>   BSH-MOVE-BUILD   no parameters; called by BSH-BUILD (content/src/block-shapes.cob) once the shape tables of the open set are
-*>                    built: fills BSH-FLUID and BSH-LEVEL (29a section 1.2), BSH-BOUNCE (59 section 8.2), BSH-PUSH and the block
-*>                    entity and unbreakable bits of BSH-FLAGS (30 part 3 sections 5.1 and 5.4) for every state.
+*>                    built: fills BSH-FLUID and BSH-LEVEL (29a section 1.2), BSH-PUSH and the block entity and unbreakable bits
+*>                    of BSH-FLAGS (30 part 3 sections 5.1 and 5.4), and the movement rows of specs/003-vanilla-movement/
+*>                    data-model.md section 3 for every state: BSH-SLIP (59 section 4.2), BSH-SPEED (8.3), BSH-JUMP (8.4),
+*>                    BSH-BOUNCE (8.2, 10.1), BSH-CLIMB and BSH-FACING (7.3), BSH-INSIDE (10.2, 10.4), BSH-STEP (10.3), BSH-FALL
+*>                    (12.4), the other bits of BSH-FLAGS and BSH-CTX 5 to 7 (10.6). The tags it names are those of the open set.
 *>   BLOCKS-PUSH-OF   the push reaction of a block row (moved unchanged from core/src/block-props.cob).
 *>   BSH-COLL-AT USING state id, block y (BINARY-LONG), BSX-CONTEXT (CTBSCTX.cpy), shape id out (BINARY-LONG): the collision shape of
 *>                    the cell for the entity of the context (59 section 10.6): the id of BSH-COLL-ID for the context kinds 0 and 1
@@ -38,6 +41,26 @@
  01 WS-OK                  BINARY-LONG.
  01 WS-NAME                PIC X(24).
  01 WS-VALUE               PIC X(16).
+ 01 WS-REGISTRY            PIC X(48) VALUE "block".
+ 01 WS-TAG                 PIC X(112).
+ 01 WS-HAS                 BINARY-LONG.
+ 01 WS-HITS                BINARY-LONG.
+ 01 WS-SLIP                BINARY-LONG.
+ 01 WS-SPEED               BINARY-LONG.
+ 01 WS-JUMP                BINARY-LONG.
+ 01 WS-CLIMB               BINARY-LONG.
+ 01 WS-INSIDE              BINARY-LONG.
+ 01 WS-STEP                BINARY-LONG.
+ 01 WS-FALL                BINARY-LONG.
+ 01 WS-CTX                 BINARY-LONG.
+ 01 WS-SUFFOCATE           BINARY-LONG.
+ 01 WS-ICE                 BINARY-LONG.
+ 01 WS-PROPS-USED          BINARY-LONG.
+ 01 WS-SFLAGS              BINARY-LONG.
+ 01 WS-COLOURS.
+    05 FILLER              PIC X(60) VALUE "|white|orange|magenta|light_blue|yellow|lime|pink|gray|".
+    05 FILLER              PIC X(60) VALUE "|light_gray|cyan|purple|blue|brown|green|red|black|".
+ 01 WS-COLOUR              PIC X(24).
  PROCEDURE DIVISION.
      PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > BSH-MAX-STATES
          MOVE 0 TO BSH-SPEED(WS-S) BSH-JUMP(WS-S) BSH-BOUNCE(WS-S) BSH-FACING(WS-S) BSH-INSIDE(WS-S) BSH-STEP(WS-S)
@@ -77,16 +100,118 @@
          IF WS-LIQUID = 1 OR WS-WET > 0
              CALL "BSH-PROPS-SPLIT" USING CT-BR-PROPS
          END-IF
-*>       The restitution (59 section 8.2), the rows BOUNCE-OF-KEY of the core held: the slime block, the shelf mushroom, every bed.
-         MOVE 0 TO WS-BOUNCE
-         EVALUATE TRUE
-             WHEN WS-BARE = "slime_block"
+*>       The movement table by block (data-model section 3): friction (59 section 4.2), speed and jump factors (8.3, 8.4),
+*>       restitution (8.2, 10.1), inside and step-on effects (10.2 to 10.4), landing rule (12.4) and the context kind (10.6).
+         MOVE 0 TO WS-BOUNCE WS-SLIP WS-SPEED WS-JUMP WS-INSIDE WS-STEP WS-FALL WS-CTX WS-CLIMB WS-PROPS-USED
+         EVALUATE WS-BARE
+             WHEN "ice"
+             WHEN "packed_ice"
+             WHEN "frosted_ice"
+                 MOVE 980 TO WS-SLIP
+             WHEN "blue_ice"
+                 MOVE 989 TO WS-SLIP
+             WHEN "slime_block"
+                 MOVE 800 TO WS-SLIP
                  MOVE 1000 TO WS-BOUNCE
-             WHEN WS-BARE = "shelf_mushroom"
+                 MOVE 1 TO WS-STEP
+                 MOVE 3 TO WS-FALL
+             WHEN "shelf_mushroom"
                  MOVE 750 TO WS-BOUNCE
-             WHEN WS-LENGTH > 4 AND WS-BARE(WS-LENGTH - 3:4) = "_bed"
-                 MOVE 750 TO WS-BOUNCE
+                 MOVE 1 TO WS-FALL
+             WHEN "soul_sand"
+                 MOVE 400 TO WS-SPEED
+             WHEN "honey_block"
+                 MOVE 400 TO WS-SPEED
+                 MOVE 500 TO WS-JUMP
+                 MOVE 4 TO WS-INSIDE
+                 MOVE 2 TO WS-FALL
+             WHEN "hay_block"
+                 MOVE 2 TO WS-FALL
+             WHEN "cobweb"
+                 MOVE 1 TO WS-INSIDE
+             WHEN "sweet_berry_bush"
+                 MOVE 2 TO WS-INSIDE
+             WHEN "powder_snow"
+                 MOVE 3 TO WS-INSIDE
+                 MOVE 4 TO WS-FALL
+                 MOVE 5 TO WS-CTX
+             WHEN "moving_piston"
+                 MOVE 6 TO WS-CTX
+             WHEN "bubble_column"
+             WHEN "pointed_dripstone"
+             WHEN "potent_sulfur"
+                 MOVE 1 TO WS-PROPS-USED
          END-EVALUATE
+*>       The 16 dyed beds (59 section 10.1; the straw bed has neither): the key is a dye colour and "_bed".
+         IF WS-LENGTH > 4
+             IF WS-BARE(WS-LENGTH - 3:4) = "_bed"
+                 MOVE SPACES TO WS-COLOUR
+                 STRING "|" WS-BARE(1:WS-LENGTH - 4) "|" DELIMITED BY SIZE INTO WS-COLOUR
+                 MOVE 0 TO WS-HITS
+                 INSPECT WS-COLOURS TALLYING WS-HITS FOR ALL WS-COLOUR(1:WS-LENGTH - 2)
+                 IF WS-HITS > 0
+                     MOVE 750 TO WS-BOUNCE
+                     MOVE 1 TO WS-FALL
+                 END-IF
+             END-IF
+         END-IF
+         IF CT-BR-CLASS = "ShulkerBoxBlock"
+             MOVE 7 TO WS-CTX
+         END-IF
+*>       Climbing (59 section 7.3): the climbable tag, of which scaffolding is kind 2 and the ladder kind 3; a trapdoor is kind 4
+*>       in its open states. The ladder and the trapdoor keep their facing.
+         MOVE "minecraft:climbable" TO WS-TAG
+         CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         IF WS-HAS = 1
+             MOVE 1 TO WS-CLIMB
+             IF CT-BR-CLASS = "ScaffoldingBlock"
+                 MOVE 2 TO WS-CLIMB
+             END-IF
+         END-IF
+         IF WS-BARE = "ladder"
+             MOVE 3 TO WS-CLIMB
+             MOVE 1 TO WS-PROPS-USED
+         END-IF
+         IF CT-BR-CLASS = "TrapDoorBlock"
+             MOVE 4 TO WS-CLIMB
+             MOVE 1 TO WS-PROPS-USED
+         END-IF
+*>       The bits of BSH-FLAGS by block: suppresses bounce (59 section 8.2, tag suppresses_bounce), resets a fall in the clip
+*>       (12.3, tag fall_damage_resetting), fence, wall or fence gate (30 part 8 section 14.1.3); suffocating needs the tag
+*>       causes_suffocation and a full cube (24 part 1 section 12), and ice is never a solid face for a flow (29a section 1.4).
+         MOVE 0 TO WS-SFLAGS WS-SUFFOCATE WS-ICE
+         MOVE "minecraft:suppresses_bounce" TO WS-TAG
+         CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         IF WS-HAS = 1
+             ADD BSH-FLAG-NO-BOUNCE TO WS-SFLAGS
+         END-IF
+         MOVE "minecraft:fall_damage_resetting" TO WS-TAG
+         CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         IF WS-HAS = 1
+             ADD BSH-FLAG-CLIP-RESET TO WS-SFLAGS
+         END-IF
+         MOVE "minecraft:fences" TO WS-TAG
+         CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         IF WS-HAS = 0
+             MOVE "minecraft:walls" TO WS-TAG
+             CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         END-IF
+         IF WS-HAS = 1 OR CT-BR-CLASS = "FenceGateBlock"
+             ADD BSH-FLAG-FENCE TO WS-SFLAGS
+         END-IF
+         MOVE "minecraft:causes_suffocation" TO WS-TAG
+         CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-ID WS-HAS
+         MOVE 0 TO WS-HITS
+         INSPECT CT-BR-FLAGS TALLYING WS-HITS FOR ALL "suffocating:never"
+         IF WS-HAS = 1 AND WS-HITS = 0
+             MOVE 1 TO WS-SUFFOCATE
+         END-IF
+         IF CT-BR-CLASS = "IceBlock"
+             MOVE 1 TO WS-ICE
+         END-IF
+         IF WS-PROPS-USED = 1 AND WS-LIQUID = 0 AND WS-WET = 0
+             CALL "BSH-PROPS-SPLIT" USING CT-BR-PROPS
+         END-IF
 *>       The push reaction (30 part 3 section 5.4), the block entity test and the unbreakable test (section 5.1 rules 7 and 5).
          CALL "BLOCKS-PUSH-OF" USING CT-BR-KEY CT-BR-PUSH WS-PUSH
          MOVE 0 TO WS-FLAGS
@@ -103,7 +228,82 @@
              COMPUTE WS-S = WS-FIRST + WS-IDX + 1
              MOVE WS-BOUNCE TO BSH-BOUNCE(WS-S)
              MOVE WS-PUSH TO BSH-PUSH(WS-S)
-             MOVE WS-FLAGS TO BSH-FLAGS(WS-S)
+             MOVE WS-SLIP TO BSH-SLIP(WS-S)
+             MOVE WS-SPEED TO BSH-SPEED(WS-S)
+             MOVE WS-JUMP TO BSH-JUMP(WS-S)
+             MOVE WS-INSIDE TO BSH-INSIDE(WS-S)
+             MOVE WS-STEP TO BSH-STEP(WS-S)
+             MOVE WS-FALL TO BSH-FALL(WS-S)
+             MOVE WS-CLIMB TO BSH-CLIMB(WS-S)
+             IF WS-CTX > 0
+                 MOVE WS-CTX TO BSH-CTX(WS-S)
+             END-IF
+             COMPUTE BSH-FLAGS(WS-S) = WS-FLAGS + WS-SFLAGS
+*>           By state: a full cube suffocates when the block does and is solid for a flow unless it is ice; an empty collision
+*>           shape is geyser-passable (31 part 8 section 9.5: air, the water block, an empty collision shape).
+             IF BSH-COLL(WS-S) = 1
+                 IF WS-SUFFOCATE = 1
+                     ADD BSH-FLAG-SUFFOCATE TO BSH-FLAGS(WS-S)
+                 END-IF
+                 IF WS-ICE = 0
+                     ADD BSH-FLAG-FLOW-SOLID TO BSH-FLAGS(WS-S)
+                 END-IF
+             END-IF
+             IF BSH-N(BSH-COLL(WS-S) + 1) = 0
+                 ADD BSH-FLAG-GEYSER-PASS TO BSH-FLAGS(WS-S)
+             END-IF
+             IF WS-PROPS-USED = 1
+                 CALL "BSH-PROPS-PICK" USING WS-IDX
+                 EVALUATE WS-BARE
+                     WHEN "bubble_column"
+*>                       59 section 10.2: the drag property is the column that pulls down.
+                         MOVE "drag" TO WS-NAME
+                         CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                         MOVE 5 TO BSH-INSIDE(WS-S)
+                         IF WS-VALUE = "true"
+                             MOVE 6 TO BSH-INSIDE(WS-S)
+                         END-IF
+                     WHEN "pointed_dripstone"
+*>                       59 section 12.4: the upward tip.
+                         MOVE "thickness" TO WS-NAME
+                         CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                         IF WS-VALUE = "tip"
+                             MOVE "vertical_direction" TO WS-NAME
+                             CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                             IF WS-VALUE = "up"
+                                 MOVE 5 TO BSH-FALL(WS-S)
+                             END-IF
+                         END-IF
+                     WHEN "potent_sulfur"
+*>                       31 part 8 section 9.6: the erupting and the continuous state launch.
+                         MOVE "potent_sulfur_state" TO WS-NAME
+                         CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                         IF WS-VALUE = "erupting" OR WS-VALUE = "continuous"
+                             ADD BSH-FLAG-GEYSER TO BSH-FLAGS(WS-S)
+                         END-IF
+                     WHEN OTHER
+*>                       The ladder and the trapdoor (59 section 7.3): the facing, and a trapdoor climbs only while open.
+                         MOVE "facing" TO WS-NAME
+                         CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                         EVALUATE WS-VALUE
+                             WHEN "north"
+                                 MOVE 1 TO BSH-FACING(WS-S)
+                             WHEN "south"
+                                 MOVE 2 TO BSH-FACING(WS-S)
+                             WHEN "west"
+                                 MOVE 3 TO BSH-FACING(WS-S)
+                             WHEN "east"
+                                 MOVE 4 TO BSH-FACING(WS-S)
+                         END-EVALUATE
+                         IF WS-CLIMB = 4
+                             MOVE "open" TO WS-NAME
+                             CALL "BSH-PROP-VALUE" USING WS-NAME WS-VALUE
+                             IF WS-VALUE NOT = "true"
+                                 MOVE 0 TO BSH-CLIMB(WS-S)
+                             END-IF
+                         END-IF
+                 END-EVALUATE
+             END-IF
              MOVE WS-FLUID TO BSH-FLUID(WS-S)
              IF WS-LIQUID = 1
                  CALL "BSH-PROPS-PICK" USING WS-IDX
