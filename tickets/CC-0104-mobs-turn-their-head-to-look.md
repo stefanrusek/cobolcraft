@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0104
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -56,3 +56,7 @@ A mob of a standard world turns its head towards a player or a point it looks at
 > Scope of the change (core/src/mob-look.cob, its header): the default rule for every standard mob but the 37 types with a control of their own, a move control that writes the body yaw (44-8 Open question 26) or facing code of their own (villager, wandering trader), which keep the one yaw. A look goal runs only while the standard step (core/src/stdmobs.cob) takes its stroll branch; the stroll in progress stands for "the navigation is not done". Not carried: the pitch of the look control, case 3 of 15.11.2 (a mob that carries a mob), the head yaw of the constructor (taken as 0), the distance from the mob's eye (the two positions are compared), the targeting conditions of 18 section 4.3 beyond "alive, same dimension", the look goals of brain mobs, of the fox and the panda, of the look at other mobs, and of zombified piglin and skeleton horse (their goal lists are marked inferred in the extraction from documents 20 and 21).
 >
 > Chosen values, not from the documents: the draws are RNG-HASH of the entity id, the world's tick count and a number per draw (31 to 35), the core having no random source per entity.
+>
+> Tests: core/tests/test_mob_look.cob (30 cases; the first 20 failed to link before the code, 10 were added after it). No existing core test or fixture changed. The client tests that join the real core (33 programs) passed unchanged after the core change. The frame measurement is in CC-0105.
+>
+> Proof, 2026-12-02: core and client lint exit 0; `make cover-changed SINCE=origin/main JOBS=3` passed 133690, failed 0, 0 uncovered changed lines.
