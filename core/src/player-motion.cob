@@ -5,6 +5,10 @@
 *>     no moving-block program, and a collision context of an entity that does not descend (feet height 0; the caller sets it).
 *>   PLAYER-MOTION-CELL USING handle (the dimension row), block x, y, z (BINARY-LONG), state out, loaded out: the state of a world cell
 *>     and loaded 1; a cell of a chunk that is not in the cache answers state 0 and loaded 0, and nothing is generated.
+*>   PLAYER-MOTION-RECORD USING block entity index (BINARY-LONG), MV-RECORD out (CTMOVING.cpy), found out (BINARY-LONG): the moving block
+*>     record of a block entity (contracts/moving-blocks.md section 1). A moving piston (block entity type 11, 30 part 3 section 1) gives
+*>     the record of BE-MOVING-RECORD; a shulker box (type 24, 31 part 1 section 3.1) gives the lid's record with the box's state and its
+*>     facing. Any other index, type or unused entry answers found 0 and an empty record.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-MOTION-WORLD.
@@ -57,3 +61,41 @@
      END-IF
      GOBACK.
  END PROGRAM PLAYER-MOTION-CELL.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MOTION-RECORD.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY BESTATE.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-FACING              BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-INDEX                BINARY-LONG.
+ COPY CTMOVING.
+ 01 L-FOUND                BINARY-LONG.
+ PROCEDURE DIVISION USING L-INDEX MV-RECORD L-FOUND.
+     MOVE 0 TO L-FOUND
+     INITIALIZE MV-RECORD
+     IF L-INDEX < 1 OR L-INDEX > 512
+         GOBACK
+     END-IF
+     IF BE-USED(L-INDEX) NOT = 1
+         GOBACK
+     END-IF
+     EVALUATE BE-TYPE(L-INDEX)
+         WHEN 11
+             MOVE MV-KIND-PISTON TO WS-KIND
+             CALL "BE-MOVING-RECORD" USING L-INDEX WS-KIND MV-RECORD
+             MOVE 1 TO L-FOUND
+         WHEN 24
+             MOVE MV-KIND-SHULKER TO WS-KIND
+             CALL "BE-MOVING-RECORD" USING L-INDEX WS-KIND MV-RECORD
+             CALL "WORLD-GET-BLOCK" USING MV-HANDLE MV-X MV-Y MV-Z WS-STATE
+             CALL "PST-FACING-OF" USING WS-STATE WS-FACING
+             MOVE WS-STATE TO MV-STATE
+             MOVE WS-FACING TO MV-FACING
+             MOVE 1 TO L-FOUND
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM PLAYER-MOTION-RECORD.
