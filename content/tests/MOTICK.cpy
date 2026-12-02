@@ -25,6 +25,13 @@
      MOVE "minecraft:causes_suffocation" TO WS-TAG
      MOVE "stone" TO WS-KEY
      CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:climbable" TO WS-TAG
+     MOVE "ladder" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "vine" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "scaffolding" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
      CALL "BSH-BUILD"
      MOVE SPACES TO WS-PROPS
      MOVE "stone" TO WS-KEY

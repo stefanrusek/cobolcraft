@@ -916,6 +916,53 @@
  END PROGRAM MOTION-JUMP.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-CLIMBABLE.
+*> USING the motion state, the world access, climbable out (BINARY-LONG): on a climbable (59 section 7.3): 0 for a spectator and
+*> for a flying Player; else by the state of the one cell that holds the feet position (BSH-CLIMB): 1 a state of the tag
+*> climbable, 2 scaffolding, 1 a ladder, 1 an open trapdoor when the cell directly below holds a ladder of the same facing.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-BELOW               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-CLIMB                BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-CLIMB.
+     MOVE 0 TO L-CLIMB
+     IF MO-SPECTATOR = 1 OR MO-FLYING = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-X = FUNCTION INTEGER(MO-X)
+     COMPUTE WS-Y = FUNCTION INTEGER(MO-Y)
+     COMPUTE WS-Z = FUNCTION INTEGER(MO-Z)
+     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+     IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+         EVALUATE BSH-CLIMB(WS-STATE + 1)
+             WHEN 1
+             WHEN 3
+                 MOVE 1 TO L-CLIMB
+             WHEN 2
+                 MOVE 2 TO L-CLIMB
+             WHEN 4
+                 SUBTRACT 1 FROM WS-Y
+                 CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-BELOW WS-LOADED
+                 IF WS-BELOW > 0 AND WS-BELOW < BSH-MAX-STATES
+                     IF BSH-CLIMB(WS-BELOW + 1) = 3 AND BSH-FACING(WS-BELOW + 1) = BSH-FACING(WS-STATE + 1)
+                         MOVE 1 TO L-CLIMB
+                     END-IF
+                 END-IF
+         END-EVALUATE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-CLIMBABLE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-FLUID-FALL.
 *> USING the motion state, the effective gravity (FLOAT-LONG), falling (BINARY-LONG, 1 when MO-VY was not above 0 at the entry of the
 *> travel): the fluid falling adjustment of 59 section 7.4 step 8 on MO-VY: nothing with gravity 0 or while sprinting; falling and
@@ -962,6 +1009,7 @@
  01 WS-G                   FLOAT-LONG.
  01 WS-FALLING             BINARY-LONG.
  01 WS-START-Y             FLOAT-LONG.
+ 01 WS-CLIMB               BINARY-LONG.
  01 WS-VECTOR.
     05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
  01 WS-KIND                BINARY-LONG VALUE 0.
@@ -1028,6 +1076,13 @@
      MOVE MO-VY TO WS-V(2)
      MOVE MO-VZ TO WS-V(3)
      CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+*>   Step 6.
+     IF MO-HCOLL = 1
+         CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+         IF WS-CLIMB > 0
+             MOVE 0.2 TO MO-VY
+         END-IF
+     END-IF
 *>   Steps 7 and 8.
      MOVE 0.8 TO WS-D
      MOVE WS-D TO WS-F
@@ -1227,6 +1282,8 @@
  01 WS-G                   FLOAT-LONG.
  01 WS-SIX-TENTHS          FLOAT-LONG VALUE 0.6.
  01 WS-REMEMBERED          FLOAT-LONG.
+ 01 WS-CLIMB               BINARY-LONG.
+ 01 WS-CLIMB-SIDE          FLOAT-LONG VALUE 0.15000000596046448.
  01 WS-WHICH               BINARY-LONG VALUE 0.
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
@@ -1308,13 +1365,30 @@
          END-IF
      END-IF
      CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+*>   Step 3: the climbing clamp (section 7.3).
+     CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+     IF WS-CLIMB > 0
+         MOVE 0 TO MO-FALL-DISTANCE
+         COMPUTE MO-VX = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VX))
+         COMPUTE MO-VZ = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VZ))
+         COMPUTE MO-VY = FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VY)
+         IF MO-VY < 0 AND MO-SHIFT = 1 AND WS-CLIMB NOT = 2
+             MOVE 0 TO MO-VY
+         END-IF
+     END-IF
 *>   Step 4.
      MOVE MO-VX TO WS-V(1)
      MOVE MO-VY TO WS-V(2)
      MOVE MO-VZ TO WS-V(3)
      CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
-*>   Step 6.
+*>   Steps 5 and 6: the working value takes the climb-up 0.2, the stored MO-VY (read by MOTION-GRAVITY) does not.
      MOVE MO-VY TO WS-W
+     IF MO-HCOLL = 1 OR MO-JUMPING = 1
+         CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+         IF WS-CLIMB > 0
+             MOVE 0.2 TO WS-W
+         END-IF
+     END-IF
      IF MO-LEVITATION >= 0
          COMPUTE WS-W = WS-W + (0.05 * (MO-LEVITATION + 1) - WS-W) * 0.2
      ELSE
