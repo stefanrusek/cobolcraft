@@ -15,6 +15,7 @@
  01 WS-SENT                BINARY-LONG.
  PROCEDURE DIVISION.
      PERFORM START-PLAY
+     MOVE 1 TO CL-FOV-EFFECT
      MOVE "contract/fixtures/wire/play-s2c-41-player-abilities-creative.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "TEST-SERVER-READ-HEX" USING WS-SERVER WS-TEXT WS-THRESHOLD
@@ -114,6 +115,10 @@
      MOVE 1.0888892 TO WS-WANT
      COMPUTE WS-GOT = PL-Z - WS-PREV-Z
      PERFORM NEAR
+     MOVE "acceptance US1-11: Then the field of view modifier is 1.265 (53 section 8.1: 1.1 flying x (0.13 / 0.1 + 1) / 2)" TO TL-CASE
+     MOVE 1.265 TO WS-WANT
+     MOVE PL-FOV-MOD TO WS-GOT
+     PERFORM NEAR5
      PERFORM KEY-UP
      MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
      PERFORM KEY-UP
@@ -188,6 +193,16 @@
      MOVE SPACES TO TL-OBSERVED
      STRING FUNCTION CHAR(PL-FLYING + 49) " " WS-TEXT(1:20) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The field of view follows the movement speed attribute, not the sprint flag (research R19; 53 sections 8.1 and 8.2): with the
+*>   attribute at 0.15, not sprinting and not flying, the target is (0.15 / 0.1 + 1) / 2 = 1.25 and a tick moves half the way from 1.
+     MOVE 0 TO PL-FLYING PL-SPRINTING
+     MOVE 0.15 TO PL-ATTR-SPEED
+     MOVE 1 TO PL-FOV-MOD
+     CALL "PHYS-FOV" USING CLIENT-STATE
+     MOVE "edge case field of view: Given the movement speed attribute 0.15 without a sprint, When a tick runs, Then the modifier is 1.125" TO TL-CASE
+     MOVE 1.125 TO WS-WANT
+     MOVE PL-FOV-MOD TO WS-GOT
+     PERFORM NEAR
      STOP RUN.
 
 *> WS-N laps of five ticks, each from z 0.5 (the test world is one chunk wide; the velocity is not touched).

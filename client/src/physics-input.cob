@@ -17,7 +17,7 @@
 *>     above 0 sprints, else sets it to the window of 7 ticks; the sprint key held sprints), then the stop (5.3: not swimming, when
 *>     sprinting is not possible, without a forward impulse, or at a horizontal collision that is not minor, both flags of the
 *>     last move; swimming, when not possible, out of water, or without a forward impulse off the ground with shift up). The keys
-*>     become the old keys PL-OLD-FWD and PL-OLD-SHIFT. Player Command goes out with the position (CLP-MOVE-SEND).
+*>     become the old keys PL-OLD-FWD and PL-OLD-SHIFT; the movement speed attribute PL-ATTR-SPEED takes the sprint state. Player Command goes out with the position (CLP-MOVE-SEND).
 *>   PHYS-FLY-TOGGLE USING CLIENT-STATE, jump (the key of the tick), the world access: the flight toggle of 59 section 7.8
 *>     (step 17), only with mayfly. A spectator who is not flying flies at once. Otherwise, on a rising edge of jump (PL-OLD-JUMP 0):
 *>     with the counter PL-FLY-TRIG 0 it becomes 7; else, not swimming, the flying flag is toggled, a Player now flying on the
@@ -114,6 +114,7 @@
  01 WS-SLOW                BINARY-LONG.
  01 WS-WINDOW              BINARY-LONG VALUE 7.
  01 WS-BLINDNESS           BINARY-LONG VALUE 14.
+ 01 WS-F                   FLOAT-SHORT.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-MX                   BINARY-LONG.
@@ -187,6 +188,12 @@
              END-IF
          END-IF
      END-IF
+*>   The sprint modifier is on the movement speed attribute at once (5.3): every tick has the attribute of its sprint state.
+     MOVE 0.1 TO WS-F
+     IF PL-SPRINTING = 1
+         MOVE 0.13000001 TO WS-F
+     END-IF
+     MOVE WS-F TO PL-ATTR-SPEED
      MOVE WS-FWD TO PL-OLD-FWD
      MOVE L-SHIFT TO PL-OLD-SHIFT
      GOBACK.

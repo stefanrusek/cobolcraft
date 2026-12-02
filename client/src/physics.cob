@@ -357,20 +357,19 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-FOV.
-*> USING CLIENT-STATE: the field of view modifier of a client tick (docs/protocol/53 section 8): the speed ratio is 1.3 while sprinting, the factor
-*> (ratio + 1) / 2 (1.15), times 1.1 while flying, mixed with 1 by the fovEffectScale (CL-FOV-EFFECT), then half the gap a tick,
-*> clamped to 0.1 .. 1.5. The first tick takes the target.
+*> USING CLIENT-STATE: the field of view modifier of a client tick (docs/protocol/53 section 8): the speed ratio is the movement speed
+*> attribute of the motion state (PL-ATTR-SPEED: 0.1, 0.13 while sprinting) over the walking speed 0.1, the factor (ratio + 1) / 2,
+*> times 1.1 while flying, mixed with 1 by the fovEffectScale (CL-FOV-EFFECT), then half the gap a tick, clamped to 0.1 .. 1.5.
+*> The first tick takes the target.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-F                   FLOAT-LONG.
  01 WS-RATIO               FLOAT-LONG.
+ 01 WS-WALK                FLOAT-LONG VALUE 0.1.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
-     MOVE 1 TO WS-RATIO
-     IF PL-SPRINTING = 1
-         MOVE 1.3 TO WS-RATIO
-     END-IF
+     COMPUTE WS-RATIO = PL-ATTR-SPEED / WS-WALK
      COMPUTE WS-F = (WS-RATIO + 1) / 2
      IF PL-FLYING = 1
          COMPUTE WS-F = WS-F * 1.1
