@@ -85,3 +85,51 @@
      END-IF
      GOBACK.
  END PROGRAM TEST-STATE-OF.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-TAG-NEED.
+*> USING block tag key (PIC X(112)), block key (PIC X(40)): makes the block a member of the block tag of the open content set. A
+*> block the tag holds changes nothing; else the tag is bound again through TAG-PUT with its members and the block. A tag that
+*> cannot be set (unknown block key, more than 4095 members, a full tag table) prints "TEST tag need <tag> <key> FAIL ...".
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CONTENT.
+ 01 WS-REGISTRY            PIC X(48).
+ 01 WS-KEY                 PIC X(112).
+ 01 WS-ID                  BINARY-LONG.
+ 01 WS-ROW                 PIC X(819).
+ 01 WS-STATUS              BINARY-LONG.
+ 01 WS-HAS                 BINARY-LONG.
+ 01 WS-COUNT               BINARY-LONG.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 4095.
+ 01 WS-IDS-TABLE.
+    05 WS-IDS              BINARY-LONG OCCURS 4096 TIMES.
+ LINKAGE SECTION.
+ 01 L-TAG                  PIC X(112).
+ 01 L-KEY                  PIC X(40).
+ PROCEDURE DIVISION USING L-TAG L-KEY.
+     MOVE "block" TO WS-REGISTRY
+     MOVE L-KEY TO WS-KEY
+     CALL "CONTENT-BLOCK-BY-KEY" USING WS-KEY WS-ID WS-ROW WS-STATUS
+     IF WS-STATUS NOT = CT-OK
+         DISPLAY "TEST tag need " FUNCTION TRIM(L-TAG) " " FUNCTION TRIM(L-KEY)
+                 " FAIL expected=a block of the open content set observed=unknown key " FUNCTION TRIM(L-KEY)
+         GOBACK
+     END-IF
+     CALL "CONTENT-TAG-HAS" USING WS-REGISTRY L-TAG WS-ID WS-HAS
+     IF WS-HAS = 1
+         GOBACK
+     END-IF
+     MOVE 0 TO WS-COUNT
+     CALL "CONTENT-TAG-MEMBERS" USING WS-REGISTRY L-TAG WS-COUNT WS-IDS-TABLE WS-CAPACITY WS-STATUS
+     IF WS-STATUS = CT-OK OR WS-STATUS = CT-NOT-FOUND
+         ADD 1 TO WS-COUNT
+         MOVE WS-ID TO WS-IDS(WS-COUNT)
+         CALL "TAG-PUT" USING WS-REGISTRY L-TAG WS-COUNT WS-IDS-TABLE WS-STATUS
+     END-IF
+     IF WS-STATUS NOT = CT-OK
+         DISPLAY "TEST tag need " FUNCTION TRIM(L-TAG) " " FUNCTION TRIM(L-KEY)
+                 " FAIL expected=the tag set observed=status " WS-STATUS
+     END-IF
+     GOBACK.
+ END PROGRAM TEST-TAG-NEED.
