@@ -8,7 +8,7 @@
 *> Entry points:
 *>   BOUNCE-OF-KEY USING key (PIC X(48), with or without minecraft:), restitution out (FLOAT-LONG)
 *>   FALL-ON-KEY USING key (PIC X(48)), distance factor out, damage multiplier out (FLOAT-LONG)
-*>   LV-RESTITUTE USING vy (the velocity of the move, before the collision), moved y (the collided distance), restitution (block value), suppress (BINARY-LONG, 1 for a sneaking
+*>   LV-RESTITUTE (content/src/motion-move.cob since feature 003) USING vy (the velocity of the move, before the collision), moved y (the collided distance), restitution (block value), suppress (BINARY-LONG, 1 for a sneaking
 *>     player), vy out: the vertical velocity of a living entity after a downward collision
 *>   FALL-LANDING-RULE USING dim, feet x, y, z (FLOAT-LONG), distance factor out, damage multiplier out: FALL-ON-KEY of the block 0.2 below the feet (getOnPosLegacy)
 *>   MOB-LAND-BOUNCE USING dim, x, y (the feet on top of the floor), z, vy (in: before the collision, out: after), moved y, legacy flag: a mob's landing
@@ -88,27 +88,6 @@
      END-EVALUATE
      GOBACK.
  END PROGRAM FALL-ON-KEY.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. LV-RESTITUTE.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-RATIO               FLOAT-LONG.
- LINKAGE SECTION.
- 01 L-VY                   FLOAT-LONG.
- 01 L-MOVED                FLOAT-LONG.
- 01 L-BLOCK                FLOAT-LONG.
- 01 L-SUPPRESS             BINARY-LONG.
- 01 L-RESULT               FLOAT-LONG.
- PROCEDURE DIVISION USING L-VY L-MOVED L-BLOCK L-SUPPRESS L-RESULT.
-     MOVE 0 TO L-RESULT
-*>   No bounce for a slow landing (the downward speed not above the gravity 0.08), a sneaking player or a block without restitution.
-     IF L-SUPPRESS = 0 AND L-BLOCK > 0 AND 0 - L-VY > 0.08
-         COMPUTE WS-RATIO = L-MOVED / L-VY
-         COMPUTE L-RESULT = (WS-RATIO * 0.08 - L-VY) * (1 + WS-RATIO * (0.98 - 1)) * L-BLOCK
-     END-IF
-     GOBACK.
- END PROGRAM LV-RESTITUTE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOB-LAND-BOUNCE.
