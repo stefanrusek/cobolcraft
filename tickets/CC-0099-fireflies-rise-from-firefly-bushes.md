@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0099
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -48,3 +48,11 @@ A firefly bush in the dark gives off fireflies: small lights that fade in, hover
 ## Notes
 > [!NOTE]
 > Survey of 2026-12-01 (branch 012-lane-particles, e8f24e1b), read from the code: the library programs `P4-FIREFLY-ARGS`, `P4-FIREFLY-NEW`, `P4-FIREFLY-LIGHT`, `P4-FIREFLY-TICK` (`client/src/particles-42-4-d.cob`) and `P6-C-FIREFLY-BUSH` (`client/src/particles-42-6-c.cob`) exist and are not called by the live client; `PARTICLE-CLASS` (`client/src/particles-live.cob`) has no row for type 126; `ANIMATE-TICK` (`client/src/particles-leaves.cob`) runs the block step of leaves only.
+>
+> Built 2026-12-01 (branch 012-lane-particles, 0f71010e): class 10 in `PARTICLE-CLASS` (the class column is two digits now), `PARTICLE-SPAWN`, `PARTICLES-TICK` and `PARTICLES-MESH` branches (`client/src/particles-live.cob`); `LEVEL-RAW-BRIGHTNESS`, `FIREFLY-BUSH-ID`, `FIREFLY-ANIMATE`, `FIREFLY-IN-AIR` (`client/src/particles-firefly.cob`); `ANIMATE-TICK` (`client/src/particles-leaves.cob`) calls `FIREFLY-ANIMATE` for a firefly bush cell. Test: `client/tests/acc_cc0099_fireflies.cob` (red passed 13 failed 12, green passed 26 failed 0). `client/tests/test_particles_live.cob` and `client/tests/test_particles_atlas.cob`: the count of wired types with a sprite rose from 20 to 21 (atlas 16 x 336; 32 x 344 with 22 sprites).
+>
+> Chosen values: sky_light_level is 4 + 11 f, f the day track's ramp from 1 (tick 133 to 11867) to 0 (tick 13670 to 22330), with the rain blend of alpha 0.3125 and the thunder blend of alpha 0.52734375 towards 4; the sky darkness of a clear night is 11, so a bush under the open sky gives fireflies from tick 12195. The time is the client's time of day, the rain and thunder levels the client's; the docs do not name the client level for this (CC-0116). The fireflies go through the normal particle entry (the Particles option and the 32-block distance from the camera decide). The tick takes four draws every tick. Air is state 0 (also a cell without a chunk) and the blocks air, cave_air and void_air.
+>
+> Not done: the sound part of the block step (`FIREFLY_BUSH_IDLE`) is not played; the translucent layer split and the view-frustum cull are not applied to particles.
+>
+> Proof 2026-12-02: `make cover-changed SINCE=bee8b779 JOBS=3`: passed 133773 failed 0; coverage 1004 objects, 0 uncovered changed lines. Picture: a scripted run at night with twelve firefly bushes.

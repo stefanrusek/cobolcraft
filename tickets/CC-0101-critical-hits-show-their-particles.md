@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0101
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -45,3 +45,5 @@ When a player lands a critical hit, crit particles burst from the target over th
 > Survey of 2026-12-01 (branch 012-lane-particles, 42d31d70), read from the code: the core computes the critical hit (`COMBAT-ATTACK` in `core/src/combat.cob`) and sends no Animate packet; the client has no reader for packet 0x02 (`client/src/proto-packet.cob`); `crit` and `enchanted_hit` are wired in `PARTICLE-CLASS`; the tracking emitter exists as library programs (`PENG-EMITTER-NEW`, `PENG-EMITTER-TICK` in `client/src/particles-42-1.cob`). The server side of the two effects was added to the docs in 189228d4 (17 section 4.2a).
 >
 > Built 2026-12-01 (branch 012-lane-particles): `ATTACK-ANIMATE` (`core/src/attack-fx.cob`), called by `COMBAT-ATTACK`; `ANIMATE-READ`, `TRACK-EMITTER-NEW`, `TRACK-EMITTERS-TICK` (`client/src/particles-track.cob`), the emitters in `PT-STORE` (`client/copy/CLPSTORE.cpy`, 64 at most), ticked by `PARTICLES-TICK` before the add queue is drained. Tests: `core/tests/test_attack_fx.cob`, `client/tests/test_particles_track.cob`, `client/tests/acc_cc0100_attack_particles.cob`. A mob that lost no health and is still there gets no effect. The acceptance test puts the player in survival for the critical hit (CC-0114). The magic critical hit has no acceptance test through a hosted world (CC-0115): the core test holds the Animate with action 2 and the client test the `enchanted_hit` emitter. Animate action 0 (wake up) is not read.
+>
+> Proof 2026-12-02: `make cover-changed SINCE=bee8b779 JOBS=3`: passed 133773 failed 0; coverage 1004 objects, 0 uncovered changed lines.

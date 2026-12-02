@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0102
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -44,3 +44,9 @@ When a creeper, a primed TNT or an end crystal explodes, the player sees the exp
 - None open.
 
 ## Notes
+> [!NOTE]
+> Built 2026-12-01 (branch 012-lane-particles, 42d31d70). Core: `EXPLODE-BUILD` (`core/src/explode.cob`) sends `explosion` (30) when the radius is below 2 or the blocks are kept, else `explosion_emitter` (29), with the list poof (scaling 0.5, speed 1.0, weight 1) and smoke (scaling 1.0, speed 1.0, weight 1); a wind charge burst sends `gust_emitter_small` below radius 2, else `gust_emitter_large`, and an empty list. Client: `EXPLODE-PARTICLES-READ`, `PARTICLE-ADD`, `EXPLOSION-TICK` (`client/src/particles-explode.cob`), the tracker's record `PX-STORE` (`client/copy/CLPSTORE.cpy`: 64 explosions between two ticks, the first 8 entries of a list); the seed is class 9 in the engine's NO_RENDER group. `CC_ATTACK_AT_FRAME` (`STARTUP-ATTACK`, `client/src/screenshot.cob`) gives a screenshot run one attack click. Tests: `core/tests/test_explode_particles.cob`, `client/tests/acc_cc0102_explosion_particles.cob`, `client/tests/test_explosion_tracker.cob`, `client/tests/test_startup_attack.cob`, `client/tests/test_args.cob`.
+>
+> Not done: the explosion sound of the packet is read and not played; the options of a list entry's particle are read and not kept; the gust emitter particles of a wind charge burst have no class in `PARTICLE-CLASS` and are not drawn. Findings: CC-0110, CC-0111, CC-0112, CC-0113.
+>
+> Proof 2026-12-02: `make cover-changed SINCE=bee8b779 JOBS=3`: passed 133773 failed 0; coverage 1004 objects, 0 uncovered changed lines.

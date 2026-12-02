@@ -161,7 +161,7 @@ def changed_packages(changed):
 
 def gcov_output(package_dir, obj):
     completed = subprocess.run(
-        ["gcov", "-t", "-o", obj, obj], cwd=package_dir, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
+        ["gcov", "-t", "-o", obj, obj], cwd=package_dir, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace"
     )
     return completed.stdout
 
