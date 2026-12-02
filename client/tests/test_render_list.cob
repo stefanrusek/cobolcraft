@@ -228,7 +228,8 @@
      END-PERFORM
      MOVE 1 TO WS-T(1) WS-T(6) WS-T(11) WS-T(16)
      COMPUTE WS-T(13) = WR-CX(WS-ROW) * 16 - PL-X
-     COMPUTE WS-T(14) = WS-SECTION-Y - PL-Y - 1.6
+*>   The eye is 1.62 above the feet (standin-content section 3).
+     COMPUTE WS-T(14) = WS-SECTION-Y - PL-Y - 1.62
      COMPUTE WS-T(15) = WR-CZ(WS-ROW) * 16 - PL-Z
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
          MOVE RL-PROJ(WS-I) TO WS-P(WS-I)

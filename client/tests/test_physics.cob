@@ -46,7 +46,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE SCR-WORLD TO SM-SCREEN
 
-*>   A ceiling at y = 12 above the Player (head at 11.75): a jump rises only 0.25.
+*>   A ceiling at y = 12 above the Player (head at 11.8, the standard box 0.6 x 1.8 of standin-content section 3): a jump rises only 0.2.
      MOVE 0 TO WS-X WS-Z
      MOVE 12 TO WS-Y
      CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
@@ -55,16 +55,16 @@
      MOVE PL-Y TO WS-PEAK
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
-     MOVE "physics a jump under a ceiling stops with the head against it (feet 12 - 1.75), then "
+     MOVE "physics a jump under a ceiling stops with the head against it (feet 12 - 1.8), then "
          & "the Player falls back to the floor" TO TL-CASE
      COMPUTE WS-EDIT ROUNDED = WS-PEAK
      MOVE SPACES TO TL-OBSERVED
      STRING FUNCTION TRIM(WS-EDIT) " " DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     MOVE "10.2500 0.5000/10.0000/0.5000" TO TL-EXPECTED
+     MOVE "10.2000 0.5000/10.0000/0.5000" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   A wall at x = -2: walking -X (yaw 90 faces -X) stops at -2 + 1 + 0.35.
+*>   A wall at x = -2: walking -X (yaw 90 faces -X) stops at -2 + 1 + 0.3.
      MOVE 0 TO WS-STATE
      CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
      MOVE 2 TO WS-STATE
@@ -77,8 +77,8 @@
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
-     MOVE "physics walking -X into a wall stops the box at its face (x -1 + 0.35)" TO TL-CASE
-     MOVE "-0.6500/10.0000/0.5000" TO TL-EXPECTED
+     MOVE "physics walking -X into a wall stops the box at its face (x -1 + 0.3)" TO TL-CASE
+     MOVE "-0.7000/10.0000/0.5000" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

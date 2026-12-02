@@ -211,36 +211,36 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
 
-*>   A ledge: pushing +X (yaw 270) into the stone at x 4 from y 9.4: blocked at x 3.65, then a free box 0.6 higher sets 0.3.
-     MOVE 3.64 TO PL-X
+*>   A ledge: pushing +X (yaw 270) into the stone at x 4 from y 9.4: blocked at x 3.7 (the box half width 0.3 of standin-content section 3), then a free box 0.6 higher sets 0.3.
+     MOVE 3.69 TO PL-X
      MOVE 0.5 TO PL-Z
      MOVE 9.4 TO PL-Y
      MOVE 0 TO PL-VY PL-VX PL-VZ PL-ON-GROUND
      MOVE 270 TO PL-YAW
      MOVE CC-KEY-W TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
-     MOVE "physics fluid against a ledge a Player in water hops out: stopped at x 3.65 with vertical speed 0.3" TO TL-CASE
+     MOVE "physics fluid against a ledge a Player in water hops out: stopped at x 3.7 with vertical speed 0.3" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
      COMPUTE WS-EDIT ROUNDED = PL-VY
      STRING FUNCTION TRIM(WS-EDIT) " " PL-COLLIDED DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     MOVE "0.3000 1 3.6500/9.4000/0.5000" TO TL-EXPECTED
+     MOVE "0.3000 1 3.7000/9.4000/0.5000" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE 0 TO PL-YAW
 
-*>   The same ledge to the south (yaw 0 faces +Z) from z 3.64: the stone at z 4 stops the Z move at 3.65 and the speed on that axis.
+*>   The same ledge to the south (yaw 0 faces +Z) from z 3.69: the stone at z 4 stops the Z move at 3.7 and the speed on that axis.
      MOVE 0.5 TO PL-X
-     MOVE 3.64 TO PL-Z
+     MOVE 3.69 TO PL-Z
      MOVE 9.4 TO PL-Y
      MOVE 0 TO PL-VY PL-VX PL-VZ PL-ON-GROUND
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
-     MOVE "physics fluid against a ledge to the south the Z move stops at 3.65 and its speed is 0 (a hop out: 0.3)" TO TL-CASE
+     MOVE "physics fluid against a ledge to the south the Z move stops at 3.7 and its speed is 0 (a hop out: 0.3)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
      COMPUTE WS-EDIT ROUNDED = PL-VZ
      STRING FUNCTION TRIM(WS-EDIT) " " PL-COLLIDED DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     MOVE "0.0000 1 0.5000/9.4000/3.6500" TO TL-EXPECTED
+     MOVE "0.0000 1 0.5000/9.4000/3.7000" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
 
