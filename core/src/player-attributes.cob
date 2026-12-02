@@ -71,7 +71,6 @@
  01 WS-BX                  BINARY-LONG.
  01 WS-BY                  BINARY-LONG.
  01 WS-BZ                  BINARY-LONG.
- 01 WS-CY                  BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
  01 WS-BLOCK               BINARY-LONG.
  01 WS-ON-BLOCK            BINARY-LONG.
