@@ -272,6 +272,8 @@
              CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
+*>           The block entity phase (59 section 2.1): the geyser launch.
+             CALL "PHYS-GEYSERS" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
              CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
          END-IF

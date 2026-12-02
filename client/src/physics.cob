@@ -101,6 +101,7 @@
      IF PL-GLIDING = 1
          CALL "PHYS-GLIDE" USING CLIENT-STATE
          IF PL-GLIDING = 1
+             CALL "MOTION-BLOCKS" USING PL-MOTION MW-WORLD
              MOVE 0 TO WS-SNEAK
              CALL "PHYS-POSE" USING CLIENT-STATE WS-SNEAK
              CALL "PHYS-FOV" USING CLIENT-STATE
@@ -126,6 +127,8 @@
      CALL "PHYS-MOVE-INPUT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
      CALL "MOTION-JUMP" USING PL-MOTION MW-WORLD
      CALL "MOTION-TRAVEL" USING PL-MOTION MW-WORLD
+*>   Step 28: the block effect pass (59 section 9): the step-on rule and the inside hooks over the tick's movement records.
+     CALL "MOTION-BLOCKS" USING PL-MOTION MW-WORLD
 *>   Landing (13 section 1.4): a flying Player that comes down onto the ground stops flying (a spectator
 *>   keeps flying) and Player Abilities is sent.
      IF PL-FLYING = 1 AND WS-WAS-GROUND = 0 AND PL-ON-GROUND = 1 AND PL-MODE NOT = 3
@@ -139,6 +142,59 @@
      CALL "PHYS-FOV" USING CLIENT-STATE
      GOBACK.
  END PROGRAM PHYS-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PHYS-GEYSERS.
+*> USING CLIENT-STATE: the launch entity ticker of the block entity phase for the local Player (31 part 8 section 9.6; 59 sections
+*> 2.1 and 10.5). The replica keeps no list of potent_sulfur blocks, and a launch box is one column wide and at most 24 cells high
+*> above its block, so the columns the Player's box overlaps are searched from 25 cells under the feet up to the top of the box:
+*> MOTION-GEYSER is called for every erupting or continuous potent_sulfur found (BSH-FLAG-GEYSER).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ COPY CTMWORLD.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-X0                  BINARY-LONG.
+ 01 WS-X1                  BINARY-LONG.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Z0                  BINARY-LONG.
+ 01 WS-Z1                  BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-SKY                 BINARY-LONG.
+ 01 WS-BLOCK               BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     IF BSH-READY = 0
+         GOBACK
+     END-IF
+     CALL "PHYS-BOX" USING CLIENT-STATE WS-HALF WS-HEIGHT
+     COMPUTE WS-X0 = FUNCTION INTEGER(PL-X - WS-HALF)
+     COMPUTE WS-X1 = FUNCTION INTEGER(PL-X + WS-HALF)
+     COMPUTE WS-Z0 = FUNCTION INTEGER(PL-Z - WS-HALF)
+     COMPUTE WS-Z1 = FUNCTION INTEGER(PL-Z + WS-HALF)
+     COMPUTE WS-Y0 = FUNCTION INTEGER(PL-Y) - 25
+     COMPUTE WS-Y1 = FUNCTION INTEGER(PL-Y + WS-HEIGHT)
+     PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1
+         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1
+             PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1
+                 CALL "WORLD-CELL" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE WS-SKY WS-BLOCK
+                 IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+                     IF FUNCTION MOD(FUNCTION INTEGER(BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-GEYSER), 2) = 1
+                         CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+                         CALL "MOTION-GEYSER" USING PL-MOTION MW-WORLD WS-X WS-Y WS-Z
+                     END-IF
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PHYS-GEYSERS.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-FOV.

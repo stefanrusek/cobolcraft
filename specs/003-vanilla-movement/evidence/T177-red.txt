@@ -1,0 +1,30 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_blocks client
+FAIL acceptance US1-15: Given a Player at rest on packed_ice, When forward is pressed, Then the first tick moves 0.02249 (59 4.2) expected=2249 observed=2924
+FAIL acceptance US1-15: Given a Player at rest on blue_ice, When forward is pressed, Then the first tick moves 0.02188 (59 4.2) expected=2188 observed=2845
+FAIL acceptance US1-15: Given a Player at rest on slime, When it walks, Then it moves as 59 10.3 lists: tick  2: z displacement expected=538550 observed=714420
+FAIL acceptance US1-15: Given a Player at rest on slime, When it walks, Then it moves as 59 10.3 lists: tick  3: z displacement expected=576411 observed=933535
+FAIL acceptance US1-15: Given a Player at rest on slime, When it walks, Then it moves as 59 10.3 lists: tick  4: z displacement expected=587868 observed=1093051
+FAIL acceptance US1-15: Given a Player falling beside a honey wall, Then it slides: -0.1274 a tick from tick 3 (59 10.4): tick  3: y displacement expected=-1274000 observed=-2305274
+FAIL acceptance US1-15: Given a Player falling beside a honey wall, Then it slides: -0.1274 a tick from tick 3 (59 10.4): tick  4: y displacement expected=-1274000 observed=-3043168
+FAIL acceptance US1-15: Given a Player in a cobweb, When it walks, Then it moves 0.0245 a tick (59 10.2): tick  2: z displacement expected=245000 observed=1515080
+FAIL acceptance US1-15: Given a Player in a cobweb, When it walks, Then it moves 0.0245 a tick (59 10.2): tick  3: z displacement expected=245000 observed=1807234
+FAIL acceptance US1-15: Given the Weaving effect, When it walks in the cobweb, Then it moves 0.049 a tick (44 x1 2.4): tick  2: z displacement expected=490000 observed=2053846
+FAIL acceptance US1-15: Given the Weaving effect, When it walks in the cobweb, Then it moves 0.049 a tick (44 x1 2.4): tick  3: z displacement expected=490000 observed=2101400
+FAIL acceptance US1-15: Given a Player in a sweet berry bush, When it walks, Then it moves 0.0784 a tick (59 10.2): tick  2: z displacement expected=784000 observed=1515080
+FAIL acceptance US1-15: Given a Player in a sweet berry bush, When it walks, Then it moves 0.0784 a tick (59 10.2): tick  3: z displacement expected=784000 observed=1807234
+FAIL acceptance US1-15: Given a Player in powder snow without boots, When it walks, Then it moves 0.0882 a tick (59 10.2): tick  2: z displacement expected=882000 observed=1969604
+FAIL acceptance US1-15: Given a Player in powder snow without boots, When it walks, Then it moves 0.0882 a tick (59 10.2): tick  3: z displacement expected=882000 observed=2349404
+FAIL acceptance US1-15: Given leather boots, When the Player stands on powder snow, Then it stays on top (59 10.6) expected=110000000 observed=107663680
+FAIL acceptance US1-15: Given a Player entering a bubble column up with vy -0.005, Then it moves as 59 10.2 lists: tick  2: y displacement expected=1710000 observed=-90000
+FAIL acceptance US1-15: Given a Player entering a bubble column up with vy -0.005, Then it moves as 59 10.2 lists: tick  3: y displacement expected=3118000 observed=-122000
+FAIL acceptance US1-15: Given a Player entering a bubble column up with vy -0.005, Then it moves as 59 10.2 lists: tick  4: y displacement expected=4244400 observed=-147600
+FAIL acceptance US1-15: Given a Player entering a bubble column up with vy -0.005, Then it moves as 59 10.2 lists: tick  5: y displacement expected=5145520 observed=-168080
+FAIL acceptance US1-15: Given a Player entering a bubble column down with vy -0.005, Then it moves as 59 10.2 lists: tick  2: y displacement expected=-990000 observed=-90000
+FAIL acceptance US1-15: Given a Player entering a bubble column down with vy -0.005, Then it moves as 59 10.2 lists: tick  3: y displacement expected=-1742000 observed=-122000
+FAIL acceptance US1-15: Given a Player entering a bubble column down with vy -0.005, Then it moves as 59 10.2 lists: tick  4: y displacement expected=-2343600 observed=-147600
+FAIL acceptance US1-15: Given a Player entering a bubble column down with vy -0.005, Then it moves as 59 10.2 lists: tick  5: y displacement expected=-2824880 observed=-168080
+FAIL acceptance US1-15: Given a Player in an erupting geyser column (h 3) with vy 0.195, Then it rises as 59 10.5 lists: tick  2: y displacement expected=3510000 observed=1510000
+FAIL acceptance US1-15: Given a Player in an erupting geyser column (h 3) with vy 0.195, Then it rises as 59 10.5 lists: tick  3: y displacement expected=4758000 observed=1158000
+FAIL acceptance US1-15: Given a Player in an erupting geyser column (h 3) with vy 0.195, Then it rises as 59 10.5 lists: tick  4: y displacement expected=5756400 observed=876400
+passed 40 failed 27
+exit status 1

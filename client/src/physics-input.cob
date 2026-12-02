@@ -72,6 +72,14 @@
  01 WS-ITEM                FLOAT-LONG VALUE 1.
  01 WS-SLOW                BINARY-LONG.
  01 WS-F                   FLOAT-SHORT.
+ 01 WS-WEAVING             BINARY-LONG VALUE 36.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-ROW                 PIC X(270).
+ 01 WS-VIEW REDEFINES WS-ROW.
+    05 FILLER              PIC X(4).
+    05 WS-R-KEY            PIC X(38).
+    05 FILLER              PIC X(228).
+ 01 WS-STATUS              BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-MX                   BINARY-LONG.
@@ -87,6 +95,20 @@
      MOVE 0.3 TO PL-ATTR-SNEAK
      MOVE -1 TO PL-JUMP-BOOST PL-LEVITATION
      MOVE 0 TO PL-FALL-MODE
+*>   Data-model section 5: leather boots in the feet slot of the inventory replica (59 section 10.6); the Weaving effect of the
+*>   effect list (mob effect 36; 44 part x1 section 2.4).
+     MOVE 0 TO PL-SNOW-BOOTS PL-WEAVING
+     IF IX-COUNT(4) > 0
+         CALL "CONTENT-ITEM-BY-ID" USING IX-ITEM(4) WS-ROW WS-STATUS
+         IF WS-STATUS = 0 AND WS-R-KEY = "leather_boots"
+             MOVE 1 TO PL-SNOW-BOOTS
+         END-IF
+     END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EF-COUNT
+         IF EF-ID(WS-I) = WS-WEAVING
+             MOVE 1 TO PL-WEAVING
+         END-IF
+     END-PERFORM
      MOVE PL-SNEAK-FLAG TO WS-SLOW
      CALL "MOTION-KEY-VECTOR" USING L-MX L-MZ WS-X WS-Z
      CALL "MOTION-MODIFY-INPUT" USING WS-X WS-Z WS-ITEM WS-SLOW PL-ATTR-SNEAK
