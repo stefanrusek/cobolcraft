@@ -260,7 +260,8 @@
      MOVE FUNCTION LENGTH(BSX-NOCLIP OF BSX-CONTEXT) TO TL-OBSERVED-N
      PERFORM ASSERT-NUMBER
      MOVE "contract CTMOTION motion state length" TO TL-CASE
-     MOVE 996 TO TL-EXPECTED-N
+*>   1000 bytes since MO-WEAVING (BINARY-LONG) joined the effects (003 T161-T167).
+     MOVE 1000 TO TL-EXPECTED-N
      MOVE FUNCTION LENGTH(MO-STATE) TO TL-OBSERVED-N
      PERFORM ASSERT-NUMBER
      MOVE "contract CTMOTION group position, velocity, collided displacement, tick start: summed member lengths" TO TL-CASE
@@ -316,7 +317,8 @@
      MOVE FUNCTION LENGTH(MO-REC(1)) TO TL-OBSERVED-N
      PERFORM ASSERT-NUMBER
      MOVE "contract CTMOTION the items inside a group of the caller under its own names" TO TL-CASE
-     MOVE 996 TO TL-EXPECTED-N
+*>   1000 bytes since MO-WEAVING (BINARY-LONG) joined the effects (003 T161-T167).
+     MOVE 1000 TO TL-EXPECTED-N
      MOVE FUNCTION LENGTH(PR-OWN-MOTION) TO TL-OBSERVED-N
      PERFORM ASSERT-NUMBER
      MOVE "contract CTMWORLD world access length" TO TL-CASE
