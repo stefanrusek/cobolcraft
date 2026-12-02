@@ -353,8 +353,6 @@
        10 PL-XP-LEVEL        BINARY-LONG.    *> the player's experience level (Set Experience 05b 0x69)
        10 PL-XP-PROGRESS     FLOAT-LONG.     *> its progress 0 to 1 and the total points (002-lane-mobs2)
        10 PL-XP-TOTAL        BINARY-LONG.
-       10 PL-KB-X            FLOAT-LONG.     *> the horizontal push of an Explode packet's knockback, decaying each tick (physics.cob)
-       10 PL-KB-Z            FLOAT-LONG.
        10 BM-DATA            BINARY-LONG OCCURS 16 TIMES.  *> the data slots of the open menu (Container Set Data 0x13; 40-1 section 4.3)
 *>     The container screen's pointer (screens/pointer.cob; 40-1 section 5.5): the drag in progress (button, type 0 charitable, 1 greedy,
 *>     2 clone, the slots it has visited), the release the press already acted on, the last click (slot and time) for the double click.
@@ -699,6 +697,7 @@
 *>     5 water_movement_efficiency (37). Update Attributes replaces a listed row's base and modifiers (PLAY-ATTRIBUTES-READ); the
 *>     client adds and removes minecraft:sprinting on row 2 when PL-SPRINTING differs from PL-SPRINT-SEEN (PHYS-ATTRIBUTES).
        10 PL-SPRINT-SEEN     BINARY-LONG.
+       10 PL-INFO-MODE       BINARY-LONG.    *> the receiver's own game mode as Player Info Update last gave it (05a 0x47 UPDATE_GAME_MODE; 59 section 2.4)
        10 AM-ATTR OCCURS 5 TIMES.
           15 AM-BASE         FLOAT-LONG.
           15 AM-MOD-COUNT    BINARY-LONG.
@@ -1037,6 +1036,27 @@
           15 SB-STATUS       BINARY-LONG.
           15 SB-T            BINARY-LONG.
           15 SB-TOLD         BINARY-LONG.
+*>     The moving-block overlay (specs/003-vanilla-movement data-model section 6; contracts/moving-blocks.md section 1;
+*>     moving-blocks-client.cob): the records of the moving pistons and shulker lids of the replica, not drawn. MB-REC has the
+*>     members of CTMOVING.cpy in its order (a group move to and from MV-RECORD); MB-DEATH the lingering ticks of a finished
+*>     piston record (30 part 3 section 7.2).
+       10 MB-BLOCK OCCURS 256 TIMES.
+          15 MB-USED         BINARY-LONG.
+          15 MB-DEATH        BINARY-LONG.
+          15 MB-REC.
+             20 MB-KIND      BINARY-LONG.
+             20 MB-HANDLE    BINARY-LONG.
+             20 MB-X         BINARY-LONG.
+             20 MB-Y         BINARY-LONG.
+             20 MB-Z         BINARY-LONG.
+             20 MB-MOVED     BINARY-LONG.
+             20 MB-FACING    BINARY-LONG.
+             20 MB-EXTENDING BINARY-LONG.
+             20 MB-SOURCE    BINARY-LONG.
+             20 MB-PROGRESS  FLOAT-SHORT.
+             20 MB-PROGRESS-OLD FLOAT-SHORT.
+             20 MB-STATUS    BINARY-LONG.
+             20 MB-OPEN-COUNT BINARY-LONG.
 *>  ---- chat (US6; client-surface §4; screens/chat.cob, screens/hud.cob): the line being typed
 *>       (UTF-8), the messages scrolled back while chat is open, and the messages received this
 *>       session, oldest first (the clock when each arrived, its rendered text) ----

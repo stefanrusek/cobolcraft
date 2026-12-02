@@ -498,7 +498,7 @@
                          IF FUNCTION ABS(PL-X(WS-P) - FG-X(WS-I)) <= 0.75 AND FUNCTION ABS(PL-Z(WS-P) - FG-Z(WS-I)) <= 0.75
                                  AND PL-Y(WS-P) <= FG-Y(WS-I) + 0.8 AND PL-Y(WS-P) + 1.8 >= FG-Y(WS-I)
                              CALL "HEALTH-MAGIC-HIT" USING WS-P WS-DAMAGE WS-O WS-RESULT
-                             IF WS-O > 0 AND WS-RESULT > 0
+                             IF WS-O > 0 AND WS-RESULT = 1
                                  CALL "COMBAT-POINT-KNOCKBACK" USING WS-P FG-X(WS-I) FG-Z(WS-I)
                              END-IF
                          END-IF

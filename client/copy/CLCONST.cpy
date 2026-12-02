@@ -301,6 +301,7 @@
  78 CL-MAX-UI-VERTICES      VALUE 24576.
  78 CL-MAX-ENTITIES         VALUE 256.
  78 CL-MAX-PLAYER-INFO      VALUE 64.
+ 78 MB-MAX                  VALUE 256.    *> records of the moving-block overlay (MB-BLOCK of CLSTATE.cpy)
  78 CL-MAX-ENTITY-VERTICES  VALUE 49152.
  78 CL-MAX-GI-VERTICES      VALUE 6144.
  78 CL-MAX-BIOMES           VALUE 255.  *> biome ids are one byte; 255 is none known

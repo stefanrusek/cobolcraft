@@ -98,6 +98,8 @@ project: CobolCraft
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 | [CC-0120](../CC-0120-stalagmite-damage-type-for-dripstone-landings.md) | Stalagmite damage type for a landing on an upward dripstone tip | feature | stefanrusek |  | --- |
 | [CC-0121](../CC-0121-server-geyser-launch-of-a-player.md) | The server's geyser launch of a player (MOTION-GEYSER in the block entity phase) | feature | stefanrusek |  | --- |
+| [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
+| [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
 
 ### ready
 

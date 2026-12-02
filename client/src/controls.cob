@@ -518,6 +518,11 @@
  01 WS-READY               BINARY-LONG VALUE 0.
  01 WS-CAPACITY            BINARY-LONG VALUE 64.
  01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-PLAYER              BINARY-LONG.
+ 01 WS-HELD                BINARY-LONG.
+ 01 WS-DELAY               FLOAT-LONG.
+ 01 WS-SCALE               FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -528,6 +533,33 @@
      CALL "PB-RESET" USING PB-BUFFER
      CALL "CLP-ATTACK" USING PB-BUFFER TG-ENTITY
      CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
+*>   The Player's own attack (59 section 13.3): a hit the client reports on its side (another player; mobs do not) with a
+*>   knockback strength above 0 multiplies vx and vz by 0.6 and ends the sprint. The client's strength is attack_knockback / 2
+*>   (the attribute alone, 0 here: the Knockback enchantment counts on the server only), plus 0.5 when sprinting with the attack
+*>   strength scale at 0.5 ticks ahead above 0.9 (17 section 4.1: (ticker + 0.5) / D, D the full-charge delay of the held item).
+     IF PL-SPRINTING = 1
+         CALL "ENTITY-FIND" USING CLIENT-STATE TG-ENTITY WS-ROW
+         MOVE 0 TO WS-PLAYER
+         IF WS-ROW > 0
+             IF (EN-VANILLA(WS-ROW) = 1 AND EN-KEY(WS-ROW) = "player")
+                     OR (EN-VANILLA(WS-ROW) = 0 AND EN-TYPE(WS-ROW) = ET-OPERATOR)
+                 MOVE 1 TO WS-PLAYER
+             END-IF
+         END-IF
+         IF WS-PLAYER = 1
+             MOVE 0 TO WS-HELD
+             IF PL-SLOT-COUNT(PL-HELD + 1) > 0
+                 COMPUTE WS-HELD = PL-SLOT-ITEM(PL-HELD + 1) + 1
+             END-IF
+             CALL "HAND-ATTACK-DELAY" USING CLIENT-STATE WS-HELD WS-DELAY
+             COMPUTE WS-SCALE = FUNCTION MAX(0, FUNCTION MIN(1, (CL-ATK-TICKER + 0.5) / WS-DELAY))
+             IF WS-SCALE > 0.9
+                 COMPUTE PL-VX = PL-VX * 0.6
+                 COMPUTE PL-VZ = PL-VZ * 0.6
+                 MOVE 0 TO PL-SPRINTING
+             END-IF
+         END-IF
+     END-IF
      GOBACK.
  END PROGRAM CONTROLS-SEND-ATTACK.
 

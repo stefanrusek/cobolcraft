@@ -504,6 +504,7 @@
      END-IF
 *>   Not while the player's teleport is awaited (the client has not accepted its position yet).
      IF CN-TELEPORT-ACKED(L-ID) = 0
+         CALL "PLAYER-TELEPORT-RESEND" USING WS-ROW
          GOBACK
      END-IF
      CALL "MOB-RIDE-CLAMP" USING PSB-X PSB-Y PSB-Z PSB-YAW PSB-PITCH

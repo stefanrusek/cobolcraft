@@ -29,6 +29,14 @@
  01 WS-VALUE               FLOAT-LONG.
  01 WS-EFFECT              BINARY-LONG VALUE 2.
  01 WS-PACKET              BINARY-LONG VALUE 79.
+ COPY CONTENT.
+ COPY CTMOVING.
+ 01 WS-BE-X                BINARY-LONG.
+ 01 WS-BE-Y                BINARY-LONG.
+ 01 WS-BE-Z                BINARY-LONG.
+ 01 WS-BE-STATE            BINARY-LONG.
+ 01 WS-BE-KEY              PIC X(40).
+ 01 WS-BE-PAIRS            PIC X(80).
  PROCEDURE DIVISION.
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      CALL "CL-INIT" USING CLIENT-STATE
@@ -156,6 +164,158 @@
      MOVE "contract motion wire client: Remove Mob Effect 0x4F of that effect (05b 0x4F: entity, effect): the list is empty" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE EF-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Rows Set Entity Motion 0x67 and Explode 0x24 knockback (contract section 1; 59 section 13.1 and 13.5): the fixture's velocity
+*>   replaces all three components; the fixture's knockback is added to all three.
+     MOVE 1 TO PL-ENTITY-ID
+     MOVE 0 TO PL-VX
+     MOVE -0.0784 TO PL-VY
+     MOVE 0.2158591 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-67-set-entity-motion-player.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Set Entity Motion of the player: vx is the packet's -0.2183971" TO TL-CASE
+     MOVE -2183971 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Set Entity Motion of the player: vy is the packet's 0.2751633" TO TL-CASE
+     MOVE 2751633 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Set Entity Motion of the player: vz is the packet's 0 (replaced)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO PL-VX
+     MOVE -0.0784 TO PL-VY
+     MOVE 0.2158591 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-24-explode-knockback.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Explode with a knockback: vx is 0 + 0.463435" TO TL-CASE
+     MOVE 4634350 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Explode with a knockback: vy is -0.0784 + 0.1876912 = 0.1092912" TO TL-CASE
+     MOVE 1092912 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Explode with a knockback: vz is kept (0.2158591)" TO TL-CASE
+     MOVE 2158591 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Rows Player Position 0x49 (a teleport re-sent, the lift by a growing block) and Respawn 0x54 (contract section 1; 59
+*>   sections 13.2 and 13.6).
+     MOVE 5.25 TO PL-X
+     MOVE 54.5 TO PL-Y
+     MOVE 8.5 TO PL-Z
+     MOVE 0.1 TO PL-VX
+     MOVE 0.2 TO PL-VY
+     MOVE 0.3 TO PL-VZ
+     MOVE 45 TO PL-YAW
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-lift.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Player Position of the lift: y is the own y plus 0.0625 (54.5625)" TO TL-CASE
+     MOVE 545625 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-Y * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: x is unchanged (5.25)" TO TL-CASE
+     MOVE 52500 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-X * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: the velocity is unchanged (vy 0.2)" TO TL-CASE
+     MOVE 2000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: the yaw is unchanged (45)" TO TL-CASE
+     MOVE 45 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-YAW
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The lift's answer (59 section 13.6, the standing worked example): from (10.5, 63.9375, 20.5), yaw 0, the Accept
+*>   Teleportation carries the id and the raised position.
+     MOVE 10.5 TO PL-X
+     MOVE 63.9375 TO PL-Y
+     MOVE 20.5 TO PL-Z
+     MOVE 0 TO PL-YAW PL-PITCH
+     CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-lift.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
+     MOVE "contract motion wire client: the answer to the lift equals play-c2s-00-accept-teleportation-lift.hex" TO TL-CASE
+     MOVE "contract/fixtures/wire/play-c2s-00-accept-teleportation-lift.hex" TO WS-PATH
+     CALL "TEST-SAME-AS-FIXTURE" USING PB-BUFFER WS-PATH TESTLIB-ASSERT
+     MOVE "N" TO TL-MODE
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-teleport.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Player Position re-sent: the position is the packet's (x 10.5)" TO TL-CASE
+     MOVE 105000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-X * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position re-sent: the yaw is the packet's (90)" TO TL-CASE
+     MOVE 90 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-YAW
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position re-sent: the velocity is zero (it stops the client)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (FUNCTION ABS(PL-VX) + FUNCTION ABS(PL-VY) + FUNCTION ABS(PL-VZ)) * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0.1 TO PL-VX
+     MOVE 0.2 TO PL-VY
+     MOVE 0.3 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-54-respawn-main.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Respawn with data to keep 0x03: the velocity is kept (vy 0.2)" TO TL-CASE
+     MOVE 2000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract/fixtures/wire/play-s2c-54-respawn-main-standard.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Respawn with data to keep 0x00: the velocity is zero" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (FUNCTION ABS(PL-VX) + FUNCTION ABS(PL-VY) + FUNCTION ABS(PL-VZ)) * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Row Block Event 0x07 of a piston or shulker box (contract section 1; 30 part 3 section 10.1; 31 part 1 section 13.3): the
+*>   client runs the move on its own world and drives the lid. The standard set's states; the chunk (0, 1) of the replica.
+     MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
+     CALL "CONTENT-SET-COUNTS"
+     MOVE 1 TO CT-OPEN
+     MOVE 256 TO PL-HEIGHT
+*>   The state tables and the shulker box table are of the set that was open before: they are built again for this one.
+     MOVE 0 TO SB-READY ST-READY
+     CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
+     MOVE 0 TO WS-BE-X
+     MOVE 1 TO WS-BE-Z
+     CALL "WORLD-ROW-NEW" USING CLIENT-STATE WS-BE-X WS-BE-Z WS-FOUND
+     MOVE "piston" TO WS-BE-KEY
+     MOVE "extended=false,facing=east" TO WS-BE-PAIRS
+     CALL "MB-STATE-OF" USING WS-BE-KEY WS-BE-PAIRS WS-BE-STATE
+     MOVE 10 TO WS-BE-X
+     MOVE 64 TO WS-BE-Y
+     MOVE 20 TO WS-BE-Z
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BE-X WS-BE-Y WS-BE-Z WS-BE-STATE
+     MOVE "stone" TO WS-BE-KEY
+     MOVE SPACES TO WS-BE-PAIRS
+     CALL "MB-STATE-OF" USING WS-BE-KEY WS-BE-PAIRS WS-BE-STATE
+     MOVE 11 TO WS-BE-X
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BE-X WS-BE-Y WS-BE-Z WS-BE-STATE
+     MOVE "contract/fixtures/wire/play-s2c-07-block-event-piston.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE 12 TO WS-BE-X
+     CALL "MB-RECORD-AT" USING CLIENT-STATE WS-BE-X WS-BE-Y WS-BE-Z MV-RECORD WS-FOUND
+     MOVE "contract motion wire client: Block Event of a piston: the client's own move leaves the pushed stone's moving block (kind 1, extending, facing east)" TO TL-CASE
+     MOVE 1115 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = WS-FOUND * 1000 + MV-KIND * 100 + MV-EXTENDING * 10 + MV-FACING
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "shulker_box" TO WS-BE-KEY
+     MOVE "facing=up" TO WS-BE-PAIRS
+     CALL "MB-STATE-OF" USING WS-BE-KEY WS-BE-PAIRS WS-BE-STATE
+     MOVE 10 TO WS-BE-X
+     MOVE 22 TO WS-BE-Z
+     CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BE-X WS-BE-Y WS-BE-Z WS-BE-STATE
+     MOVE "contract/fixtures/wire/play-s2c-07-block-event-shulker.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     CALL "MB-RECORD-AT" USING CLIENT-STATE WS-BE-X WS-BE-Y WS-BE-Z MV-RECORD WS-FOUND
+     MOVE "contract motion wire client: Block Event of a shulker box: the lid's record is opening with open count 1 (kind 2)" TO TL-CASE
+     MOVE 1211 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = WS-FOUND * 1000 + MV-KIND * 100 + MV-STATUS * 10 + MV-OPEN-COUNT
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 

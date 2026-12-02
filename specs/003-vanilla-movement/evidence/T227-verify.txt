@@ -1,0 +1,8 @@
+T227 verify (gap S11): can the core send a player Teleport Entity about itself? Read 2026-12-02 in core/src.
+- VW-SEEN(player)(row) is set to "1" in one place only: ENTITY-VIEW-UPDATE (entities.cob), and only when ENTITY-SEES answers 1
+  (grep: `MOVE "1" TO VW-SEEN` occurs once; the other writes move SPACE).
+- ENTITY-SEES answers 0 when EN-PLAYER(row) = the player (its first test), so a player's VW-SEEN never holds its own entity row.
+- Every sender of TELEPORT-ENTITY-BUILD sends to holders of VW-SEEN only: ENTITY-MOVE (entities.cob, two calls, under
+  `VW-SEEN(WS-PLAYER)(WS-ROW:1) = "1"`), and mob-21-proj.cob, ground-items.cob, xp.cob, thrown-44.cob, arrows.cob and
+  cmds-entities.cob (CXB-PLACE-ROW) through GI-VIEWERS-SEND, which tests the same byte.
+Result: the core cannot send a player Teleport Entity about itself; 59 Open question 11 does not apply. No code changed.

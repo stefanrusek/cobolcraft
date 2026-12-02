@@ -1,0 +1,4 @@
+T261 and T262 red, one run: python3 tools/runtests.py --build build content --only test_moving_examples_shulker --only contract_moving_blocks_content --only test_moving_examples_piston (both new programs fail to link)
+  "_MOTION__SHULKER", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:

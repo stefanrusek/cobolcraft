@@ -1,0 +1,12 @@
+T274 to T278 green, one unit (the overlay, the piston event, the ending rules, the chunk entry, the lid record and the engine's moving-block program build together).
+python3 tools/runtests.py --build build client --only contract_moving_blocks_client --only contract_motion_wire_client --only test_shulker_box
+passed 116 failed 0
+The 40 client programs around shulker boxes, chunk loads and collision; two cases set the lid on the renderer's list:
+FAIL R4 shulker box: an open lid (up 24 pixels) collides at y 10.2 expected=1 observed=0
+FAIL R4 raycast an open shulker box is entered through its north side (face 2) expected=12 observed=11
+passed 2248 failed 2
+test_scaffold_physics rewritten (no case removed): the lid is opened by its Block Event and ten ticks, since the collision reads the overlay's lid record (gap K18).
+T275: the readers are the Block Update branch of proto-packet.cob and WORLD-SECTION-BLOCKS of world-replica.cob (not protocol-play.cob); the overlay is cleared by WORLD-CLEAR and WORLD-FORGET of world-replica.cob, which the session reset and the chunk unload call.
+Deferred: CC-0123 (sounds, drops, break effect and local shape updates of a client-side piston move).
+Final run of the list with the new tests (after T281):
+passed 2424 failed 0

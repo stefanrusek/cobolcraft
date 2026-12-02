@@ -11,6 +11,14 @@
  COPY CONTENT.
  COPY CTMWORLD.
  COPY CTMOVING.
+ COPY CTMOTION.
+ 01 WS-MVEC.
+    05 WS-MV               FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-MKIND               BINARY-LONG.
+ 01 WS-MFROMG.
+    05 WS-MFROM            FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-MTOG.
+    05 WS-MTO              FLOAT-LONG OCCURS 3 TIMES.
  COPY CTBSHAPE.
  COPY PSTATE.
  01 WS-KEY                 PIC X(40).
@@ -303,7 +311,82 @@
      MOVE "contract moving blocks content: a box above the slab of the lid is not pushed" TO TL-CASE
      MOVE "dir 1 distance 0.000 slime 0" TO TL-EXPECTED
      PERFORM PUSH-TEXT
+
+*>   The engine entries of section 3 on a player's motion state (59 sections 9.2 and 10.5; 30 part 3 sections 8.1, 8.3, 12.7).
+     PERFORM NEW-STONE-RECORD
+     PERFORM NEW-MOTION
+     MOVE 2.5 TO MO-X
+     MOVE 64 TO MO-Y
+     MOVE 0.5 TO MO-Z
+     CALL "MOTION-PISTON" USING MO-STATE MW-WORLD MV-RECORD
+     MOVE "contract moving blocks content: MOTION-PISTON 12.7: a player 0.3 inside the slab is moved east by 0.31" TO TL-CASE
+     MOVE 28100 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-X * 10000
+     PERFORM ASSERT-N
+     MOVE "contract moving blocks content: MOTION-PISTON leaves no movement record (59 9.2)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE MO-REC-COUNT TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     MOVE WS-SLIME TO MV-STATE
+     PERFORM NEW-MOTION
+     MOVE 2.5 TO MO-X
+     MOVE 64 TO MO-Y
+     MOVE 0.5 TO MO-Z
+     CALL "MOTION-PISTON" USING MO-STATE MW-WORLD MV-RECORD
+     MOVE "contract moving blocks content: MOTION-PISTON with a slime block sets the velocity on the axis to 1.0" TO TL-CASE
+     MOVE 10000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VX * 10000
+     PERFORM ASSERT-N
+     PERFORM NEW-MOTION
+     MOVE 0.5 TO MO-X MO-Z
+     MOVE 100 TO MO-Y
+     MOVE 0.51 TO WS-MV(1)
+     MOVE 0 TO WS-MV(2) WS-MV(3)
+     MOVE MO-KIND-PISTON TO WS-MKIND
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-MVEC WS-MKIND
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-MVEC WS-MKIND
+     MOVE "contract moving blocks content: MOTION-MOVE with the mover kind piston moves at most 0.51 on an axis in a tick" TO TL-CASE
+     MOVE 10100 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-X * 10000
+     PERFORM ASSERT-N
+     MOVE 1 TO MO-REC-COUNT
+     MOVE MO-X TO WS-MFROM(1) WS-MTO(1)
+     MOVE MO-Y TO WS-MFROM(2) WS-MTO(2)
+     MOVE MO-Z TO WS-MFROM(3) WS-MTO(3)
+     CALL "MOTION-BLOCKS-ONCE" USING MO-STATE MW-WORLD WS-MFROMG WS-MTOG
+     MOVE "contract moving blocks content: MOTION-BLOCKS-ONCE drops the latest movement record" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE MO-REC-COUNT TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+*>   MOTION-SHULKER (31 part 1 section 13.5; 59 section 10.5): the lid of section 14 example 6 after its first tick, a player
+*>   standing on the box.
+     PERFORM NEW-LID-RECORD
+     CALL "MOVING-TICK" USING MV-RECORD WS-ENDED WS-NOTICE
+     PERFORM NEW-MOTION
+     MOVE 0.5 TO MO-X MO-Z
+     MOVE 65 TO MO-Y
+     MOVE 0.3 TO MO-VZ
+     CALL "MOTION-SHULKER" USING MO-STATE MW-WORLD MV-RECORD
+     MOVE "contract moving blocks content: MOTION-SHULKER moves a player on an opening lid up by 0.11" TO TL-CASE
+     MOVE 651100 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-Y * 10000
+     PERFORM ASSERT-N
+     MOVE "contract moving blocks content: MOTION-SHULKER leaves the velocity (no pending multiplier)" TO TL-CASE
+     MOVE 3000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VZ * 10000
+     PERFORM ASSERT-N
+     MOVE "contract moving blocks content: a shulker move is recorded for the next pass (59 9.2)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE MO-REC-COUNT TO TL-OBSERVED-N
+     PERFORM ASSERT-N
      STOP RUN.
+
+*> A cleared motion state of a standing player with no effects.
+ NEW-MOTION.
+     INITIALIZE MO-STATE
+     MOVE -1 TO MO-JUMP-BOOST MO-LEVITATION
+     MOVE 0 TO MWC-FEET-Y MWC-FALL-DISTANCE MWC-DESCENDING MWC-SNOW-WALKER
+     MOVE -1 TO MWC-NOCLIP.
 
  NEW-PISTON.
      CALL "TEST-MOWORLD-RESET"

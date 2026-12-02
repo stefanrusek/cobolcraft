@@ -20,6 +20,7 @@
  01 WS-ROWNO               BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
  01 WS-MOVE                BINARY-LONG VALUE 31.
+ 01 WS-STATUS-ONLY         BINARY-LONG VALUE 33.
  01 WS-FX                  FLOAT-LONG VALUE 20.5.
  01 WS-FY                  FLOAT-LONG VALUE 101.
  01 WS-FZ                  FLOAT-LONG VALUE 20.5.
@@ -71,6 +72,11 @@
      CALL "TEST-JOIN" USING WS-NAME WS-NAME-LENGTH WS-ALICE
      MOVE CN-PLAYER(WS-ALICE) TO WS-ROWNO
      CALL "TEST-MOVE" USING WS-ALICE WS-MOVE WS-FX WS-FY WS-FZ WS-YAW WS-PITCH WS-FLAGS
+*>   That move is refused (a rise that claims the ground without support) and answered by a Player Position: the client answers
+*>   it, since Use Item On does nothing while a teleport is unconfirmed (59 section 13.2; 05c).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
+*>   The answer leaves the ground flag false until the next movement packet (59 section 13.2): Status Only, on the ground.
+     CALL "TEST-MOVE" USING WS-ALICE WS-STATUS-ONLY WS-FX WS-FY WS-FZ WS-YAW WS-PITCH WS-FLAGS
      CALL "TEST-STANDARD-TABLES"
      MOVE "iron_shovel" TO WS-KEY
      CALL "CONTENT-ITEM-BY-KEY" USING WS-KEY WS-SHOVEL WS-ROW WS-STATUS

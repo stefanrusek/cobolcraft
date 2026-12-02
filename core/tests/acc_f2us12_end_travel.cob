@@ -236,6 +236,10 @@
      MOVE 198.5 TO PL-Z(WS-ROW)
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      ADD 1 TO WS-SEQ
+*>   A teleport still unconfirmed is answered first (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     IF CN-TELEPORT-ACKED(WS-ALICE) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
+     END-IF
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQ
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      MOVE 201 TO WS-X MOVE 60 TO WS-Y MOVE 201 TO WS-Z

@@ -2,7 +2,9 @@
 *> motion-travel.cob): the world access over a dimension row.
 *>   PLAYER-MOTION-WORLD USING dimension row (BINARY-LONG), world access (CTMWORLD.cpy): the cell program PLAYER-MOTION-CELL of this
 *>     file, the dimension row as the handle, the dimension's minimum y and height, its fast lava flag (FLUID-FAST; 29a section 8.3),
-*>     no moving-block program, and a collision context of an entity that does not descend (feet height 0; the caller sets it).
+*>     the moving-block program PLAYER-MOTION-MOVING, and a collision context of an entity that does not descend (feet height 0; the caller sets it).
+*>   PLAYER-MOTION-MOVING USING handle (the dimension row), block x, y, z (BINARY-LONG), MV-RECORD out, found out: the moving-block program
+*>     (contracts/moving-blocks.md section 2): the record of the block entity of that cell (PLAYER-MOTION-RECORD), found 0 without one.
 *>   PLAYER-MOTION-CELL USING handle (the dimension row), block x, y, z (BINARY-LONG), state out, loaded out: the state of a world cell
 *>     and loaded 1; a cell of a chunk that is not in the cache answers state 0 and loaded 0, and nothing is generated.
 *>   PLAYER-MOTION-RECORD USING block entity index (BINARY-LONG), MV-RECORD out (CTMOVING.cpy), found out (BINARY-LONG): the moving block
@@ -33,6 +35,7 @@
  WORKING-STORAGE SECTION.
  COPY DIMENSIONS.
  01 WS-CELL                USAGE PROGRAM-POINTER VALUE NULL.
+ 01 WS-MOVING              USAGE PROGRAM-POINTER VALUE NULL.
  01 WS-FAST                BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
@@ -41,8 +44,11 @@
      IF WS-CELL = NULL
          SET WS-CELL TO ENTRY "PLAYER-MOTION-CELL"
      END-IF
+     IF WS-MOVING = NULL
+         SET WS-MOVING TO ENTRY "PLAYER-MOTION-MOVING"
+     END-IF
      SET MW-CELL-PROGRAM TO WS-CELL
-     SET MW-MOVING-PROGRAM TO NULL
+     SET MW-MOVING-PROGRAM TO WS-MOVING
      MOVE L-DIM TO MW-HANDLE
      MOVE DM-MIN-Y(L-DIM) TO MW-MIN-Y
      MOVE DM-HEIGHT(L-DIM) TO MW-HEIGHT
@@ -168,16 +174,14 @@
 *> contracts/motion-engine.md section 4): from the client's position, with zero input, MOTION-FLUIDS, MOTION-CLEANUP,
 *> MOTION-TRAVEL and MOTION-BLOCKS on the server velocity (PM-VX, PM-VY, PM-VZ), then the position is the client's again. The
 *> resets of 59 section 12.2 at the player's position run here, once a tick (the engine's, the core's own water test of the box
-*> and ability flight); the tick accumulates no fall distance (fall mode 1) and deals no landing. A rider has no tick of its own.
+*> and ability flight); the tick accumulates no fall distance (fall mode 1) and deals no landing. A rider has no tick of its own,
+*> nor has a player whose chunk is not built yet.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY PLMOTION.
  COPY CTMWORLD.
  01 WS-WET                 BINARY-LONG.
- 01 WS-CACHED              BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
  01 WS-CHUNK               BINARY-LONG.
@@ -185,6 +189,14 @@
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      IF EN-VEHICLE(PL-ENTITY-ROW(L-ROW)) > 0
+         GOBACK
+     END-IF
+*>   No tick while the chunk of the player's feet is not built: the tick generates nothing (the generation queue builds a joining
+*>   player's chunks, gen-queue.cob).
+     COMPUTE WS-CX = FUNCTION INTEGER(PL-X(L-ROW) / 16)
+     COMPUTE WS-CZ = FUNCTION INTEGER(PL-Z(L-ROW) / 16)
+     CALL "WORLD-FIND" USING PL-DIM(L-ROW) WS-CX WS-CZ WS-CHUNK
+     IF WS-CHUNK = 0
          GOBACK
      END-IF
      MOVE PL-X(L-ROW) TO PM-X(L-ROW) PM-TICK-X(L-ROW)
@@ -197,23 +209,7 @@
      END-IF
      CALL "MOTION-FLUIDS" USING PM-ENTRY(L-ROW) MW-WORLD
 *>   The core's own water test of the box (29a section 8.3 step 2; fluids of blocks the shape tables do not hold).
-*>   The test reads the world directly, so it runs only when the chunks within a block of the position are in the cache: the
-*>   player's own tick generates nothing (the chunks of a first fill come from the generation queue).
-     MOVE 1 TO WS-CACHED
-     PERFORM VARYING WS-DX FROM -1 BY 2 UNTIL WS-DX > 1
-         PERFORM VARYING WS-DZ FROM -1 BY 2 UNTIL WS-DZ > 1
-             COMPUTE WS-CX = FUNCTION INTEGER((PL-X(L-ROW) + WS-DX) / 16)
-             COMPUTE WS-CZ = FUNCTION INTEGER((PL-Z(L-ROW) + WS-DZ) / 16)
-             CALL "WORLD-FIND" USING PL-DIM(L-ROW) WS-CX WS-CZ WS-CHUNK
-             IF WS-CHUNK = 0
-                 MOVE 0 TO WS-CACHED
-             END-IF
-         END-PERFORM
-     END-PERFORM
-     MOVE 0 TO WS-WET
-     IF WS-CACHED = 1
-         CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
-     END-IF
+     CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
      IF WS-WET = 1 AND PM-IN-WATER(L-ROW) = 0
          MOVE 1 TO PM-IN-WATER(L-ROW)
          MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
@@ -307,6 +303,26 @@
  END PROGRAM PLAYER-PUSH.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-VELOCITY-BUILD.
+*> USING entity id (BINARY-LONG), vx, vy, vz (FLOAT-LONG), PB-BUFFER: Set Entity Motion 0x67 (05b): the entity id and the
+*> velocity in the LpVec3 form (00 section 4.6).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-ENTITY-ID            BINARY-LONG.
+ 01 L-VX                   FLOAT-LONG.
+ 01 L-VY                   FLOAT-LONG.
+ 01 L-VZ                   FLOAT-LONG.
+ PROCEDURE DIVISION USING L-ENTITY-ID L-VX L-VY L-VZ PB-BUFFER.
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER L-ENTITY-ID
+     CALL "PB-PUT-LPVEC3" USING PB-BUFFER L-VX L-VY L-VZ
+     GOBACK.
+ END PROGRAM PLAYER-VELOCITY-BUILD.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-VELOCITY-SEND.
 *> USING player row: Set Entity Motion 0x67 to the player about itself with the server velocity as it is (59 section 13.5; the
 *> LpVec3 form quantises it), and the "velocity changed" mark cleared.
@@ -316,15 +332,12 @@
  COPY PLMOTION.
  COPY PROTO.
  01 WS-CAPACITY            BINARY-LONG VALUE 64.
- 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      MOVE 0 TO PA-VEL-MARK(L-ROW)
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
-     CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID(L-ROW)
-     CALL "PB-PUT-LPVEC3" USING PB-BUFFER PM-VX(L-ROW) PM-VY(L-ROW) PM-VZ(L-ROW)
+     CALL "PLAYER-VELOCITY-BUILD" USING PL-ENTITY-ID(L-ROW) PM-VX(L-ROW) PM-VY(L-ROW) PM-VZ(L-ROW) PB-BUFFER
      CALL "CORE-SEND" USING PL-CONN(L-ROW) PB-BUFFER
      CALL "PB-FREE" USING PB-BUFFER
      GOBACK.
@@ -368,3 +381,62 @@
      CALL "PLAYER-VELOCITY-SEND" USING L-ROW
      GOBACK.
  END PROGRAM PLAYER-PUSH-SEND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MOTION-MOVING.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-INDEX               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-HANDLE               BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ COPY CTMOVING.
+ 01 L-FOUND                BINARY-LONG.
+ PROCEDURE DIVISION USING L-HANDLE L-X L-Y L-Z MV-RECORD L-FOUND.
+     MOVE 0 TO L-FOUND
+     CALL "BE-FIND" USING L-HANDLE L-X L-Y L-Z WS-INDEX
+     IF WS-INDEX > 0
+         CALL "PLAYER-MOTION-RECORD" USING WS-INDEX MV-RECORD L-FOUND
+     END-IF
+     GOBACK.
+ END PROGRAM PLAYER-MOTION-MOVING.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-MOVING-PUSH.
+*> USING a moving block record (CTMOVING.cpy): the block entity tick's push of the players (contracts/moving-blocks.md section 4,
+*> the order on the server; 59 section 10.5): for every player of the record's dimension, riders left out, the engine entry of
+*> the record's kind (MOTION-PISTON before the piston's tick, MOTION-SHULKER after a lid's tick that raised its progress) runs
+*> on the player's server motion record from the accepted position, which is then the record's position again: the server
+*> velocity, the ground flags and the stuck multiplier change, the accepted position does not.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CTMWORLD.
+ 01 WS-ROW                 BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ PROCEDURE DIVISION USING MV-RECORD.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0 AND PL-DIM(WS-ROW) = MV-HANDLE AND PL-STATE(WS-ROW) = PS-ALIVE
+             IF EN-VEHICLE(PL-ENTITY-ROW(WS-ROW)) = 0
+                 MOVE PL-X(WS-ROW) TO PM-X(WS-ROW)
+                 MOVE PL-Y(WS-ROW) TO PM-Y(WS-ROW)
+                 MOVE PL-Z(WS-ROW) TO PM-Z(WS-ROW)
+                 CALL "PLAYER-MOTION-SYNC" USING WS-ROW
+                 CALL "PLAYER-MOTION-WORLD" USING PL-DIM(WS-ROW) MW-WORLD
+                 IF MV-KIND = MV-KIND-PISTON
+                     CALL "MOTION-PISTON" USING PM-ENTRY(WS-ROW) MW-WORLD MV-RECORD
+                 ELSE
+                     CALL "MOTION-SHULKER" USING PM-ENTRY(WS-ROW) MW-WORLD MV-RECORD
+                 END-IF
+                 MOVE PL-X(WS-ROW) TO PM-X(WS-ROW)
+                 MOVE PL-Y(WS-ROW) TO PM-Y(WS-ROW)
+                 MOVE PL-Z(WS-ROW) TO PM-Z(WS-ROW)
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-MOVING-PUSH.

@@ -108,6 +108,17 @@
  01 WS-LENGTH              BINARY-LONG.
  01 WS-LONG                BINARY-DOUBLE.
  01 WS-OLD                 PIC X(64).
+ 01 WS-PRESENT             BINARY-LONG.
+ 01 WS-DEATH-DIM           PIC X(64).
+ 01 WS-BX                  BINARY-LONG.
+ 01 WS-BY                  BINARY-LONG.
+ 01 WS-BZ                  BINARY-LONG.
+ 01 WS-VALUE               BINARY-LONG.
+ 01 WS-KEEP                BINARY-LONG.
+ 01 WS-VX                  FLOAT-LONG.
+ 01 WS-VY                  FLOAT-LONG.
+ 01 WS-VZ                  FLOAT-LONG.
+ 01 WS-I                   BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  COPY PROTO.
@@ -119,10 +130,37 @@
      CALL "PB-GET-LONG" USING PB-BUFFER WS-LONG
      CALL "PB-GET-VARINT" USING PB-BUFFER PL-MODE
      CALL "SPAWN-INFO-FLAT" USING CLIENT-STATE PB-BUFFER
+*>   The rest of the spawn info (the last death location, the portal cooldown, the sea level) and the data to keep.
+     CALL "PB-GET-BOOL" USING PB-BUFFER WS-PRESENT
+     IF WS-PRESENT = 1
+         CALL "PB-GET-IDENTIFIER" USING PB-BUFFER WS-DEATH-DIM WS-CAP WS-LENGTH
+         CALL "PB-GET-POSITION" USING PB-BUFFER WS-BX WS-BY WS-BZ
+     END-IF
+     CALL "PB-GET-VARINT" USING PB-BUFFER WS-VALUE
+     CALL "PB-GET-VARINT" USING PB-BUFFER WS-VALUE
+     MOVE 0 TO WS-KEEP
+     CALL "PB-GET-BYTE" USING PB-BUFFER WS-KEEP
+     MOVE PL-VX TO WS-VX
+     MOVE PL-VY TO WS-VY
+     MOVE PL-VZ TO WS-VZ
      CALL "HUD-NEW-PLAYER" USING CLIENT-STATE
      CALL "LOADING-REASON" USING CLIENT-STATE WS-OLD PL-DIM-NAME
      CALL "DIMENSION-ENTER" USING CLIENT-STATE
      CALL "ENTITIES-FORGET" USING CLIENT-STATE
+*>   The new player (59 section 13.2): bit 0x02 of the data to keep copies the old velocity, else it is zero; bit 0x01 copies
+*>   the attribute map with all modifiers, else only the base values.
+     MOVE 0 TO PL-VX PL-VY PL-VZ
+     IF FUNCTION MOD(WS-KEEP, 4) >= 2
+         MOVE WS-VX TO PL-VX
+         MOVE WS-VY TO PL-VY
+         MOVE WS-VZ TO PL-VZ
+     END-IF
+     IF FUNCTION MOD(WS-KEEP, 2) = 0
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 5
+             MOVE 0 TO AM-MOD-COUNT(WS-I)
+         END-PERFORM
+         MOVE 0 TO PL-SPRINT-SEEN
+     END-IF
      GOBACK.
  END PROGRAM PLAY-RESPAWN-READ.
 

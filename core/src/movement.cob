@@ -250,6 +250,134 @@
  END PROGRAM MOVE-COLLIDES-PLAYER.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOVE-COLLIDES-NEW.
+*> USING player row, feet x, y, z of a new position (FLOAT-LONG), hit out (BINARY-LONG): 1 when the box of the player's pose at the new
+*> position meets a collision shape that its box at the last accepted position (the row's) does not meet (53 section 10.3 rule 7;
+*> specs/003-vanilla-movement data-model section 7): a player already inside a block may move within it and out of it, and one
+*> that a moving block has reached is not pulled back for it. The shapes are those of the player's context (MOVE-CONTEXT-OF, the
+*> fall distance counted to the height checked); a cell with a moving block record (a moving piston, a shulker box's lid) has the
+*> shape of its record (MOVING-SHAPE), which can reach out of its cell, so one cell more is asked all round (51 section 6).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CBLOCKS.
+ COPY CONTENT.
+ COPY CTBSHAPE.
+ COPY CTBSCTX.
+ COPY CTMOVING.
+ 01 WS-EPSILON             FLOAT-LONG VALUE 0.0000001.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-X0                  BINARY-LONG.
+ 01 WS-X1                  BINARY-LONG.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Z0                  BINARY-LONG.
+ 01 WS-Z1                  BINARY-LONG.
+ 01 WS-BX                  BINARY-LONG.
+ 01 WS-BY                  BINARY-LONG.
+ 01 WS-BZ                  BINARY-LONG.
+ 01 WS-BLK                 BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-SHAPE               BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-NOCLIP              BINARY-LONG VALUE -1.
+ 01 WS-NEW.
+    05 WS-N                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-OLD.
+    05 WS-O                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-SBOX.
+    05 WS-SB               FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-OFFS.
+    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-HIT-NEW             BINARY-LONG.
+ 01 WS-HIT-OLD             BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-HIT.
+     MOVE 0 TO L-HIT
+     CALL "MOVE-CONTEXT-OF" USING L-ROW BSX-CONTEXT
+     COMPUTE BSX-FALL-DISTANCE = PM-FALL-DISTANCE(L-ROW) + FUNCTION MAX(0, PL-Y(L-ROW) - L-Y)
+     MOVE L-Y TO BSX-FEET-Y
+     CALL "MOVE-POSE-BOX" USING PL-POSE(L-ROW) WS-HALF WS-HEIGHT
+     COMPUTE WS-N(1) = L-X - WS-HALF
+     MOVE L-Y TO WS-N(2)
+     COMPUTE WS-N(3) = L-Z - WS-HALF
+     COMPUTE WS-N(4) = L-X + WS-HALF
+     COMPUTE WS-N(5) = L-Y + WS-HEIGHT
+     COMPUTE WS-N(6) = L-Z + WS-HALF
+     COMPUTE WS-O(1) = PL-X(L-ROW) - WS-HALF
+     MOVE PL-Y(L-ROW) TO WS-O(2)
+     COMPUTE WS-O(3) = PL-Z(L-ROW) - WS-HALF
+     COMPUTE WS-O(4) = PL-X(L-ROW) + WS-HALF
+     COMPUTE WS-O(5) = PL-Y(L-ROW) + WS-HEIGHT
+     COMPUTE WS-O(6) = PL-Z(L-ROW) + WS-HALF
+     COMPUTE WS-X0 = FUNCTION INTEGER(WS-N(1) + WS-EPSILON) - 1
+     COMPUTE WS-X1 = FUNCTION INTEGER(WS-N(4) - WS-EPSILON) + 1
+     COMPUTE WS-Y0 = FUNCTION INTEGER(WS-N(2) + WS-EPSILON) - 1
+     COMPUTE WS-Y1 = FUNCTION INTEGER(WS-N(5) - WS-EPSILON) + 1
+     COMPUTE WS-Z0 = FUNCTION INTEGER(WS-N(3) + WS-EPSILON) - 1
+     COMPUTE WS-Z1 = FUNCTION INTEGER(WS-N(6) - WS-EPSILON) + 1
+     PERFORM VARYING WS-BY FROM WS-Y0 BY 1 UNTIL WS-BY > WS-Y1 OR L-HIT = 1
+         PERFORM VARYING WS-BZ FROM WS-Z0 BY 1 UNTIL WS-BZ > WS-Z1 OR L-HIT = 1
+             PERFORM VARYING WS-BX FROM WS-X0 BY 1 UNTIL WS-BX > WS-X1 OR L-HIT = 1
+                 CALL "WORLD-GET-BLOCK" USING PL-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-STATE
+                 MOVE 0 TO WS-SHAPE
+                 IF CT-SET-TYPE = CT-TYPE-COBOLCRAFT
+*>                   The cobolcraft stand-in set has no shapes: its states are full cubes or empty by CB-SOLID.
+                     MOVE CB-S-BLOCK(WS-STATE + 1) TO WS-BLK
+                     MOVE CB-SOLID(WS-BLK + 1) TO WS-SHAPE
+                     IF WS-SHAPE = 1
+                         CALL "BSH-ENSURE-CUBE"
+                     END-IF
+                 ELSE
+                     IF WS-STATE NOT = 0
+                         CALL "BSH-COLL-AT" USING WS-STATE WS-BY BSX-CONTEXT WS-SHAPE
+                         IF BSH-READY = 1 AND WS-STATE < BSH-MAX-STATES
+                             COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-ENTITY
+                             IF FUNCTION MOD(WS-Q, 2) = 1 OR BSH-CTX(WS-STATE + 1) = 6 OR BSH-CTX(WS-STATE + 1) = 7
+                                 CALL "PLAYER-MOTION-MOVING" USING PL-DIM(L-ROW) WS-BX WS-BY WS-BZ MV-RECORD WS-FOUND
+                                 IF WS-FOUND = 1
+                                     CALL "MOVING-SHAPE" USING MV-RECORD WS-NOCLIP WS-SHAPE
+                                 END-IF
+                             END-IF
+                         END-IF
+                     END-IF
+                 END-IF
+                 IF WS-SHAPE NOT = 0
+                     CALL "BSH-OFFSET" USING WS-STATE WS-BX WS-BY WS-BZ WS-OFF(1) WS-OFF(2) WS-OFF(3)
+                     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                         COMPUTE WS-SB(WS-A) = WS-N(WS-A) - WS-OFF(WS-A)
+                         COMPUTE WS-SB(WS-A + 3) = WS-N(WS-A + 3) - WS-OFF(WS-A)
+                     END-PERFORM
+                     MOVE 0 TO WS-HIT-NEW
+                     CALL "BSH-OVERLAPS" USING WS-SHAPE WS-BX WS-BY WS-BZ WS-SBOX WS-HIT-NEW
+                     IF WS-HIT-NEW = 1
+                         PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                             COMPUTE WS-SB(WS-A) = WS-O(WS-A) - WS-OFF(WS-A)
+                             COMPUTE WS-SB(WS-A + 3) = WS-O(WS-A + 3) - WS-OFF(WS-A)
+                         END-PERFORM
+                         MOVE 0 TO WS-HIT-OLD
+                         CALL "BSH-OVERLAPS" USING WS-SHAPE WS-BX WS-BY WS-BZ WS-SBOX WS-HIT-OLD
+                         IF WS-HIT-OLD = 0
+                             MOVE 1 TO L-HIT
+                         END-IF
+                     END-IF
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOVE-COLLIDES-NEW.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-COLLIDES-POSE.
 *> USING dimension row, pose, feet x, y, z (FLOAT-LONG), hit out (BINARY-LONG): 1 when the box of the pose overlaps a solid block.
  DATA DIVISION.
@@ -276,6 +404,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY RULES.
  COPY PROTO.
  01 WS-READY               PIC 9 VALUE 0.
@@ -299,23 +428,39 @@
  01 WS-SUPPORTED           BINARY-LONG.
  01 WS-CLIMBING            BINARY-LONG.
  01 WS-GROUND-FLAG         BINARY-LONG.
+ 01 WS-KNOWN-X             FLOAT-LONG.
+ 01 WS-KNOWN-Y             FLOAT-LONG.
+ 01 WS-KNOWN-Z             FLOAT-LONG.
  LINKAGE SECTION.
  COPY PLAYPKT.
  01 L-ID                   BINARY-LONG.
  01 L-PACKET-ID            BINARY-LONG.
  PROCEDURE DIVISION USING L-ID L-PACKET-ID PLAY-SERVERBOUND.
+     MOVE CN-PLAYER(L-ID) TO WS-ROW
+*>   While a teleport is unconfirmed (59 section 13.2; 05c): a movement packet more than 20 ticks after the last send causes the
+*>   re-send, then only the packet's rotation is taken; its position and flags are discarded.
      IF CN-TELEPORT-ACKED(L-ID) = 0
+         CALL "PLAYER-TELEPORT-RESEND" USING WS-ROW
+         IF L-PACKET-ID = 31 OR L-PACKET-ID = 32
+             MOVE PSB-YAW TO PL-YAW(WS-ROW)
+             MOVE PSB-PITCH TO PL-PITCH(WS-ROW)
+             IF PL-ENTITY-ROW(WS-ROW) > 0
+                 MOVE PL-ON-GROUND(WS-ROW) TO WS-ON-GROUND
+                 CALL "ENTITY-MOVE" USING PL-ENTITY-ROW(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW)
+                     PL-YAW(WS-ROW) PL-PITCH(WS-ROW) WS-ON-GROUND
+             END-IF
+         END-IF
          GOBACK
      END-IF
-     MOVE CN-PLAYER(L-ID) TO WS-ROW
 *>   A rider's position is its vehicle's (MOB-RIDE-MOVE): its own reports are ignored.
      IF PL-ENTITY-ROW(WS-ROW) > 0 AND EN-VEHICLE(PL-ENTITY-ROW(WS-ROW)) > 0
          GOBACK
      END-IF
      MOVE 0 TO WS-MOVED
      IF L-PACKET-ID = 30 OR L-PACKET-ID = 31
-*>       The box of the pose against the shapes of the player's collision context (data-model section 5).
-         CALL "MOVE-COLLIDES-PLAYER" USING WS-ROW PSB-X PSB-Y PSB-Z WS-HIT
+*>       The box of the pose against the shapes of the player's collision context (data-model section 5): refused only when it
+*>       meets a block the last accepted box did not meet, moving shapes included (53 section 10.3 rule 7; data-model section 7).
+         CALL "MOVE-COLLIDES-NEW" USING WS-ROW PSB-X PSB-Y PSB-Z WS-HIT
 *>       A rise that claims the ground (on-ground 1) without support or a climbable block is refused
 *>       like a collision (move-check.cob): the endless climb of a client that claims the ground in
 *>       the air.
@@ -330,16 +475,7 @@
              END-IF
          END-IF
          IF WS-HIT = 1
-             IF WS-READY = 0
-                 CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-                 MOVE 1 TO WS-READY
-             END-IF
-             CALL "PB-RESET" USING PB-BUFFER
-             ADD 1 TO CN-TELEPORT-ID(L-ID)
-             MOVE 0 TO CN-TELEPORT-ACKED(L-ID)
-             CALL "PLAY-POSITION-BUILD" USING CN-TELEPORT-ID(L-ID) PL-X(WS-ROW) PL-Y(WS-ROW)
-                 PL-Z(WS-ROW) PL-YAW(WS-ROW) PL-PITCH(WS-ROW) PB-BUFFER
-             CALL "CORE-SEND" USING L-ID PB-BUFFER
+             CALL "PLAYER-TELEPORT-HERE" USING WS-ROW
              GOBACK
          END-IF
          MOVE PL-X(WS-ROW) TO WS-OLD-X
@@ -352,6 +488,14 @@
          MOVE PSB-Y TO PL-Y(WS-ROW)
          MOVE PSB-Z TO PL-Z(WS-ROW)
          MOVE 1 TO WS-MOVED
+     END-IF
+*>   The known movement (59 section 13.2): the displacement of this accepted packet, zero for one without a position change. It
+*>   is stored after the landing's trampling below, whose lift takes the known movement of the previous packet (59 section 13.6).
+     MOVE 0 TO WS-KNOWN-X WS-KNOWN-Y WS-KNOWN-Z
+     IF WS-MOVED = 1
+         COMPUTE WS-KNOWN-X = PL-X(WS-ROW) - WS-OLD-X
+         COMPUTE WS-KNOWN-Y = PL-Y(WS-ROW) - WS-OLD-Y
+         COMPUTE WS-KNOWN-Z = PL-Z(WS-ROW) - WS-OLD-Z
      END-IF
      IF L-PACKET-ID = 31 OR L-PACKET-ID = 32
          MOVE PSB-YAW TO PL-YAW(WS-ROW)
@@ -388,6 +532,10 @@
 *>       A landing on farmland tramples it (29b part 2 section 9.3).
          CALL "FARM-LANDED" USING PL-ENTITY-ROW(WS-ROW)
      END-IF
+     MOVE WS-KNOWN-X TO PA-KNOWN-X(WS-ROW)
+     MOVE WS-KNOWN-Y TO PA-KNOWN-Y(WS-ROW)
+     MOVE WS-KNOWN-Z TO PA-KNOWN-Z(WS-ROW)
+     MOVE 1 TO PA-MOVED(WS-ROW)
 *>   Exhaustion of sprinting (0.1 per metre; walking costs nothing) and of a jump (17 section 4.9).
      CALL "POSE-UPDATE" USING WS-ROW
      IF WS-MOVED = 1 AND PL-FLYING(WS-ROW) = 0

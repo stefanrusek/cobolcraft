@@ -1,0 +1,12 @@
+# Fixture: Move Player Pos, the tick after the lift by a growing block
+# Phase: play. Direction: serverbound (C->S). Packet id 0x1E (30).
+# Feature 003 task T291. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Move Player.
+# Doc refs: 05c 0x1E (X, Y, Z Doubles, MoveFlags UByte); 59 section 13.6 (the worked example "farmland turns to dirt under
+#   a standing player", step 5: the position differs from the last one sent, so Move Player Pos with the ground flag true).
+# Stated inputs: feet position (10.5, 64.0, 20.5); on ground, no horizontal collision (MoveFlags 0x01).
+
+1e                                               # packet id: VarInt 0x1E (30) Move Player Pos
+40 25 00 00 00 00 00 00                          # X: Double 10.5 (IEEE-754 binary64 4025000000000000)
+40 50 00 00 00 00 00 00                          # Feet Y: Double 64.0 (IEEE-754 binary64 4050000000000000)
+40 34 80 00 00 00 00 00                          # Z: Double 20.5 (IEEE-754 binary64 4034800000000000)
+01                                               # MoveFlags: UByte 0x01 (on ground)

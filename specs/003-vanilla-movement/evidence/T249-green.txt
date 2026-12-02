@@ -1,0 +1,4 @@
+T249 green: python3 tools/runtests.py --build build client --only acc_f3us1_push --only test_movement_packets --only test_smooth_player --only acc_f3us1_server_move --only contract_motion_wire_client
+passed 139 failed 0
+and the 15 client programs that attack or aim at an entity:
+passed 982 failed 0

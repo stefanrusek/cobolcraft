@@ -11,8 +11,8 @@
 *>     rows of BSH-FLUID, BSH-LEVEL, BSH-FLAG-FLOW-SOLID of BSH-FLAGS and, for a fluid cell without a shape (kinds 1 to 3), BSH-COLL, so that the
 *>     engine reads the same facts with and without an open content set; with a set open the rows already hold these values, except the
 *>     flow-solid bit, which content fills from specs/003-vanilla-movement/tasks/phase-3.md T062 on.
-*>   PHYS-WORLD-MOVING USING handle, block x, y, z, a CTMOVING record out, found out: the lid of a shulker box the client keeps (SB-BOX;
-*>     51 section 3.8.8), progress SB-T / 10.
+*>   PHYS-WORLD-MOVING USING handle, block x, y, z, a CTMOVING record out, found out: the record of the cell in the moving-block overlay
+*>     (MB-BLOCK; moving-blocks-client.cob): a moving piston or the lid of a shulker box that is not closed. The renderer does not read it.
 *>   PHYS-WORLD-STATE USING CLIENT-STATE, motion state (CTMOTION.cpy), world access: the motion state of the local player as the tick
 *>     holds it (position, velocity, pose, flying, on ground, in water, in lava, shift of the tick's context) and PHYS-WORLD-FILL.
 *>   PHYS-WORLD-MOVE USING CLIENT-STATE, requested vector (3 FLOAT-LONG), shift (BINARY-LONG), motion state out: MOTION-MOVE for the
@@ -122,10 +122,6 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 PW-CLIENT              USAGE POINTER EXTERNAL.
- 01 WS-I                   BINARY-LONG.
- 01 WS-STATE               BINARY-LONG.
- 01 WS-SKY                 BINARY-LONG.
- 01 WS-BLOCK               BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-HANDLE               BINARY-LONG.
@@ -136,29 +132,7 @@
  01 L-FOUND                BINARY-LONG.
  PROCEDURE DIVISION USING L-HANDLE L-X L-Y L-Z MV-RECORD L-FOUND.
      SET ADDRESS OF CLIENT-STATE TO PW-CLIENT
-     MOVE 0 TO L-FOUND
-     IF SB-READY = 1 AND SB-COUNT > 0
-         CALL "WORLD-CELL" USING CLIENT-STATE L-X L-Y L-Z WS-STATE WS-SKY WS-BLOCK
-         IF WS-STATE > 0 AND WS-STATE < ST-COUNT
-             IF SB-IS(ST-BLOCK(WS-STATE + 1) + 1) = 1
-                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 64
-                     IF SB-USED(WS-I) = 1 AND SB-X(WS-I) = L-X AND SB-Y(WS-I) = L-Y AND SB-Z(WS-I) = L-Z
-                         MOVE 1 TO L-FOUND
-                         INITIALIZE MV-RECORD
-                         MOVE MV-KIND-SHULKER TO MV-KIND
-                         MOVE L-X TO MV-X
-                         MOVE L-Y TO MV-Y
-                         MOVE L-Z TO MV-Z
-                         MOVE WS-STATE TO MV-STATE
-                         MOVE SB-FACE(WS-I) TO MV-FACING
-                         COMPUTE MV-PROGRESS = SB-T(WS-I) / 10
-                         COMPUTE MV-PROGRESS-OLD = SB-TOLD(WS-I) / 10
-                         MOVE SB-STATUS(WS-I) TO MV-STATUS
-                     END-IF
-                 END-PERFORM
-             END-IF
-         END-IF
-     END-IF
+     CALL "MB-RECORD-AT" USING CLIENT-STATE L-X L-Y L-Z MV-RECORD L-FOUND
      GOBACK.
  END PROGRAM PHYS-WORLD-MOVING.
 

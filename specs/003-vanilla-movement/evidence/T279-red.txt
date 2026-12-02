@@ -1,0 +1,19 @@
+T279 and T280 red, one run: python3 tools/runtests.py --build build client --only test_scaffold_physics --only acc_f3us1_pistons --only acc_f3us1_shulker (the loop does not run the overlay)
+FAIL acceptance US1-18 client: given the Player before a pushed block when the first moving tick runs then it is pushed 0.51 east (59 10.5) expected=78100000 observed=730
+FAIL acceptance US1-18 client: given that push then onGround is false until the Player's next move expected=0 observed=1
+FAIL acceptance US1-18 client: given the second moving tick then the Player is pushed on to x 8.31 (the slab's far side plus 0.01) expected=83100000 observed=73000000
+FAIL acceptance US1-18 client: given a pending stuck multiplier when a piston pushes then the push is not scaled (0.51) expected=78100000 observed=73000000
+FAIL acceptance US1-18 client: given that push then the multiplier is consumed and the velocity is (0, 0, 0) expected=0 observed=3284000
+FAIL acceptance US1-18 client: given the Player on a slime block a piston moves up then its vy is set to 1.0 (59 10.5 worked) expected=10000000 observed=-784000
+FAIL acceptance US1-18 client: given that launch then the piston moved the Player up 0.51 expected=125100000 observed=120000000
+FAIL acceptance US1-18 client: given the next Player tick then it moves up 1.0 (y 13.51) expected=135100000 observed=120000000
+FAIL acceptance US1-18 client: given that tick then it ends with vy 0.9016000 expected=9016000 observed=-784000
+FAIL acceptance US1-18 client: given the Player on a honey block a piston starts moving east then it is carried 0.5 (59 10.5 worked) expected=50000000 observed=45000000
+FAIL acceptance US1-18 client: given the Player lands on the moving honey again then the second piston tick carries it another 0.5 expected=55000000 observed=45000000
+FAIL acceptance US1-18 client: given the stone is gone then the Player has fallen to the floor (y 10) expected=100000000 observed=110000000
+FAIL acceptance US1-18 client: given the Player on a shulker box when its first opening tick runs then it is lifted 0.1100000 (59 10.5 worked) expected=111100000 observed
+FAIL acceptance US1-18 client: given that lift then onGround is false expected=0 observed=1
+FAIL acceptance US1-18 client: given the lid is opened then the Player stands on it half a block higher (y 11.5) expected=115000000 observed=110000000
+FAIL acceptance US1-18 client: given the Player beside a lid that opens east when its first opening tick runs then it is pushed east 0.11 (x 4.46) expected=44600000 obser
+FAIL acceptance US1-18 client: given the lid is opened then the Player is beside it, out of the box (x at least 4.8) expected=1 observed=0
+passed 26 failed 17

@@ -76,7 +76,7 @@
      END-PERFORM
 *>   The local player's status values.
      CALL "EFFECTS-CLEAR" USING CLIENT-STATE
-     MOVE 0 TO PL-PERM PL-ABSORPTION PL-ARMOR PL-ON-FIRE PL-TICKS-FROZEN PL-KB-X PL-KB-Z
+     MOVE 0 TO PL-PERM PL-ABSORPTION PL-ARMOR PL-ON-FIRE PL-TICKS-FROZEN
 *>   The motion state a new session starts with (59 section 1): no collided displacement, collision results, supporting block,
 *>   fall distance, stuck multiplier, movement records or jump delay; no effect amplifiers.
      MOVE 0 TO PL-MOVE-X PL-MOVE-Y PL-MOVE-Z PL-HCOLL PL-MINOR PL-VCOLL PL-SUPPORT PL-SUPPORT-NONE PL-FALL-DISTANCE

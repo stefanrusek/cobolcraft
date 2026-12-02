@@ -273,7 +273,9 @@
              CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
-*>           The block entity phase (59 section 2.1): the geyser launch.
+*>           The block entity phase (59 section 2.1), after the player's tick: the moving pistons and shulker lids of the
+*>           overlay advance and push the player (moving-blocks-client.cob), then the geyser launch.
+             CALL "MB-TICK" USING CLIENT-STATE
              CALL "PHYS-GEYSERS" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
              CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN

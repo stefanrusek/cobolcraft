@@ -1,6 +1,7 @@
 *> Implementation test (002-lane-mobs2, T4141; docs/protocol/20 section 6.2 and 05a 0x24 Explode): the knockback vector of the Explode packet is added
 *> to the client player's velocity: its horizontal part carries the player along and decays (0.546 a tick on the ground, 0.91 in the air), its vertical
-*> part lifts the player off the ground. A packet without knockback changes nothing.
+*> part lifts the player off the ground. A packet without knockback changes nothing. Feature 003 (T239; docs/protocol/59 section 13.1): the knockback is
+*> added to all three components of the one velocity in the packet phase.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-EXPLODE-KNOCKBACK.
  DATA DIVISION.
@@ -16,6 +17,7 @@
  01 WS-KZ                  FLOAT-LONG.
  01 WS-PRESENT             BINARY-LONG.
  01 WS-X0                  FLOAT-LONG.
+ 01 WS-Y0                  FLOAT-LONG.
  01 WS-DX                  FLOAT-LONG.
  01 WS-DZ                  FLOAT-LONG.
  PROCEDURE DIVISION.
@@ -41,15 +43,26 @@
      MOVE 0.5 TO WS-KX
      MOVE 0.4 TO WS-KY
      MOVE PL-X TO WS-X0
+     MOVE PL-Y TO WS-Y0
      CALL "TEST-EXPLODE" USING CLIENT-STATE WS-CONN WS-PRESENT WS-KX WS-KY WS-KZ
+*>   59 section 13.1: velocity := velocity + knockback, all three components, in the packet phase.
+     MOVE "test explode knockback: the knockback is added to the velocity at once: vx 0.5 (59 13.1)" TO TL-CASE
+     MOVE 5000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "test explode knockback: vy is the resting -0.0784 + 0.4 = 0.3216 (59 13.1)" TO TL-CASE
+     MOVE 3216000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "TEST-TICKS" USING CLIENT-STATE WS-STEPS
      COMPUTE WS-DX = PL-X - WS-X0
      MOVE "test explode knockback: the first tick moves the player 0.5 along x" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
-     MOVE 0 TO TL-OBSERVED-N
-     IF WS-DX > 0.45 AND WS-DX < 0.55
-         MOVE 1 TO TL-OBSERVED-N
-     END-IF
+     MOVE 5000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = WS-DX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "test explode knockback: the first tick moves the player 0.3216 up" TO TL-CASE
+     MOVE 3216000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-Y - WS-Y0) * 10000000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test explode knockback: the vertical part lifts the player off the ground" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N

@@ -1,0 +1,6 @@
+T298 and T299, one unit: python3 tools/runtests.py --build build client --only acc_f3us1_world_types
+First run:
+FAIL acceptance US1-12: Given the two sets, Then each has its own body (half widths 0.35 and 0.3) expected=350300 observed=300300
+passed 6 failed 1
+The failing case was a defect of the test: it expected the body sizes of research R11 (0.7 x 1.75 for the cobolcraft set), while contracts/block-movement.md section 3 and standin-content section 3 give both sets the standard player box (PLAYER-POSE-BOX). The case was rewritten to that rule. The movement cases passed on their first run. client/src/physics.cob and client/src/physics-input.cob hold no content-set branch (grep CT-SET-TYPE: no line), so nothing was changed (T299). Run after the rewrite:
+passed 7 failed 0

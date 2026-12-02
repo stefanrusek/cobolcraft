@@ -164,6 +164,8 @@
      CALL "PT-FRAME" USING WS-DIM WS-X WS-Y WS-Z WS-AXIS WS-W WS-H
      MOVE 8 TO WS-X MOVE 99 TO WS-Y MOVE 8 TO WS-Z
      ADD 1 TO WS-SEQ
+*>   The arrival's teleport is answered first (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQ
      CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
      MOVE 40.5 TO PL-X(WS-ROW)
