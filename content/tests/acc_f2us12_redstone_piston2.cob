@@ -1,17 +1,16 @@
 *> Acceptance test (T29575, US12-4; docs/protocol/30-redstone-3-pistons.md sections 4.3, 4.4 and 5.1): the structure resolver over the world, called directly (no ticks): the collision of two
 *> branches reorders the list (4.4, the expected list comes from an independent model of the section, checked by hand against the example of 4.4), the limit of 12 is met by the first cell of a
-*> line (4.3 step 4), and isPushable's world edges and PUSH-only blocks (5.1). Needs the generated packs.
+*> line (4.3 step 4), and isPushable's world edges and PUSH-only blocks (5.1). Moved from core/tests by 003 T050: the cells are those of
+*> content/tests/MOWORLD.cpy with the standard set (build limits -64 and 384 of the standard overworld).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-F2US12-REDSTONE-PISTON2.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
- COPY CORESTATE.
- COPY COREAPI.
- COPY DIMENSIONS.
- COPY CBLOCKS.
- COPY PSTATE.
+ COPY CONTENT.
  COPY CTMWORLD.
+ COPY CTBSHAPE.
+ COPY PSTATE.
  01 WS-SKIP                BINARY-LONG.
  01 WS-WORLD-FOLDER        PIC X(64) VALUE "build/p46h-piston2-world".
  01 WS-NAME                PIC X(16) VALUE "Alice".
@@ -22,8 +21,10 @@
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
- 01 WS-K                   PIC X(48).
- 01 WS-PR                  PIC X(160).
+ 01 WS-K                   PIC X(40).
+ 01 WS-PR                  PIC X(80).
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-KIND                BINARY-LONG.
  01 WS-ST                  BINARY-LONG.
  01 WS-FLAGS               BINARY-LONG VALUE 3.
  01 WS-BUDGET              BINARY-LONG VALUE 512.
@@ -54,19 +55,16 @@
  01 WS-ED                  PIC -(9)9.
  PROCEDURE DIVISION.
      MOVE "T" TO TL-MODE
-     CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
-     IF WS-SKIP = 1
-         MOVE "N" TO TL-MODE
-         MOVE "acceptance US12-4 redstone piston 2: no generated packs here, skipped" TO TL-CASE
-         MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
-         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-         STOP RUN
-     END-IF
-     MOVE DIM-STANDARD-OVERWORLD TO WS-DIM
-     CALL "TEST-JOIN" USING WS-NAME WS-NAME-LENGTH WS-ALICE
-     MOVE CN-PLAYER(WS-ALICE) TO WS-ROW
-     MOVE 1 TO PL-MODE(WS-ROW)
+     MOVE 1 TO CT-OPEN
+     MOVE CT-TYPE-STANDARD TO CT-SET-TYPE
+     CALL "CONTENT-SET-COUNTS"
+     CALL "BSH-BUILD"
+     SET MW-CELL-PROGRAM TO ENTRY "TEST-MOWORLD-CELL"
+     SET MW-MOVING-PROGRAM TO NULL
+     MOVE 1 TO MW-HANDLE
+     MOVE -64 TO MW-MIN-Y
+     MOVE 384 TO MW-HEIGHT
+     MOVE 0 TO MW-FAST-LAVA
      PERFORM VARYING WS-Z FROM 0 BY 1 UNTIL WS-Z > 14
          PERFORM VARYING WS-X FROM 0 BY 1 UNTIL WS-X > 16
              MOVE 100 TO WS-Y
@@ -83,7 +81,9 @@
 *>   branching reaches (2,103,6), the slime above it, whose forward scan meets the stone (3,103,6) listed before: the line is moved in front of the part it met.
      MOVE 1 TO WS-X MOVE 102 TO WS-Y MOVE 5 TO WS-Z
      MOVE 2 TO WS-CODE MOVE 5 TO WS-FACE-N MOVE 0 TO WS-FLAG-N MOVE 0 TO WS-TYPE-N
-     CALL "PST-STATE-OF" USING WS-CODE WS-FACE-N WS-FLAG-N WS-TYPE-N WS-ST
+     MOVE "piston" TO WS-K
+     MOVE "extended=false,facing=east" TO WS-PR
+     CALL "TEST-STATE-OF" USING WS-K WS-PR WS-ST
      PERFORM PUT-ST
      MOVE 2 TO WS-X MOVE 102 TO WS-Y MOVE 5 TO WS-Z MOVE "slime_block" TO WS-K PERFORM PUT-DEF
      MOVE 2 TO WS-X MOVE 103 TO WS-Y MOVE 5 TO WS-Z MOVE "stone" TO WS-K PERFORM PUT-DEF
@@ -92,7 +92,6 @@
      MOVE 2 TO WS-X MOVE 103 TO WS-Y MOVE 6 TO WS-Z MOVE "slime_block" TO WS-K PERFORM PUT-DEF
      MOVE 3 TO WS-X MOVE 103 TO WS-Y MOVE 6 TO WS-Z MOVE "stone" TO WS-K PERFORM PUT-DEF
      MOVE 1 TO WS-PX MOVE 102 TO WS-PY MOVE 5 TO WS-PZ
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.4 two branches meeting still resolve" TO WS-CASE
@@ -116,7 +115,6 @@
      MOVE 2 TO WS-X MOVE 9 TO WS-Z MOVE "stone" TO WS-K PERFORM PUT-DEF
      MOVE 10 TO WS-Z
      MOVE 1 TO WS-PX MOVE 102 TO WS-PY MOVE 10 TO WS-PZ
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.3 eleven in the line and one beside the first slime is the limit of 12: resolves" TO WS-CASE
@@ -124,7 +122,6 @@
      MOVE FUNCTION TRIM(WS-ED) TO WS-OBS
      PERFORM ASSERT-TEXT
      MOVE 13 TO WS-X MOVE "slime_block" TO WS-K PERFORM PUT-DEF
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.3 twelve in the line and one beside the first slime is the 13th: the push fails" TO WS-CASE
@@ -139,7 +136,6 @@
      MOVE 2 TO WS-X MOVE 103 TO WS-Y MOVE "slime_block" TO WS-K PERFORM PUT-DEF
      MOVE 1 TO WS-X MOVE 103 TO WS-Y MOVE "slime_block" TO WS-K PERFORM PUT-DEF
      MOVE 1 TO WS-PX MOVE 102 TO WS-PY MOVE 13 TO WS-PZ
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.3 a slime behind a branch that sits above the piston resolves" TO WS-CASE
@@ -162,7 +158,6 @@
          PERFORM PUT-DEF
      END-PERFORM
      MOVE 14 TO WS-PX MOVE 102 TO WS-PY MOVE 14 TO WS-PZ
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.3 a branch whose walk back along the axis passes 12 cells fails" TO WS-CASE
@@ -182,7 +177,6 @@
      MOVE 2 TO WS-X MOVE 104 TO WS-Y MOVE 2 TO WS-Z MOVE "stone" TO WS-K PERFORM PUT-DEF
      MOVE 3 TO WS-X MOVE 104 TO WS-Y MOVE 2 TO WS-Z MOVE "obsidian" TO WS-K PERFORM PUT-DEF
      MOVE 1 TO WS-PX MOVE 102 TO WS-PY MOVE 1 TO WS-PZ
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-RESOLVE" USING MW-WORLD WS-PX WS-PY WS-PZ WS-FACE-N WS-EXTENDING WS-OK
      MOVE WS-OK TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 4.4 a branch that cannot move found by the re-check fails the push" TO WS-CASE
@@ -191,49 +185,50 @@
      PERFORM ASSERT-TEXT
 *>   5.1 world edges: below the world, DOWN at the lowest layer, UP at the top layer
      MOVE 5 TO WS-X MOVE 12 TO WS-Z
-     COMPUTE WS-Y = DM-MIN-Y(WS-DIM) - 1
+     COMPUTE WS-Y = MW-MIN-Y - 1
      MOVE 1 TO WS-ALLOW MOVE 5 TO WS-PF MOVE 5 TO WS-DIR
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-PUSHABLE" USING MW-WORLD WS-X WS-Y WS-Z WS-DIR WS-ALLOW WS-PF WS-RESULT
      MOVE WS-RESULT TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 5.1 a cell below the world is not pushable" TO WS-CASE
      MOVE "0" TO WS-EXP
      MOVE FUNCTION TRIM(WS-ED) TO WS-OBS
      PERFORM ASSERT-TEXT
-     MOVE DM-MIN-Y(WS-DIM) TO WS-Y
+     MOVE MW-MIN-Y TO WS-Y
+     MOVE "stone" TO WS-K PERFORM PUT-DEF
      MOVE 0 TO WS-DIR
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-PUSHABLE" USING MW-WORLD WS-X WS-Y WS-Z WS-DIR WS-ALLOW WS-PF WS-RESULT
      MOVE WS-RESULT TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 5.1 a block on the lowest layer is not pushed DOWN" TO WS-CASE
      MOVE "0" TO WS-EXP
      MOVE FUNCTION TRIM(WS-ED) TO WS-OBS
      PERFORM ASSERT-TEXT
-     COMPUTE WS-TOP = DM-MIN-Y(WS-DIM) + DM-HEIGHT(WS-DIM) - 1
+     COMPUTE WS-TOP = MW-MIN-Y + MW-HEIGHT - 1
      MOVE WS-TOP TO WS-Y
      MOVE "stone" TO WS-K PERFORM PUT-DEF
      MOVE 1 TO WS-DIR
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-PUSHABLE" USING MW-WORLD WS-X WS-Y WS-Z WS-DIR WS-ALLOW WS-PF WS-RESULT
      MOVE WS-RESULT TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 5.1 a block on the top layer is not pushed UP" TO WS-CASE
      MOVE "0" TO WS-EXP
      MOVE FUNCTION TRIM(WS-ED) TO WS-OBS
      PERFORM ASSERT-TEXT
-*>   5.1 rule 6: a PUSH-only block (CB-PUSH 1, no block entity, breakable) moves only in the direction the piston faces
-     MOVE 0 TO WS-PUSH-ONLY
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CB-BLOCK-COUNT OR WS-PUSH-ONLY > 0
+*>   5.1 rule 6: a PUSH-only block (push reaction 1, no block entity, breakable, no piston) moves only in the direction the piston faces
+     MOVE -1 TO WS-PUSH-ONLY
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CT-STATE-COUNT OR WS-PUSH-ONLY >= 0
          COMPUTE WS-B = WS-I - 1
-         CALL "BE-BLOCK-TYPE" USING WS-B WS-BE-TYPE
-         IF CB-PUSH(WS-I) = 1 AND WS-BE-TYPE < 0 AND CB-BREAK-MS(WS-I) NOT = -1 AND CB-CLASS(WS-I) NOT = 31 AND CB-CLASS(WS-I) NOT = 32
-             MOVE WS-I TO WS-PUSH-ONLY
+         DIVIDE BSH-FLAGS(WS-I) BY BSH-FLAG-ENTITY GIVING WS-Q
+         COMPUTE WS-BE-TYPE = FUNCTION MOD(WS-Q, 2)
+         DIVIDE BSH-FLAGS(WS-I) BY BSH-FLAG-UNBREAKABLE GIVING WS-Q
+         COMPUTE WS-Q = FUNCTION MOD(WS-Q, 2)
+         CALL "PST-BLOCK-KIND" USING WS-B WS-KIND
+         IF BSH-PUSH(WS-I) = 1 AND WS-BE-TYPE = 0 AND WS-Q = 0 AND WS-KIND NOT = 3 AND WS-KIND NOT = 4
+             MOVE WS-B TO WS-PUSH-ONLY
          END-IF
      END-PERFORM
      MOVE 5 TO WS-X MOVE 102 TO WS-Y MOVE 12 TO WS-Z
-     MOVE CB-DEFAULT-STATE(WS-PUSH-ONLY) TO WS-ST
+     MOVE WS-PUSH-ONLY TO WS-ST
      PERFORM PUT-ST
      MOVE 5 TO WS-DIR MOVE 4 TO WS-PF
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-PUSHABLE" USING MW-WORLD WS-X WS-Y WS-Z WS-DIR WS-ALLOW WS-PF WS-RESULT
      MOVE WS-RESULT TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 5.1 a PUSH-only block pushed sideways to the piston's facing does not move" TO WS-CASE
@@ -241,7 +236,6 @@
      MOVE FUNCTION TRIM(WS-ED) TO WS-OBS
      PERFORM ASSERT-TEXT
      MOVE 5 TO WS-PF
-     CALL "PLAYER-MOTION-WORLD" USING WS-DIM MW-WORLD
      CALL "PST-PUSHABLE" USING MW-WORLD WS-X WS-Y WS-Z WS-DIR WS-ALLOW WS-PF WS-RESULT
      MOVE WS-RESULT TO WS-ED
      MOVE "acceptance US12-4 pistons 30-3 5.1 and moves along it" TO WS-CASE
@@ -252,7 +246,9 @@
 
  PUT-STATE-PISTON.
      MOVE 2 TO WS-CODE MOVE 5 TO WS-FACE-N MOVE 0 TO WS-FLAG-N MOVE 0 TO WS-TYPE-N
-     CALL "PST-STATE-OF" USING WS-CODE WS-FACE-N WS-FLAG-N WS-TYPE-N WS-ST
+     MOVE "piston" TO WS-K
+     MOVE "extended=false,facing=east" TO WS-PR
+     CALL "TEST-STATE-OF" USING WS-K WS-PR WS-ST
      PERFORM PUT-ST.
 
  BUILD-LIST.
@@ -270,14 +266,14 @@
 
  MAKE-DEF.
      MOVE SPACES TO WS-PR
-     CALL "PT-STATE" USING WS-K WS-PR WS-ST.
+     CALL "TEST-STATE-OF" USING WS-K WS-PR WS-ST.
 
  PUT-DEF.
      PERFORM MAKE-DEF
      PERFORM PUT-ST.
 
  PUT-ST.
-     CALL "LEVEL-SET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-ST WS-FLAGS WS-BUDGET WS-RESULT.
+     CALL "TEST-MOWORLD-SET" USING WS-X WS-Y WS-Z WS-ST.
 
  ASSERT-TEXT.
      MOVE WS-CASE TO TL-CASE
@@ -287,5 +283,5 @@
 
  END PROGRAM ACC-F2US12-REDSTONE-PISTON2.
 
- COPY CORETEST.
- COPY PORTALTEST.
+ COPY TESTSTATE.
+ COPY MOWORLD.

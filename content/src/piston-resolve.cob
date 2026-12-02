@@ -119,7 +119,8 @@
  01 L-RESULT               BINARY-LONG.
  PROCEDURE DIVISION USING MW-WORLD L-X L-Y L-Z L-DIR L-ALLOW L-PF L-RESULT.
      MOVE 0 TO L-RESULT
-*>   Level.isInValidBounds: the build height, and the chunk coordinates within 2,097,061 (ChunkPos.isValid).
+*>   Level.isInValidBounds: the build height, and the chunk coordinates within 2,097,061 (ChunkPos.isValid;
+*>   docs/protocol/29-block-updates-and-placement.md constants table row 28).
      COMPUTE WS-TOP = MW-MIN-Y + MW-HEIGHT - 1
      COMPUTE WS-CX = FUNCTION ABS((L-X - FUNCTION MOD(L-X, 16)) / 16)
      COMPUTE WS-CZ = FUNCTION ABS((L-Z - FUNCTION MOD(L-Z, 16)) / 16)
