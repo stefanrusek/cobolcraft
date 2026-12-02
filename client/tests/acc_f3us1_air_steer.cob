@@ -8,7 +8,7 @@
  PROCEDURE DIVISION.
      PERFORM START-PLAY
      MOVE 30 TO PL-Y
-     MOVE 0 TO PL-VY
+     MOVE 0 TO PL-VY PL-ON-GROUND
      MOVE 0.25 TO PL-VZ
      MOVE "acceptance US1-6: Given the Player in the air with speed 0.25 and no key, Then the momentum is kept (only the drag 0.91 acts)" TO WS-NAME
      MOVE 1 TO WS-KIND
