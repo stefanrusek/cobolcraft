@@ -1,0 +1,3 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effect_falls --only acc_f3us1_fall_damage --only contract_movement_blocks_core --only acc_f3us1_attributes --only acc_us8_food_falls --only acc_bounce_fall_damage core
+passed 118 failed 0
+exit status 0

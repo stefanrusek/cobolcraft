@@ -45,6 +45,9 @@
  01 WS-NO-ENTITY           BINARY-LONG VALUE 0.
  01 WS-NO-ATTACKER         BINARY-LONG VALUE 0.
  01 WS-SOUL-FORCE          BINARY-LONG VALUE 1.
+ 01 WS-EFFECT              BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-LEFT                BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-DY                   FLOAT-LONG.
@@ -104,6 +107,16 @@
          MOVE 1 TO PM-IN-WATER(L-ROW)
          MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
      END-IF
+*>   59 section 12.2: under Slow Falling (27) or Levitation (24) the distance is 0 before every move.
+     MOVE 27 TO WS-EFFECT
+     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     IF WS-LEVEL = 0
+         MOVE 24 TO WS-EFFECT
+         CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     END-IF
+     IF WS-LEVEL > 0
+         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
+     END-IF
      CALL "MOTION-FALL" USING PM-ENTRY(L-ROW) MW-WORLD L-DY L-GROUND
 *>   Ability flight keeps the distance at 0 (59 section 12.2: each tick).
      IF PL-FLYING(L-ROW) = 1
@@ -114,12 +127,14 @@
          CALL "PLAYER-SOUL-STEP" USING L-ROW WS-SOUL-FORCE
      END-IF
      IF PM-LANDED(L-ROW) = 1 AND (PL-MODE(L-ROW) = 0 OR PL-MODE(L-ROW) = 2)
+*>       The safe fall distance attribute as the effects now make it (59 sections 11.2 and 12.4).
+         CALL "PLAYER-ATTR-EVAL" USING L-ROW
          MOVE PL-SNEAKING(L-ROW) TO WS-SHIFT
          CALL "BSH-FALL-ON" USING PM-LAND-STATE(L-ROW) WS-SHIFT WS-FACTOR WS-ADDED WS-MULT WS-DAMAGE-KIND
          IF WS-DAMAGE-KIND > 0
              MOVE WS-MULT TO WS-MULT-F
              COMPUTE WS-DISTANCE = PM-LAND-DISTANCE(L-ROW) * WS-FACTOR + WS-ADDED
-             COMPUTE WS-AMOUNT = FUNCTION INTEGER((WS-DISTANCE + 0.000001 - RULE-SAFE-FALL) * WS-MULT-F)
+             COMPUTE WS-AMOUNT = FUNCTION INTEGER((WS-DISTANCE + 0.000001 - PA-SAFE-FALL(L-ROW)) * WS-MULT-F)
              IF WS-AMOUNT > 0
                  MOVE CAUSE-FALL TO WS-CAUSE
                  COMPUTE PL-FALL-DISTANCE(L-ROW) = WS-DISTANCE * 1000
