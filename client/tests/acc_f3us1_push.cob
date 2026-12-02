@@ -126,7 +126,71 @@
      MOVE 1912600 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   The Player's own attack (59 section 13.3): a hit on another player that predicts a knockback (K = attack_knockback / 2,
+*>   plus 0.5 when sprinting with the attack strength scale above 0.9) multiplies vx and vz by 0.6 and ends the sprint. The
+*>   target is a replica player (entity 77); the hand is empty (full-charge delay 5 ticks, 17 section 4.1).
+     MOVE 1 TO EN-COUNT
+     MOVE 1 TO EN-USED(1)
+     MOVE 0 TO EN-VANILLA(1)
+     MOVE ET-OPERATOR TO EN-TYPE(1)
+     MOVE 77 TO EN-ID(1) TG-ENTITY
+     MOVE 1 TO TG-ENTITY-HIT
+     MOVE 0 TO PL-SLOT-COUNT(PL-HELD + 1)
+     PERFORM ATTACK-VELOCITY
+     MOVE 10 TO CL-ATK-TICKER
+     CALL "CONTROLS-SEND-ATTACK" USING CLIENT-STATE
+     MOVE "edge push: worked 13.3: a full-strength sprint hit on another player makes vz 0.1532168 x 0.6 = 0.0919301" TO TL-CASE
+     MOVE 919301 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "edge push: worked 13.3: the vertical velocity is unchanged (-0.0784)" TO TL-CASE
+     MOVE -784000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "edge push: worked 13.3: the sprint is off" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE PL-SPRINTING TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     PERFORM ATTACK-VELOCITY
+     MOVE 0 TO PL-SPRINTING
+     MOVE 10 TO CL-ATK-TICKER
+     CALL "CONTROLS-SEND-ATTACK" USING CLIENT-STATE
+     MOVE "edge push: given a hit without sprint (K 0) then vz is unchanged (0.1532168)" TO TL-CASE
+     MOVE 1532168 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     PERFORM ATTACK-VELOCITY
+     MOVE 0 TO CL-ATK-TICKER
+     CALL "CONTROLS-SEND-ATTACK" USING CLIENT-STATE
+     MOVE "edge push: given a sprint hit at attack strength 0.1 (not above 0.9) then vz is unchanged" TO TL-CASE
+     MOVE 1532168 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "edge push: given that weak sprint hit then the sprint goes on" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE PL-SPRINTING TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     PERFORM ATTACK-VELOCITY
+     MOVE 10 TO CL-ATK-TICKER
+     MOVE ET-SODGRAZER TO EN-TYPE(1)
+     CALL "CONTROLS-SEND-ATTACK" USING CLIENT-STATE
+     MOVE "edge push: given a full-strength sprint hit on a mob (no client-side hit) then vz is unchanged" TO TL-CASE
+     MOVE 1532168 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "edge push: given that hit on a mob then the sprint goes on" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE PL-SPRINTING TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
+
+*> The velocity of the worked example of 13.3, sprinting.
+ ATTACK-VELOCITY.
+     MOVE 0 TO PL-VX
+     MOVE -0.0784 TO PL-VY
+     MOVE 0.1532168 TO PL-VZ
+     MOVE 1 TO PL-SPRINTING.
 
 *> The velocity of the worked examples of 13.1, on the ground, sprinting, with a fall distance of 2.5.
  WALKING-VELOCITY.

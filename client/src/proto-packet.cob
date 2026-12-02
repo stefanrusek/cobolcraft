@@ -197,39 +197,8 @@
          WHEN WS-PHASE = PH-PLAY AND L-ID = 48
              CALL "PARTICLES-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 73
-*>           Player Position: CobolCraft's server sends absolute values only (relative flags 0,
-*>           09 §3.2); the position is taken and accepted.
-             CALL "PB-GET-VARINT" USING L-PACKET WS-ID
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-X
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-Y
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-Z
-             PERFORM 3 TIMES
-                 CALL "PB-GET-DOUBLE" USING L-PACKET WS-DOUBLE
-             END-PERFORM
-             CALL "PB-GET-FLOAT" USING L-PACKET WS-YAW-F
-             CALL "PB-GET-FLOAT" USING L-PACKET WS-PITCH-F
-             MOVE WS-YAW-F TO PL-YAW
-             MOVE WS-PITCH-F TO PL-PITCH
-             MOVE 1 TO PL-POSITIONED
-*>           A teleport is no walking: the view does not slide from the old place (smooth.cob).
-             MOVE 0 TO PL-OSET
-*>           A correction: the fall stops and the server already has this position.
-             MOVE 0 TO PL-VY
-             MOVE PL-X TO PL-SENT-X
-             MOVE PL-Y TO PL-SENT-Y
-             MOVE PL-Z TO PL-SENT-Z
-             MOVE PL-YAW TO PL-SENT-YAW
-             MOVE PL-PITCH TO PL-SENT-PITCH
-             CALL "CLP-ACCEPT-TELEPORT" USING OUT-BUFFER WS-ID PL-X PL-Y PL-Z WS-YAW-F WS-PITCH-F
-             CALL "NET-SEND" USING CLIENT-STATE L-CONN OUT-BUFFER
-*>           The first position after a finished chunk batch: the spawn area has arrived, so
-*>           Player Loaded now (05c 0x2C; CobolCraft's join sends the position after the initial
-*>           batch, which may be the only one).
-             IF PL-LOADED = 0 AND PL-WAIT = 0 AND PL-BATCHES > 0
-                 MOVE 1 TO PL-LOADED
-                 MOVE 44 TO WS-ID
-                 CALL "CLP-SEND-SIMPLE" USING CLIENT-STATE L-CONN WS-ID
-             END-IF
+*>           Player Position (59 section 13.2): player-position.cob.
+             CALL "PLAYER-POSITION-READ" USING CLIENT-STATE L-CONN L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 65
              CALL "PB-GET-BYTE" USING L-PACKET PL-ABILITIES
              CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT

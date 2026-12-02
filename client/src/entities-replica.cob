@@ -127,6 +127,7 @@
 *> 78, 85, 101, 103, 104, 123, 127 or 128). 104 is Set Equipment (EN-EQ). 123 is Swing Animation (54 section 2.1); the walk animation is ticked by ENTITIES-ANIM-TICK.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-OWN-UUID            PIC X(16).
  COPY CLCONST.
  COPY CONTENT.
  01 WS-ENTITY-ROW          PIC X(66).
@@ -564,6 +565,21 @@
 *>           Player Info Update: FixedBitSet(8) actions, then the entries.
              CALL "PB-GET-UBYTE" USING PB-BUFFER WS-ACTIONS
              CALL "PB-GET-VARINT" USING PB-BUFFER WS-COUNT
+*>           The action UPDATE_GAME_MODE alone (09 section 3.6): each entry is a UUID and a game mode. A change of the receiver's
+*>           own game mode to spectator zeroes its vertical velocity (59 section 2.4).
+             IF WS-ACTIONS = 4
+                 CALL "CLP-OFFLINE-UUID" USING CL-NAME CL-NAME-LENGTH WS-OWN-UUID
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-COUNT OR PB-ERROR = 1
+                     CALL "PB-GET-UUID" USING PB-BUFFER WS-UUID
+                     CALL "PB-GET-VARINT" USING PB-BUFFER WS-N
+                     IF WS-UUID = WS-OWN-UUID
+                         IF WS-N = 3 AND PL-INFO-MODE NOT = 3
+                             MOVE 0 TO PL-VY
+                         END-IF
+                         MOVE WS-N TO PL-INFO-MODE
+                     END-IF
+                 END-PERFORM
+             END-IF
              IF WS-ACTIONS NOT = 1
                  MOVE 0 TO WS-COUNT
              END-IF

@@ -194,6 +194,62 @@
      MOVE 2158591 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Rows Player Position 0x49 (a teleport re-sent, the lift by a growing block) and Respawn 0x54 (contract section 1; 59
+*>   sections 13.2 and 13.6).
+     MOVE 5.25 TO PL-X
+     MOVE 54.5 TO PL-Y
+     MOVE 8.5 TO PL-Z
+     MOVE 0.1 TO PL-VX
+     MOVE 0.2 TO PL-VY
+     MOVE 0.3 TO PL-VZ
+     MOVE 45 TO PL-YAW
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-lift.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Player Position of the lift: y is the own y plus 0.0625 (54.5625)" TO TL-CASE
+     MOVE 545625 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-Y * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: x is unchanged (5.25)" TO TL-CASE
+     MOVE 52500 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-X * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: the velocity is unchanged (vy 0.2)" TO TL-CASE
+     MOVE 2000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position of the lift: the yaw is unchanged (45)" TO TL-CASE
+     MOVE 45 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-YAW
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-teleport.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Player Position re-sent: the position is the packet's (x 10.5)" TO TL-CASE
+     MOVE 105000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-X * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position re-sent: the yaw is the packet's (90)" TO TL-CASE
+     MOVE 90 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-YAW
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Player Position re-sent: the velocity is zero (it stops the client)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (FUNCTION ABS(PL-VX) + FUNCTION ABS(PL-VY) + FUNCTION ABS(PL-VZ)) * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0.1 TO PL-VX
+     MOVE 0.2 TO PL-VY
+     MOVE 0.3 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-54-respawn-main.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Respawn with data to keep 0x03: the velocity is kept (vy 0.2)" TO TL-CASE
+     MOVE 2000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract/fixtures/wire/play-s2c-54-respawn-main-standard.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Respawn with data to keep 0x00: the velocity is zero" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (FUNCTION ABS(PL-VX) + FUNCTION ABS(PL-VY) + FUNCTION ABS(PL-VZ)) * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
  SEND-ONE.

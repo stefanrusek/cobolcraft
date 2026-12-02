@@ -100,8 +100,10 @@
      CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
      CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
      CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
+*>   59 section 13.2: the teleport does not change the values last sent, so the next send compares with them and a Move
+*>   Player follows (the case expected none before feature 003).
      MOVE "movement packets a server Player Position corrects the position (4.5, 54, 8.5), yaw "
-         & "-90, stops the fall and is not echoed as a move" TO TL-CASE
+         & "-90, stops the fall; the values last sent stay, so a move follows (59 13.2)" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-OBSERVED
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
@@ -111,7 +113,7 @@
      IF PL-VY NOT = 0
          MOVE "still falling" TO TL-OBSERVED
      END-IF
-     MOVE "4.5000/54.0000/8.5000 -90.0/0.0 0" TO TL-EXPECTED
+     MOVE "4.5000/54.0000/8.5000 -90.0/0.0 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   Each client tick in play: the move, then Client Tick End.

@@ -182,14 +182,19 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   A teleport (Player Position) or a join has no old state: the next frames are not lerped from where the player was.
+*>   A teleport (Player Position): the state of one tick ago goes through the same position rules (59 section 13.2), so the next
+*>   frames are not lerped from where the player was (the case expected the old state cleared before feature 003). A join has
+*>   no old state.
      MOVE 1 TO PL-OSET
      MOVE 1 TO WS-CONN
      MOVE "contract/fixtures/wire/play-s2c-49-player-position.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
-     MOVE "smooth: a Player Position (teleport) clears the state of one tick ago, so the view does not slide from the old place" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-OSET TO TL-OBSERVED-N
+     MOVE "smooth: a Player Position (teleport) puts the state of one tick ago at the new place (4.5, 54, 8.5), so the view does not slide from the old place" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF FUNCTION ABS(PL-OX - 4.5) < 0.0000001 AND FUNCTION ABS(PL-OY - 54) < 0.0000001 AND FUNCTION ABS(PL-OZ - 8.5) < 0.0000001
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 1 TO PL-OSET
      CALL "DIMENSION-ENTER" USING CLIENT-STATE

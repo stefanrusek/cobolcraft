@@ -1,0 +1,5 @@
+T248 red: python3 tools/runtests.py --build build client --only acc_f3us1_push --only test_movement_packets --only test_smooth_player
+FAIL edge push: worked 13.3: a full-strength sprint hit on another player makes vz 0.1532168 x 0.6 = 0.0919301 expected=919301 observed=1532168
+FAIL edge push: worked 13.3: the sprint is off expected=0 observed=1
+passed 55 failed 2
+The five cases that expect no change (no sprint, weak charge, a mob) pass at once: the attack changed nothing before.

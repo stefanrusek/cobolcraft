@@ -1,0 +1,17 @@
+T245 to T247 green, one unit.
+Core part of T247, test first: python3 tools/runtests.py --build build core --only acc_f3us1_spectator_info (red: the core sent no Player Info Update for a change of game mode)
+FAIL edge server move: given Alice's game mode changes to spectator then she is sent a Player Info Update expected=1 observed=0
+FAIL edge server move: given that Player Info Update then it equals play-s2c-47-player-info-update-game-mode.hex expected=equal to contract/fixtures/wire/play-s2c-47-player-info-update-game-mode.hex (
+FAIL edge server move: given Alice's game mode changes then Bobby is sent the Player Info Update too expected=1 observed=0
+passed 2 failed 3
+green, with acc_spawn_info_state test_cmd_15_1 test_cmd_15_10 test_cmd_15_14 acc_us14_errors:
+passed 100 failed 0
+New: fixture play-s2c-47-player-info-update-game-mode.hex, the 09 section 3.6 row, PLAYER-MODE-TELL (core/src/players.cob).
+Client: python3 tools/runtests.py --build build client --only acc_f3us1_server_move --only contract_motion_wire_client
+passed 82 failed 0
+Client run of 42 programs that name Player Position, Respawn, joins or Player Info (two cases superseded by 59 13.2):
+FAIL movement packets a server Player Position corrects the position (4.5, 54, 8.5), yaw -90, stops the fall and is not echoed as a move expected=4.5000/54.0000/8.5000 -90.0/0.0 0 observed=4.5000/54.0000/8.5000 -90.0/0.0 1
+FAIL smooth: a Player Position (teleport) clears the state of one tick ago, so the view does not slide from the old place expected=0 observed=1
+passed 1040 failed 2
+Rewritten to 59 13.2 (no case removed): test_movement_packets (the values last sent stay, so a move follows the teleport), test_smooth_player (the state of one tick ago goes through the position rules instead of being cleared). Rerun with T249:
+passed 139 failed 0

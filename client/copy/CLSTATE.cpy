@@ -697,6 +697,7 @@
 *>     5 water_movement_efficiency (37). Update Attributes replaces a listed row's base and modifiers (PLAY-ATTRIBUTES-READ); the
 *>     client adds and removes minecraft:sprinting on row 2 when PL-SPRINTING differs from PL-SPRINT-SEEN (PHYS-ATTRIBUTES).
        10 PL-SPRINT-SEEN     BINARY-LONG.
+       10 PL-INFO-MODE       BINARY-LONG.    *> the receiver's own game mode as Player Info Update last gave it (05a 0x47 UPDATE_GAME_MODE; 59 section 2.4)
        10 AM-ATTR OCCURS 5 TIMES.
           15 AM-BASE         FLOAT-LONG.
           15 AM-MOD-COUNT    BINARY-LONG.
