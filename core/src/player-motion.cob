@@ -221,3 +221,128 @@
      END-PERFORM
      GOBACK.
  END PROGRAM PLAYERS-OWN-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-PUSH.
+*> USING player row (BINARY-LONG), strength, dx, dz (FLOAT-LONG), mark (BINARY-LONG): the one push entry (59 section 13.5; the
+*> knockback of 17 section 4.6 on the server velocity PM-VX, PM-VY, PM-VZ): the strength less the player's knockback resistance;
+*> a direction shorter than 1.0E-5 squared is replaced by a random one; x and z are halved and pushed away along (dx, dz); on the
+*> server's ground y becomes min(0.4, y / 2 + strength). Mark 1 sets the "velocity changed" mark (PA-VEL-MARK), sent by the next
+*> tracker pass (PLAYERS-VELOCITY-SEND); mark 0 leaves it as it is.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY ENCHCTX.
+ 01 WS-S                   FLOAT-LONG.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-LEN                 FLOAT-LONG.
+ 01 WS-CAP                 FLOAT-LONG VALUE 0.4.
+ 01 WS-ARMOR               BINARY-LONG.
+ 01 WS-TOUGH               BINARY-LONG.
+ 01 WS-RESIST              BINARY-LONG.
+ 01 WS-PROT                BINARY-LONG.
+ 01 WS-SALT                BINARY-LONG VALUE 104.
+ 01 WS-B21                 BINARY-LONG VALUE 21.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-B                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-STRENGTH             FLOAT-LONG.
+ 01 L-DX                   FLOAT-LONG.
+ 01 L-DZ                   FLOAT-LONG.
+ 01 L-MARK                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-STRENGTH L-DX L-DZ L-MARK.
+     MOVE 0 TO EC-DIRECT
+     MOVE SPACES TO EC-DAMAGE-KEY EC-VICTIM-KEY
+     MOVE -1 TO EC-VICTIM-ID
+     CALL "COMBAT-ARMOR-STATS" USING L-ROW ENCH-CTX WS-ARMOR WS-TOUGH WS-RESIST WS-PROT
+     COMPUTE WS-S = L-STRENGTH * (1000 - WS-RESIST) / 1000
+     IF WS-S <= 0
+         GOBACK
+     END-IF
+     IF L-MARK = 1
+         MOVE 1 TO PA-VEL-MARK(L-ROW)
+     END-IF
+     MOVE L-DX TO WS-DX
+     MOVE L-DZ TO WS-DZ
+     PERFORM UNTIL WS-DX * WS-DX + WS-DZ * WS-DZ >= 0.00001
+         CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-A
+         CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-B
+         COMPUTE WS-DX = (WS-A - WS-B) / 1000
+         CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-A
+         CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-B
+         COMPUTE WS-DZ = (WS-A - WS-B) / 1000
+     END-PERFORM
+     COMPUTE WS-LEN = FUNCTION SQRT(WS-DX * WS-DX + WS-DZ * WS-DZ)
+     COMPUTE PM-VX(L-ROW) = PM-VX(L-ROW) / 2 - WS-DX / WS-LEN * WS-S
+     COMPUTE PM-VZ(L-ROW) = PM-VZ(L-ROW) / 2 - WS-DZ / WS-LEN * WS-S
+     IF PM-ON-GROUND(L-ROW) = 1
+         COMPUTE PM-VY(L-ROW) = FUNCTION MIN(WS-CAP, PM-VY(L-ROW) / 2 + WS-S)
+     END-IF
+     GOBACK.
+ END PROGRAM PLAYER-PUSH.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-VELOCITY-SEND.
+*> USING player row: Set Entity Motion 0x67 to the player about itself with the server velocity as it is (59 section 13.5; the
+*> LpVec3 form quantises it), and the "velocity changed" mark cleared.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY PROTO.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 64.
+ 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     MOVE 0 TO PA-VEL-MARK(L-ROW)
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID(L-ROW)
+     CALL "PB-PUT-LPVEC3" USING PB-BUFFER PM-VX(L-ROW) PM-VY(L-ROW) PM-VZ(L-ROW)
+     CALL "CORE-SEND" USING PL-CONN(L-ROW) PB-BUFFER
+     CALL "PB-FREE" USING PB-BUFFER
+     GOBACK.
+ END PROGRAM PLAYER-VELOCITY-SEND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-VELOCITY-SEND.
+*> Once per server tick, before the entity phase (59 section 13.5, the tick order; 18 section 9.2 step 7): every player whose
+*> velocity is marked changed is sent its server velocity.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ 01 WS-ROW                 BINARY-LONG.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0 AND PA-VEL-MARK(WS-ROW) = 1
+             CALL "PLAYER-VELOCITY-SEND" USING WS-ROW
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-VELOCITY-SEND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-PUSH-SEND.
+*> USING player row, vx, vy, vz (BINARY-LONG, thousandths of a block per tick): the push entry of a sender that gives the whole
+*> velocity (the special pushes of mobs, projectiles and items): the server velocity becomes the vector and is sent to the player
+*> at once (PLAYER-VELOCITY-SEND, which clears the mark).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY PLMOTION.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-VX                   BINARY-LONG.
+ 01 L-VY                   BINARY-LONG.
+ 01 L-VZ                   BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-VX L-VY L-VZ.
+     COMPUTE PM-VX(L-ROW) = L-VX / 1000
+     COMPUTE PM-VY(L-ROW) = L-VY / 1000
+     COMPUTE PM-VZ(L-ROW) = L-VZ / 1000
+     CALL "PLAYER-VELOCITY-SEND" USING L-ROW
+     GOBACK.
+ END PROGRAM PLAYER-PUSH-SEND.

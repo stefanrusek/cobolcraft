@@ -251,6 +251,8 @@
          CALL "SESSION-TICK"
          GOBACK
      END-IF
+*>   The tracker pass of the players' own velocities (59 section 13.5): before the entity phase.
+     CALL "PLAYERS-VELOCITY-SEND"
      CALL "WORLDSIM-SLEEP-TICK"
      CALL "WORLD-TIME-TICK"
      CALL "WEATHER-TICK"

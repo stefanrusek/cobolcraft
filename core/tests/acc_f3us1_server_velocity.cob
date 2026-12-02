@@ -62,6 +62,10 @@
  01 WS-MX                  FLOAT-LONG.
  01 WS-AMOUNT              BINARY-LONG VALUE 3.
  01 WS-POWER               FLOAT-LONG VALUE 4.
+ 01 WS-RESIST-ID           BINARY-LONG VALUE 10.
+ 01 WS-RESIST-AMP          BINARY-LONG VALUE 3.
+ 01 WS-RESIST-TICKS        BINARY-LONG VALUE 3.
+ 01 WS-ZERO-FLAGS          BINARY-LONG VALUE 0.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ZERO2               BINARY-LONG VALUE 0.
  01 WS-ZERO3               BINARY-LONG VALUE 0.
@@ -340,6 +344,10 @@
      PERFORM REST-ALICE
 
 *>   Worked example "explosion": radius 4, centre level with the feet 4 blocks west of the player.
+*>   Resistance IV for the explosion: its 22 points (17 section 4.11) would kill a player of 20 health.
+     CALL "EFFECT-ADD" USING WS-ROW WS-RESIST-ID WS-RESIST-AMP WS-RESIST-TICKS WS-ZERO-FLAGS
+     MOVE 1 TO WS-TICKS
+     CALL "TEST-TICKS" USING WS-TICKS
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-TEXT
      MOVE 16.5 TO WS-BX
      CALL "EXPLODE-RUN" USING WS-DIM WS-BX WS-FY WS-FZ WS-POWER WS-ZERO WS-ZERO2 WS-ZERO3
@@ -385,7 +393,8 @@
      PERFORM CHECK-MOTION
      MOVE "edge push: worked explosion: after its own movement tick the server velocity x is 0.2530355" TO TL-CASE
      MOVE 2530355 TO TL-EXPECTED-N
-     COMPUTE TL-OBSERVED-N ROUNDED = PM-VX(WS-ROW) * 10000000
+*>   The value is 0.25303555...: the document's seven digits are its first seven, so the comparison truncates.
+     COMPUTE TL-OBSERVED-N = PM-VX(WS-ROW) * 10000000
      PERFORM ASSERT-N
      MOVE "edge push: worked explosion: after its own movement tick the server velocity y is 0.0287054" TO TL-CASE
      MOVE 287054 TO TL-EXPECTED-N

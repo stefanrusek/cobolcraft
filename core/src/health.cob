@@ -647,6 +647,10 @@
  01 WS-VX                  BINARY-LONG.
  01 WS-VY                  BINARY-LONG.
  01 WS-VZ                  BINARY-LONG.
+ 01 WS-DEFAULT-KB          FLOAT-LONG VALUE 0.4000000059604645.
+ 01 WS-KX                  FLOAT-LONG.
+ 01 WS-KZ                  FLOAT-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-PLAYER               BINARY-LONG.
  01 L-AMOUNT               BINARY-LONG.
@@ -671,6 +675,12 @@
      MOVE PL-KILLER-LENGTH(L-PLAYER) TO PL-CREDIT-LENGTH(L-PLAYER)
      MOVE CW-TICKS TO PL-CREDIT-TICK(L-PLAYER)
      CALL "HEALTH-HURT" USING L-PLAYER WS-MILLI CAUSE-MOB EN-ID(L-MOB) WS-NO-ATTACKER WS-RESULT
+*>   The default knockback of a fresh hit that was not fully blocked (17 section 4.4 step 9, 4.6): away from the mob, on the server velocity.
+     IF WS-RESULT = 1
+         COMPUTE WS-KX = EN-X(L-MOB) - PL-X(L-PLAYER)
+         COMPUTE WS-KZ = EN-Z(L-MOB) - PL-Z(L-PLAYER)
+         CALL "PLAYER-PUSH" USING L-PLAYER WS-DEFAULT-KB WS-KX WS-KZ WS-ONE
+     END-IF
      CALL "MOB-ATTACK-EVENT" USING L-MOB
      CALL "HOGLIN-HIT" USING L-PLAYER L-MOB WS-VX WS-VY WS-VZ
      GOBACK.
