@@ -68,8 +68,16 @@
      MOVE "/tp Alice 4 70 24" TO WS-SAY
      PERFORM ALICE-SAYS
      MOVE CC-KEY-SPACE TO WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
+*>   Each press is held over a frame (one client tick): the flight toggle counts the rising edges of the jump key that a tick
+*>   sees (59 section 7.8), so a press and release inside one frame is no press.
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
      MOVE PL-FLYING TO WS-E4
      MOVE PL-X TO WS-X0
      MOVE -90 TO PL-YAW
