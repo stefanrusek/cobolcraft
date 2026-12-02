@@ -21,7 +21,7 @@
 *>     the below-affecting cell. MOTION-CELL-STATE: the state of a cell. MOTION-SPEED-FACTOR: 59 section 8.3. MOTION-GRAVITY: the
 *>     effective gravity.
 *>   MOTION-AXIS, MOTION-HORIZONTAL, MOTION-STEP-UP, MOTION-COLLIDES, MOTION-COLLIDES-BOX, MOTION-CAN-FALL, MOTION-BACKOFF: the
-*>     programs PHYS-MOVE, PHYS-HORIZONTAL, PHYS-STEP-UP, PHYS-COLLIDES, PHYS-COLLIDES-BOX, PHYS-CAN-FALL and PHYS-BACKOFF of the client.
+*>     programs PHYS-MOVE, PHYS-HORIZONTAL, PHYS-STEP-UP, PHYS-COLLIDES, PHYS-COLLIDES-BOX and PHYS-BACKOFF of the client.
 *>   MOTION-CELL-SHAPE: the collision shape and the model offset of a cell (PHYS-CELL-SHAPE and PHYS-CELL-OFFSET of the client).
 *>   MOTION-POSE-BOX, MOTION-STAND-BOX, MOTION-EYE: the box and the eye height of a pose (docs/protocol/53 sections 1 and 2.1).
 *>   MOTION-BOUNCE: the vertical restitution of 59 section 8.2. LV-RESTITUTE: moved unchanged from core/src/fall-rules.cob.

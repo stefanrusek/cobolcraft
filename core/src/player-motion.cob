@@ -182,6 +182,9 @@
  COPY PLMOTION.
  COPY CTMWORLD.
  01 WS-WET                 BINARY-LONG.
+ 01 WS-CACHED              BINARY-LONG.
+ 01 WS-SIDE-X              BINARY-LONG.
+ 01 WS-SIDE-Z              BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
  01 WS-CHUNK               BINARY-LONG.
@@ -209,7 +212,23 @@
      END-IF
      CALL "MOTION-FLUIDS" USING PM-ENTRY(L-ROW) MW-WORLD
 *>   The core's own water test of the box (29a section 8.3 step 2; fluids of blocks the shape tables do not hold).
-     CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
+*>   It reads the world's cells directly, and a read of a chunk that is not built generates it: the test runs only when the
+*>   chunks under the four corners of the box (0.3 from the feet) are built.
+     MOVE 0 TO WS-WET
+     MOVE 1 TO WS-CACHED
+     PERFORM VARYING WS-SIDE-X FROM -1 BY 2 UNTIL WS-SIDE-X > 1
+         PERFORM VARYING WS-SIDE-Z FROM -1 BY 2 UNTIL WS-SIDE-Z > 1
+             COMPUTE WS-CX = FUNCTION INTEGER((PL-X(L-ROW) + WS-SIDE-X * 0.3) / 16)
+             COMPUTE WS-CZ = FUNCTION INTEGER((PL-Z(L-ROW) + WS-SIDE-Z * 0.3) / 16)
+             CALL "WORLD-FIND" USING PL-DIM(L-ROW) WS-CX WS-CZ WS-CHUNK
+             IF WS-CHUNK = 0
+                 MOVE 0 TO WS-CACHED
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     IF WS-CACHED = 1
+         CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
+     END-IF
      IF WS-WET = 1 AND PM-IN-WATER(L-ROW) = 0
          MOVE 1 TO PM-IN-WATER(L-ROW)
          MOVE 0 TO PM-FALL-DISTANCE(L-ROW)

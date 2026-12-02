@@ -815,9 +815,10 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-GROUND-JUMP.
 *> USING the motion state, the world access: the ground jump of 59 section 6.2. The power is, in single precision, the jump
-*> strength (the attribute's default 0.42f) times the block jump factor, plus 0.1f x (amplifier + 1) with Jump Boost; a power of
-*> 1.0E-5 or less does nothing; else MO-VY becomes the greater of the power and itself, and a sprinting player gains
-*> (-sin(yaw) x 0.2, 0, cos(yaw) x 0.2) with the table sine and cosine.
+*> strength (the attribute's default 0.42f) times the block jump factor, plus 0.1f x (amplifier + 1) with Jump Boost; MO-VY
+*> becomes the greater of the power and itself, and a sprinting player gains (-sin(yaw) x 0.2, 0, cos(yaw) x 0.2) with the table
+*> sine and cosine. The stop of 6.2 at a power of 1.0E-5 or less has no branch: the strength is the constant 0.42f, the block
+*> jump factor is at least 0.001 (BSH-JUMP, thousandths) and the amplifier is 0 or more, so the power is at least 0.00042.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-D                   FLOAT-LONG.
@@ -853,9 +854,6 @@
      COMPUTE WS-D = WS-POWER + WS-BOOST
      MOVE WS-D TO WS-F
      MOVE WS-F TO WS-POWER
-     IF WS-POWER <= 0.00001
-         GOBACK
-     END-IF
      COMPUTE WS-D = WS-POWER - MO-VY
      IF WS-D > 0
          MOVE WS-POWER TO MO-VY
