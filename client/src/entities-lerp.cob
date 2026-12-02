@@ -6,7 +6,9 @@
 *>   ENTITY-LERP-TO USING CLIENT-STATE, row, LERP-PATH, yaw, pitch, rotation flag   15.3 interpolateTo: the start of 15.4 (linear) or 15.5 (stepped)
 *>   ENTITY-LERP-QUEUE USING CLIENT-STATE, row, x, y, z, yaw, pitch, tick offset     15.5: one more step of the stepped handler's queue
 *>   ENTITY-LERP-CANCEL USING CLIENT-STATE, row                                       no interpolation is left (the row was put somewhere at once)
-*>   ENTITIES-LERP-TICK USING CLIENT-STATE                                            one client tick: the head turn (15.6.1), the linear step (15.4), the stepped step (15.5)
+*>   ENTITIES-LERP-TICK USING CLIENT-STATE                                            one client tick: the head turn (15.6.1), the linear step (15.4), the stepped step (15.5), the body yaw
+*>   ENTITY-BODY-TICK USING CLIENT-STATE, row                                         the body yaw of the tick of a living entity (CC-0105; 15.7, 15.11.2)
+*>   ENTITY-YAW-WITHIN USING angle, centre, max                                       15.11 "keep within"
 *>
 *> The queue of the stepped handler holds 8 steps: a step that arrives while 8 are queued takes the place of the last one, whose tick offset grows by the new
 *> one's (the end position and the ticks to play stay those of the requests). Not carried: the shift of the target by a movement of the entity between two
@@ -43,6 +45,45 @@
          WHEN WS-N > 0 OR L-KEY = "experience_orb" OR L-KEY = "fishing_bobber"
              MOVE 1 TO EN-IP-KIND(L-ROW)
      END-EVALUATE
+*>   The body rule of a living entity (15.11.1) and the mob's head limit (15.11.3).
+     MOVE 0 TO EN-BODY-RULE(L-ROW)
+     MOVE 75 TO EN-BODY-M(L-ROW)
+     IF EN-IP-KIND(L-ROW) = 2
+         EVALUATE L-KEY
+             WHEN "armor_stand"
+             WHEN "squid"
+             WHEN "glow_squid"
+             WHEN "ender_dragon"
+             WHEN "endermite"
+             WHEN "silverfish"
+                 MOVE 0 TO EN-BODY-RULE(L-ROW)
+             WHEN "player"
+             WHEN "mannequin"
+                 MOVE 2 TO EN-BODY-RULE(L-ROW)
+             WHEN "phantom"
+                 MOVE 3 TO EN-BODY-RULE(L-ROW)
+             WHEN OTHER
+                 MOVE 1 TO EN-BODY-RULE(L-ROW)
+         END-EVALUATE
+         EVALUATE L-KEY
+             WHEN "armadillo"
+                 MOVE 32 TO EN-BODY-M(L-ROW)
+             WHEN "axolotl"
+             WHEN "dolphin"
+                 MOVE 1 TO EN-BODY-M(L-ROW)
+             WHEN "breeze"
+             WHEN "camel"
+                 MOVE 30 TO EN-BODY-M(L-ROW)
+             WHEN "frog"
+                 MOVE 5 TO EN-BODY-M(L-ROW)
+             WHEN "goat"
+                 MOVE 15 TO EN-BODY-M(L-ROW)
+             WHEN "ravager"
+                 MOVE 45 TO EN-BODY-M(L-ROW)
+             WHEN "sniffer"
+                 MOVE 50 TO EN-BODY-M(L-ROW)
+         END-EVALUATE
+     END-IF
      GOBACK.
  END PROGRAM ENTITY-LERP-KIND.
 
@@ -288,6 +329,118 @@
              ADD WS-USED TO EN-IP-CUR(WS-R)
              SUBTRACT WS-USED FROM EN-IP-LEFT(WS-R)
          END-IF
+*>       The body yaw of the tick, after the head and the position of the tick (15.11.2 "Inputs").
+         IF EN-USED(WS-R) = 1 AND EN-BODY-RULE(WS-R) > 0
+             CALL "ENTITY-BODY-TICK" USING CLIENT-STATE WS-R
+         END-IF
      END-PERFORM
      GOBACK.
  END PROGRAM ENTITIES-LERP-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-BODY-TICK.
+*> USING CLIENT-STATE, row (EN-BODY-RULE above 0): the body yaw of this client tick. The displacement of the tick is the row's position minus the one of the
+*> previous tick (EN-O*, set by SMOOTH-ENTITIES 2 before the handler step).
+*> Rule 1, a mob (15.11.2): moving (dx^2 + dz^2 above 2.500000277905201E-7) = the body is the entity yaw, the head is kept within the head limit M of it, the
+*> remembered head yaw is that head and the counter 0; standing with the head more than 15 degrees from the remembered yaw = counter 0, the head is
+*> remembered, the body is kept within M of the head; standing otherwise = the counter grows, and above 10 the body is kept within
+*> M x (1 - clamp((counter - 10) / 10, 0, 1)) of the head.
+*> Rule 2, a living entity that is no mob (15.7 steps 1 to 4): the target is the body yaw, or with a displacement above 0.0025000002 (squared) the walking
+*> direction atan2(dz, dx) x 57.295776 - 90 (less 180 when the entity yaw is more than 95 and less than 265 degrees from it), or the entity yaw while the
+*> swing value is above 0; the body turns 0.3 of the short way to it and is then kept within 50 degrees of the entity yaw.
+*> Rule 3, the phantom (15.11.1): the head yaw is the body yaw of before, then the body yaw is the entity yaw.
+*> Not carried: case 3 of 15.11.2 and the rider of a living vehicle (the replica has no passengers), the 15 degree limit of a player who blocks, the skips
+*> of the camel, the armadillo and the creaking and the happy ghast's passenger step (15.11.1: pose and passenger state the replica does not have), the
+*> goat's head setter.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-M                   FLOAT-LONG.
+ 01 WS-MS                  FLOAT-SHORT.
+ 01 WS-LIMIT               FLOAT-LONG.
+ 01 WS-A                   FLOAT-LONG.
+ 01 WS-B                   FLOAT-LONG.
+ 01 WS-H                   FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-BODY                FLOAT-LONG.
+ 01 WS-HEAD                FLOAT-LONG.
+ 01 WS-YAW                 FLOAT-LONG.
+ 01 WS-TURNED              FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-ROW.
+     COMPUTE WS-DX = EN-X(L-ROW) - EN-OX(L-ROW)
+     COMPUTE WS-DZ = EN-Z(L-ROW) - EN-OZ(L-ROW)
+     COMPUTE WS-M = WS-DX * WS-DX + WS-DZ * WS-DZ
+     MOVE EN-BODY-YAW(L-ROW) TO WS-BODY
+     MOVE EN-HEAD-YAW(L-ROW) TO WS-HEAD
+     MOVE EN-YAW(L-ROW) TO WS-YAW
+     MOVE EN-BODY-M(L-ROW) TO WS-LIMIT
+     MOVE EN-BODY-LAST(L-ROW) TO WS-A
+     COMPUTE WS-TURNED = FUNCTION ABS(WS-HEAD - WS-A)
+     EVALUATE TRUE
+         WHEN EN-BODY-RULE(L-ROW) = 3
+             MOVE WS-BODY TO EN-HEAD-YAW(L-ROW)
+             MOVE WS-YAW TO EN-BODY-YAW(L-ROW)
+         WHEN EN-BODY-RULE(L-ROW) = 2
+             MOVE WS-BODY TO WS-B
+             MOVE WS-M TO WS-MS
+             IF WS-MS > 0.0025000002
+                 CALL "EM8-ATAN2" USING WS-DZ WS-DX WS-A
+                 COMPUTE WS-H = WS-A * 57.295776 - 90
+                 COMPUTE WS-G = FUNCTION ABS(FUNCTION MOD(WS-YAW + 180, 360) - 180 - WS-H)
+                 MOVE WS-H TO WS-B
+                 IF WS-G > 95 AND WS-G < 265
+                     COMPUTE WS-B = WS-H - 180
+                 END-IF
+             END-IF
+             IF EN-SW-ANIM(L-ROW) > 0
+                 MOVE WS-YAW TO WS-B
+             END-IF
+             COMPUTE WS-D = FUNCTION MOD(WS-B - WS-BODY + 180, 360) - 180
+             COMPUTE WS-BODY = WS-BODY + 0.3 * WS-D
+             MOVE 50 TO WS-LIMIT
+             CALL "ENTITY-YAW-WITHIN" USING WS-BODY WS-YAW WS-LIMIT
+             MOVE WS-BODY TO EN-BODY-YAW(L-ROW)
+         WHEN WS-M > 2.500000277905201E-7
+             MOVE WS-YAW TO EN-BODY-YAW(L-ROW)
+             CALL "ENTITY-YAW-WITHIN" USING WS-HEAD WS-YAW WS-LIMIT
+             MOVE WS-HEAD TO EN-HEAD-YAW(L-ROW) EN-BODY-LAST(L-ROW)
+             MOVE 0 TO EN-BODY-STABLE(L-ROW)
+         WHEN WS-TURNED > 15
+             MOVE 0 TO EN-BODY-STABLE(L-ROW)
+             MOVE WS-HEAD TO EN-BODY-LAST(L-ROW)
+             CALL "ENTITY-YAW-WITHIN" USING WS-BODY WS-HEAD WS-LIMIT
+             MOVE WS-BODY TO EN-BODY-YAW(L-ROW)
+         WHEN OTHER
+             ADD 1 TO EN-BODY-STABLE(L-ROW)
+             IF EN-BODY-STABLE(L-ROW) > 10
+                 COMPUTE WS-G = (EN-BODY-STABLE(L-ROW) - 10) / 10
+                 COMPUTE WS-LIMIT = WS-LIMIT * (1 - FUNCTION MIN(WS-G, 1))
+                 CALL "ENTITY-YAW-WITHIN" USING WS-BODY WS-HEAD WS-LIMIT
+                 MOVE WS-BODY TO EN-BODY-YAW(L-ROW)
+             END-IF
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM ENTITY-BODY-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-YAW-WITHIN.
+*> USING angle (in out), centre, max (FLOAT-LONG, degrees): 15.11 "keep within": centre - clamp(wrapDegrees(centre - angle), -max, max); the angle itself
+*> (plus a whole multiple of 360 degrees) when it lies within max degrees of the centre, else the point max degrees from the centre on the angle's side.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ LINKAGE SECTION.
+ 01 L-A                    FLOAT-LONG.
+ 01 L-CENTRE               FLOAT-LONG.
+ 01 L-MAX                  FLOAT-LONG.
+ PROCEDURE DIVISION USING L-A L-CENTRE L-MAX.
+     COMPUTE WS-D = FUNCTION MOD(L-CENTRE - L-A + 180, 360) - 180
+     COMPUTE WS-D = FUNCTION MAX(0 - L-MAX, FUNCTION MIN(WS-D, L-MAX))
+     COMPUTE L-A = L-CENTRE - WS-D
+     GOBACK.
+ END PROGRAM ENTITY-YAW-WITHIN.

@@ -232,6 +232,10 @@
                  MOVE WS-YAW TO EN-OYAW(WS-ROW)
                  MOVE WS-PITCH TO EN-OPITCH(WS-ROW)
                  MOVE WS-HEAD TO EN-OHEAD(WS-ROW)
+*>               A new living entity's body yaw is the packet's head yaw (44-8 section 15.11.5); no body rule until the type is known.
+                 MOVE WS-HEAD TO EN-BODY-YAW(WS-ROW) EN-OBODY(WS-ROW)
+                 MOVE 0 TO EN-BODY-RULE(WS-ROW) EN-BODY-STABLE(WS-ROW) EN-BODY-LAST(WS-ROW)
+                 MOVE 75 TO EN-BODY-M(WS-ROW)
                  MOVE WS-VX TO EN-VX(WS-ROW)
                  MOVE WS-VY TO EN-VY(WS-ROW)
                  MOVE WS-VZ TO EN-VZ(WS-ROW)
