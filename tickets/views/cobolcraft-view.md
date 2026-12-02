@@ -46,6 +46,8 @@ project: CobolCraft
 | [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
 | [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -104,6 +106,7 @@ project: CobolCraft
 | [CC-0114](../CC-0114-a-creative-player-lands-critical-hits.md) | A creative player lands critical hits | bug | stefanrusek |  | --- |
 | [CC-0115](../CC-0115-the-enchant-command-works-in-a-hosted-world.md) | The enchant command works in a hosted world | bug | stefanrusek |  | --- |
 | [CC-0116](../CC-0116-the-docs-state-the-sky-darkness-of-the-client-level.md) | The docs state the sky darkness of the client level | feature | stefanrusek |  | --- |
+| [CC-0119](../CC-0119-a-drawn-bow-shows-its-pulling-pictures.md) | A drawn bow shows its pulling pictures | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -160,6 +163,8 @@ project: CobolCraft
 | [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
 | [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

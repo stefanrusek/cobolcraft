@@ -29,6 +29,11 @@
        10 PN-BODY            BINARY-LONG.
        10 PN-FUSE            BINARY-LONG.
        10 PN-MAXFUSE         BINARY-LONG.
+*>     arm poses (core/src/mob-arms.cob): PN-RAISE the raiseArmTicks of the zombie attack goal (18 ZombieAttackGoal), PN-AGGR the aggressive bit (mob flags bit 4, 18 section 1.4) and
+*>     PN-USING the "is using an item" bit of the living flags (index 8) as last sent to the viewers.
+       10 PN-RAISE           BINARY-LONG.
+       10 PN-AGGR            BINARY-LONG.
+       10 PN-USING           BINARY-LONG.
 *> The warning_level of the last shriek of each sculk shrieker (44 part x2 section 2.3, core/src/mob-20-shriek.cob): PN-SH-USED 1, the block position and the level (the block entity's own
 *> key; kept here by position, not in the saved block entity). At most 64 shriekers hold one at a time; an entry is freed when its level goes back to 0.
  78 PN-SH-MAX             VALUE 64.

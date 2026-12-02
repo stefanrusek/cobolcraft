@@ -585,12 +585,14 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. STDMOB-MOBFLAGS-BUILD.
 *> USING tracker row, PB-BUFFER (empty): Set Entity Data (0x65) of the mob flags (index 15 BYTE: 1 no AI, 2 left-handed; 18 section 1.4): nothing is written while both are
-*> off (the default 0 is not sent at pairing).
+*> off (the default 0 is not sent at pairing). The byte keeps the aggressive bit (4) of the row (MOB-ARMS-GET, mob-arms.cob).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY PROTO REPLACING LEADING ==PB-== BY ==MD-==.
  01 WS-PACKET-ID           BINARY-LONG VALUE 101.
+ 01 WS-AGGR                BINARY-LONG.
+ 01 WS-USING               BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  COPY PROTO.
@@ -601,7 +603,8 @@
          INITIALIZE MD-METADATA-ENTRY
          MOVE 15 TO MD-MD-INDEX
          MOVE MD-MDS-BYTE TO MD-MD-SERIALIZER
-         COMPUTE MD-MD-INT = EN-NO-AI(L-ROW) + 2 * EN-LEFTY(L-ROW)
+         CALL "MOB-ARMS-GET" USING L-ROW WS-AGGR WS-USING
+         COMPUTE MD-MD-INT = EN-NO-AI(L-ROW) + 2 * EN-LEFTY(L-ROW) + 4 * WS-AGGR
          CALL "PB-PUT-ENTITY-METADATA" USING PB-BUFFER MD-METADATA-ENTRY
          MOVE MD-MD-END TO MD-MD-INDEX
          CALL "PB-PUT-ENTITY-METADATA" USING PB-BUFFER MD-METADATA-ENTRY
