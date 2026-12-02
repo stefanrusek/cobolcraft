@@ -157,6 +157,43 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE EF-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Rows Set Entity Motion 0x67 and Explode 0x24 knockback (contract section 1; 59 section 13.1 and 13.5): the fixture's velocity
+*>   replaces all three components; the fixture's knockback is added to all three.
+     MOVE 1 TO PL-ENTITY-ID
+     MOVE 0 TO PL-VX
+     MOVE -0.0784 TO PL-VY
+     MOVE 0.2158591 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-67-set-entity-motion-player.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Set Entity Motion of the player: vx is the packet's -0.2183971" TO TL-CASE
+     MOVE -2183971 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Set Entity Motion of the player: vy is the packet's 0.2751633" TO TL-CASE
+     MOVE 2751633 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Set Entity Motion of the player: vz is the packet's 0 (replaced)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO PL-VX
+     MOVE -0.0784 TO PL-VY
+     MOVE 0.2158591 TO PL-VZ
+     MOVE "contract/fixtures/wire/play-s2c-24-explode-knockback.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Explode with a knockback: vx is 0 + 0.463435" TO TL-CASE
+     MOVE 4634350 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Explode with a knockback: vy is -0.0784 + 0.1876912 = 0.1092912" TO TL-CASE
+     MOVE 1092912 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VY * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Explode with a knockback: vz is kept (0.2158591)" TO TL-CASE
+     MOVE 2158591 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
  SEND-ONE.

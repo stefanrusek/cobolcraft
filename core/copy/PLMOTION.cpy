@@ -32,3 +32,17 @@
        10 PA-SEEN-MODE            BINARY-LONG.
        10 PA-TICKS                BINARY-LONG.
        10 PA-VEL-MARK             BINARY-LONG.
+*> Teleports and the known movement (59 section 13.2; core/src/player-teleport.cob).
+*>   PA-KNOWN-X, -Y, -Z  the known movement: the displacement of the last accepted movement packet (zero for one without a
+*>                       position change, for a new player, and after a Client Tick End with no accepted packet since the last).
+*>   PA-MOVED            1 when a movement packet was accepted since the last Client Tick End.
+*>   PA-AWAIT-X, -Y, -Z  the awaited position of the last teleport sent (unconfirmed while CN-TELEPORT-ACKED of the connection is 0).
+*>   PA-AWAIT-TICK       CW-TICKS when that teleport was sent or last re-sent.
+       10 PA-KNOWN-X              FLOAT-LONG.
+       10 PA-KNOWN-Y              FLOAT-LONG.
+       10 PA-KNOWN-Z              FLOAT-LONG.
+       10 PA-MOVED                BINARY-LONG.
+       10 PA-AWAIT-X              FLOAT-LONG.
+       10 PA-AWAIT-Y              FLOAT-LONG.
+       10 PA-AWAIT-Z              FLOAT-LONG.
+       10 PA-AWAIT-TICK           BINARY-DOUBLE.

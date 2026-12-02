@@ -168,17 +168,29 @@
 *> contracts/motion-engine.md section 4): from the client's position, with zero input, MOTION-FLUIDS, MOTION-CLEANUP,
 *> MOTION-TRAVEL and MOTION-BLOCKS on the server velocity (PM-VX, PM-VY, PM-VZ), then the position is the client's again. The
 *> resets of 59 section 12.2 at the player's position run here, once a tick (the engine's, the core's own water test of the box
-*> and ability flight); the tick accumulates no fall distance (fall mode 1) and deals no landing. A rider has no tick of its own.
+*> and ability flight); the tick accumulates no fall distance (fall mode 1) and deals no landing. A rider has no tick of its own,
+*> nor has a player whose chunk is not built yet.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY PLMOTION.
  COPY CTMWORLD.
  01 WS-WET                 BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-CHUNK               BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      IF EN-VEHICLE(PL-ENTITY-ROW(L-ROW)) > 0
+         GOBACK
+     END-IF
+*>   No tick while the chunk of the player's feet is not built: the tick generates nothing (the generation queue builds a joining
+*>   player's chunks, gen-queue.cob).
+     COMPUTE WS-CX = FUNCTION INTEGER(PL-X(L-ROW) / 16)
+     COMPUTE WS-CZ = FUNCTION INTEGER(PL-Z(L-ROW) / 16)
+     CALL "WORLD-FIND" USING PL-DIM(L-ROW) WS-CX WS-CZ WS-CHUNK
+     IF WS-CHUNK = 0
          GOBACK
      END-IF
      MOVE PL-X(L-ROW) TO PM-X(L-ROW) PM-TICK-X(L-ROW)
@@ -285,6 +297,26 @@
  END PROGRAM PLAYER-PUSH.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-VELOCITY-BUILD.
+*> USING entity id (BINARY-LONG), vx, vy, vz (FLOAT-LONG), PB-BUFFER: Set Entity Motion 0x67 (05b): the entity id and the
+*> velocity in the LpVec3 form (00 section 4.6).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-ENTITY-ID            BINARY-LONG.
+ 01 L-VX                   FLOAT-LONG.
+ 01 L-VY                   FLOAT-LONG.
+ 01 L-VZ                   FLOAT-LONG.
+ PROCEDURE DIVISION USING L-ENTITY-ID L-VX L-VY L-VZ PB-BUFFER.
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER L-ENTITY-ID
+     CALL "PB-PUT-LPVEC3" USING PB-BUFFER L-VX L-VY L-VZ
+     GOBACK.
+ END PROGRAM PLAYER-VELOCITY-BUILD.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-VELOCITY-SEND.
 *> USING player row: Set Entity Motion 0x67 to the player about itself with the server velocity as it is (59 section 13.5; the
 *> LpVec3 form quantises it), and the "velocity changed" mark cleared.
@@ -294,15 +326,12 @@
  COPY PLMOTION.
  COPY PROTO.
  01 WS-CAPACITY            BINARY-LONG VALUE 64.
- 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
      MOVE 0 TO PA-VEL-MARK(L-ROW)
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
-     CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID(L-ROW)
-     CALL "PB-PUT-LPVEC3" USING PB-BUFFER PM-VX(L-ROW) PM-VY(L-ROW) PM-VZ(L-ROW)
+     CALL "PLAYER-VELOCITY-BUILD" USING PL-ENTITY-ID(L-ROW) PM-VX(L-ROW) PM-VY(L-ROW) PM-VZ(L-ROW) PB-BUFFER
      CALL "CORE-SEND" USING PL-CONN(L-ROW) PB-BUFFER
      CALL "PB-FREE" USING PB-BUFFER
      GOBACK.

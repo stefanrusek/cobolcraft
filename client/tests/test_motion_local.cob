@@ -2,7 +2,8 @@
 *> is the local player's sets the player's velocity (knockback, a Riptide launch, a Lunge push): the horizontal part carries the player along and decays by 0.546 a tick on the
 *> ground and 0.91 in the air, the vertical part lifts it, gravity and drag bring it down. A packet for another entity does not move the player. Expected positions come from the
 *> independent model client/tests/fixtures/glide_model.py (knock): the packet (0.4, 0.36, -0.2) as an LpVec3 decodes to (0.39998779, 0.36000732, -0.20002442) and the player
-*> stands on the floor at (0.5, 10, 0.5).
+*> stands on the floor at (0.5, 10, 0.5). Feature 003 (T240; docs/protocol/59 section 13.1): the packet replaces all three components of the one
+*> velocity in the packet phase.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-MOTION-LOCAL.
  DATA DIVISION.
@@ -48,6 +49,15 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   Knockback for the player: after 1, 2, 5, 12 and 40 ticks (the model's table).
      CALL "TEST-MOTION" USING CLIENT-STATE WS-CONN WS-ID WS-VX WS-VY WS-VZ
+*>   59 section 13.1: velocity := packet velocity, all three components, in the packet phase.
+     MOVE "test motion local: the packet replaces the velocity at once: vx 0.3999878 (59 13.1)" TO TL-CASE
+     MOVE 3999878 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VX * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "test motion local: the packet replaces the velocity at once: vz -0.2000244 (59 13.1)" TO TL-CASE
+     MOVE -2000244 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = PL-VZ * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 1 TO WS-STEPS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-STEPS
      MOVE "0.900 10.360 0.300" TO TL-EXPECTED

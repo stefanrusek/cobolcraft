@@ -197,6 +197,10 @@
 
 *> Use Item On the top face of (x, y, z).
  USE-PAD.
+*>   The client answers a teleport before it uses a block (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     IF CN-TELEPORT-ACKED(WS-ALICE) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
+     END-IF
      ADD 1 TO WS-SEQUENCE
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQUENCE.
 

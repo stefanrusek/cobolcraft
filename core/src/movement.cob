@@ -276,6 +276,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY RULES.
  COPY PROTO.
  01 WS-READY               PIC 9 VALUE 0.
@@ -304,10 +305,22 @@
  01 L-ID                   BINARY-LONG.
  01 L-PACKET-ID            BINARY-LONG.
  PROCEDURE DIVISION USING L-ID L-PACKET-ID PLAY-SERVERBOUND.
+     MOVE CN-PLAYER(L-ID) TO WS-ROW
+*>   While a teleport is unconfirmed (59 section 13.2; 05c): a movement packet more than 20 ticks after the last send causes the
+*>   re-send, then only the packet's rotation is taken; its position and flags are discarded.
      IF CN-TELEPORT-ACKED(L-ID) = 0
+         CALL "PLAYER-TELEPORT-RESEND" USING WS-ROW
+         IF L-PACKET-ID = 31 OR L-PACKET-ID = 32
+             MOVE PSB-YAW TO PL-YAW(WS-ROW)
+             MOVE PSB-PITCH TO PL-PITCH(WS-ROW)
+             IF PL-ENTITY-ROW(WS-ROW) > 0
+                 MOVE PL-ON-GROUND(WS-ROW) TO WS-ON-GROUND
+                 CALL "ENTITY-MOVE" USING PL-ENTITY-ROW(WS-ROW) PL-X(WS-ROW) PL-Y(WS-ROW) PL-Z(WS-ROW)
+                     PL-YAW(WS-ROW) PL-PITCH(WS-ROW) WS-ON-GROUND
+             END-IF
+         END-IF
          GOBACK
      END-IF
-     MOVE CN-PLAYER(L-ID) TO WS-ROW
 *>   A rider's position is its vehicle's (MOB-RIDE-MOVE): its own reports are ignored.
      IF PL-ENTITY-ROW(WS-ROW) > 0 AND EN-VEHICLE(PL-ENTITY-ROW(WS-ROW)) > 0
          GOBACK
@@ -330,16 +343,7 @@
              END-IF
          END-IF
          IF WS-HIT = 1
-             IF WS-READY = 0
-                 CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-                 MOVE 1 TO WS-READY
-             END-IF
-             CALL "PB-RESET" USING PB-BUFFER
-             ADD 1 TO CN-TELEPORT-ID(L-ID)
-             MOVE 0 TO CN-TELEPORT-ACKED(L-ID)
-             CALL "PLAY-POSITION-BUILD" USING CN-TELEPORT-ID(L-ID) PL-X(WS-ROW) PL-Y(WS-ROW)
-                 PL-Z(WS-ROW) PL-YAW(WS-ROW) PL-PITCH(WS-ROW) PB-BUFFER
-             CALL "CORE-SEND" USING L-ID PB-BUFFER
+             CALL "PLAYER-TELEPORT-HERE" USING WS-ROW
              GOBACK
          END-IF
          MOVE PL-X(WS-ROW) TO WS-OLD-X
@@ -353,6 +357,14 @@
          MOVE PSB-Z TO PL-Z(WS-ROW)
          MOVE 1 TO WS-MOVED
      END-IF
+*>   The known movement (59 section 13.2): the displacement of this accepted packet, zero for one without a position change.
+     MOVE 0 TO PA-KNOWN-X(WS-ROW) PA-KNOWN-Y(WS-ROW) PA-KNOWN-Z(WS-ROW)
+     IF WS-MOVED = 1
+         COMPUTE PA-KNOWN-X(WS-ROW) = PL-X(WS-ROW) - WS-OLD-X
+         COMPUTE PA-KNOWN-Y(WS-ROW) = PL-Y(WS-ROW) - WS-OLD-Y
+         COMPUTE PA-KNOWN-Z(WS-ROW) = PL-Z(WS-ROW) - WS-OLD-Z
+     END-IF
+     MOVE 1 TO PA-MOVED(WS-ROW)
      IF L-PACKET-ID = 31 OR L-PACKET-ID = 32
          MOVE PSB-YAW TO PL-YAW(WS-ROW)
          MOVE PSB-PITCH TO PL-PITCH(WS-ROW)
