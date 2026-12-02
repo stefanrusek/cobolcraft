@@ -30,10 +30,10 @@
  PROCEDURE DIVISION.
      CALL "TEST-PACK-START" USING CLIENT-STATE WS-DIR WS-DIR-LENGTH WS-NAMES
      CALL "TEST-PACK-ENABLE" USING CLIENT-STATE WS-IDS
-     MOVE "test particles atlas the stacked sprites are 32 wide and 328 high, 21 sprites, upload marked"
+     MOVE "test particles atlas the stacked sprites are 32 wide and 344 high, 22 sprites, upload marked"
          TO TL-CASE
      MOVE "N" TO TL-MODE
-     MOVE 32328211 TO TL-EXPECTED-N
+     MOVE 32344221 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = PRA-W * 1000000 + PRA-H * 1000 + PRA-SPRITES * 10 + AT-UPLOAD(5)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "test particles atlas crit has two sprites of 32 x 16 and 16 x 8 at rows 32 and 48" TO TL-CASE

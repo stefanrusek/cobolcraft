@@ -13,7 +13,7 @@
 *>   EXPLODE-SEEN USING dim, x, y, z (the centre), minx, miny, minz, maxx, maxy, maxz (the box), seen out (FLOAT-LONG, 0 to 1)
 *>   EXPLODE-RESIST USING block id (0 based), resistance in thousandths out (-1 for air)
 *>   EXPLODE-BLOCKS USING dim, x, y, z, power, table of positions, count out
-*>   EXPLODE-BUILD USING x, y, z, power, block count, knockback flag, kx, ky, kz, PB-BUFFER   the Explode packet
+*>   EXPLODE-BUILD USING x, y, z, power, block count, knockback flag, kx, ky, kz, kind (0 destroys blocks, 1 keeps them, 2 wind charge), PB-BUFFER   the Explode packet
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. EXPLODE-RESIST.
@@ -344,9 +344,12 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. EXPLODE-BUILD.
-*> USING x, y, z, power (FLOAT-LONG), block count (BINARY-LONG), knockback present (BINARY-LONG 0/1), kx, ky, kz (FLOAT-LONG), PB-BUFFER:
-*> Explode 0x24 (05a): centre, radius, block count (Int), the optional knockback, the explosion particle (explosion_emitter 29 from power 2,
-*> else explosion 30), the inline sound minecraft:entity.generic.explode, no block particles, play sound true.
+*> USING x, y, z, power (FLOAT-LONG), block count (BINARY-LONG), knockback present (BINARY-LONG 0/1), kx, ky, kz (FLOAT-LONG), kind (BINARY-LONG), PB-BUFFER:
+*> Explode 0x24 (05a): centre, radius, block count (Int), the optional knockback, the explosion particle, the inline sound
+*> minecraft:entity.generic.explode, the weighted block particles, play sound true. The particle and the list (42-particles-7 sections 3.1 and 3.3; CC-0102)
+*> by kind: 0 an explosion that destroys blocks and 1 one that keeps them: small (explosion, 30) when the radius is below 2 or the blocks are kept, else
+*> large (explosion_emitter, 29), with the default list poof (69) scaling 0.5 speed 1.0 weight 1 and smoke (72) scaling 1.0 speed 1.0 weight 1; 2 a wind
+*> charge burst: gust_emitter_small (34) below radius 2, else gust_emitter_large (33), and an empty list.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-PACKET-ID           BINARY-LONG VALUE 36.
@@ -358,6 +361,11 @@
  01 WS-SOUND-LENGTH        BINARY-LONG VALUE 32.
  01 WS-TRUE                BINARY-LONG VALUE 1.
  01 WS-FALSE               BINARY-LONG VALUE 0.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
+ 01 WS-POOF                BINARY-LONG VALUE 69.
+ 01 WS-SMOKE               BINARY-LONG VALUE 72.
+ 01 WS-HALF                FLOAT-SHORT VALUE 0.5.
+ 01 WS-ONE                 FLOAT-SHORT VALUE 1.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-X                    FLOAT-LONG.
@@ -369,12 +377,19 @@
  01 L-KX                   FLOAT-LONG.
  01 L-KY                   FLOAT-LONG.
  01 L-KZ                   FLOAT-LONG.
- PROCEDURE DIVISION USING L-X L-Y L-Z L-POWER L-BLOCKS L-KNOCK L-KX L-KY L-KZ PB-BUFFER.
+ 01 L-KIND                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-X L-Y L-Z L-POWER L-BLOCKS L-KNOCK L-KX L-KY L-KZ L-KIND PB-BUFFER.
      MOVE L-POWER TO WS-RADIUS
-     MOVE 30 TO WS-PARTICLE
-     IF L-POWER >= 2
-         MOVE 29 TO WS-PARTICLE
-     END-IF
+     EVALUATE TRUE
+         WHEN L-KIND = 2 AND L-POWER < 2
+             MOVE 34 TO WS-PARTICLE
+         WHEN L-KIND = 2
+             MOVE 33 TO WS-PARTICLE
+         WHEN L-KIND = 1 OR L-POWER < 2
+             MOVE 30 TO WS-PARTICLE
+         WHEN OTHER
+             MOVE 29 TO WS-PARTICLE
+     END-EVALUATE
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
      CALL "PB-PUT-DOUBLE" USING PB-BUFFER L-X
      CALL "PB-PUT-DOUBLE" USING PB-BUFFER L-Y
@@ -393,7 +408,19 @@
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-NONE
      CALL "PB-PUT-IDENTIFIER" USING PB-BUFFER WS-SOUND WS-SOUND-LENGTH
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-FALSE
-     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-NONE
+     IF L-KIND = 2
+         CALL "PB-PUT-VARINT" USING PB-BUFFER WS-NONE
+     ELSE
+         CALL "PB-PUT-VARINT" USING PB-BUFFER WS-TWO
+         CALL "PB-PUT-PARTICLE" USING PB-BUFFER WS-POOF WS-NONE WS-DATA
+         CALL "PB-PUT-FLOAT" USING PB-BUFFER WS-HALF
+         CALL "PB-PUT-FLOAT" USING PB-BUFFER WS-ONE
+         CALL "PB-PUT-VARINT" USING PB-BUFFER WS-TRUE
+         CALL "PB-PUT-PARTICLE" USING PB-BUFFER WS-SMOKE WS-NONE WS-DATA
+         CALL "PB-PUT-FLOAT" USING PB-BUFFER WS-ONE
+         CALL "PB-PUT-FLOAT" USING PB-BUFFER WS-ONE
+         CALL "PB-PUT-VARINT" USING PB-BUFFER WS-TRUE
+     END-IF
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-TRUE
      GOBACK.
  END PROGRAM EXPLODE-BUILD.
@@ -409,6 +436,7 @@
  COPY BRWORLD.
  COPY PROTO.
  01 WS-CAPACITY            BINARY-LONG VALUE 256.
+ 01 WS-PACKET-KIND         BINARY-LONG.
  01 WS-TABLE.
     05 WS-POS OCCURS 4096 TIMES.
        10 WS-POS-X         BINARY-LONG.
@@ -635,7 +663,8 @@
              END-IF
          END-PERFORM
      END-IF
-*>   The Explode packet to every player within 64 blocks.
+*>   The Explode packet to every player within 64 blocks; an explosion that keeps the blocks is of kind 1 (the small particle, 42-7 section 3.1).
+     COMPUTE WS-PACKET-KIND = 1 - L-DESTROY
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > CORE-MAX-PLAYERS
          IF PL-USED(WS-P) = 1 AND PL-ENTITY-ROW(WS-P) > 0 AND PL-DIM(WS-P) = L-DIM
@@ -645,7 +674,7 @@
              IF WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ < 4096
                  CALL "PB-RESET" USING PB-BUFFER
                  CALL "EXPLODE-BUILD" USING L-X L-Y L-Z L-POWER WS-BLOCKS-SENT WS-KN-SET(WS-P) WS-KN-X(WS-P) WS-KN-Y(WS-P)
-                     WS-KN-Z(WS-P) PB-BUFFER
+                     WS-KN-Z(WS-P) WS-PACKET-KIND PB-BUFFER
                  CALL "CORE-SEND" USING PL-CONN(WS-P) PB-BUFFER
              END-IF
          END-IF

@@ -40,6 +40,10 @@ project: CobolCraft
 | [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0099](../CC-0099-fireflies-rise-from-firefly-bushes.md) | Fireflies rise from firefly bushes | feature | stefanrusek |  | --- |
+| [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
+| [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
+| [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -91,6 +95,13 @@ project: CobolCraft
 | [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0103](../CC-0103-entities-turn-and-ride-as-the-reference-client-draws-them.md) | Entities turn and ride as the reference client draws them | bug | stefanrusek |  | --- |
+| [CC-0110](../CC-0110-an-end-crystal-explodes-from-any-damage.md) | An end crystal explodes from any damage | bug | stefanrusek |  | --- |
+| [CC-0111](../CC-0111-setblock-updates-the-neighbours.md) | The setblock command updates the neighbours | bug | stefanrusek |  | --- |
+| [CC-0112](../CC-0112-summon-tnt-takes-the-fuse-tag.md) | A summoned TNT takes the fuse of its tag | bug | stefanrusek |  | --- |
+| [CC-0113](../CC-0113-fire-lights-tnt.md) | Fire lights TNT | feature | stefanrusek |  | --- |
+| [CC-0114](../CC-0114-a-creative-player-lands-critical-hits.md) | A creative player lands critical hits | bug | stefanrusek |  | --- |
+| [CC-0115](../CC-0115-the-enchant-command-works-in-a-hosted-world.md) | The enchant command works in a hosted world | bug | stefanrusek |  | --- |
+| [CC-0116](../CC-0116-the-docs-state-the-sky-darkness-of-the-client-level.md) | The docs state the sky darkness of the client level | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -141,6 +152,10 @@ project: CobolCraft
 | [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 | [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0099](../CC-0099-fireflies-rise-from-firefly-bushes.md) | Fireflies rise from firefly bushes | feature | stefanrusek |  | --- |
+| [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
+| [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
+| [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

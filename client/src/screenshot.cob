@@ -192,3 +192,23 @@
      END-PERFORM
      GOBACK.
  END PROGRAM STARTUP-COMMANDS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. STARTUP-ATTACK.
+*> USING CLIENT-STATE: in the first frame from CL-ATK-AT (CC_ATTACK_AT_FRAME) on the world screen the attack button (the left mouse button) counts as
+*> pressed for that frame, as a click does, then CL-ATK-AT is cleared: the controls of the frame attack the entity the player looks at. For screenshot
+*> runs that need a hit (an end crystal; CC-0102) without a mouse; nothing happens when CL-ATK-AT is 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CCSHIM.
+ COPY CLCONST.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     IF CL-ATK-AT = 0 OR CL-FRAMES < CL-ATK-AT OR SM-SCREEN NOT = SCR-WORLD
+         GOBACK
+     END-IF
+     MOVE 0 TO CL-ATK-AT
+     MOVE 1 TO IN-BUTTON-PRESSED(CC-BUTTON-LEFT + 1)
+     GOBACK.
+ END PROGRAM STARTUP-ATTACK.

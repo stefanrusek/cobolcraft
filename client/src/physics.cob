@@ -1183,7 +1183,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. EXPLODE-READ.
 *> USING CLIENT-STATE, packet (PROTO-PACKET reader): Explode 0x24 (05a): centre (3 doubles), radius (float), block count (Int), the optional knockback
-*> (Boolean, then 3 doubles); the particle, sound and block particles after it are not read. A knockback adds its x and z to the horizontal push (PL-KB-X,
+*> (Boolean, then 3 doubles); the particle, sound and block particles after it are read by EXPLODE-PARTICLES-READ (particles-explode.cob; CC-0102). A knockback adds its x and z to the horizontal push (PL-KB-X,
 *> PL-KB-Z, spent by PHYS-TICK) and its y to the vertical speed (PL-VY).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -1215,5 +1215,6 @@
          COMPUTE PL-VY = PL-VY + WS-KY
          MOVE 0 TO PL-ON-GROUND
      END-IF
+     CALL "EXPLODE-PARTICLES-READ" USING CLIENT-STATE PB-BUFFER WS-X WS-Y WS-Z WS-RADIUS WS-BLOCKS
      GOBACK.
  END PROGRAM EXPLODE-READ.

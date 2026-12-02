@@ -1031,6 +1031,10 @@
  01 WS-SCALED              BINARY-LONG.
  01 WS-SWORD               BINARY-LONG.
  01 WS-SWEEP               BINARY-LONG.
+ 01 WS-FX-TARGET           BINARY-LONG.
+ 01 WS-FX-HURT             BINARY-LONG.
+ 01 WS-FX-CRIT             BINARY-LONG VALUE 1.
+ 01 WS-FX-MAGIC            BINARY-LONG VALUE 2.
  01 WS-SPEED-NOW           BINARY-LONG VALUE 0.
  01 WS-MOVEMENT            BINARY-LONG VALUE 1000.
  01 WS-HASTE-ID            BINARY-LONG VALUE 2.
@@ -1127,12 +1131,19 @@
      END-IF
      COMPUTE WS-SCALED = WS-BASE * (200 + 800 * WS-SCALE * WS-SCALE / 1000000) / 1000 + WS-BONUS
      MOVE 0 TO WS-RESULT
+*>   The target's entity id is kept for the attack effects (17 section 4.2a): the hurt may remove the target.
+     MOVE EN-ID(L-ENTITY) TO WS-FX-TARGET
+     MOVE 1 TO WS-FX-HURT
      IF WS-TARGET = 0
          MOVE CAUSE-PLAYER TO WS-CAUSE
          COMPUTE WS-MOB-AMOUNT ROUNDED = FUNCTION MAX(1, WS-TOTAL / 1000)
          MOVE EN-HEALTH(L-ENTITY) TO WS-HEALTH-BEFORE
          CALL "HEALTH-MOB-DAMAGE" USING L-ENTITY WS-MOB-AMOUNT WS-CAUSE L-ROW
          MOVE 1 TO WS-RESULT
+*>       A mob that lost no health and is still there was not hurt: no critical hit effect.
+         IF EN-ID(L-ENTITY) = WS-FX-TARGET AND EN-HEALTH(L-ENTITY) >= WS-HEALTH-BEFORE
+             MOVE 0 TO WS-FX-HURT
+         END-IF
 *>       A fresh hit pushes the mob (17 section 4.6): the health fell and the hurt window was just opened.
          IF EN-HEALTH(L-ENTITY) < WS-HEALTH-BEFORE AND EN-HEALTH(L-ENTITY) > 0
              MOVE "minecraft:knockback" TO WS-COMPONENT
@@ -1173,6 +1184,15 @@
      CALL "TOOL-SWEEP-CHECK" USING WS-FULL WS-CRIT WS-SPRINT-KB WS-GROUND WS-SPEED-NOW WS-MOVEMENT WS-SWORD WS-SWEEP
      IF WS-SWEEP = 1
          CALL "COMBAT-SWEEP" USING L-ROW L-ENTITY WS-SCALED WS-ENCHANT WS-SCALE WS-HANDLE
+*>       One sweep_attack particle per sweep attack, after the victims (17 section 4.2a (b)).
+         CALL "ATTACK-SWEEP-PARTICLE" USING L-ROW
+     END-IF
+*>   The critical hit and the magic critical hit of a hit that hurt (17 section 4.2a (c) rows 1 and 3): Animate with the target's id.
+     IF WS-FX-HURT = 1 AND WS-CRIT = 1
+         CALL "ATTACK-ANIMATE" USING L-ROW WS-FX-TARGET WS-FX-CRIT
+     END-IF
+     IF WS-FX-HURT = 1 AND WS-ENCHANT > 0 AND WS-SCALE > 0
+         CALL "ATTACK-ANIMATE" USING L-ROW WS-FX-TARGET WS-FX-MAGIC
      END-IF
      MOVE 0 TO WS-COST
      COMPUTE WS-LEN = FUNCTION LENGTH(FUNCTION TRIM(WS-SHORT))
