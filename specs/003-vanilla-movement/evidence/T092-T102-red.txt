@@ -1,0 +1,25 @@
+$ python3 tools/runtests.py --build build --only contract_motion_engine_client --only acc_f3us1_walk --only acc_f3us1_stop --only acc_f3us1_onto_ice --only acc_f3us1_ice_slide --only acc_f3us1_jump --only acc_f3us1_air_steer --only acc_f3us1_sprint_jump --only acc_f3us1_landing --only acc_f3us1_wall --only acc_f3us1_leave_ice client
+(FAIL lines counted by case head; the first FAIL line of each:)
+  10 FAIL acceptance US1-1
+   8 FAIL acceptance US1-2
+  16 FAIL acceptance US1-3
+  17 FAIL acceptance US1-4
+   8 FAIL acceptance US1-6
+  13 FAIL acceptance US1-7
+   2 FAIL contract motion engine client
+  14 FAIL edge case landing
+  10 FAIL edge case leaving ice
+   3 FAIL edge case wall
+FAIL acceptance US1-1: Given level ordinary ground, When forward is held, Then the speed builds up: tick  1: z displacement expected=980000 observed=2000000
+FAIL acceptance US1-2: Given a steady walk, When forward is released, Then the Player glides to a stop: tick  1: z displacement expected=1178591 observed=0
+FAIL acceptance US1-3: Given a steady walk onto ice, Then three ticks at 0.2158591, a dip to 0.1403497 and the recovery: tick  1: z displacement expected=2158591 observed=2000000
+FAIL acceptance US1-4: Given ice, When forward is held long, Then the steady speed is 0.2078617 a tick: tick  1: z displacement expected=2078617 observed=1925902
+FAIL acceptance US1-6: Given the Player in the air with speed 0.25 and no key, Then the momentum is kept (only the drag 0.91 acts): tick  1: z displacement expected=2500000 observed=0
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  1: z displacement expected=4806168 observed=4800000
+FAIL contract motion engine client: a walking tick in the order of 59 2.2: z moves 0.0980000 expected=980000 observed=2000000
+FAIL edge case landing: Given a walking jump: tick  1: z displacement expected=2158591 observed=2000000
+FAIL edge case leaving ice: Given the steady ice speed, When the Player comes onto ordinary ground, Then the speed rises to 0.2833711 and settles: tick  1: z displacement expected=2078617 observed=1925902
+FAIL edge case wall: Then the speed along the wall is kept (x displacement 0.15264) expected=15264 observed=14142
+passed 37 failed 101
+exit status 1
+(acc_f3us1_jump: its 13 cases pass in this run: the client's jump arc and its repeated jump already have the values of 59 section 7.2; the passing run is this one. T092 to T102 are one unit of test tasks with one red run.)

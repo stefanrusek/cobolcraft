@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_* content
+passed 395 failed 0
+exit status 0
+(MOTICK.cpy OPEN-SET makes sure stone is a member of minecraft:causes_suffocation before BSH-BUILD; the first green run without it had 8 failing cases, the flag being tag-defined)

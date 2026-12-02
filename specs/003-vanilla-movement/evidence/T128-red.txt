@@ -1,0 +1,13 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_sprint_rules client
+FAIL sprint a press of backward between the two presses of forward clears the window: no sprint expected=0 observed=1
+FAIL sprint along a wall at yaw -5: the collision is minor and the sprint goes on expected=1 observed=0
+FAIL sprint along a wall at yaw -30: the collision of this tick is not minor, the sprint still on expected=1 observed=0
+FAIL sprint food level 6 with mayfly: the sprint starts expected=1 observed=0
+FAIL sprint using an item does not end a sprint (59 section 5.3) expected=1 observed=0
+FAIL sprint while an item is used the sprint does not start (59 section 5.1) expected=0 observed=1
+FAIL sprint holding shift does not end a sprint (59 section 5.3) expected=1 observed=0
+FAIL sprint in water one block deep (the eyes out of it) the sprint stops expected=0 observed=1
+FAIL sprint a change of the sprint: the first packet of the position sender is Player Command (42) expected=42 observed=30
+FAIL sprint a change of the sprint: the second packet is Move Player Pos (30) expected=30 observed=0
+passed 21 failed 10
+exit status 1

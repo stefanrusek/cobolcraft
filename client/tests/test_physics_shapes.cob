@@ -47,6 +47,9 @@
      CALL "STATE-TABLES-ENSURE" USING CLIENT-STATE
      MOVE 270 TO PL-YAW
      MOVE 0 TO WS-Z
+*>   Two ticks at rest: the second lands the Player on the floor (on ground).
+     MOVE 2 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE 10 TO WS-Y
      MOVE SPACES TO WS-P1 WS-P2 WS-P3
 
@@ -60,7 +63,9 @@
      MOVE 22 TO WS-TICKS
      PERFORM WALK
      MOVE "physics walking onto bottom slabs steps up to y 10.5 and goes on" TO TL-CASE
-     MOVE "5.1000/10.5000/0.5000" TO TL-EXPECTED
+*>   59 section 7.2: from rest the tick k moves 0.2158591 x (1 - 0.546^k); 23 ticks with W move 4.7051564, the tick of the release
+*>   the stored 0.1178591: x 0.5 + 4.8230155.
+     MOVE "5.3230/10.5000/0.5000" TO TL-EXPECTED
      PERFORM ASSERT-POSITION
      MOVE 1 TO TL-EXPECTED-N
      MOVE "physics standing on a slab counts as on the ground" TO TL-CASE
@@ -73,7 +78,9 @@
      MOVE 40 TO WS-TICKS
      PERFORM WALK
      MOVE "physics walking off the slabs drops back to the floor" TO TL-CASE
-     MOVE "-3.1000/10.0000/0.5000" TO TL-EXPECTED
+*>   59 section 7.2: 41 ticks with W against the stored 0.0643510, the fall from the slab edge (x 2.7) in the air (acceleration
+*>   0.0196, drag 0.91) and the tick of the release: x -3.0731273.
+     MOVE "-3.0731/10.0000/0.5000" TO TL-EXPECTED
      PERFORM ASSERT-POSITION
      MOVE 270 TO PL-YAW
 
@@ -102,7 +109,7 @@
      MOVE 22 TO WS-TICKS
      PERFORM WALK
      MOVE "physics a torch does not stop the Player" TO TL-CASE
-     MOVE "5.1000/10.0000/0.5000" TO TL-EXPECTED
+     MOVE "5.3230/10.0000/0.5000" TO TL-EXPECTED
      PERFORM ASSERT-POSITION
 
 *>   A ladder (facing west: the panel at the east edge of the cell): the Player walks up to it and climbs.

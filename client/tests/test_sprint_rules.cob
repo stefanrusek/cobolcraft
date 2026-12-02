@@ -1,7 +1,9 @@
-*> Implementation test of the sprint rules (T6210; docs/protocol/13 section 1.5, 1.3 jumpFromGround, 53 section 8): a double tap of forward starts
-*> sprinting (second press within 350 ms) and it lasts while forward is held; it stops when forward is released, at a wall, when the food level is 6 or
-*> less (survival), when shift is held, while an item is being used (eating) and under Blindness (which also stops it from starting); the sprint
-*> jump adds 0.2 forward on its tick; the field of view modifier of the camera grows to 1.15 while sprinting and back to 1.
+*> Implementation test of the sprint rules (docs/protocol/59 section 5; 53 section 8; 53 section 10.1): the second press of forward inside the
+*> window of 7 ticks starts the sprint and it lasts while forward is held; the counter is cleared by backward (59 section 2.2 step 15); the
+*> sprint stops without a forward impulse, at a wall whose collision is not minor (59 section 5.4), when the food level is 6 or less without
+*> mayfly, under Blindness and in shallow water; it does not start while an item is used or while the Player moves slowly; an item in use and
+*> the shift key do not end a sprint (59 section 5.3 lists no such stop); Player Command is sent on a change right before the position packet;
+*> the sprint jump adds 0.2 forward on its tick; the field of view modifier grows to 1.15 while sprinting and back to 1.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-SPRINT-RULES.
  DATA DIVISION.
@@ -11,6 +13,7 @@
  COPY CCSHIM.
  COPY CONTENT.
  COPY TESTLIB.
+ COPY PROTO.
  01 WS-SERVER              BINARY-LONG.
  01 WS-THRESHOLD           BINARY-LONG VALUE -1.
  01 WS-TEXT                PIC X(1024).
@@ -27,6 +30,12 @@
  01 WS-P2                  PIC X(80).
  01 WS-P3                  PIC X(80).
  01 WS-Z0                  FLOAT-LONG.
+ 01 WS-WANT                BINARY-LONG.
+ 01 WS-CONN                BINARY-LONG VALUE 1.
+ 01 WS-INDEX               BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-ID                  BINARY-LONG.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 4096.
  PROCEDURE DIVISION.
      CALL "TEST-PLAY" USING CLIENT-STATE WS-SERVER
      MOVE 1 TO PL-ENTITY-ID
@@ -51,19 +60,19 @@
          END-PERFORM
      END-PERFORM
 
-*>   Double tap: W, release, W again 100 ms later.
+*>   The second press: W, release, W again on the tick after.
+     MOVE 2 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE CC-KEY-W TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE "sprint a single tap of forward does not sprint" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      MOVE "sprint a second tap within the window starts sprinting" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      CALL "TEST-SERVER-READ-HEX" USING WS-SERVER WS-TEXT WS-THRESHOLD
      MOVE "sprint the double tap sends start sprinting once (Player Command 0x2A)" TO TL-CASE
      MOVE "T" TO TL-MODE
@@ -77,10 +86,10 @@
      MOVE PL-Z TO WS-Z0
      MOVE 5 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
-     MOVE "sprint without Left Control: it goes on while forward is held, 0.28 a tick (1.4 in five ticks)" TO TL-CASE
+     MOVE "sprint without Left Control: it goes on while forward is held, 1.3608 in five ticks (59 section 7.2, speed 0.13)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
-     IF PL-SPRINTING = 1 AND PL-Z - WS-Z0 > 1.399 AND PL-Z - WS-Z0 < 1.401
+     IF PL-SPRINTING = 1 AND PL-Z - WS-Z0 > 1.3603 AND PL-Z - WS-Z0 < 1.3613
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      PERFORM ASSERT-N
@@ -93,9 +102,8 @@
      PERFORM ASSERT-N
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE "sprint releasing forward stops sprinting" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 20 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE "sprint the field of view modifier returns to 1" TO TL-CASE
@@ -105,6 +113,69 @@
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      PERFORM ASSERT-N
+     MOVE 0.5 TO PL-Z
+
+*>   Backward clears the counter (59 section 2.2 step 15): W, release, S, release, W inside the window.
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-S TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE "sprint a press of backward between the two presses of forward clears the window: no sprint" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE 10 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     CALL "TEST-SERVER-READ-HEX" USING WS-SERVER WS-TEXT WS-THRESHOLD
+
+*>   The minor collision (59 section 5.4 worked): a wall on the +x side at x 2, the Player against it, sprinting along +z.
+     MOVE 2 TO WS-X
+     PERFORM VARYING WS-Z FROM -1 BY 1 UNTIL WS-Z > 5
+         PERFORM VARYING WS-Y FROM 10 BY 1 UNTIL WS-Y > 11
+             CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+         END-PERFORM
+     END-PERFORM
+     MOVE 1.69 TO PL-X
+     MOVE 0.5 TO PL-Z
+     MOVE -5 TO PL-YAW
+     MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE 4 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint along a wall at yaw -5: the collision is minor and the sprint goes on" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF PL-SPRINTING = 1 AND PL-HCOLL = 1 AND PL-MINOR = 1
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     PERFORM ASSERT-N
+     MOVE -30 TO PL-YAW
+     MOVE 1 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint along a wall at yaw -30: the collision of this tick is not minor, the sprint still on" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF PL-SPRINTING = 1 AND PL-HCOLL = 1 AND PL-MINOR = 0
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     PERFORM ASSERT-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint along a wall at yaw -30: the sprint stops on the next tick" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE 0 TO PL-YAW
+     MOVE 0.5 TO PL-X
+     MOVE 0.5 TO PL-Z
+     MOVE 10 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
 
 *>   A sprint with Left Control runs into the wall at z 6 and stops there.
      MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
@@ -114,47 +185,63 @@
      MOVE 30 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE "sprint hitting a wall stops sprinting" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE 0.5 TO PL-Z
 
-*>   Food 6: no sprint, and a sprint stops.
+*>   Food 6: no sprint, and a sprint stops; with mayfly the food level does not count (59 section 5.1).
      MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      MOVE CC-KEY-W TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      MOVE "sprint Left Control and forward start sprinting" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 6 TO PL-FOOD
      MOVE 1 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE "sprint food level 6 stops it and it cannot start again" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE 4 TO PL-ABILITIES
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint food level 6 with mayfly: the sprint starts" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE 0 TO PL-ABILITIES
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint food level 6 without mayfly again: the sprint stops" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 20 TO PL-FOOD
 
-*>   Eating (an item in use) stops it.
+*>   An item in use: no stop rule of 59 section 5.3 names it; the sprint cannot start while it is used (section 5.1).
      MOVE 1 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE "sprint it starts again with food 20 (keys still held)" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 1 TO PL-EATING
      MOVE 1 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
-     MOVE "sprint using an item stops sprinting" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE "sprint using an item does not end a sprint (59 section 5.3)" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE 1 TO PL-EATING
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE 1 TO PL-EATING
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE "sprint while an item is used the sprint does not start (59 section 5.1)" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 0 TO PL-EATING
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint it starts when the item is no longer used (sprint key held)" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
 
 *>   Blindness (effect 14) stops it and stops a start.
      MOVE 1 TO EF-COUNT
@@ -163,39 +250,130 @@
      MOVE 1 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE "sprint blindness stops sprinting" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
      MOVE 0 TO EF-COUNT
+     MOVE 0.5 TO PL-Z
 
-*>   Shift stops it.
+*>   Shift: no stop rule of 59 section 5.3 names it; a Player moving slowly cannot start (5.1), from the tick after the key (2.3).
      MOVE 1 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE CC-KEY-LEFT-SHIFT TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
-     MOVE "sprint holding shift stops sprinting" TO TL-CASE
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE PL-SPRINTING TO TL-OBSERVED-N
-     PERFORM ASSERT-N
-     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
-     MOVE 2 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint holding shift does not end a sprint (59 section 5.3)" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE "sprint with shift held the sprint does not start (moving slowly, 59 section 5.1)" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE CC-KEY-LEFT-SHIFT TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE "sprint on the tick shift is released the Player still moves slowly: no sprint (59 section 2.3)" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint on the tick after it the sprint starts (sprint key held)" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE 0.5 TO PL-Z
 
-*>   The sprint jump: 0.2 more forward on the tick of the jump.
-     MOVE 1 TO WS-TICKS
+*>   The sprint jump (59 section 6.2): after ten ticks standing and six ticks of sprint, 0.2 more forward on the tick of the jump
+*>   (0.2732 x 0.546 + 0.2 + 0.1274 = 0.4765).
+     MOVE 10 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE 0.5 TO PL-Z
+     MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE 5 TO WS-TICKS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
      MOVE PL-Z TO WS-Z0
      MOVE CC-KEY-SPACE TO WS-KEY
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
-     MOVE "sprint the jump tick goes 0.28 + 0.2 forward" TO TL-CASE
+     MOVE "sprint the jump tick goes 0.4765 forward (0.2 more than the sprint tick)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
-     IF PL-Z - WS-Z0 > 0.479 AND PL-Z - WS-Z0 < 0.481
+     IF PL-Z - WS-Z0 > 0.476 AND PL-Z - WS-Z0 < 0.477
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      PERFORM ASSERT-N
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-W TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE 20 TO WS-TICKS
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+
+*>   Shallow water (59 section 5.1): in water with the eyes out of it the sprint is not possible.
+     MOVE 0.5 TO PL-Z
+     MOVE 1 TO WS-TICKS
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
+     MOVE "sprint before the water: the sprint starts (sprint key held)" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     MOVE "water" TO WS-BLOCK
+     PERFORM FIND-STATE
+     MOVE 0 TO WS-X
+     MOVE 10 TO WS-Y
+     PERFORM VARYING WS-Z FROM 0 BY 1 UNTIL WS-Z > 2
+         CALL "TEST-SET-BLOCK" USING CLIENT-STATE WS-X WS-Y WS-Z WS-STATE
+     END-PERFORM
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TICKS
+     MOVE "sprint in water one block deep (the eyes out of it) the sprint stops" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     PERFORM ASSERT-SPRINT
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+     MOVE CC-KEY-LEFT-CONTROL TO WS-KEY
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
+
+*>   Player Command goes out on a change right before the position packet (53 section 10.1).
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     MOVE 1 TO PL-SPRINTING
+     COMPUTE PL-X = PL-X + 0.25
+     CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
+     CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+     MOVE 1 TO WS-INDEX
+     PERFORM READ-SENT
+     MOVE "sprint a change of the sprint: the first packet of the position sender is Player Command (42)" TO TL-CASE
+     MOVE 42 TO TL-EXPECTED-N
+     MOVE WS-ID TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     MOVE 2 TO WS-INDEX
+     PERFORM READ-SENT
+     MOVE "sprint a change of the sprint: the second packet is Move Player Pos (30)" TO TL-CASE
+     MOVE 30 TO TL-EXPECTED-N
+     MOVE WS-ID TO TL-OBSERVED-N
+     PERFORM ASSERT-N
+     COMPUTE PL-X = PL-X + 0.25
+     CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
+     CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+     MOVE 1 TO WS-INDEX
+     PERFORM READ-SENT
+     MOVE "sprint no change of the sprint: the first packet is Move Player Pos (30), no Player Command" TO TL-CASE
+     MOVE 30 TO TL-EXPECTED-N
+     MOVE WS-ID TO TL-OBSERVED-N
+     PERFORM ASSERT-N
      STOP RUN.
+
+ READ-SENT.
+     MOVE 0 TO WS-ID
+     CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
+     IF WS-FOUND = 1
+         CALL "PB-GET-VARINT" USING PB-BUFFER WS-ID
+     END-IF.
+
+ ASSERT-SPRINT.
+     MOVE WS-WANT TO TL-EXPECTED-N
+     MOVE PL-SPRINTING TO TL-OBSERVED-N
+     PERFORM ASSERT-N.
 
  FIND-STATE.
      CALL "BSH-TEST-FIND" USING WS-BLOCK WS-P1 WS-P2 WS-P3 WS-STATE.

@@ -1,0 +1,4 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_us3_fly client
+FAIL acceptance US3-3 given flying at rest when Space is held for four ticks then the Player rises 1.0104 blocks, and Left Shift held for two ticks descends 0.39 expected=1.0104 -0.3900 observed=0.0000 0.0000
+passed 4 failed 1
+exit status 1

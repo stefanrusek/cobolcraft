@@ -1,0 +1,6 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_us8_sprint client
+FAIL acceptance US8-2 client half: when W is held again then start sprinting is sent; when Left Control is released then nothing is sent and the Player runs on (59 section 5.3: 0.2070 + 0.2404 + 0.2587) expected=2a010100 0.5000/10.0000/2.4338 observed=2a010100 2a010200 0.5000/10.0000/2.3590
+FAIL acceptance US8-2 client half: when W is released then stop sprinting is sent expected=2a010200 0.5000/10.0000/2.5751 observed=0.5000/10.0000/2.4754
+FAIL US8-2 client half: given Left Control held when the Player walks back (S) then nothing is sent and they walk at the walking acceleration 0.098 (z 2.3593 after the glide) expected=0.5000/10.0000/2.3593 observed=0.5000/10.0000/2.2312
+passed 2 failed 3
+exit status 1

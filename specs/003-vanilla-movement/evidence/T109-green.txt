@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_move_send --only contract_motion_wire_client --only test_movement_packets client
+passed 27 failed 0
+exit status 0
+(test_movement_packets: the two cases after the key release run twelve ticks first; the Player keeps moving after the release by 59 section 7.2, where the old tick stopped at once)

@@ -10,8 +10,8 @@
 *> The tables are read whether or not they were built from a set (BSH-READY): a caller without an open set tables its own states.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. MOTION-FLUIDS.
-*> USING the motion state, the world access: sets MO-IN-WATER, MO-IN-LAVA, MO-EYES-WATER, MO-EYES-LAVA, MO-WATER-HEIGHT and MO-LAVA-HEIGHT of the position, resets MO-FALL-DISTANCE in water and adds the currents to MO-VX and MO-VZ.
+ PROGRAM-ID. MOTION-FLUID-UPDATE.
+*> USING the motion state, the world access: the fluid update (59 section 2.2 step 5; a flying Player takes no current): sets MO-IN-WATER, MO-IN-LAVA, MO-EYES-WATER, MO-EYES-LAVA, MO-WATER-HEIGHT and MO-LAVA-HEIGHT of the position, resets MO-FALL-DISTANCE in water and adds the currents to MO-VX and MO-VZ.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-X0                  BINARY-LONG.
@@ -126,6 +126,9 @@
      IF MO-IN-WATER = 1
          MOVE 0 TO MO-FALL-DISTANCE
      END-IF
+     IF MO-FLYING = 1
+         GOBACK
+     END-IF
      CALL "MOTION-CURRENT" USING MO-STATE WS-SX(1) WS-SZ(1) WS-SC(1) WS-STRENGTH-WATER
 *>   Lava pushes with 0.007 in a dimension with gameplay/fast_lava, else 0.007 / 3 (29a 8.3).
      IF MW-FAST-LAVA = 1
@@ -133,7 +136,39 @@
      END-IF
      CALL "MOTION-CURRENT" USING MO-STATE WS-SX(2) WS-SZ(2) WS-SC(2) WS-STRENGTH-LAVA
      GOBACK.
+ END PROGRAM MOTION-FLUID-UPDATE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FLUIDS.
+*> USING the motion state, the world access: steps 5 and 7 of 59 section 2.2: the fluid update (MOTION-FLUID-UPDATE), then in lava the
+*> fall distance is halved.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
+     IF MO-IN-LAVA = 1
+         COMPUTE MO-FALL-DISTANCE = MO-FALL-DISTANCE * 0.5
+     END-IF
+     GOBACK.
  END PROGRAM MOTION-FLUIDS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SINK.
+*> USING the motion state: step 19 of 59 section 2.2 (section 6.3): in water with shift held and affected by fluids (not flying)
+*> MO-VY less 0.03999999910593033. Not in lava.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-SINK                FLOAT-LONG VALUE 0.03999999910593033.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ PROCEDURE DIVISION USING MO-STATE.
+     IF MO-IN-WATER = 1 AND MO-SHIFT = 1 AND MO-FLYING = 0
+         COMPUTE MO-VY = MO-VY - WS-SINK
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-SINK.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-CURRENT.
@@ -531,6 +566,179 @@
  END PROGRAM MOTION-RELATIVE.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-PUSH-OUT.
+*> USING the motion state, the world access: the push out of suffocating blocks of 59 section 4.4 (step 14 of 59 section 2.2). Four
+*> probes at (x - w, z + w), (x - w, z - w), (x + w, z - w), (x + w, z + w) with w = the box width x 0.35. A probe whose cell
+*> suffocates (MOTION-SUFFOCATES) takes, among WEST, EAST, NORTH and SOUTH in that order, the side with a neighbour cell that does
+*> not suffocate and the strictly smallest distance (the probe's offset in the cell, 1 - offset for EAST and SOUTH), and sets the
+*> velocity on that side's axis to -0.1 (WEST, NORTH) or 0.1 (EAST, SOUTH); the other components are kept.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-SIGNS.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE 1.
+ 01 FILLER REDEFINES WS-SIGNS.
+    05 WS-PROBE            OCCURS 4 TIMES.
+       10 WS-SX            PIC S9.
+       10 WS-SZ            PIC S9.
+ 01 WS-SIDES.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE -1.
+    05 FILLER              PIC S9 VALUE 0.
+    05 FILLER              PIC S9 VALUE 1.
+ 01 FILLER REDEFINES WS-SIDES.
+    05 WS-SIDE             OCCURS 4 TIMES.
+       10 WS-NX            PIC S9.
+       10 WS-NZ            PIC S9.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-W                   FLOAT-LONG.
+ 01 WS-TOP                 FLOAT-LONG.
+ 01 WS-PX                  FLOAT-LONG.
+ 01 WS-PZ                  FLOAT-LONG.
+ 01 WS-OX                  FLOAT-LONG.
+ 01 WS-OZ                  FLOAT-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-BEST                FLOAT-LONG.
+ 01 WS-PUSH                FLOAT-LONG VALUE 0.1.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-QX                  BINARY-LONG.
+ 01 WS-QZ                  BINARY-LONG.
+ 01 WS-P                   BINARY-LONG.
+ 01 WS-S                   BINARY-LONG.
+ 01 WS-PICK                BINARY-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     COMPUTE WS-W = WS-HALF * 2 * 0.35
+     COMPUTE WS-TOP = MO-Y + WS-HEIGHT
+     PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 4
+         COMPUTE WS-PX = MO-X + WS-SX(WS-P) * WS-W
+         COMPUTE WS-PZ = MO-Z + WS-SZ(WS-P) * WS-W
+         COMPUTE WS-CX = FUNCTION INTEGER(WS-PX)
+         COMPUTE WS-CZ = FUNCTION INTEGER(WS-PZ)
+         CALL "MOTION-SUFFOCATES" USING MW-WORLD WS-CX WS-CZ MO-Y WS-TOP WS-HIT
+         IF WS-HIT = 1
+             COMPUTE WS-OX = WS-PX - WS-CX
+             COMPUTE WS-OZ = WS-PZ - WS-CZ
+             MOVE 0 TO WS-PICK
+             PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > 4
+                 COMPUTE WS-QX = WS-CX + WS-NX(WS-S)
+                 COMPUTE WS-QZ = WS-CZ + WS-NZ(WS-S)
+                 CALL "MOTION-SUFFOCATES" USING MW-WORLD WS-QX WS-QZ MO-Y WS-TOP WS-HIT
+                 IF WS-HIT = 0
+                     EVALUATE WS-S
+                         WHEN 1
+                             MOVE WS-OX TO WS-DIST
+                         WHEN 2
+                             COMPUTE WS-DIST = 1 - WS-OX
+                         WHEN 3
+                             MOVE WS-OZ TO WS-DIST
+                         WHEN OTHER
+                             COMPUTE WS-DIST = 1 - WS-OZ
+                     END-EVALUATE
+                     IF WS-PICK = 0 OR WS-DIST - WS-BEST < 0
+                         MOVE WS-S TO WS-PICK
+                         MOVE WS-DIST TO WS-BEST
+                     END-IF
+                 END-IF
+             END-PERFORM
+             EVALUATE WS-PICK
+                 WHEN 1
+                     COMPUTE MO-VX = 0 - WS-PUSH
+                 WHEN 2
+                     MOVE WS-PUSH TO MO-VX
+                 WHEN 3
+                     COMPUTE MO-VZ = 0 - WS-PUSH
+                 WHEN 4
+                     MOVE WS-PUSH TO MO-VZ
+             END-EVALUATE
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-PUSH-OUT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SUFFOCATES.
+*> USING the world access, block x, z (BINARY-LONG), bottom y, top y (FLOAT-LONG), hit out: 1 when the column of the cell (x, z)
+*> from the bottom to the top, shrunk by 1.0E-7, holds a suffocating block (the bit BSH-FLAG-SUFFOCATE of BSH-FLAGS, set for the
+*> full cubes of the blocks of the predicate of 24; 59 section 4.4 step 1). A cell that is not loaded does not suffocate.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-EPSILON             FLOAT-LONG VALUE 0.0000001.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMWORLD.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-BOTTOM               FLOAT-LONG.
+ 01 L-TOP                  FLOAT-LONG.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING MW-WORLD L-X L-Z L-BOTTOM L-TOP L-HIT.
+     MOVE 0 TO L-HIT
+     COMPUTE WS-Y0 = FUNCTION INTEGER(L-BOTTOM + WS-EPSILON)
+     COMPUTE WS-Y1 = FUNCTION INTEGER(L-TOP - WS-EPSILON)
+     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1 OR L-HIT = 1
+         CALL "MOTION-CELL-STATE" USING MW-WORLD L-X WS-Y L-Z WS-STATE WS-LOADED
+         IF WS-LOADED = 1
+             COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-SUFFOCATE
+             IF FUNCTION MOD(WS-Q, 2) = 1
+                 MOVE 1 TO L-HIT
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-SUFFOCATES.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FLY-INPUT.
+*> USING the motion state: the flight steps before the clean-up (59 section 2.2 steps 20 and 21) of a flying player: with
+*> n = (1 if MO-JUMPING) - (1 if MO-SHIFT) not 0, MO-VY gains f32(f32(n x flying speed) x 3.0f) (59 section 6.4: 0.15000000596
+*> with 0.05), and the fall distance is 0. Nothing for a player who is not flying.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-N                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ PROCEDURE DIVISION USING MO-STATE.
+     IF MO-FLYING = 1
+         COMPUTE WS-N = MO-JUMPING - MO-SHIFT
+         IF WS-N NOT = 0
+             MOVE MO-FLY-SPEED TO WS-F
+             COMPUTE WS-D = WS-N * WS-F
+             MOVE WS-D TO WS-F
+             COMPUTE WS-D = WS-F * 3
+             MOVE WS-D TO WS-F
+             COMPUTE MO-VY = MO-VY + WS-F
+         END-IF
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-FLY-INPUT.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-CLEANUP.
 *> USING the motion state, the world access (not read): the velocity clean-up of 59 section 4.3 for a player: MO-VX and MO-VZ both
 *> become 0 when vx^2 + vz^2 is under 9.0E-6, MO-VY becomes 0 when its size is under 0.003. Both comparisons are strict and are
@@ -708,6 +916,345 @@
  END PROGRAM MOTION-JUMP.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-CLIMBABLE.
+*> USING the motion state, the world access, climbable out (BINARY-LONG): on a climbable (59 section 7.3): 0 for a spectator and
+*> for a flying Player; else by the state of the one cell that holds the feet position (BSH-CLIMB): 1 a state of the tag
+*> climbable, 2 scaffolding, 1 a ladder, 1 an open trapdoor when the cell directly below holds a ladder of the same facing.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-BELOW               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-CLIMB                BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-CLIMB.
+     MOVE 0 TO L-CLIMB
+     IF MO-SPECTATOR = 1 OR MO-FLYING = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-X = FUNCTION INTEGER(MO-X)
+     COMPUTE WS-Y = FUNCTION INTEGER(MO-Y)
+     COMPUTE WS-Z = FUNCTION INTEGER(MO-Z)
+     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+     IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+         EVALUATE BSH-CLIMB(WS-STATE + 1)
+             WHEN 1
+             WHEN 3
+                 MOVE 1 TO L-CLIMB
+             WHEN 2
+                 MOVE 2 TO L-CLIMB
+             WHEN 4
+                 SUBTRACT 1 FROM WS-Y
+                 CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-BELOW WS-LOADED
+                 IF WS-BELOW > 0 AND WS-BELOW < BSH-MAX-STATES
+                     IF BSH-CLIMB(WS-BELOW + 1) = 3 AND BSH-FACING(WS-BELOW + 1) = BSH-FACING(WS-STATE + 1)
+                         MOVE 1 TO L-CLIMB
+                     END-IF
+                 END-IF
+         END-EVALUATE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-CLIMBABLE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-FLUID-FALL.
+*> USING the motion state, the effective gravity (FLOAT-LONG), falling (BINARY-LONG, 1 when MO-VY was not above 0 at the entry of the
+*> travel): the fluid falling adjustment of 59 section 7.4 step 8 on MO-VY: nothing with gravity 0 or while sprinting; falling and
+*> |vy - 0.005| at least 0.003 and |vy - g/16| under 0.003: -0.003; else vy less g/16.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-A                   FLOAT-LONG.
+ 01 WS-B                   FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ 01 L-G                    FLOAT-LONG.
+ 01 L-FALLING              BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE L-G L-FALLING.
+     IF L-G = 0 OR MO-SPRINTING = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-A = FUNCTION ABS(MO-VY - 0.005) - 0.003
+     COMPUTE WS-B = FUNCTION ABS(MO-VY - L-G / 16) - 0.003
+     IF L-FALLING = 1 AND WS-A >= 0 AND WS-B < 0
+         MOVE -0.003 TO MO-VY
+     ELSE
+         COMPUTE MO-VY = MO-VY - L-G / 16
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-FLUID-FALL.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-TRAVEL-WATER.
+*> USING the motion state, the world access: the water branch of travel (59 section 7.4; 53 section 9.2). The drag d is 0.9f
+*> sprinting, else 0.8f, the acceleration a 0.02f; the water movement efficiency e (MO-ATTR-WATER as a float, halved off the ground),
+*> when above 0, moves d toward 0.54600006f and a toward the speed MO-ATTR-SPEED by e, in single precision; Dolphin's Grace makes
+*> d 0.96f. Then MOTION-RELATIVE with a, MOTION-MOVE, the velocity (vx d, vy 0.8f, vz d) and the fluid falling adjustment with the
+*> gravity and the falling flag taken at the entry.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-DRAG                FLOAT-LONG.
+ 01 WS-ACCEL               FLOAT-LONG.
+ 01 WS-E                   FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-SPEED               FLOAT-LONG.
+ 01 WS-VDRAG               FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-FALLING             BINARY-LONG.
+ 01 WS-START-Y             FLOAT-LONG.
+ 01 WS-CLIMB               BINARY-LONG.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-KIND                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE 0 TO WS-FALLING
+     IF MO-VY <= 0
+         MOVE 1 TO WS-FALLING
+     END-IF
+     MOVE MO-Y TO WS-START-Y
+     CALL "MOTION-GRAVITY" USING MO-STATE WS-G
+*>   Steps 1 to 3.
+     MOVE 0.8 TO WS-D
+     IF MO-SPRINTING = 1
+         MOVE 0.9 TO WS-D
+     END-IF
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-DRAG
+     MOVE 0.02 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-ACCEL
+     MOVE MO-ATTR-WATER TO WS-F
+     MOVE WS-F TO WS-E
+     IF MO-ON-GROUND = 0
+         COMPUTE WS-D = WS-E * 0.5
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-E
+     END-IF
+     IF WS-E > 0
+         MOVE 0.54600006 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-K
+         COMPUTE WS-D = WS-K - WS-DRAG
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-D
+         COMPUTE WS-D = WS-D * WS-E
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-D
+         COMPUTE WS-D = WS-DRAG + WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-DRAG
+         MOVE MO-ATTR-SPEED TO WS-F
+         MOVE WS-F TO WS-SPEED
+         COMPUTE WS-D = WS-SPEED - WS-ACCEL
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-D
+         COMPUTE WS-D = WS-D * WS-E
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-D
+         COMPUTE WS-D = WS-ACCEL + WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-ACCEL
+     END-IF
+     IF MO-DOLPHIN = 1
+         MOVE 0.96 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-DRAG
+     END-IF
+*>   Steps 4 and 5.
+     CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+     MOVE MO-VX TO WS-V(1)
+     MOVE MO-VY TO WS-V(2)
+     MOVE MO-VZ TO WS-V(3)
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+*>   Step 6.
+     IF MO-HCOLL = 1
+         CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+         IF WS-CLIMB > 0
+             MOVE 0.2 TO MO-VY
+         END-IF
+     END-IF
+*>   Steps 7 and 8.
+     MOVE 0.8 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-VDRAG
+     COMPUTE MO-VX = MO-VX * WS-DRAG
+     COMPUTE MO-VY = MO-VY * WS-VDRAG
+     COMPUTE MO-VZ = MO-VZ * WS-DRAG
+     CALL "MOTION-FLUID-FALL" USING MO-STATE WS-G WS-FALLING
+*>   Step 9.
+     CALL "MOTION-LEDGE" USING MO-STATE MW-WORLD WS-START-Y
+     GOBACK.
+ END PROGRAM MOTION-TRAVEL-WATER.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-TRAVEL-LAVA.
+*> USING the motion state, the world access: the lava branch of travel (59 section 7.5). MOTION-RELATIVE with 0.02f and MOTION-MOVE
+*> (whose fall handling runs the fluid update again and so refreshes MO-LAVA-HEIGHT); shallow lava (the height at most the jump
+*> threshold 0.4): the velocity times (0.5, 0.8f, 0.5), then the fluid falling adjustment; else times 0.5 on every axis; then,
+*> with a gravity other than 0, MO-VY less a quarter of it. The gravity and the falling flag are taken at the entry.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-ACCEL               FLOAT-LONG.
+ 01 WS-VDRAG               FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-FALLING             BINARY-LONG.
+ 01 WS-START-Y             FLOAT-LONG.
+ 01 WS-THRESHOLD           FLOAT-LONG VALUE 0.4.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-KIND                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     MOVE 0 TO WS-FALLING
+     IF MO-VY <= 0
+         MOVE 1 TO WS-FALLING
+     END-IF
+     MOVE MO-Y TO WS-START-Y
+     CALL "MOTION-GRAVITY" USING MO-STATE WS-G
+     MOVE 0.02 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-ACCEL
+     CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+     MOVE MO-VX TO WS-V(1)
+     MOVE MO-VY TO WS-V(2)
+     MOVE MO-VZ TO WS-V(3)
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+     COMPUTE MO-VX = MO-VX * 0.5
+     COMPUTE MO-VZ = MO-VZ * 0.5
+     COMPUTE WS-D = MO-LAVA-HEIGHT - WS-THRESHOLD
+     IF WS-D <= 0
+         MOVE 0.8 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-VDRAG
+         COMPUTE MO-VY = MO-VY * WS-VDRAG
+         CALL "MOTION-FLUID-FALL" USING MO-STATE WS-G WS-FALLING
+     ELSE
+         COMPUTE MO-VY = MO-VY * 0.5
+     END-IF
+     IF WS-G NOT = 0
+         COMPUTE MO-VY = MO-VY - WS-G / 4
+     END-IF
+     CALL "MOTION-LEDGE" USING MO-STATE MW-WORLD WS-START-Y
+     GOBACK.
+ END PROGRAM MOTION-TRAVEL-LAVA.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-LEDGE.
+*> USING the motion state, the world access, the y at the entry of the travel (FLOAT-LONG): the ledge assist of 59 section 7.6.
+*> With a horizontal collision the Player's box is taken at (x + vx, start y + 0.6000000238418579 + vy, z + vz); when it overlaps
+*> no collision box and no cell from floor(min) to floor(max) on each axis holds a fluid, MO-VY becomes 0.30000001192092896.
+*> Entities and the world border are not part of the test world of the engine.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BX                  FLOAT-LONG.
+ 01 WS-BY                  FLOAT-LONG.
+ 01 WS-BZ                  FLOAT-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ 01 WS-X0                  BINARY-LONG.
+ 01 WS-X1                  BINARY-LONG.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Z0                  BINARY-LONG.
+ 01 WS-Z1                  BINARY-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-FLUID               BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-START-Y              FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-START-Y.
+     IF MO-HCOLL = 0
+         GOBACK
+     END-IF
+     COMPUTE WS-BX = MO-X + MO-VX
+     COMPUTE WS-BY = L-START-Y + 0.6000000238418579 + MO-VY
+     COMPUTE WS-BZ = MO-Z + MO-VZ
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     CALL "MOTION-COLLIDES-BOX" USING MW-WORLD WS-BX WS-BY WS-BZ WS-HALF WS-HEIGHT WS-HIT
+     IF WS-HIT = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-X0 = FUNCTION INTEGER(WS-BX - WS-HALF)
+     COMPUTE WS-X1 = FUNCTION INTEGER(WS-BX + WS-HALF)
+     COMPUTE WS-Y0 = FUNCTION INTEGER(WS-BY)
+     COMPUTE WS-Y1 = FUNCTION INTEGER(WS-BY + WS-HEIGHT)
+     COMPUTE WS-Z0 = FUNCTION INTEGER(WS-BZ - WS-HALF)
+     COMPUTE WS-Z1 = FUNCTION INTEGER(WS-BZ + WS-HALF)
+     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1
+         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1
+             PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1
+                 CALL "MOTION-CELL-FLUID" USING MW-WORLD WS-X WS-Y WS-Z WS-FLUID WS-LEVEL WS-SOLID
+                 IF WS-FLUID > 0
+                     GOBACK
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     MOVE 0.30000001192092896 TO MO-VY
+     GOBACK.
+ END PROGRAM MOTION-LEDGE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SWIM-STEER.
+*> USING the motion state, the world access: the pitch steering of a swimming Player before travel (53 section 9.1; 59 section 7.7).
+*> Ly is the y of the look vector (minus the table sine of MO-PITCH), k 0.085 when Ly is under -0.2, else 0.06. Skipped when Ly is
+*> above 0, jump is not held and the cell of (x, y + 1 - 0.1, z) holds no fluid; else MO-VY + (Ly - MO-VY) x k.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-SIN                 FLOAT-LONG.
+ 01 WS-COS                 FLOAT-LONG.
+ 01 WS-LY                  FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-FLUID               BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     CALL "MOTION-SINCOS" USING MO-PITCH WS-SIN WS-COS
+     COMPUTE WS-LY = 0 - WS-SIN
+     MOVE 0.06 TO WS-K
+     IF WS-LY + 0.2 < 0
+         MOVE 0.085 TO WS-K
+     END-IF
+     IF WS-LY > 0 AND MO-JUMPING = 0
+         COMPUTE WS-X = FUNCTION INTEGER(MO-X)
+         COMPUTE WS-Y = FUNCTION INTEGER(MO-Y + 1 - 0.1)
+         COMPUTE WS-Z = FUNCTION INTEGER(MO-Z)
+         CALL "MOTION-CELL-FLUID" USING MW-WORLD WS-X WS-Y WS-Z WS-FLUID WS-LEVEL WS-SOLID
+         IF WS-FLUID = 0
+             GOBACK
+         END-IF
+     END-IF
+     COMPUTE MO-VY = MO-VY + (WS-LY - MO-VY) * WS-K
+     GOBACK.
+ END PROGRAM MOTION-SWIM-STEER.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-TRAVEL.
 *> USING the motion state, the world access: travel (59 section 7), the air and ground branch of section 7.2 with the move inside.
 *> Step 1: the ground friction F: on the ground the friction of the below-affecting cell as the previous move left it (BSH-SLIP,
@@ -717,6 +1264,8 @@
 *> else w less the effective gravity (MOTION-GRAVITY), or, when the below-affecting cell taken before the move is not loaded,
 *> -0.1 above the world's minimum y and 0 at or under it. Step 7: the velocity becomes (vx x F x 0.91f, w x 0.98f, vz x F x 0.91f),
 *> the horizontal factor a single-precision product. The friction and drag modifier attributes have their defaults.
+*> Flight (59 section 7.8): a flying player's air acceleration is the flying speed MO-FLY-SPEED (twice it sprinting; section 4.1),
+*> a flying tick that starts on the ground uses the ground values, and after the travel MO-VY is 0.6 of its value before it.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTBSHAPE.
@@ -732,6 +1281,9 @@
  01 WS-W                   FLOAT-LONG.
  01 WS-G                   FLOAT-LONG.
  01 WS-SIX-TENTHS          FLOAT-LONG VALUE 0.6.
+ 01 WS-REMEMBERED          FLOAT-LONG.
+ 01 WS-CLIMB               BINARY-LONG.
+ 01 WS-CLIMB-SIDE          FLOAT-LONG VALUE 0.15000000596046448.
  01 WS-WHICH               BINARY-LONG VALUE 0.
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
@@ -745,6 +1297,19 @@
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+*>   Section 7.1: the steering of a swimmer, then the fluid branch when in water or lava and not flying, else the air branch.
+     IF MO-SWIMMING = 1
+         CALL "MOTION-SWIM-STEER" USING MO-STATE MW-WORLD
+     END-IF
+     IF MO-IN-WATER = 1 AND MO-FLYING = 0
+         CALL "MOTION-TRAVEL-WATER" USING MO-STATE MW-WORLD
+         GOBACK
+     END-IF
+     IF MO-IN-LAVA = 1 AND MO-FLYING = 0
+         CALL "MOTION-TRAVEL-LAVA" USING MO-STATE MW-WORLD
+         GOBACK
+     END-IF
+     MOVE MO-VY TO WS-REMEMBERED
 *>   Step 1.
      CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
      CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-BELOW-LOADED
@@ -789,15 +1354,41 @@
          END-IF
          MOVE WS-D TO WS-F
          MOVE WS-F TO WS-ACCEL
+         IF MO-FLYING = 1
+             MOVE MO-FLY-SPEED TO WS-F
+             MOVE WS-F TO WS-ACCEL
+             IF MO-SPRINTING = 1
+                 COMPUTE WS-D = WS-F * 2
+                 MOVE WS-D TO WS-F
+                 MOVE WS-F TO WS-ACCEL
+             END-IF
+         END-IF
      END-IF
      CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+*>   Step 3: the climbing clamp (section 7.3).
+     CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+     IF WS-CLIMB > 0
+         MOVE 0 TO MO-FALL-DISTANCE
+         COMPUTE MO-VX = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VX))
+         COMPUTE MO-VZ = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VZ))
+         COMPUTE MO-VY = FUNCTION MAX(0 - WS-CLIMB-SIDE, MO-VY)
+         IF MO-VY < 0 AND MO-SHIFT = 1 AND WS-CLIMB NOT = 2
+             MOVE 0 TO MO-VY
+         END-IF
+     END-IF
 *>   Step 4.
      MOVE MO-VX TO WS-V(1)
      MOVE MO-VY TO WS-V(2)
      MOVE MO-VZ TO WS-V(3)
      CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
-*>   Step 6.
+*>   Steps 5 and 6: the working value takes the climb-up 0.2, the stored MO-VY (read by MOTION-GRAVITY) does not.
      MOVE MO-VY TO WS-W
+     IF MO-HCOLL = 1 OR MO-JUMPING = 1
+         CALL "MOTION-CLIMBABLE" USING MO-STATE MW-WORLD WS-CLIMB
+         IF WS-CLIMB > 0
+             MOVE 0.2 TO WS-W
+         END-IF
+     END-IF
      IF MO-LEVITATION >= 0
          COMPUTE WS-W = WS-W + (0.05 * (MO-LEVITATION + 1) - WS-W) * 0.2
      ELSE
@@ -824,5 +1415,8 @@
      COMPUTE MO-VX = MO-VX * WS-HDRAG
      COMPUTE MO-VY = WS-W * WS-VDRAG
      COMPUTE MO-VZ = MO-VZ * WS-HDRAG
+     IF MO-FLYING = 1
+         COMPUTE MO-VY = WS-REMEMBERED * WS-SIX-TENTHS
+     END-IF
      GOBACK.
  END PROGRAM MOTION-TRAVEL.

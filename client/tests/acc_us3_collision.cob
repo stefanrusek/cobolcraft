@@ -32,7 +32,7 @@
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TWENTY
      MOVE SPACES TO WS-TEXT
      CALL "TEST-POSITION" USING CLIENT-STATE WS-TEXT
-     STRING FUNCTION TRIM(WS-TEXT) " " PL-COLLIDED DELIMITED BY SIZE INTO WS-TEXT
+     STRING FUNCTION TRIM(WS-TEXT) " " FUNCTION CHAR(PL-HCOLL + 49) DELIMITED BY SIZE INTO WS-TEXT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE "acceptance US3-2 given a solid block ahead when the Player walks into it for 20 ticks "
          & "then they stop with their box against its face (z 3 - 0.3) and do not pass through"
@@ -55,7 +55,7 @@
      END-IF
      CALL "TEST-TICKS" USING CLIENT-STATE WS-THIRTY
      CALL "TEST-POSITION" USING CLIENT-STATE TL-OBSERVED
-     STRING FUNCTION TRIM(TL-OBSERVED) " " PL-ON-GROUND DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING FUNCTION TRIM(TL-OBSERVED) " " FUNCTION CHAR(PL-ON-GROUND + 49) DELIMITED BY SIZE INTO TL-OBSERVED
      MOVE "acceptance US3-2 given no block beneath the Player when time passes then they fall "
          & "until they land on the floor (y 10, on the ground)" TO TL-CASE
      MOVE "falling 0.5000/10.0000/2.7000 1" TO TL-EXPECTED

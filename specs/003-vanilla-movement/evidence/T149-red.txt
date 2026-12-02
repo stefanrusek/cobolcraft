@@ -1,0 +1,40 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_climb content
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  1: stored vy expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  2: y displacement expected=1176000 observed=0
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  2: stored vy expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  3: y displacement expected=1176000 observed=0
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  3: stored vy expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  4: y displacement expected=1176000 observed=0
+FAIL climb 59 7.3: ladder, pushing into the wall from the floor: up 0, then 0.1176 a tick: tick  4: stored vy expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, jump held, no wall push: the same 0.1176: tick  1: stored vy expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, jump held, no wall push: the same 0.1176: tick  2: y displacement expected=1176000 observed=-784000
+FAIL climb 59 7.3: ladder, jump held, no wall push: the same 0.1176: tick  2: stored vy expected=1176000 observed=-1552320
+FAIL climb 59 7.3: ladder, jump held, no wall push: the same 0.1176: tick  3: y displacement expected=1176000 observed=-1552320
+FAIL climb 59 7.3: ladder, jump held, no wall push: the same 0.1176: tick  3: stored vy expected=1176000 observed=-2305274
+FAIL climb 59 7.3: ladder, no keys, falling: -0.15 a tick, stored -0.2254: tick  3: y displacement expected=-1500000 observed=-1552320
+FAIL climb 59 7.3: ladder, no keys, falling: -0.15 a tick, stored -0.2254: tick  3: stored vy expected=-2254000 observed=-2305274
+FAIL climb 59 7.3: ladder, no keys, falling: -0.15 a tick, stored -0.2254: tick  4: y displacement expected=-1500000 observed=-2305274
+FAIL climb 59 7.3: ladder, no keys, falling: -0.15 a tick, stored -0.2254: tick  4: stored vy expected=-2254000 observed=-3043168
+FAIL climb 59 7.2 step 3: on a climbable the fall distance is 0 expected=0 observed=50000000
+FAIL climb 59 7.3: ladder, shift held: moves 0 each tick, stored -0.0784: tick  2: y displacement expected=0 observed=-784000
+FAIL climb 59 7.3: ladder, shift held: moves 0 each tick, stored -0.0784: tick  2: stored vy expected=-784000 observed=-1552320
+FAIL climb 59 7.3: ladder, shift held: moves 0 each tick, stored -0.0784: tick  3: y displacement expected=0 observed=-1552320
+FAIL climb 59 7.3: ladder, shift held: moves 0 each tick, stored -0.0784: tick  3: stored vy expected=-784000 observed=-2305274
+FAIL climb 59 7.3: ladder, a horizontal velocity 0.28 is clamped to 0.15 before the move: tick  1: z displacement expected=-1500000 observed=-2800000
+FAIL climb 59 7.2: Slow Falling against a ladder: ends with 0.1862, then rises 0.1862 and ends with 0.1176: tick  1: stored vy expected=1862000 observed=-98000
+FAIL climb 59 7.2: Slow Falling against a ladder: ends with 0.1862, then rises 0.1862 and ends with 0.1176: tick  2: y displacement expected=1862000 observed=0
+FAIL climb 59 7.2: Slow Falling against a ladder: ends with 0.1862, then rises 0.1862 and ends with 0.1176: tick  2: stored vy expected=1176000 observed=-98000
+FAIL climb 59 7.3: an open trapdoor facing north over a ladder facing north is climbable (-0.3 clamped to -0.15): tick  1: y displacement expected=-1500000 observed=-3000000
+FAIL climb 59 7.3: scaffolding is a climbable (-0.3 clamped to -0.15): tick  1: y displacement expected=-1500000 observed=-3000000
+FAIL climb 59 7.3: a vine is a climbable (-0.3 clamped to -0.15): tick  1: y displacement expected=-1500000 observed=-3000000
+FAIL climb 59 7.3: a vine holds a sneaking Player (moves 0): tick  1: y displacement expected=0 observed=-1000000
+FAIL climb 59 7.4: water climb-up on a waterlogged ladder: stored 0.155, then up 0.155 a tick: tick  1: stored vy expected=1550000 observed=-90000
+FAIL climb 59 7.4: water climb-up on a waterlogged ladder: stored 0.155, then up 0.155 a tick: tick  2: y displacement expected=1550000 observed=-90000
+FAIL climb 59 7.4: water climb-up on a waterlogged ladder: stored 0.155, then up 0.155 a tick: tick  2: stored vy expected=1550000 observed=-122000
+FAIL climb 59 7.4: water climb-up on a waterlogged ladder: stored 0.155, then up 0.155 a tick: tick  3: y displacement expected=1550000 observed=-122000
+FAIL climb 59 7.4: water climb-up on a waterlogged ladder: stored 0.155, then up 0.155 a tick: tick  3: stored vy expected=1550000 observed=-147600
+passed 12 failed 34
+exit status 1
+Cases passing in this run (tasks-index rule): the cases where no climbing rule acts (feet in the next cell, the trapdoor facing
+south, the flying Player, scaffolding with shift) and values equal to the air branch (first ticks from rest).
+MOTICK OPEN-SET now makes sure of ladder, vine and scaffolding in the tag minecraft:climbable (TEST-TAG-NEED).

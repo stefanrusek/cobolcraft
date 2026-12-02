@@ -12,8 +12,11 @@
 *>     replayed move), then the supporting block (MOTION-SUPPORT). Step 10: the landing output (MO-LANDED, MO-LAND-DISTANCE,
 *>     MO-LAND-STATE the state of the legacy cell) for a move stopped from below while not flying. Step 11: restitution (8.2) when
 *>     (requested y not 0 and MO-VCOLL) or MO-HCOLL: a collided horizontal axis gets speed 0, a vertical collision MOTION-BOUNCE.
-*>     Step 13: MO-VX and MO-VZ times the block speed factor (MOTION-SPEED-FACTOR) while not flying. The edge rule is
-*>     MOTION-BACKOFF, called by the caller before the move; the minor collision of 59 section 5.4 is not computed here (MO-MINOR 0).
+*>     Step 13: MO-VX and MO-VZ times the block speed factor (MOTION-SPEED-FACTOR) while not flying. Step 4, the edge rule
+*>     (53 section 5.1): for the mover kind "own", with MO-SHIFT, not flying, a requested y of at most 0 and the Player above
+*>     ground (on the ground, or a fall distance below 0.6 and no fall of 0.6 less that distance straight down), MOTION-BACKOFF
+*>     reduces the requested x and z. Step 9: MO-MINOR, the minor horizontal collision of 59 section 5.4 from the collided
+*>     movement and the impulses MO-STRAFE and MO-FORWARD, 0 without a horizontal collision.
 *>   MOTION-SUPPORT, MOTION-SUPPORT-FIND: the main supporting block (30 part 8 section 14.1.3). MOTION-ON-POS: the legacy cell and
 *>     the below-affecting cell. MOTION-CELL-STATE: the state of a cell. MOTION-SPEED-FACTOR: 59 section 8.3. MOTION-GRAVITY: the
 *>     effective gravity.
@@ -53,6 +56,24 @@
  01 WS-FACTOR              FLOAT-LONG.
 *> Requested and collided x or z that differ by less count as equal (59 section 8.1 step 8).
  01 WS-TOLERANCE           FLOAT-LONG VALUE 0.000009999999747378752.
+*> The edge rule (53 section 5): the step height H.
+ 01 WS-H                   FLOAT-LONG VALUE 0.6.
+ 01 WS-ZERO                FLOAT-LONG VALUE 0.
+ 01 WS-ZERO2               FLOAT-LONG VALUE 0.
+ 01 WS-REACH               FLOAT-LONG.
+ 01 WS-ABOVE               BINARY-LONG.
+ 01 WS-FALL                BINARY-LONG.
+ 01 WS-FROMS.
+    05 WS-FROM             FLOAT-LONG OCCURS 3 TIMES.
+*> The minor horizontal collision (59 section 5.4): 8 degrees in radians.
+ 01 WS-MINOR-ANGLE         FLOAT-LONG VALUE 0.13962633907794952.
+ 01 WS-SIN                 FLOAT-LONG.
+ 01 WS-COS                 FLOAT-LONG.
+ 01 WS-IX                  FLOAT-LONG.
+ 01 WS-IZ                  FLOAT-LONG.
+ 01 WS-D2                  FLOAT-LONG.
+ 01 WS-M2                  FLOAT-LONG.
+ 01 WS-QUOT                FLOAT-LONG.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
@@ -76,11 +97,26 @@
      END-IF
 *>   Step 3: the stuck multiplier.
      COMPUTE WS-STUCK = MO-STUCK-X * MO-STUCK-X + MO-STUCK-Y * MO-STUCK-Y + MO-STUCK-Z * MO-STUCK-Z
-     IF WS-STUCK > 0.0000001 AND L-KIND NOT = MO-KIND-PISTON
-         COMPUTE WS-DX = WS-DX * MO-STUCK-X
-         COMPUTE WS-DY = WS-DY * MO-STUCK-Y
-         COMPUTE WS-DZ = WS-DZ * MO-STUCK-Z
+     IF WS-STUCK > 0.0000001
+*>       A piston move is not scaled; it consumes the multiplier and zeroes the velocity like any other (59 section 10.5).
+         IF L-KIND NOT = MO-KIND-PISTON
+             COMPUTE WS-DX = WS-DX * MO-STUCK-X
+             COMPUTE WS-DY = WS-DY * MO-STUCK-Y
+             COMPUTE WS-DZ = WS-DZ * MO-STUCK-Z
+         END-IF
          MOVE 0 TO MO-STUCK-X MO-STUCK-Y MO-STUCK-Z MO-VX MO-VY MO-VZ
+     END-IF
+*>   Step 4: the edge rule changes the requested movement only.
+     IF L-KIND = MO-KIND-OWN AND MO-SHIFT = 1 AND MO-FLYING = 0 AND WS-DY <= 0
+         MOVE MO-ON-GROUND TO WS-ABOVE
+         COMPUTE WS-REACH = WS-H - MO-FALL-DISTANCE
+         IF WS-ABOVE = 0 AND WS-REACH > 0
+             CALL "MOTION-CAN-FALL" USING MO-STATE MW-WORLD WS-ZERO WS-ZERO2 WS-REACH WS-FALL
+             COMPUTE WS-ABOVE = 1 - WS-FALL
+         END-IF
+         IF WS-ABOVE = 1
+             CALL "MOTION-BACKOFF" USING MO-STATE MW-WORLD WS-DX WS-DZ
+         END-IF
      END-IF
 *>   Step 5: the collision with the step-up. A component of exactly 0 is not moved; an axis that was not stopped reports the requested
 *>   distance itself, a stopped axis and a stepped move the distance covered.
@@ -88,6 +124,9 @@
      MOVE MO-Y TO WS-SY
      MOVE MO-Z TO WS-SZ
      MOVE 0 TO WS-BY WS-BX WS-BZ WS-STEPPED
+     MOVE MO-X TO WS-FROM(1)
+     MOVE MO-Y TO WS-FROM(2)
+     MOVE MO-Z TO WS-FROM(3)
      IF WS-DY NOT = 0
          MOVE 2 TO WS-AXIS
          CALL "MOTION-AXIS" USING MO-STATE MW-WORLD WS-AXIS WS-DY WS-BY
@@ -115,6 +154,20 @@
              COMPUTE MO-MOVE-Z = MO-Z - WS-SZ
          END-IF
      END-IF
+*>   Step 7: a move that changed the position stores a movement record of the tick (59 section 9.2).
+     IF (MO-X NOT = WS-FROM(1) OR MO-Y NOT = WS-FROM(2) OR MO-Z NOT = WS-FROM(3)) AND MO-REC-COUNT < MO-MAX-RECORDS
+         ADD 1 TO MO-REC-COUNT
+         MOVE WS-FROM(1) TO MO-REC-FROM(MO-REC-COUNT, 1)
+         MOVE WS-FROM(2) TO MO-REC-FROM(MO-REC-COUNT, 2)
+         MOVE WS-FROM(3) TO MO-REC-FROM(MO-REC-COUNT, 3)
+         MOVE MO-X TO MO-REC-TO(MO-REC-COUNT, 1)
+         MOVE MO-Y TO MO-REC-TO(MO-REC-COUNT, 2)
+         MOVE MO-Z TO MO-REC-TO(MO-REC-COUNT, 3)
+         MOVE WS-DX TO MO-REC-ASKED(MO-REC-COUNT, 1)
+         MOVE WS-DY TO MO-REC-ASKED(MO-REC-COUNT, 2)
+         MOVE WS-DZ TO MO-REC-ASKED(MO-REC-COUNT, 3)
+         MOVE 1 TO MO-REC-HAS-ASKED(MO-REC-COUNT)
+     END-IF
 *>   Step 8: the flags, on-ground and the supporting block.
      MOVE 0 TO WS-CX WS-CZ
      COMPUTE WS-DIFF = FUNCTION ABS(WS-DX - MO-MOVE-X) - WS-TOLERANCE
@@ -138,7 +191,28 @@
          MOVE WS-BELOW TO MO-ON-GROUND
          CALL "MOTION-SUPPORT" USING MO-STATE MW-WORLD
      END-IF
-*>   Step 10: the landing output of the contract (the fall rules themselves are 59 section 12).
+*>   Step 9: the minor horizontal collision (59 section 5.4).
+     IF MO-HCOLL = 1
+         CALL "MOTION-SINCOS" USING MO-YAW WS-SIN WS-COS
+         COMPUTE WS-IX = MO-STRAFE * WS-COS - MO-FORWARD * WS-SIN
+         COMPUTE WS-IZ = MO-FORWARD * WS-COS + MO-STRAFE * WS-SIN
+         COMPUTE WS-D2 = WS-IX * WS-IX + WS-IZ * WS-IZ
+         COMPUTE WS-M2 = MO-MOVE-X * MO-MOVE-X + MO-MOVE-Z * MO-MOVE-Z
+         IF WS-D2 - WS-TOLERANCE >= 0 AND WS-M2 - WS-TOLERANCE >= 0
+             COMPUTE WS-QUOT = (WS-IX * MO-MOVE-X + WS-IZ * MO-MOVE-Z) / FUNCTION SQRT(WS-D2 * WS-M2)
+             IF WS-QUOT - 1 <= 0
+                 IF FUNCTION ACOS(FUNCTION MAX(-1, WS-QUOT)) - WS-MINOR-ANGLE < 0
+                     MOVE 1 TO MO-MINOR
+                 END-IF
+             END-IF
+         END-IF
+     END-IF
+*>   Step 10, the fall handling (59 section 12.1 step 1; 29a section 8.3): a Player not in water gets the fluid update again (a
+*>   second current in lava, the fall reset when the move ended in water). The server's replayed move has it in its own fall step.
+     IF MO-IN-WATER = 0 AND L-KIND NOT = MO-KIND-REPLAYED
+         CALL "MOTION-FLUID-UPDATE" USING MO-STATE MW-WORLD
+     END-IF
+*>   The landing output of the contract (the fall rules themselves are 59 section 12).
      IF WS-BELOW = 1 AND MO-FLYING = 0
          MOVE 1 TO MO-LANDED
          MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE

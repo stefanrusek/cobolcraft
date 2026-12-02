@@ -93,7 +93,7 @@
          & "then they do not fly, in the client and in the world" TO TL-CASE
      MOVE "client 0 core 0" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
-     STRING "client " PL-FLYING " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "client " FUNCTION CHAR(PL-FLYING + 49) " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   US4-2: greystone (slot 0) placed on the turf top at (6, 53, 8).
@@ -355,7 +355,7 @@
          & "then they fly, in the client and in the world" TO TL-CASE
      MOVE "client 1 core 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
-     STRING "client " PL-FLYING " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "client " FUNCTION CHAR(PL-FLYING + 49) " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 

@@ -94,11 +94,11 @@
          COMPUTE PL-Y = 60.5 + FUNCTION MOD(WS-F, 7)
          COMPUTE PL-YAW = FUNCTION MOD(WS-F * 37, 360) + 0.5
          COMPUTE PL-PITCH = FUNCTION MOD(WS-F * 13, 120) - 60
-         MOVE 0 TO PL-EYE-WATER
+         MOVE 0 TO PL-EYES-WATER
          IF WS-F = 7
-             MOVE 1 TO PL-EYE-LAVA
+             MOVE 1 TO PL-EYES-LAVA
          ELSE
-             MOVE 0 TO PL-EYE-LAVA
+             MOVE 0 TO PL-EYES-LAVA
          END-IF
          IF FUNCTION MOD(WS-F, 4) = 0
              PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > WR-COUNT

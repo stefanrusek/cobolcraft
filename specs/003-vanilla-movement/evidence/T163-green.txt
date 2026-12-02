@@ -1,0 +1,4 @@
+T161 to T163 are one unit: one red run (T161-red.txt, the test fails to build: MO-WEAVING is not defined) and one green run (T162-green.txt).
+$ python3 tools/runtests.py --build build --only test_motion_examples_inside --only test_motion_examples_records content
+passed 57 failed 0
+exit status 0

@@ -1,0 +1,7 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion* --only contract_motion* content
+passed 596 failed 0
+exit status 0
+This run: every content test_motion* and contract_motion* program. MOTION-TRAVEL-LAVA; MOTION-MOVE step 10 calls MOTION-FLUID-UPDATE
+for a Player not in water (59 section 12.1 step 1), not for a replayed move (the server's fall step, T185).
+Not in test_motion_examples_lava: the steady value -0.125 of the row "shallow lava, falling free" (a falling Player leaves lava
+that is at most 0.4 high before the value is reached).

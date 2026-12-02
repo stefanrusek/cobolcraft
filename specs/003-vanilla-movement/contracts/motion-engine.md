@@ -15,7 +15,7 @@ the caller keeps its own names). Velocities and positions are `FLOAT-LONG`.
 | Input | strafe and forward impulses, jumping, live shift, yaw, pitch | caller (all zero on the server) |
 | Modes | sprinting, swimming, flying, spectator, may fly, pose, flying speed, leather boots worn | caller |
 | Attributes | movement speed, sneaking speed, water movement efficiency, movement efficiency | caller |
-| Effects | amplifiers of Jump Boost and Levitation (-1 none); Slow Falling, Dolphin's Grace | caller |
+| Effects | amplifiers of Jump Boost and Levitation (-1 none); Slow Falling, Dolphin's Grace, Weaving | caller |
 | Collision results | on ground, horizontal collision, minor collision, vertical collision, supporting block (present, cell, no-block flag) | engine |
 | Fall | fall distance; fall mode (the move accumulates it, as on the client, or only resets it, as on the server) | engine; the caller sets the mode and clears the distance for a new player |
 | Block state | stuck multiplier, in powder snow now and last tick, movement records of the tick | engine |
@@ -40,6 +40,7 @@ The caller defines its cell program in the same source file as the program that 
 | Entry | Does | Rules |
 |---|---|---|
 | `MOTION-FLUIDS` | fluid heights, eyes, fall reset in water, currents | 29a §8; 59 §2.2 steps 5 and 7 |
+| `MOTION-SINK` | sink in water with shift held (step 19) | 59 §2.2 step 19, §6.3 |
 | `MOTION-PUSH-OUT` | pushes out of suffocating blocks | 59 §4.4 |
 | `MOTION-CLEANUP` | velocity clean-up | 59 §4.3 |
 | `MOTION-JUMP` | the jump decision, ground jump, swim up | 59 §6.1 to §6.3 |

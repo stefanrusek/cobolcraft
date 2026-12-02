@@ -1,7 +1,7 @@
 *> Convergence acceptance test of the operator report "stairs render dark, the first real render issue I have seen this run" (try19 play; bug lane bugstairlight; docs/protocol/12
 *> sections 1.3, 1.4 and 1.6: a quad inside its cell takes the light of its own cell, a quad on the border of the cell the light of the neighbour it looks into; docs/protocol/32 sections
 *> 5.1 and 7: block light enters the cell of a stair, a slab, a chest or a fence, whose dampening is below 15). A standard superflat world made through the client's single-player host
-*> from the generated packs (CC_GENERATED_DIR; a pass without them): the core builds a sealed stone room in the Player's chunk (no sky light inside: night as far as the room is concerned)
+*> from the generated packs (CC_GENERATED_DIR; a failing case without them): the core builds a sealed stone room in the Player's chunk (no sky light inside: night as far as the room is concerned)
 *> with a torch in its middle and, three cells from it, an oak stair, a bottom oak slab, a chest and an oak fence; the light the core stored for the chunk goes into the client's replica
 *> row (both use the one CE-CHUNK layout), the sections are meshed by the client, and the vertices of each block that are not on a whole-number plane (its inner quads: treads, risers,
 *> posts) draw at 0.3 or more at full daylight (the larger of the block term and the sky term; the 0.1 floor is the black of the report). The stand-in engine gave such cells block light 0
@@ -52,9 +52,9 @@
      CALL "CBL_CHECK_FILE_EXIST" USING WS-FILE WS-FILE-INFO
      IF RETURN-CODE NOT = 0
          MOVE "N" TO TL-MODE
-         MOVE "acceptance bugstairlight: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance bugstairlight: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF
