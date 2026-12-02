@@ -869,6 +869,47 @@
           15 EN-OYAW         FLOAT-SHORT.
           15 EN-OPITCH       FLOAT-SHORT.
           15 EN-OHEAD        FLOAT-SHORT.
+*>        The interpolation handler of the row (docs/protocol/44-8 section 15; entities-lerp.cob): EN-IP-KIND 0 none (a received position and rotation apply at once),
+*>        1 linear (15.4: boats, rafts, minecarts, experience orbs, fishing hooks), 2 stepped (15.5: every living entity but the shulker); EN-IP-S the step count
+*>        (15.1.1: 3, or 2 for the allay, the mannequin and the player). EN-CB-* is the base of the position codec (05a VecDelta: the end position of the last
+*>        movement packet), EN-IP-T* the interpolation target (the end of the last request; it stays after the interpolation ends), EN-IP-REMAIN the linear
+*>        handler's remaining steps. The stepped handler: EN-IP-QN queued steps (EN-IP-Q: position, yaw, pitch, tick offset), EN-IP-L* where the current segment
+*>        starts, EN-IP-CUR the playback inside it (currentStepTicks), EN-IP-LEFT the ticks still queued (remainingTicks), EN-IP-SPEED the playback speed.
+*>        EN-IP-HEAD and EN-IP-HEAD-N are the head yaw target and the steps left of Rotate Head (15.6.1).
+          15 EN-IP-KIND      BINARY-LONG.
+          15 EN-IP-S         BINARY-LONG.
+          15 EN-CB-POS.
+             20 EN-CB-X      FLOAT-LONG.
+             20 EN-CB-Y      FLOAT-LONG.
+             20 EN-CB-Z      FLOAT-LONG.
+          15 EN-IP-TARGET.
+             20 EN-IP-TPOS.
+                25 EN-IP-TX  FLOAT-LONG.
+                25 EN-IP-TY  FLOAT-LONG.
+                25 EN-IP-TZ  FLOAT-LONG.
+             20 EN-IP-TROT.
+                25 EN-IP-TYAW FLOAT-SHORT.
+                25 EN-IP-TPITCH FLOAT-SHORT.
+          15 EN-IP-REMAIN    BINARY-LONG.
+          15 EN-IP-QN        BINARY-LONG.
+          15 EN-IP-Q OCCURS 8 TIMES.
+             20 EN-IP-QX     FLOAT-LONG.
+             20 EN-IP-QY     FLOAT-LONG.
+             20 EN-IP-QZ     FLOAT-LONG.
+             20 EN-IP-QYAW   FLOAT-SHORT.
+             20 EN-IP-QPITCH FLOAT-SHORT.
+             20 EN-IP-QOFF   BINARY-LONG.
+          15 EN-IP-LAST.
+             20 EN-IP-LX     FLOAT-LONG.
+             20 EN-IP-LY     FLOAT-LONG.
+             20 EN-IP-LZ     FLOAT-LONG.
+             20 EN-IP-LYAW   FLOAT-SHORT.
+             20 EN-IP-LPITCH FLOAT-SHORT.
+          15 EN-IP-CUR       FLOAT-SHORT.
+          15 EN-IP-LEFT      FLOAT-SHORT.
+          15 EN-IP-SPEED     FLOAT-SHORT.
+          15 EN-IP-HEAD      FLOAT-SHORT.
+          15 EN-IP-HEAD-N    BINARY-LONG.
           15 EN-MOB-FLAGS    BINARY-LONG.
           15 EN-BABY         PIC 9.
           15 EN-DARK         BINARY-LONG.   *> a glow squid's dark ticks remaining (entry 18, INT) when it was set at the clock EN-DARK-MS: the counter falls 1 a tick (34-8 section 2.2)

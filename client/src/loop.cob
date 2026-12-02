@@ -272,6 +272,8 @@
              CALL "ENTITIES-ANIM-TICK" USING CLIENT-STATE
              MOVE 2 TO WS-SMOOTH-MODE
              CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
+*>           The step of this tick of every entity on its way to a received position (44-8 section 15; entities-lerp.cob).
+             CALL "ENTITIES-LERP-TICK" USING CLIENT-STATE
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
