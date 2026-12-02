@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build core --only contract_motion_engine_core   (T217 red: fails to link; exit 1)
+Undefined symbols for architecture arm64:
+  "_PLAYER__OWN__TICK", referenced from:
+      _CONTRACT__MOTION__ENGINE__CORE_ in cob6608_0.o
+ld: symbol(s) not found for architecture arm64

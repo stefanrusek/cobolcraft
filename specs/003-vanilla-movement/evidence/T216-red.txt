@@ -1,0 +1,23 @@
+$ python3 tools/runtests.py --build build core --only acc_f3us1_server_velocity   (T216 red; exit 1)
+FAIL edge push: given a resting player then the server velocity y is -0.0784000015 (59 13.5) expected=-784000015 observed=0
+FAIL edge push: given that player when two Move Player packets arrive in one tick then the current is not applied again expected=140000000 observed=420000000
+FAIL edge push: given that replayed move then the server velocity x is 0 (59 13.5, 8.2 collision response) expected=0 observed=3000000
+FAIL edge push: given a replayed move on soul sand then the server velocity x is 0.3 x 0.4f = 0.12 (59 13.5, 8.3) expected=1200000 observed=3000000
+FAIL edge push: given a sneaking player when a packet crosses the platform edge then the replayed move is clamped (53 5.1) expected=1 observed=0
+FAIL edge push: given a packet that leaves the ground upward then the server velocity y is the jump power 0.42f (59 6.2) expected=4200000 observed=0
+FAIL edge push: given a sprinting player facing +z when a packet leaves the ground upward then the server velocity z is 0.2 expected=2000000 observed=0
+FAIL edge push: given a 10 block fall when the player lands then the damage is 7 (59 12.4) expected=13 observed=20
+FAIL edge push: worked fall damage: the next tick sends Set Entity Motion with the server velocity (0, -0.0784, 0) expected= 000000000 -000783739  000000000 observed=none
+FAIL edge push: worked sprint hit: Set Entity Motion at once with (-0.6999939, 0.3999878, 0) expected=-006999939  003999878  000000000 observed=-003000061  000000000  000000000
+FAIL edge push: worked sprint hit: the server velocity y afterwards is -0.0784 (restored) expected=-784000 observed=0
+FAIL edge push: worked explosion: the server velocity x is 0.4634350 (the knockback added) expected=4634350 observed=0
+FAIL edge push: worked explosion: the server velocity y is 0.1092912 (the knockback added) expected=1092912 observed=0
+FAIL edge push: worked explosion: the damaged player's next tracker pass sends the server velocity (59 13.5 tick order) expected= 000000000  000000000  000000000 observed=none
+FAIL edge push: worked explosion: after its own movement tick the server velocity x is 0.2530355 expected=2530355 observed=0
+FAIL edge push: worked explosion: after its own movement tick the server velocity y is 0.0287054 expected=287054 observed=0
+FAIL edge push: worked mob hit: the server velocity x after the default knockback is -0.4 expected=-4000000 observed=0
+FAIL edge push: worked mob hit: the server velocity y after the default knockback is 0.3608 expected=3608000 observed=0
+FAIL edge push: worked mob hit: a hit of the packet phase is sent by the next pass as (-0.3999878, 0.3608008, 0) expected=-003999878  003608008  000000000 observed=none
+FAIL edge push: worked mob hit: the player's server movement (ground friction 0.6) leaves x -0.2184 expected=-2184000 observed=0
+FAIL edge push: worked mob hit: the player's server movement leaves y 0.2751840 expected=2751840 observed=0
+passed 13 failed 21
