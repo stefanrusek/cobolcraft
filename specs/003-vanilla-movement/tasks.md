@@ -211,15 +211,15 @@ needs 8 (the teleport entry); slice 11 needs all. The story is the MVP: there is
 | Phase 1: Setup (shared test helpers) | T001 | T015 | 15 |
 | Phase 2: Foundational (contracts materialized, code moved behind them unchanged) | T016 | T054 | 39 |
 | Phase 3: US1 slice 1, block tables, shapes that depend on the Player, pose box | T055 | T079 | 25 |
-| Phase 4: US1 slice 2, move step, air travel, jump, tick order, input, Move Player send rule | T080 | T115 | 36 |
-| Phase 5: US1 slice 3, sneak, sprint, flight, push-out | T116 | T135 | 20 |
-| Phase 6: US1 slice 4, fluids and climbing | T136 | T152 | 17 |
-| Phase 7: US1 slice 5, block effect pass, geyser, client fall bookkeeping | T153 | T177 | 25 |
-| Phase 8: US1 slice 6, server fall distance and landing damage | T178 | T188 | 11 |
-| Phase 9: US1 slice 7, effects, enchantments, attributes and their fall rules | T189 | T206 | 18 |
-| Phase 10: US1 slice 8, server velocity, damage, hits, explosions, respawn, teleports and their confirmation | T207 | T239 | 33 |
-| Phase 11: US1 slice 9, pistons and shulker boxes (server first, then the client) | T240 | T265 | 26 |
-| Phase 12: US1 slice 10, growing blocks lift the Player | T266 | T275 | 10 |
-| Phase 13: US1 slice 11, cross-checks | T276 | T287 | 12 |
-| Phase 14: Polish and the terminal gate | T288 | T293 | 6 |
-| Total | T001 | T293 | 293 |
+| Phase 4: US1 slice 2, move step, air travel, jump, tick order, input, Move Player send rule | T080 | T116 | 37 |
+| Phase 5: US1 slice 3, sneak, sprint, flight, push-out | T117 | T140 | 24 |
+| Phase 6: US1 slice 4, fluids and climbing | T141 | T157 | 17 |
+| Phase 7: US1 slice 5, block effect pass, geyser, client fall bookkeeping | T158 | T182 | 25 |
+| Phase 8: US1 slice 6, server fall distance and landing damage | T183 | T195 | 13 |
+| Phase 9: US1 slice 7, effects, enchantments, attributes and their fall rules | T196 | T215 | 20 |
+| Phase 10: US1 slice 8, server velocity, damage, hits, explosions, respawn, teleports and their confirmation | T216 | T254 | 39 |
+| Phase 11: US1 slice 9, pistons and shulker boxes (server first, then the client) | T255 | T285 | 31 |
+| Phase 12: US1 slice 10, growing blocks lift the Player | T286 | T297 | 12 |
+| Phase 13: US1 slice 11, cross-checks | T298 | T309 | 12 |
+| Phase 14: Polish and the terminal gate | T310 | T315 | 6 |
+| Total | T001 | T315 | 315 |
