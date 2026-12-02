@@ -28,6 +28,27 @@
      MOVE 1 TO WS-KIND
      MOVE "0.2806168" TO WS-LIST
      PERFORM RUN-LIST
+*>   The view bob (53 section 15.2; gap K11): its target is the smaller of 0.1 and the horizontal velocity the tick before left. On ice
+*>   (slipperiness 0.98) the slide of 59 section 7.2 leaves 0.0932496 after its sixth tick, so the seventh tick eases the bob from
+*>   0.1 to 0.1 + (0.0932496 - 0.1) x 0.4 = 0.0972998.
+     PERFORM START-PLAY
+     MOVE 980 TO BSH-SLIP(3)
+     MOVE -15.5 TO PL-Z
+     MOVE 2 TO WS-N
+     PERFORM RUN-TICKS
+     MOVE CC-KEY-W TO WS-FIRST-KEY
+     MOVE WS-DOWN TO WS-FIRST-KIND
+     MOVE 150 TO WS-N
+     PERFORM RUN-TICKS
+     MOVE CC-KEY-W TO WS-FIRST-KEY
+     MOVE WS-UP TO WS-FIRST-KIND
+     MOVE 7 TO WS-N
+     PERFORM RUN-TICKS
+     MOVE "acceptance US1-1: Given a slide on ice, Then the view bob follows the real horizontal speed: 0.0972998 on the seventh tick" TO TL-CASE
+     MOVE 0.0972998 TO WS-WANT
+     MOVE PL-BOB TO WS-GOT
+     PERFORM NEAR
+     MOVE 0 TO BSH-SLIP(3)
      STOP RUN.
 
  COPY F3TICK.

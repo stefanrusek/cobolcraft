@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_walk --only test_view_bob_state --only test_world_view_bob --only test_hand_view_bob client
+passed 225 failed 14
+exit status 1
+(the 14 failing cases are all of test_view_bob_state, which asserts the superseded speed 0.2 a tick and the target "step x 0.546"; it is rewritten in T112, see T112-green.txt. acc_f3us1_walk: 11 passed, the bob case among them; test_world_view_bob and test_hand_view_bob pass.
+The bob target is read from the velocity PL-VX, PL-VZ: docs/protocol/53 section 15.2 names "the velocity left by the previous tick, after friction"; the task text names the collided displacement.)
