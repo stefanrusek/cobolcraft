@@ -75,8 +75,8 @@ arithmetic; 50 ns for one world query through a program pointer (research sectio
 **Constraints**: SC-001 (0.001 blocks against the worked examples of the covered rules); no pull-back or disconnect
 (US1-13, SC-004); mob movement unchanged (spec Assumptions).
 
-**Scale/Scope**: three packages and the convergence tests; `client/src/physics.cob` (19 programs, 1131 lines) replaced
-in large part; the piston resolver and moving-block arithmetic move from `core` to `content`; 48 client test programs
+**Scale/Scope**: three packages and the convergence tests; `client/src/physics.cob` (20 programs, 1219 lines after the merge with main) replaced
+in large part; the piston resolver and moving-block arithmetic move from `core` to `content`; 54 client test programs
 step the changed client tick; fall start has 17 uses in `core/src` and 8 core or convergence test programs.
 
 ## Constitution Check
@@ -367,17 +367,20 @@ client (SC-003) is a human judgement and stays manual.
 
 ### Package pass
 
+Line numbers in this table are those of `aba05242`. The places in the tree merged with main, and what main changed
+in gaps C2, K5, K18 and S1, are in research.md section 5 ("Drift against main (2026-12-01)").
+
 | # | Package | Finding | Impact | Evidence weight |
 |---|---|---|---|---|
 | C1 | content | No speed or jump factor, bounce, inside effect or landing rule in the tables; friction is a key list (`block-shapes.cob` 821 to 838), climbability a class list (752 to 755) without trapdoors | HIGH | confirmed: `block-shapes.cob`, `CTBSHAPE.cpy` |
-| C2 | content | No shape depends on the Player or on a moving block: scaffolding is fixed by `bottom`, powder snow and `moving_piston` have none, shulker boxes have no rule | HIGH | confirmed: `CTBSDATA.cpy` lines 125, 126, 137, 193; no shulker row |
+| C2 | content | No shape depends on the Player or on a moving block: on main scaffolding answers by the entity through `BSH-SCAFFOLD-COLL` (research 5.2); powder snow and `moving_piston` have no shape rule; a shulker box has the client-only `SHULKER-SHAPE` | HIGH | confirmed at `aba05242`: `content/copy/CTBSDATA.cpy` lines 125, 126, 137, 193; re-read 2026-12-01: `block-shapes.cob`, `shulker-box.cob` |
 | C3 | content | Fluid kind, level and suffocation are not offered by content; the client keeps its own state tables | MEDIUM | confirmed on the client (`ST-FLUID`, `ST-OPAQUE` in `physics-fluid.cob`); the core's equivalent suspected-not-yet-checked |
 | C4 | content | What the piston resolver needs of a block (push reaction, whether it has a block entity) is read from core tables | MEDIUM | confirmed: `piston-live.cob` calls `BE-BLOCK-TYPE` and reads the core block copybook |
 | K1 | client | Horizontal speed set anew each tick (0.2, 0.28, 0.5); no momentum; ice entry falls to 0.021 | CRITICAL | confirmed: `physics.cob` 173 to 235; probe `spike_move_current` |
 | K2 | client | Four velocity states (fluid, ice, knockback, last move) | HIGH | confirmed: `physics.cob` 184 to 186, 290 to 330 |
 | K3 | client | No input factors or square correction; no push-out | HIGH | confirmed: `physics.cob` 187 to 209 |
 | K4 | client | No jump delay or jump factor | HIGH | confirmed: `physics.cob` 232 to 243 |
-| K5 | client | Move order y, x, z; step-up is not 51 §6.1; flags and supporting block not those of 59 §8 | HIGH | confirmed: `physics.cob` 342 to 358, 408 to 414, 595 to 661 |
+| K5 | client | The vertical axis moves first (on main the horizontal order and the step-up follow 51 §6.1, research 5.2); flags and supporting block not those of 59 §8 | HIGH | confirmed: `physics.cob` 342 to 358, 408 to 414, 595 to 661 |
 | K6 | client | No block effect pass, stuck blocks, honey slide, bubbles, powder snow, scaffolding descent, slime step, geyser, fall distance | HIGH | confirmed: `physics*.cob` read and searched |
 | K7 | client | Tick order differs: sprint per frame with milliseconds, stops on key release and any collision; flight toggle per frame | MEDIUM | confirmed: `physics.cob` 55 to 69; `controls.cob` 674 to 744 |
 | K8 | client | Player Position is read as absolute: velocity and flags discarded, the vertical velocity zeroed | HIGH | confirmed: `proto-packet.cob` 197 to 221 |
@@ -390,9 +393,9 @@ client (SC-003) is a human judgement and stays manual.
 | K15 | client | Respawn clears velocity whatever the keep bits; the core sends keep 3 on travel | MEDIUM | confirmed: `protocol-world.cob` 125; `dimensions.cob` 19, 232 |
 | K16 | client | The Player's own attack slows nothing | LOW | confirmed: `controls.cob` CONTROLS-SEND-ATTACK |
 | K17 | client | Nothing handles a piston: its Block Event is ignored and no moving block exists | HIGH | confirmed: `proto-packet.cob` 264 to 272 handles bells and shulker boxes only; no piston code in the physics |
-| K18 | client | A shulker lid has no collision or push; the lid state exists only in a 64-entry render list | MEDIUM | confirmed: `shulker-box.cob` SHULKER-EVENT, SHULKER-TICK |
+| K18 | client | A shulker lid has no push; its collision shape (`SHULKER-SHAPE`, on main) and its state exist only for the boxes of a 64-entry render list | MEDIUM | confirmed: `shulker-box.cob` SHULKER-EVENT, SHULKER-TICK |
 | K19 | client | A teleport replaces the values last sent and stops no block break | MEDIUM | confirmed: `proto-packet.cob` 197 to 221 |
-| S1 | core | Movement check uses context-free shapes | HIGH | confirmed: `movement.cob` 110 |
+| S1 | core | Movement check uses context-free shapes, apart from main's scaffolding rule without the sneak state (research 5.2) | HIGH | confirmed: `movement.cob` 110 |
 | S2 | core | Fall resets only for water and climbables (by box, not feet cell); no landing rule for powder snow or the dripstone tip; the straw bed is treated as a bed | HIGH | confirmed: `movement.cob` 302 to 312; `fall-rules.cob` FALL-ON-KEY, BOUNCE-OF-KEY |
 | S3 | core | No gliding pose box; box and eye height duplicate the client's | MEDIUM | confirmed: `movement.cob` 153 to 174; `poses.cob` POSE-EYE |
 | S4 | core | Climbable keys duplicated | LOW | confirmed: `move-check.cob` 36 to 54 |
@@ -453,7 +456,7 @@ feature. S19 needs nothing (Q-9).
 | Local | `physics.cob` is oversized; its header cites the retired design section 11.4 and cites 13 §1.4 for step-up | replaced by the structure above; headers from the documents |
 | Local | `EXPLODE-READ` (a packet reader) lives in the physics file | moves beside the packet readers |
 | Local | Fuzzy float comparisons used as "changed" tests | R2 |
-| Local | `block-shapes.cob` (1305 lines) mixes shapes with friction and climbable lists | moved to `block-movement.cob` |
+| Local | `block-shapes.cob` (1669 lines after the merge) mixes shapes with friction and climbable lists | moved to `block-movement.cob` |
 | Local | Old movement constants | removed; a closing search proves no 0.2, 0.28, 0.5, 0.375 or 0.546 movement constant remains |
 | Local | `physics-bounce.cob` copies a registry row at every landing to learn a block's name | table lookup |
 | Local | The straw bed bounces and halves falls (S2) | table |
@@ -472,8 +475,8 @@ feature. S19 needs nothing (Q-9).
 
 Not taken: mob movement (`core/src/stdmobs.cob`, and the uncalled mob rule programs of CC-0039) is outside the spec;
 mobs keep reading `BSH-SLIP`. Related tickets whose work this feature builds in part, updated in Polish: CC-0044 (slime
-step slow-down), CC-0024 (scaffolding collision by entity, moving piston and shulker lid shapes; its unmerged branch is
-not merged here), CC-0029 (honey carry and stuck multiplier, for players only).
+step slow-down), CC-0024 (scaffolding collision by entity, moving piston and shulker lid shapes; main holds its round-4 code since the
+merge, research 5.2), CC-0029 (honey carry and stuck multiplier, for players only).
 
 ### The open approximations of `core/src/piston-push.cob`
 

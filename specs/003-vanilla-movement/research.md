@@ -244,3 +244,81 @@ rows and example of §12.4, and the redstone timing examples that move no Player
   ender). The changes it does not perform are not built (CC-0065); mobs are lifted as today (CC-0062).
 - Rationale: the spec asks for the lift when a block grows taller, not for block growth the server lacks.
 
+
+## 5. Drift against main (2026-12-01)
+
+The plan and its companions were written against code at `aba05242`. The feature branch was merged with `origin/main`
+(merge commit `7af6321a`; 200 commits of main since the branch point `4c47541b`). This section states what the plan
+says and what the merged tree holds. Read on 2026-12-01 in the worktree at `7af6321a`. Line numbers named in plan.md
+"Empirical gap analysis" are those of `aba05242`; the current places are given here where they were read.
+
+### 5.1 Names, files and helpers the plan relies on
+
+| Plan statement | Merged tree |
+|---|---|
+| Every existing file the plan names exists | Holds. `CTBSDATA.cpy` is `content/copy/CTBSDATA.cpy` (the plan names it without a folder) |
+| `PST-RESOLVE` | `core/src/piston-live.cob` line 511 |
+| `RS1-PSR-*`, `RS1-PISTON-MOVEPLAN`, `RS1-PISTON-CONTRACT-PLAN` | `core/src/redstone-30-3.cob`: `RS1-PSR-PUSHABLE` 351, `RS1-PSR-STICK` 450, `RS1-PSR-CELL` 466, `RS1-PISTON-MOVEPLAN` 944, `RS1-PISTON-CONTRACT-PLAN` 307 |
+| `PST-PUSH-ENTITIES` skips players (`EN-PLAYER = 0`) | `core/src/piston-push.cob` line 272, the test at line 379; the file also holds `PST-PUSH-BOX`, `PST-PUSH-MOVE`, `PST-PUSH-ONE` |
+| `BE-SHULKER-TICK` has no caller | `core/src/be-31-1.cob` line 1754; no `CALL` in `core/src` or `client/src` |
+| `FARM-PUSH-UP` | `core/src/farm-trample.cob` line 120 (`FARM-LANDED` line 13, called from `core/src/movement.cob` line 331) |
+| `GC7-HONEY-INSIDE`, `GB2-BERRY-INSIDE`, `BE8-STEP-ON`, `GB2-TURN-BASE`, `GC6-TRANSFER` have no caller | Holds: no `CALL` in `core/src` or `client/src` |
+| `COMBAT-MOTION-SEND` has 11 callers | 11 `CALL`s in 10 files of `core/src` (two in `combat.cob`) |
+| Fall start has 17 uses in `core/src` and 8 test programs | 17 lines in 7 files of `core/src`; 8 programs in `core/tests`, none in `tests/convergence` |
+| No call of `PB-PUT-UPDATE-ATTRIBUTES` in `core/src` | Holds |
+| Client harness `TEST-PLAY`, `TEST-TICKS`, `TEST-KEY-TICK`, `TEST-SET-BLOCK`, `TEST-SP-JOIN` | programs inside `client/tests/CLTEST.cpy` |
+| Core harness `TEST-OPEN-WORLD` | program inside `core/tests/CORETEST.cpy` |
+| `TAG-PUT` | `content/src/tags.cob` line 709 |
+| The tests named as superseded and the four skipping convergence tests exist | Holds for every file named in plan "Test strategy" and "Technical debt survey" |
+| 48 client test programs step the client tick | 54 programs of `client/tests` call `TEST-TICKS` or `TEST-KEY-TICK` (637 test programs in the folder) |
+| `physics.cob` has 19 programs and 1131 lines | 20 programs and 1219 lines |
+| `block-shapes.cob` has 1305 lines; friction list at 821 to 838, climbable list at 752 to 755 | 1669 lines, 26 programs; the friction keys are near line 1088, `BSH-CLIMB` is set at line 1187, `BSH-SLIP` at 1189, `BSH-CTX` at 1193 to 1211 |
+| `proto-packet.cob` 197 to 221 (Player Position), 264 to 272 (Block Event) | Player Position at 198 to 219 (`MOVE 0 TO PL-VY` at 213, `CLP-ACCEPT-TELEPORT` at 219); Block Event at 265 to 271 (`BELL-EVENT`, `SHULKER-EVENT`) |
+| `physics.cob` 173 to 235 (speeds), 290 to 330 (slip and knockback terms) | speeds 0.5, 0.28, 0.2 at lines 191 to 195, 0.375 at 235; the slippery-ground term at 293 to 316; the knockback term at 318 to 333; `EXPLODE-READ` at 1184 |
+| `movement.cob` 110 (shape), 302 to 312 (fall resets), 314 to 330 (landing) | the shape call at line 112; the fall resets at 304 to 321; `FARM-LANDED` at 331; `MOVE-PLAYER` begins at 199 |
+
+### 5.2 What main changed in the files the plan names
+
+| File | Change on main since `4c47541b` | Plan statement it touches |
+|---|---|---|
+| `contract/copy/CTBSHAPE.cpy` | new tables `BSH-SOFS`, `BSH-INT`, `BSH-OCC`, `BSH-DAMP`, `BSH-LFLG`; `BSH-MAX-BOXES` 16 (was 12) | contract block-movement section 1 adds its tables beside these |
+| `content/src/block-shapes.cob` | `BSH-CTX` 2, 3 and 4 mark scaffolding states (distance 0; another distance without `bottom`; another distance with `bottom`). New program `BSH-SCAFFOLD-COLL` (state, cell y, entity bottom, descending, shape out) answers scaffolding by the entity (51 §3.8.5). `BSH-OFFSET` gives the shape offset of the states with `BSH-SOFS` | contract block-movement gave 2 to scaffolding, 3 to powder snow, 4 to the moving piston and 5 to the shulker box as new values. Corrected there: 2 to 4 are main's scaffolding kinds, powder snow 5, moving piston 6, shulker box 7. Gap C2 said scaffolding was fixed by `bottom`: on main it answers by the entity |
+| readers of `BSH-CTX` 2 to 4 | `client/src/physics.cob` (`PHYS-CLIMBING`), `client/src/raycast.cob`, `core/src/ground-items.cob` | the contract's "every existing reader is updated" covers these |
+| callers of `BSH-SCAFFOLD-COLL` | `client/src/physics.cob` (`PHYS-CELL-SHAPE`, with `PL-CTX-Y` and `PL-CTX-DESC`), `core/src/movement.cob` (descending always 0), `core/src/ground-items.cob`, `content/tests/test_block_shapes_r4.cob` | gap S1 ("context-free shapes"): the server check has the scaffolding rule without the sneak state and no other context |
+| `client/src/physics.cob` | new `PHYS-HORIZONTAL` (the horizontal axes in the order of 51 §6.1); `PHYS-STEP-UP` rewritten to the candidate heights of 51 §6.1; new `PHYS-CELL-OFFSET`; the cell search of a collision widened by one cell; `PHYS-CLIMBING` answers 2 for scaffolding; `PHYS-CELL-SHAPE` calls `BSH-SCAFFOLD-COLL` and `SHULKER-SHAPE` | gap K5 ("move order y, x, z; step-up is not 51 §6.1"): the horizontal order and the step-up follow 51 §6.1 on main; the vertical axis still moves first and the flags and supporting block are not those of 59 §8 |
+| `client/copy/CLSTATE.cpy` | new `PL-CTX-Y`, `PL-CTX-DESC` (the collision context of the tick) | data-model section 5 (collision context, client values) |
+| `client/src/shulker-box.cob` | new `SHULKER-SHAPE`: a shulker box the client keeps in its render list collides and is targeted as the box of its lid (51 §3.8.8) | gap K18 ("a shulker lid has no collision or push"): it has a collision shape, taken from the 64-entry render list; it has no push |
+| `client/src/proto-packet.cob` | chat, title, boss bar and scoreboard packets added; Player Position and Block Event handling unchanged | none |
+| `core/src/movement.cob` | the one call above | S1, above |
+| ticket CC-0024 | main holds the round-4 code of that ticket (`content/tests/test_block_shapes_r4.cob`, commit `243b9545` and others); the ticket's status is `draft` | plan "Technical debt survey" said its branch was unmerged |
+
+### 5.3 New names against existing programs
+
+A search of every `PROGRAM-ID` in the tree (15082 programs, `specs/` excluded) finds no program whose name begins
+`MOTION-` or `MOVING-` and no `BSH-COLL-AT`, `BSH-FALL-ON` or `PLAYER-POSE-BOX`. `PLAYER-MOTION-SET` exists in
+`client/src/physics-glide.cob`. None of the new source files, copybooks (`CTBSCTX`, `CTMOTION`, `CTMWORLD`,
+`CTMOVING`, `PLMOTION`) or test names (`acc_f3us1_*`, `test_motion_examples_*`, `test_moving_examples_*`,
+`contract_movement_blocks_*`, `contract_motion_engine_*`, `contract_moving_blocks_*`, `contract_motion_wire_*`) exists.
+The archives were not searched with `nm`; that check stays with the task that fixes each name.
+
+### 5.4 Repository facts outside the code
+
+- Two documents carry number 59 after the merge: `docs/protocol/59-player-movement-simulation.md` (this feature) and
+  `docs/protocol/59-sounds-and-music-1-data-engine-and-music.md` (main). `docs/protocol/README.md` lists both. In this
+  feature "59 §n" is the movement document. Neither was renumbered.
+- The root `Makefile` on main has `gate`, `gate-<pkg>`, `gate-tools`, `gate-tables`, `gate-contract`,
+  `contract-affected` and `cover-changed` (`make cover-changed SINCE=<ref> [ONLY=..]`). The plan's gate commands are
+  `make gate-*` and `make gate`.
+- `tickets/README.md` has `counter: 93`. CC-0024, CC-0029, CC-0044, CC-0057 to CC-0063 and CC-0065 are `draft`.
+- No clarification marker (constitution 1.3) is open in `specs/003-vanilla-movement/` or `docs/`.
+
+### 5.5 Gaps the plan marked "suspected-not-yet-checked"
+
+| Gap | Read on 2026-12-01 | State |
+|---|---|---|
+| S9 explosion knockback | `core/src/explode.cob` `EXPLODE-RUN` (lines 498 to 541): direction from the centre to the feet plus 1.62, times (1 - distance / (2 x power)) x seen fraction, the distance measured to the feet; given to a player in survival or not flying; no calculator multiplier and no resistance term; the box sampled is 0.6 x 1.8 and the eye 1.62 for both content sets and every pose; it is put in the Explode packet and into no server velocity. On the worked example of 59 §13.5 the formula gives (0.4634, 0.1877, 0) | Settled by reading: the formula is that of 59 §13.5 for multiplier 1 and resistance 0. The fixed eye height and the missing server velocity are work of slice 8 |
+| S10 attribute ids | `content/copy/gen/staticids.cpy` holds attribute 25 `movement_efficiency`, 26 `movement_speed`, 29 `safe_fall_distance`, 31 `sneaking_speed`, 37 `water_movement_efficiency`, and mob effects 0, 1, 7, 14, 24, 27, 29 and 36 (`weaving`), as 59 §11.5 and 46 give them; `core/copy/ATTRDEF.cpy` names the attributes | Settled for the table. That a cobolcraft-set session reads the same table is asserted by the wire contract test |
+| S11 Teleport Entity naming the player | 8 files call `TELEPORT-ENTITY-BUILD`; `ENTITY-MOVE` (`core/src/entities.cob`) sends it to each player whose `VW-SEEN` has the row | Not settled: whether a player's `VW-SEEN` ever holds its own row was not read. Stays with slice 8 |
+| S18 moving piston in chunk data | `core/src/piston-save.cob` saves and loads the moving block entity to the world file; what the chunk packet carries was not read | Not settled. Stays with slice 9 |
+| T1 standard-set world in a convergence test | not read | Not settled. Stays with the first convergence test (slice 8) |
+| T2 unloaded cells | `PHYS-CELL-SHAPE` (`client/src/physics.cob` line 1089) answers the full cube for a cell of a chunk the client does not have and nothing outside the height range | The first half is confirmed. Whether sprint flight reaches such a cell stays with the SC-004 course (slice 11) |
