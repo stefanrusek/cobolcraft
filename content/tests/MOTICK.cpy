@@ -7,7 +7,8 @@
 *>   DO-TICK      one tick in the order of 59 section 2.2 steps 20 to 27 (with WS-FLUIDS 1 the fluid update of steps 5 and 7, MOTION-FLUIDS,
 *>                and the sink of step 19, MOTION-SINK, first): flying, MOTION-FLY-INPUT with the jump key WS-HOLD-JUMP
 *>                and the shift the test set in MO-SHIFT; MOTION-CLEANUP, the input (WS-HOLD-FORWARD the forward impulse),
-*>                MOTION-JUMP, MOTION-TRAVEL; WS-TOTAL sums the z displacement.
+*>                MOTION-JUMP, MOTION-TRAVEL; with WS-BLOCKS 1 the position at the start of the tick is kept in MO-TICK-X, -Y, -Z
+*>                and the block effect pass (MOTION-BLOCKS, step 28) follows travel; WS-TOTAL sums the z displacement.
 *>   RUN-LIST     one tick per value of WS-LIST (a "-" runs the tick without a check): the value of kind WS-KIND1 is compared
 *>                (1 z displacement, 2 stored vz, 3 y displacement, 4 height over WS-BASE-Y, 5 stored vy, 6 z); WS-LIST2 with
 *>                WS-KIND2 likewise when it is not spaces. The case is WS-NAME, the kind and the tick.
@@ -81,6 +82,11 @@
      MOVE MO-X TO WS-PREV-X
      MOVE MO-Y TO WS-PREV-Y
      MOVE MO-Z TO WS-PREV-Z
+     IF WS-BLOCKS = 1
+         MOVE MO-X TO MO-TICK-X
+         MOVE MO-Y TO MO-TICK-Y
+         MOVE MO-Z TO MO-TICK-Z
+     END-IF
      IF WS-FLUIDS = 1
          CALL "MOTION-FLUIDS" USING MO-STATE MW-WORLD
      END-IF
@@ -95,6 +101,9 @@
      MOVE WS-HOLD-FORWARD TO MO-FORWARD
      CALL "MOTION-JUMP" USING MO-STATE MW-WORLD
      CALL "MOTION-TRAVEL" USING MO-STATE MW-WORLD
+     IF WS-BLOCKS = 1
+         CALL "MOTION-BLOCKS" USING MO-STATE MW-WORLD
+     END-IF
      COMPUTE WS-TOTAL = WS-TOTAL + MO-Z - WS-PREV-Z.
 
  RUN-TICKS.

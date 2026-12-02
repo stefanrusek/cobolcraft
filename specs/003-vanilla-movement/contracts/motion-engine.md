@@ -15,7 +15,7 @@ the caller keeps its own names). Velocities and positions are `FLOAT-LONG`.
 | Input | strafe and forward impulses, jumping, live shift, yaw, pitch | caller (all zero on the server) |
 | Modes | sprinting, swimming, flying, spectator, may fly, pose, flying speed, leather boots worn | caller |
 | Attributes | movement speed, sneaking speed, water movement efficiency, movement efficiency | caller |
-| Effects | amplifiers of Jump Boost and Levitation (-1 none); Slow Falling, Dolphin's Grace | caller |
+| Effects | amplifiers of Jump Boost and Levitation (-1 none); Slow Falling, Dolphin's Grace, Weaving | caller |
 | Collision results | on ground, horizontal collision, minor collision, vertical collision, supporting block (present, cell, no-block flag) | engine |
 | Fall | fall distance; fall mode (the move accumulates it, as on the client, or only resets it, as on the server) | engine; the caller sets the mode and clears the distance for a new player |
 | Block state | stuck multiplier, in powder snow now and last tick, movement records of the tick | engine |

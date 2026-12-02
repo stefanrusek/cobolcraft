@@ -97,10 +97,13 @@
      END-IF
 *>   Step 3: the stuck multiplier.
      COMPUTE WS-STUCK = MO-STUCK-X * MO-STUCK-X + MO-STUCK-Y * MO-STUCK-Y + MO-STUCK-Z * MO-STUCK-Z
-     IF WS-STUCK > 0.0000001 AND L-KIND NOT = MO-KIND-PISTON
-         COMPUTE WS-DX = WS-DX * MO-STUCK-X
-         COMPUTE WS-DY = WS-DY * MO-STUCK-Y
-         COMPUTE WS-DZ = WS-DZ * MO-STUCK-Z
+     IF WS-STUCK > 0.0000001
+*>       A piston move is not scaled; it consumes the multiplier and zeroes the velocity like any other (59 section 10.5).
+         IF L-KIND NOT = MO-KIND-PISTON
+             COMPUTE WS-DX = WS-DX * MO-STUCK-X
+             COMPUTE WS-DY = WS-DY * MO-STUCK-Y
+             COMPUTE WS-DZ = WS-DZ * MO-STUCK-Z
+         END-IF
          MOVE 0 TO MO-STUCK-X MO-STUCK-Y MO-STUCK-Z MO-VX MO-VY MO-VZ
      END-IF
 *>   Step 4: the edge rule changes the requested movement only.

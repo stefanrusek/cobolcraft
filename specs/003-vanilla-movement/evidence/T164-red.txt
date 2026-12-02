@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_stuck content
+FAIL stuck 59 10.5: a piston move consumes the multiplier expected=0 observed=5500000
+FAIL stuck 59 10.5: a piston move zeroes the velocity expected=0 observed=6000000
+passed 27 failed 2
+exit status 1

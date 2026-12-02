@@ -1,0 +1,17 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_honey content
+FAIL honey 59 10.4: entering with vy -0.5 (old -0.4302041): vy = new(-0.05) = -0.1274 expected=-1274000 observed=-5000000
+FAIL honey 59 10.4: entering with vy -0.5: vx 0.1 x k 0.1162239 expected=116224 observed=1000000
+FAIL honey 59 10.4: entering with vy -0.5: vz 0.2 x k 0.1162239 expected=232448 observed=2000000
+FAIL honey 59 10.4: a slide sets the fall distance to 0 expected=0 observed=30000000
+FAIL honey 59 10.4: vy -0.2 (old -0.1241, not under -0.13): vy -0.1274 expected=-1274000 observed=-2000000
+FAIL honey 59 10.4: feet at Y + 0.9: slides expected=-1274000 observed=-5000000
+FAIL honey 59 10.4: the same test on x: slides expected=-1274000 observed=-5000000
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  2: stored vy expected=-1274000 observed=-2305274
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  3: y displacement expected=-1274000 observed=-2305274
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  3: stored vy expected=-1274000 observed=-3043168
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  4: y displacement expected=-1274000 observed=-3043168
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  4: stored vy expected=-1274000 observed=-3766305
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  5: y displacement expected=-1274000 observed=-3766305
+FAIL honey 59 10.4 worked: falling beside a honey wall: tick  5: stored vy expected=-1274000 observed=-4474979
+passed 21 failed 14
+exit status 1

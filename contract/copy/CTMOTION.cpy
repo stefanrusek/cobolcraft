@@ -14,7 +14,7 @@
 *>   MO-FLY-SPEED               the flying speed of the abilities; MO-SNOW-BOOTS 1 when leather boots are worn.
 *> Attributes (caller): MO-ATTR-SPEED movement speed, MO-ATTR-SNEAK sneaking speed, MO-ATTR-WATER water movement
 *>   efficiency, MO-ATTR-EFFICIENCY movement efficiency.
-*> Effects (caller): MO-JUMP-BOOST, MO-LEVITATION the amplifier or -1; MO-SLOW-FALLING, MO-DOLPHIN 1 or 0.
+*> Effects (caller): MO-JUMP-BOOST, MO-LEVITATION the amplifier or -1; MO-SLOW-FALLING, MO-DOLPHIN, MO-WEAVING 1 or 0.
 *> Collision results (engine): MO-ON-GROUND, MO-HCOLL (horizontal), MO-MINOR (minor horizontal), MO-VCOLL (vertical);
 *>   MO-SUPPORT 1 with the supporting block's cell in MO-SUPPORT-X, -Y, -Z; MO-SUPPORT-NONE the no-block flag.
 *> Fall: MO-FALL-DISTANCE (engine; the caller clears it for a new player); MO-FALL-MODE (caller): 0 the move accumulates
@@ -68,6 +68,7 @@
        10 MO-LEVITATION           BINARY-LONG.
        10 MO-SLOW-FALLING         BINARY-LONG.
        10 MO-DOLPHIN              BINARY-LONG.
+       10 MO-WEAVING              BINARY-LONG.
        10 MO-ON-GROUND            BINARY-LONG.
        10 MO-HCOLL                BINARY-LONG.
        10 MO-MINOR                BINARY-LONG.

@@ -2,7 +2,10 @@
 *> docs/protocol/59-player-movement-simulation.md section 9).
 *>   MOTION-BLOCKS        the pass of a tick (9.1): not for a spectator; the records of the tick (MOTION-PASS-RECORDS), each cut
 *>                        into legs (MOTION-LEGS) whose cells are listed in order (MOTION-LEG-CELLS) under a budget of 16 steps a
-*>                        record; all records are consumed.
+*>                        record, each listed cell given to MOTION-CELL-HOOK once a pass; a record whose budget is used up has
+*>                        the cells of its end box tested once more (39 section 2.2a); all records are consumed.
+*>   MOTION-CELL-HOOK     the inside hook of one cell (9.4, 10.2): cobweb (Weaving: 44 part x1 section 2.4), berry bush, powder
+*>                        snow, bubble column, the honey slide (10.4).
 *>   MOTION-PASS-RECORDS  the records the pass works on (9.2).
 *>   MOTION-LEGS          the straight legs of a record (9.3).
 *>   MOTION-LEG-CELLS     the cells of one leg with their step numbers (9.3): the short leg, else the start box, the corner walk
@@ -358,17 +361,163 @@
  END PROGRAM MOTION-PASS-RECORDS.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-CELL-HOOK.
+*> USING the motion state, the world access, block x, y, z, the state of the cell, precise (1 or 0), all BINARY-LONG: the inside
+*> hook of the cell's block (59 section 10.2), by BSH-INSIDE. The entity-inside shape of each of these blocks is the whole cell
+*> (the default of 39 section 2.2a), so a listed cell is a touched cell.
+*>   cobweb         not flying: the stuck multiplier (0.25, 0.05000000074505806, 0.25), with Weaving (0.5, 0.25, 0.5); fall distance 0.
+*>   berry bush     not flying: (0.8, 0.75, 0.8); fall distance 0.
+*>   powder snow    not flying and the block of the feet is powder snow: (0.8999999761581421, 1.5, 0.8999999761581421); fall distance 0.
+*>   bubble column  precise and not flying: the cell is a surface cell when the cell above has an empty collision shape and no
+*>                  fluid; vy by the table of 10.2; an inside cell resets the fall distance.
+*>   honey          the slide of 59 section 10.4, with old(vy) = vy / 0.9800000190734863 + 0.08 and new(w) = (w - 0.08) x
+*>                  0.9800000190734863: not on ground, the feet at or under the cell's y + 0.9375 - 1.0E-7, old(vy) under -0.08
+*>                  and the centre past 0.4375 + the half width from the cell's centre line on x or on z. Then with old(vy)
+*>                  under -0.13 the horizontal velocity is multiplied by -0.05 / old(vy); vy = new(-0.05); fall distance 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-KIND                BINARY-LONG.
+ 01 WS-FX                  BINARY-LONG.
+ 01 WS-FY                  BINARY-LONG.
+ 01 WS-FZ                  BINARY-LONG.
+ 01 WS-FEET                BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-UP-Y                BINARY-LONG.
+ 01 WS-SHAPE               BINARY-LONG.
+ 01 WS-OFFS.
+    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FLUID               BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-SOLID               BINARY-LONG.
+ 01 WS-SURFACE             BINARY-LONG.
+ 01 WS-DRAG                FLOAT-LONG VALUE 0.9800000190734863.
+ 01 WS-OLD                 FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-SIDE                BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-STATE                BINARY-LONG.
+ 01 L-PRECISE              BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-X L-Y L-Z L-STATE L-PRECISE.
+     MOVE BSH-INSIDE(L-STATE + 1) TO WS-KIND
+     IF WS-KIND = 4
+         COMPUTE WS-OLD = MO-VY / WS-DRAG + 0.08
+         CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+         MOVE 0 TO WS-SIDE
+         IF FUNCTION ABS(L-X + 0.5 - MO-X) + 0.0000001 - 0.4375 - WS-HALF > 0
+             MOVE 1 TO WS-SIDE
+         END-IF
+         IF FUNCTION ABS(L-Z + 0.5 - MO-Z) + 0.0000001 - 0.4375 - WS-HALF > 0
+             MOVE 1 TO WS-SIDE
+         END-IF
+         IF MO-ON-GROUND = 0 AND MO-Y - L-Y - 0.9375 + 0.0000001 <= 0 AND WS-OLD + 0.08 < 0 AND WS-SIDE = 1
+             IF WS-OLD + 0.13 < 0
+                 COMPUTE WS-K = -0.05 / WS-OLD
+                 COMPUTE MO-VX = MO-VX * WS-K
+                 COMPUTE MO-VZ = MO-VZ * WS-K
+             END-IF
+             COMPUTE MO-VY = (-0.05 - 0.08) * WS-DRAG
+             MOVE 0 TO MO-FALL-DISTANCE
+         END-IF
+         GOBACK
+     END-IF
+     IF MO-FLYING = 1
+         GOBACK
+     END-IF
+     EVALUATE WS-KIND
+         WHEN 1
+             MOVE 0.25 TO MO-STUCK-X MO-STUCK-Z
+             MOVE 0.05000000074505806 TO MO-STUCK-Y
+             IF MO-WEAVING = 1
+                 MOVE 0.5 TO MO-STUCK-X MO-STUCK-Z
+                 MOVE 0.25 TO MO-STUCK-Y
+             END-IF
+             MOVE 0 TO MO-FALL-DISTANCE
+         WHEN 2
+             MOVE 0.8 TO MO-STUCK-X MO-STUCK-Z
+             MOVE 0.75 TO MO-STUCK-Y
+             MOVE 0 TO MO-FALL-DISTANCE
+         WHEN 3
+             COMPUTE WS-FX = FUNCTION INTEGER(MO-X)
+             COMPUTE WS-FY = FUNCTION INTEGER(MO-Y)
+             COMPUTE WS-FZ = FUNCTION INTEGER(MO-Z)
+             CALL "MOTION-CELL-STATE" USING MW-WORLD WS-FX WS-FY WS-FZ WS-FEET WS-LOADED
+             IF BSH-INSIDE(WS-FEET + 1) = 3
+                 MOVE 0.8999999761581421 TO MO-STUCK-X MO-STUCK-Z
+                 MOVE 1.5 TO MO-STUCK-Y
+                 MOVE 0 TO MO-FALL-DISTANCE
+             END-IF
+         WHEN 5
+         WHEN 6
+             IF L-PRECISE = 1
+                 COMPUTE WS-UP-Y = L-Y + 1
+                 MOVE 0 TO WS-SURFACE
+                 CALL "MOTION-CELL-SHAPE" USING MW-WORLD L-X WS-UP-Y L-Z WS-SHAPE WS-OFFS
+                 CALL "MOTION-CELL-FLUID" USING MW-WORLD L-X WS-UP-Y L-Z WS-FLUID WS-LEVEL WS-SOLID
+                 IF WS-SHAPE = 0 AND WS-FLUID = 0
+                     MOVE 1 TO WS-SURFACE
+                 END-IF
+                 EVALUATE TRUE
+                     WHEN WS-KIND = 5 AND WS-SURFACE = 1
+                         COMPUTE MO-VY = FUNCTION MIN(1.8, MO-VY + 0.1)
+                     WHEN WS-KIND = 5
+                         COMPUTE MO-VY = FUNCTION MIN(0.7, MO-VY + 0.06)
+                         MOVE 0 TO MO-FALL-DISTANCE
+                     WHEN WS-SURFACE = 1
+                         COMPUTE MO-VY = FUNCTION MAX(-0.9, MO-VY - 0.03)
+                     WHEN OTHER
+                         COMPUTE MO-VY = FUNCTION MAX(-0.3, MO-VY - 0.03)
+                         MOVE 0 TO MO-FALL-DISTANCE
+                 END-EVALUATE
+             END-IF
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM MOTION-CELL-HOOK.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-BLOCKS.
 *> USING the motion state, the world access: the block effect pass (59 section 9.1), not for a spectator: the records of the tick,
-*> each with a budget of 16 steps shared by its legs, the cells of every leg listed in the order of section 9.3; all records are
-*> consumed.
+*> each with a budget of 16 steps shared by its legs, the cells of every leg listed in the order of section 9.3 and given to
+*> MOTION-CELL-HOOK: air is skipped, a cell with a block is processed once a pass (39 section 2.2a). Precise (9.4): the leg is
+*> longer than 0.99999 (squared length above the square of 0.9999900000002526) or the cell is one of the box at the leg's end.
+*> A record whose budget is used up has the cells of the box at its end tested once more. All records are consumed.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTMCELLS.
+ 01 WS-EPS                 FLOAT-LONG VALUE 9.999999747378752E-6.
+ 01 WS-LONG                FLOAT-LONG VALUE 0.9999900000002526.
  01 WS-R                   BINARY-LONG.
  01 WS-L                   BINARY-LONG.
  01 WS-A                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
  01 WS-BUDGET              BINARY-LONG.
+ 01 WS-EXTRA               BINARY-LONG.
+ 01 WS-LEN2                FLOAT-LONG.
+ 01 WS-FAR                 BINARY-LONG.
+ 01 WS-PRECISE             BINARY-LONG.
+ 01 WS-SEEN                BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CY                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-E-RANGE.
+    05 WS-E-LO             BINARY-LONG OCCURS 3 TIMES.
+    05 WS-E-HI             BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-VISITED.
+    05 WS-VN               BINARY-LONG.
+    05 WS-VC OCCURS 512 TIMES.
+       10 WS-VX            BINARY-LONG.
+       10 WS-VY            BINARY-LONG.
+       10 WS-VZ            BINARY-LONG.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
@@ -379,16 +528,71 @@
      END-IF
      CALL "MOTION-PASS-RECORDS" USING MO-STATE
      CALL "MOTION-POSE-BOX" USING MO-POSE MC-HALF MC-HEIGHT
+     MOVE 0 TO WS-VN
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > MO-REC-COUNT
          MOVE MO-REC(WS-R) TO MC-RECORD
          CALL "MOTION-LEGS" USING MC-RECORD MC-LEGS
          MOVE 16 TO WS-BUDGET
-         PERFORM VARYING WS-L FROM 1 BY 1 UNTIL WS-L > MC-LEG-COUNT OR WS-BUDGET <= 0
-             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
-                 MOVE MC-LEG-END(WS-L, WS-A) TO MC-END(WS-A)
-                 MOVE MC-LEG-D(WS-L, WS-A) TO MC-D(WS-A)
-             END-PERFORM
-             CALL "MOTION-LEG-CELLS" USING MC-LEG WS-BUDGET MC-CELLS
+         MOVE 0 TO WS-EXTRA
+         PERFORM VARYING WS-L FROM 1 BY 1 UNTIL WS-L > MC-LEG-COUNT + WS-EXTRA
+             IF WS-L > MC-LEG-COUNT
+*>               The budget is used up: a leg of no length at the record's end.
+                 PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                     MOVE MC-REC-TO(WS-A) TO MC-END(WS-A)
+                     MOVE 0 TO MC-D(WS-A)
+                 END-PERFORM
+                 MOVE 16 TO WS-BUDGET
+             ELSE
+                 PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                     MOVE MC-LEG-END(WS-L, WS-A) TO MC-END(WS-A)
+                     MOVE MC-LEG-D(WS-L, WS-A) TO MC-D(WS-A)
+                 END-PERFORM
+             END-IF
+             IF WS-BUDGET > 0
+                 COMPUTE WS-LEN2 = MC-D(1) * MC-D(1) + MC-D(2) * MC-D(2) + MC-D(3) * MC-D(3)
+                 MOVE 0 TO WS-FAR
+                 IF WS-LEN2 - WS-LONG * WS-LONG > 0
+                     MOVE 1 TO WS-FAR
+                 END-IF
+                 COMPUTE WS-E-LO(1) = FUNCTION INTEGER(MC-END(1) - MC-HALF + WS-EPS)
+                 COMPUTE WS-E-HI(1) = FUNCTION INTEGER(MC-END(1) + MC-HALF - WS-EPS)
+                 COMPUTE WS-E-LO(2) = FUNCTION INTEGER(MC-END(2) + WS-EPS)
+                 COMPUTE WS-E-HI(2) = FUNCTION INTEGER(MC-END(2) + MC-HEIGHT - WS-EPS)
+                 COMPUTE WS-E-LO(3) = FUNCTION INTEGER(MC-END(3) - MC-HALF + WS-EPS)
+                 COMPUTE WS-E-HI(3) = FUNCTION INTEGER(MC-END(3) + MC-HALF - WS-EPS)
+                 CALL "MOTION-LEG-CELLS" USING MC-LEG WS-BUDGET MC-CELLS
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > MC-COUNT
+                     MOVE MC-X(WS-I) TO WS-CX
+                     MOVE MC-Y(WS-I) TO WS-CY
+                     MOVE MC-Z(WS-I) TO WS-CZ
+                     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-CX WS-CY WS-CZ WS-STATE WS-LOADED
+                     IF WS-STATE NOT = 0
+                         MOVE 0 TO WS-SEEN
+                         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-VN OR WS-SEEN = 1
+                             IF WS-VX(WS-J) = WS-CX AND WS-VY(WS-J) = WS-CY AND WS-VZ(WS-J) = WS-CZ
+                                 MOVE 1 TO WS-SEEN
+                             END-IF
+                         END-PERFORM
+                         IF WS-SEEN = 0
+                             IF WS-VN < 512
+                                 ADD 1 TO WS-VN
+                                 MOVE WS-CX TO WS-VX(WS-VN)
+                                 MOVE WS-CY TO WS-VY(WS-VN)
+                                 MOVE WS-CZ TO WS-VZ(WS-VN)
+                             END-IF
+                             MOVE WS-FAR TO WS-PRECISE
+                             IF WS-CX >= WS-E-LO(1) AND WS-CX <= WS-E-HI(1) AND WS-CY >= WS-E-LO(2) AND WS-CY <= WS-E-HI(2)
+                                     AND WS-CZ >= WS-E-LO(3) AND WS-CZ <= WS-E-HI(3)
+                                 MOVE 1 TO WS-PRECISE
+                             END-IF
+                             CALL "MOTION-CELL-HOOK" USING MO-STATE MW-WORLD WS-CX WS-CY WS-CZ WS-STATE WS-PRECISE
+                         END-IF
+                     END-IF
+                 END-PERFORM
+             END-IF
+             IF WS-L = MC-LEG-COUNT AND WS-BUDGET <= 0
+                 MOVE 1 TO WS-EXTRA
+             END-IF
          END-PERFORM
      END-PERFORM
      MOVE 0 TO MO-REC-COUNT
