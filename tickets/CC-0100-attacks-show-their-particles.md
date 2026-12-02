@@ -43,3 +43,5 @@ When a player's melee hit damages a living target the player sees the hit: dark 
 ## Notes
 > [!NOTE]
 > Survey of 2026-12-01 (branch 012-lane-particles, 42d31d70), read from the code: the core sends `damage_indicator` (`PARTICLE-DAMAGE-INDICATOR` in `core/src/particles-send.cob`, called through `PARTICLE-HIT-PLAYER` and `PARTICLE-HIT-MOB`); `COMBAT-SWEEP` (`core/src/combat.cob`) hurts the victims and sends no `sweep_attack`; the client has `damage_indicator` and `sweep_attack` wired in `PARTICLE-CLASS` (`client/src/particles-live.cob`). The attack sounds of 17 section 4.2a are not part of this ticket.
+>
+> Built 2026-12-01 (branch 012-lane-particles): `ATTACK-SWEEP-PARTICLE` (`core/src/attack-fx.cob`), called by `COMBAT-ATTACK` after `COMBAT-SWEEP`. Tests: `core/tests/test_attack_fx.cob`, `client/tests/acc_cc0100_attack_particles.cob`. Three expected packet id runs of `core/tests/acc_us14_attack_wire.cob` gained the Level Particles packet (48) of the sweep. Differences from 17 section 4.2a: the damage indicator is sent inside the hurt, before the sweep particle (the section orders the sweep first); the attack sounds are not sent.

@@ -37,4 +37,17 @@
           15 PX-E-SCALING   FLOAT-LONG.
           15 PX-E-SPEED     FLOAT-LONG.
           15 PX-E-WEIGHT    BINARY-LONG.
+*> The tracking emitters (42-particles-1 sections 5.5 and 5.7; CC-0101; client/src/particles-track.cob): the entity an emitter follows, its particle type, the
+*> entity's place last seen (x, y, z, width, height) and the library's emitter record (PENG-EMITTER-NEW). The bound of 64 emitters is this implementation's.
+ 78 PT-MAX                  VALUE 64.
+ 01 PT-STORE EXTERNAL.
+    05 PT-COUNT             BINARY-LONG.
+    05 PT-ROW               OCCURS 64 TIMES.
+       10 PT-ENTITY         BINARY-LONG.
+       10 PT-TYPE           BINARY-LONG.
+       10 PT-ENT.
+          15 PT-ENT-V       FLOAT-LONG OCCURS 5 TIMES.
+       10 PT-EM.
+          15 PT-EM-V        FLOAT-LONG OCCURS 3 TIMES.
+          15 PT-EM-N        BINARY-LONG OCCURS 3 TIMES.
  COPY CLENG REPLACING ==01 ENGINE.== BY ==01 ENGINE EXTERNAL.==.

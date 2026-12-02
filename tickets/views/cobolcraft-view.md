@@ -93,6 +93,8 @@ project: CobolCraft
 | [CC-0111](../CC-0111-setblock-updates-the-neighbours.md) | The setblock command updates the neighbours | bug | stefanrusek |  | --- |
 | [CC-0112](../CC-0112-summon-tnt-takes-the-fuse-tag.md) | A summoned TNT takes the fuse of its tag | bug | stefanrusek |  | --- |
 | [CC-0113](../CC-0113-fire-lights-tnt.md) | Fire lights TNT | feature | stefanrusek |  | --- |
+| [CC-0114](../CC-0114-a-creative-player-lands-critical-hits.md) | A creative player lands critical hits | bug | stefanrusek |  | --- |
+| [CC-0115](../CC-0115-the-enchant-command-works-in-a-hosted-world.md) | The enchant command works in a hosted world | bug | stefanrusek |  | --- |
 
 ### ready
 
