@@ -43,6 +43,7 @@
  01 WS-TOTAL                FLOAT-LONG.
  01 WS-HOLD-FORWARD         FLOAT-LONG VALUE 0.
  01 WS-HOLD-JUMP            BINARY-LONG VALUE 0.
+ 01 WS-FLUIDS               BINARY-LONG VALUE 0.
  01 WS-F                    FLOAT-SHORT.
  01 WS-VECTOR.
     05 WS-V                 FLOAT-LONG OCCURS 3 TIMES.
