@@ -55,3 +55,14 @@ docs/protocol 30 part 3, part 5 and part 8 describe.
   CC-0062.
 - Doc conflict recorded: 30-3 7.6 names the moving block's blockState keys Name and Properties, 07 7.3 the lowercase
   id and properties of this version; 07 is followed (see CC-0038).
+
+## State after feature 003-vanilla-movement (2026-12-02)
+
+- Built for Players: the honey carry (30 part 3 section 8.2) and the stuck-speed multiplier on a piston move (section
+  8.3; 59 sections 8.1 and 10.5), the push and the slime launch, in content/src/moving-blocks.cob (MOTION-PISTON), run by
+  the client from the Block Event and by the core for every player (PLAYERS-MOVING-PUSH); tests
+  content/tests/test_moving_examples_piston, client/tests/acc_f3us1_pistons, core/tests/acc_f3us1_server_moving_blocks,
+  tests/convergence/acc_f3us1_pistons_live.
+- Remains here: both rules for entities that are no players (core/src/piston-push.cob, with CC-0062), the indirect
+  shape updates, the hash map order, flag 256, and task lines T29572 and T29573. The sounds, drops, break effect and
+  shape updates of the client's own piston move are CC-0123.

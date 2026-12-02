@@ -1,0 +1,106 @@
+T312: debt check of touched files (constitution 5.7), run at af15246f
+$ git diff --name-only origin/main | wc -l
+     635
+by top folder:
+  98 client
+  56 content
+  21 contract
+ 109 core
+  22 docs
+ 300 specs
+  11 tests
+  15 tickets
+   3 tools
+
+Suppressions in the changed sources and tests (coverage-ignore, lint-disable, skipped test):
+$ git diff --name-only origin/main -- '*.cob' '*.cpy' '*.c' '*.h' '*.py' '*.mk' Makefile '*/Makefile' | xargs grep -n -i -E 'coverage-ignore|cover-ignore|GCOV_EXCL|LCOV_EXCL|lint-disable|nolint|-Wno-|SKIP ' 2>/dev/null
+content/tests/acc_f2us12_redstone_piston2.cob:14: 01 WS-SKIP                BINARY-LONG.
+core/src/redstone-30-3.cob:1310:*> USING the entity is IGNORE_ENTITY, the moved state is slime, the entity canSimulateMovement, maxPush, delta (FLOAT-LONG), skip out, set the delta movement along dir 
+core/src/redstone-30-3.cob:1323: 01 L-SKIP                 BINARY-LONG.
+core/src/redstone-30-3.cob:1326: PROCEDURE DIVISION USING L-IGNORE L-SLIME L-SIM L-MAXPUSH L-DELTA L-SKIP L-SETDELTA L-PUSH.
+core/src/redstone-30-3.cob:1327:     MOVE 0 TO L-SKIP L-SETDELTA L-PUSH
+core/tests/acc_f2us12_end_travel.cob:17: 01 WS-SKIP                BINARY-LONG.
+core/tests/acc_f2us12_end_travel.cob:55:     IF WS-SKIP = 1
+core/tests/acc_f2us12_portals.cob:16: 01 WS-SKIP                BINARY-LONG.
+core/tests/acc_f2us12_portals.cob:55:     IF WS-SKIP = 1
+core/tests/acc_f3us1_lift_server.cob:16: 01 WS-SKIP                BINARY-LONG.
+core/tests/acc_f3us1_lift_server.cob:127:     CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
+core/tests/acc_f3us1_lift_server.cob:128:     IF WS-SKIP = 1
+
+Reading of these lines: no coverage-ignore and no lint-disable. The SKIP hits in core/src/redstone-30-3.cob are a parameter
+name. The WS-SKIP hits are tests that passed with one case "no generated packs here, skipped" when the generated packs were
+absent. Five tests this feature wrote or edited did so: acc_f3us1_lift_server, acc_f3us1_server_moving_blocks,
+contract_moving_blocks_core, acc_f2us12_end_travel, acc_f2us12_portals. By the survey's removal ("a test this feature edits
+fails loudly without its input") that case is now a failing case in all five ("the generated packs are found ...",
+expected 1, observed 0); run with the packs: see the end of this file. content/tests/acc_f2us12_redstone_piston2.cob only
+declares WS-SKIP and never reads it; it has no skip path.
+
+The four convergence tests of the survey that skipped without the generated packs:
+$ grep -c 'the generated packs are found' tests/convergence/acc_bugstairfall_walk.cob tests/convergence/acc_bugstep_village.cob tests/convergence/acc_bugstairlight_stairs.cob tests/convergence/acc_bugwaterstand_pool.cob
+tests/convergence/acc_bugstairfall_walk.cob:1
+tests/convergence/acc_bugstairlight_stairs.cob:1
+tests/convergence/acc_bugwaterstand_pool.cob:1
+tests/convergence/acc_bugstep_village.cob:1
+
+Rows of the debt survey with a removal, checked against the tree:
+$ git grep -n -E '11\.4' client/src/physics*.cob
+
+$ git grep -n 'PROGRAM-ID. EXPLODE-READ' client/src
+client/src/hud-packets.cob:358: PROGRAM-ID. EXPLODE-READ.
+
+$ git grep -c -E 'BSH-SLIP|CLIMBABLE' content/src/block-shapes.cob content/src/block-movement.cob
+content/src/block-movement.cob:2
+content/src/block-shapes.cob:1
+
+$ ls client/src/physics-bounce.cob client/src/physics-fluid.cob
+ls: client/src/physics-bounce.cob: No such file or directory
+ls: client/src/physics-fluid.cob: No such file or directory
+
+$ git grep -n 'BE-SHULKER-TICK\|BE-SHULKER-RUN' core/src | grep CALL
+core/src/be-31-1.cob:1607:     CALL "BE-SHULKER-TICK" USING L-INDEX LS-NEIGHBOURS LS-PUSH
+core/src/furnace.cob:675:             CALL "BE-SHULKER-RUN" USING WS-I
+
+$ git grep -n 'CALL "CMD-MOVE-PLAYER"' core/src | head -5
+core/src/cmds-entities.cob:67:         CALL "CMD-MOVE-PLAYER" USING WS-ROW L-DIM L-X L-Y L-Z
+core/src/cmds-entities.cob:1081:             CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-DIM WS-X WS-Y WS-Z
+core/src/cmds-entities.cob:2389:         CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-DIM WS-TX WS-TY WS-TZ
+core/src/sleep-bed.cob:165:     CALL "CMD-MOVE-PLAYER" USING L-ROW PL-DIM(L-ROW) WS-BED-X WS-BED-Y WS-BED-Z
+core/src/sleep-bed.cob:208:     CALL "CMD-MOVE-PLAYER" USING L-ROW PL-DIM(L-ROW) WS-STAND-X WS-STAND-Y WS-STAND-Z
+
+$ git grep -n 'PROGRAM-ID. PLAYER-POSITION-READ' client/src
+client/src/player-position.cob:4: PROGRAM-ID. PLAYER-POSITION-READ.
+
+$ git grep -n 'PROGRAM-ID. PLAYER-TELEPORT\.' core/src
+core/src/player-teleport.cob:44: PROGRAM-ID. PLAYER-TELEPORT.
+
+$ git grep -l 'PLAYER-POSITION-BUILD' core/src
+core/src/player-teleport.cob
+
+$ git grep -n 'PROGRAM-ID. MB-LID-EVENT' client/src
+client/src/moving-blocks-client.cob:756: PROGRAM-ID. MB-LID-EVENT.
+
+$ git grep -n -E 'PL-KB-|PL-SLIP-|PL-FALL-START' client core content
+
+$ git grep -n 'PROGRAM-ID. PLAYER-POSE-BOX\|PROGRAM-ID. MOVE-POSE-BOX\|PROGRAM-ID. PHYS-STAND-BOX' client/src core/src content/src
+client/src/physics.cob:284: PROGRAM-ID. PHYS-STAND-BOX.
+content/src/block-movement.cob:550: PROGRAM-ID. PLAYER-POSE-BOX.
+core/src/movement.cob:180: PROGRAM-ID. MOVE-POSE-BOX.
+
+$ git grep -n 'PROGRAM-ID. PLAYER-PUSH\.' core/src
+core/src/player-motion.cob:263: PROGRAM-ID. PLAYER-PUSH.
+
+$ git grep -n 'PROGRAM-ID. MOTION-PISTON\.\|PROGRAM-ID. MOTION-SHULKER\.' content/src
+content/src/moving-blocks.cob:480: PROGRAM-ID. MOTION-PISTON.
+content/src/moving-blocks.cob:615: PROGRAM-ID. MOTION-SHULKER.
+
+$ wc -l client/src/physics.cob core/src/piston-push.cob
+     425 client/src/physics.cob
+     252 core/src/piston-push.cob
+     677 total
+
+Accepted exception: core/src/piston-push.cob (plan Complexity Tracking).
+
+$ python3 tools/runtests.py --build build core --only acc_f3us1_lift_server acc_f2us12_end_travel acc_f2us12_portals acc_f3us1_server_moving_blocks contract_moving_blocks_core   (CC_GENERATED_DIR set)
+passed 107 failed 0
+$ CC_GENERATED_DIR=/nonexistent ./build/core/tests/acc_f3us1_lift_server
+TEST acceptance US1-20 server: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data) FAIL expected=1 observed=0

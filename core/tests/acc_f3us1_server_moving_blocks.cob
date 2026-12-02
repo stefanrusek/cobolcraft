@@ -98,9 +98,9 @@
      CALL "PT-OPEN-IN" USING WS-SKIP WS-WORLD-FOLDER
      IF WS-SKIP = 1
          MOVE "N" TO TL-MODE
-         MOVE "acceptance US1-18 server: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance US1-18 server: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF
