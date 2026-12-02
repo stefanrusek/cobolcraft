@@ -25,6 +25,10 @@
  01 WS-KEY                 BINARY-LONG.
  01 WS-DOWN                BINARY-LONG VALUE CC-EV-KEY-DOWN.
  01 WS-UP                  BINARY-LONG VALUE CC-EV-KEY-UP.
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
+ 01 WS-VALUE               FLOAT-LONG.
+ 01 WS-EFFECT              BINARY-LONG VALUE 2.
+ 01 WS-PACKET              BINARY-LONG VALUE 79.
  PROCEDURE DIVISION.
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      CALL "CL-INIT" USING CLIENT-STATE
@@ -112,6 +116,46 @@
      MOVE "contract motion wire client: shift pressed: Player Input with the shift flag (play-c2s-2b-player-input-shift.hex: 2b 20)" TO TL-CASE
      MOVE "2b20" TO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   Rows Update Attributes 0x86 and Update Mob Effect 0x87, Remove Mob Effect 0x4F (contract section 1; 59 section 11.5): the
+*>   listed attribute's base and modifiers replace the map's; an effect is kept until it is removed.
+     MOVE 1 TO PL-ENTITY-ID
+     MOVE "minecraft:effect.slowness" TO AM-MOD-ID(2, 1)
+     MOVE 1 TO AM-MOD-COUNT(2)
+     MOVE "contract/fixtures/wire/play-s2c-86-update-attributes-player.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Update Attributes of the player: movement_speed has the two listed modifiers only" TO TL-CASE
+     MOVE "2 minecraft:sprinting minecraft:effect.speed" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE AM-MOD-COUNT(2) TO WS-FOUND
+     STRING FUNCTION CHAR(WS-FOUND + 49) DELIMITED BY SIZE " " DELIMITED BY SIZE AM-MOD-ID(2, 1) DELIMITED BY SPACE
+         " " DELIMITED BY SIZE AM-MOD-ID(2, 2) DELIMITED BY SPACE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "ATTR-MAP-VALUE" USING CLIENT-STATE WS-TWO WS-VALUE
+     MOVE "contract motion wire client: Then its value is 0.1 x 1.3 x 1.4 = 0.182 (59 11.5 worked)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 1820000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = WS-VALUE * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "contract motion wire client: Then the other attributes keep their defaults (sneaking_speed 0.3)" TO TL-CASE
+     MOVE 3000000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = AM-BASE(4) * 10000000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 300 TO PL-ENTITY-ID
+     MOVE "contract/fixtures/wire/play-s2c-87-update-mob-effect.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     MOVE "contract motion wire client: Update Mob Effect of the player: effect 2, amplifier 1, 600 ticks" TO TL-CASE
+     MOVE 1002001600 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = EF-COUNT * 1000000000 + EF-ID(1) * 1000000 + EF-AMP(1) * 1000 + EF-DUR(1)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "PB-RESET" USING PB-BUFFER
+     CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-EFFECT
+     MOVE 0 TO PB-POS
+     CALL "PROTO-PACKET" USING CLIENT-STATE WS-CONN PB-BUFFER WS-PACKET
+     MOVE "contract motion wire client: Remove Mob Effect 0x4F of that effect (05b 0x4F: entity, effect): the list is empty" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE EF-COUNT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 
