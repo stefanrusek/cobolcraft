@@ -1,0 +1,23 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_jump --only test_motion_examples_air --only test_motion_examples_move --only contract_motion_engine_content content
+FAIL air 59 7.2 worked: sprint jump from steady sprint: tick  1: z expected=2624168 observed=118678071
+FAIL air 59 7.2 worked: sprint jump, ticks 2 to 12 (tick n here is tick n + 1): tick 11: z expected=2593271 observed=150163607
+FAIL air 59 7.2 worked: walking jump: total 2.0352341 expected=20352341 observed=20352339
+FAIL move 30 part 8 14.1.3: the fence rule: the legacy cell is the fence cell y 64 (not floor(65.5 - 0.2) = 65) expected=64 observed=65
+passed 346 failed 4
+exit status 1
+(first run above: 346 passed 4 failed, faults of the tests: the list kind of the sprint jump's stored value (2 cases), the fence tag not made sure of before the tables were built, and a total of 12 rounded displacements compared to one unit of the seventh decimal; MOTICK.cpy NEAR-TOTAL allows five)
+$ python3 tools/runtests.py --build build --only test_motion_examples_jump --only test_motion_examples_air --only test_motion_examples_move --only contract_motion_engine_content content
+tests/test_motion_examples_air.cob:218: error: 'ASSERT-N' is ambiguous; needs qualification
+tests/test_motion_examples_jump.cob:30: error: 'ASSERT-N' is ambiguous; needs qualification
+exit status 1
+$ python3 tools/runtests.py --build build --only test_motion_examples_jump --only test_motion_examples_air --only test_motion_examples_move --only contract_motion_engine_content content
+tests/test_motion_examples_air.cob:44: error: 'NEAR' is not defined
+tests/test_motion_examples_jump.cob:26: error: 'NEAR' is not defined
+exit status 1
+$ python3 tools/runtests.py --build build --only test_motion_examples_jump --only test_motion_examples_air --only test_motion_examples_move --only contract_motion_engine_content content
+passed 350 failed 0
+exit status 0
+(T084 to T091 are one unit: the worked tables of the jump and air tests need the on-ground flag and supporting block of the move step; one red run, T084-T088-red.txt, and this green run. Other content programs that read the changed tables:)
+$ python3 tools/runtests.py --build build --only contract_move_blocks_content --only contract_moving_blocks_content --only test_motion_examples_input --only test_motion_examples_cleanup content
+passed 257 failed 0
+exit status 0

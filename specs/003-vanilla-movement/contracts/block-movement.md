@@ -19,7 +19,7 @@ Fixed before any task that consumes it (constitution 3.3). A change of shape ret
 | `BSH-STEP` | `BINARY-CHAR UNSIGNED` | 0 none, 1 slime step slow-down | new |
 | `BSH-FALL` | `BINARY-CHAR UNSIGNED` | landing rule: 0 default, 1 half distance (dyed bed, shelf mushroom), 2 multiplier 0.2 (hay, honey), 3 slime, 4 powder snow, 5 upward dripstone tip | new (replaces `FALL-ON-KEY`) |
 | `BSH-FLUID`, `BSH-LEVEL` | `BINARY-CHAR UNSIGNED` | 0 none, 1 water, 2 lava; amount and falling as `ST-LEVEL` | new in content |
-| `BSH-FLAGS` | `BINARY-SHORT UNSIGNED` | bits: suppresses bounce; suffocating; solid for fluid flow; resets a fall in the clip of 59 §12.3; fence, wall or fence gate (supporting block); erupting or continuous geyser; geyser-passable; has a block entity; unbreakable | new |
+| `BSH-FLAGS` | `BINARY-SHORT UNSIGNED` | bits: suppresses bounce; suffocating; solid for fluid flow; resets a fall in the clip of 59 §12.3; fence, wall or fence gate (supporting block); erupting or continuous geyser; geyser-passable; has a block entity; unbreakable; the block water or bubble_column (59 §8.3) | new |
 | `BSH-CTX` | `BINARY-CHAR UNSIGNED` | 0 static shape, 1 light block, 2 to 4 scaffolding (2 distance 0, 3 another distance without `bottom`, 4 another distance with `bottom`), 5 powder snow, 6 moving piston, 7 shulker box | values 0 to 4 exist (2 to 4 since the merge with main, read by `client/src/physics.cob`, `client/src/raycast.cob`, `core/src/ground-items.cob`); values 5 to 7 new (corrected 2026-12-01, research section 5.2) |
 | `BSH-PUSH` | `BINARY-CHAR UNSIGNED` | push reaction of the state (30 part 3 §5) | new in content (the core's block table holds it today) |
 

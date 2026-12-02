@@ -226,6 +226,10 @@
          IF FUNCTION NUMVAL(CT-BR-HARDNESS) < 0
              ADD BSH-FLAG-UNBREAKABLE TO WS-FLAGS
          END-IF
+*>       The blocks whose own speed factor counts whatever it is (59 section 8.3).
+         IF WS-BARE = "water" OR WS-BARE = "bubble_column"
+             ADD BSH-FLAG-WATER-BLOCK TO WS-FLAGS
+         END-IF
          PERFORM VARYING WS-IDX FROM 0 BY 1 UNTIL WS-IDX >= WS-STATES
              COMPUTE WS-S = WS-FIRST + WS-IDX + 1
              MOVE WS-BOUNCE TO BSH-BOUNCE(WS-S)

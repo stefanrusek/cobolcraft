@@ -1,0 +1,8 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_cleanup content
+FAIL cleanup 59 4.3 worked: (0.0025, 0.003, 0.0025) is unchanged (squares 1.25E-5; y is not below 0.003): y expected=30000000 observed=0
+passed 23 failed 1
+exit status 1
+(first run: 23 passed 1 failed: the literal 0.003 in the subtraction was a decimal, not the double; the thresholds are FLOAT-LONG fields now)
+$ python3 tools/runtests.py --build build --only test_motion_examples_cleanup content
+passed 24 failed 0
+exit status 0

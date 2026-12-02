@@ -1,38 +1,58 @@
 *> The collision step of the motion engine (specs/003-vanilla-movement/contracts/motion-engine.md section 3; docs/protocol/51
-*> sections 6 and 6.1, 53 section 5, 59 section 8). Moved from client/src/physics.cob and physics-bounce.cob with unchanged behaviour
-*> (plan "Execution mode", Foundational): every cell is read through the cell program of the world access (CTMWORLD.cpy) and
+*> sections 6 and 6.1, 53 section 5, 59 section 8). The collision programs were moved from client/src/physics.cob with unchanged behaviour
+*> (plan "Execution mode", Foundational); MOTION-MOVE has the order of 59 section 8.1. Every cell is read through the cell program of the world access (CTMWORLD.cpy) and
 *> BSH-COLL-AT (block-movement.cob) with the collision context MW-CONTEXT as the caller set it.
 *>   MOTION-MOVE USING motion state (CTMOTION.cpy), world access, requested vector (3 FLOAT-LONG: x, y, z), mover kind (BINARY-LONG,
-*>     MO-KIND-*): the vertical component first: the box moves as far as the collision shapes allow (MO-MOVE-Y the distance,
-*>     MO-VCOLL 1 when stopped short); a downward move stopped while not flying is a landing (MO-LANDED 1, MO-LAND-DISTANCE the fall
-*>     distance, MO-LAND-STATE the state of the cell 0.2 below the feet) and MO-VY becomes the bounce of that cell (MOTION-BOUNCE), any
-*>     other stopped vertical move sets MO-VY 0. Then the horizontal components in the axis order of 51 section 6.1 (MO-MOVE-X and
-*>     MO-MOVE-Z the distances, MO-HCOLL 1 when one was stopped short) and, when stopped on the ground, not flying and in no fluid,
-*>     the step-up (MOTION-STEP-UP), after which MO-HCOLL is 0 and the displacement is the stepped one. A component of exactly 0
-*>     is not moved. The edge rule is MOTION-BACKOFF, called by the caller before the move.
+*>     MO-KIND-*): the move step in the order of 59 section 8.1. Step 1: a spectator adds the movement to its position, all collision
+*>     flags clear. Step 3: a stuck multiplier of squared length above 1.0E-7 multiplies the request (not a piston's), is cleared and
+*>     sets the velocity to 0. Step 5: the collision of 51 section 6.1: the vertical component, then the horizontal ones in its axis
+*>     order and, when stopped on the ground, not flying and in no fluid, the step-up (MOTION-STEP-UP); MO-MOVE-X, -Y, -Z the collided
+*>     movement. Step 8: MO-HCOLL when requested and collided x or z differ by 9.999999747378752E-6 or more, MO-VCOLL when
+*>     requested and collided y differ, MO-ON-GROUND that with a requested y under 0 (also for a requested y of 0; not for a
+*>     replayed move), then the supporting block (MOTION-SUPPORT). Step 10: the landing output (MO-LANDED, MO-LAND-DISTANCE,
+*>     MO-LAND-STATE the state of the legacy cell) for a move stopped from below while not flying. Step 11: restitution (8.2) when
+*>     (requested y not 0 and MO-VCOLL) or MO-HCOLL: a collided horizontal axis gets speed 0, a vertical collision MOTION-BOUNCE.
+*>     Step 13: MO-VX and MO-VZ times the block speed factor (MOTION-SPEED-FACTOR) while not flying. The edge rule is
+*>     MOTION-BACKOFF, called by the caller before the move; the minor collision of 59 section 5.4 is not computed here (MO-MINOR 0).
+*>   MOTION-SUPPORT, MOTION-SUPPORT-FIND: the main supporting block (30 part 8 section 14.1.3). MOTION-ON-POS: the legacy cell and
+*>     the below-affecting cell. MOTION-CELL-STATE: the state of a cell. MOTION-SPEED-FACTOR: 59 section 8.3. MOTION-GRAVITY: the
+*>     effective gravity.
 *>   MOTION-AXIS, MOTION-HORIZONTAL, MOTION-STEP-UP, MOTION-COLLIDES, MOTION-COLLIDES-BOX, MOTION-CAN-FALL, MOTION-BACKOFF: the
 *>     programs PHYS-MOVE, PHYS-HORIZONTAL, PHYS-STEP-UP, PHYS-COLLIDES, PHYS-COLLIDES-BOX, PHYS-CAN-FALL and PHYS-BACKOFF of the client.
 *>   MOTION-CELL-SHAPE: the collision shape and the model offset of a cell (PHYS-CELL-SHAPE and PHYS-CELL-OFFSET of the client).
 *>   MOTION-POSE-BOX, MOTION-STAND-BOX, MOTION-EYE: the box and the eye height of a pose (docs/protocol/53 sections 1 and 2.1).
-*>   MOTION-BOUNCE, LV-RESTITUTE: the landing bounce (59 section 8.2; LV-RESTITUTE moved unchanged from core/src/fall-rules.cob).
+*>   MOTION-BOUNCE: the vertical restitution of 59 section 8.2. LV-RESTITUTE: moved unchanged from core/src/fall-rules.cob.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOTION-MOVE.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-AXIS                BINARY-LONG.
- 01 WS-BLOCKED             BINARY-LONG.
+ 01 WS-BY                  BINARY-LONG.
  01 WS-BX                  BINARY-LONG.
  01 WS-BZ                  BINARY-LONG.
+ 01 WS-HC                  BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-BELOW               BINARY-LONG.
+ 01 WS-WHICH               BINARY-LONG.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
  01 WS-MOVED               FLOAT-LONG.
  01 WS-DY                  FLOAT-LONG.
  01 WS-DX                  FLOAT-LONG.
  01 WS-DZ                  FLOAT-LONG.
- 01 WS-NEW-VY              FLOAT-LONG.
  01 WS-SX                  FLOAT-LONG.
  01 WS-SY                  FLOAT-LONG.
  01 WS-SZ                  FLOAT-LONG.
  01 WS-STEPPED             BINARY-LONG.
+ 01 WS-STUCK               FLOAT-LONG.
+ 01 WS-DIFF                FLOAT-LONG.
+ 01 WS-FACTOR              FLOAT-LONG.
+*> Requested and collided x or z that differ by less count as equal (59 section 8.1 step 8).
+ 01 WS-TOLERANCE           FLOAT-LONG VALUE 0.000009999999747378752.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
@@ -40,42 +60,52 @@
     05 L-V                 FLOAT-LONG OCCURS 3 TIMES.
  01 L-KIND                 BINARY-LONG.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD L-VECTOR L-KIND.
-     MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
+     MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-MINOR MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
      MOVE L-V(1) TO WS-DX
      MOVE L-V(2) TO WS-DY
      MOVE L-V(3) TO WS-DZ
+*>   Step 1: no-physics.
+     IF MO-SPECTATOR = 1
+         COMPUTE MO-X = MO-X + WS-DX
+         COMPUTE MO-Y = MO-Y + WS-DY
+         COMPUTE MO-Z = MO-Z + WS-DZ
+         MOVE WS-DX TO MO-MOVE-X
+         MOVE WS-DY TO MO-MOVE-Y
+         MOVE WS-DZ TO MO-MOVE-Z
+         GOBACK
+     END-IF
+*>   Step 3: the stuck multiplier.
+     COMPUTE WS-STUCK = MO-STUCK-X * MO-STUCK-X + MO-STUCK-Y * MO-STUCK-Y + MO-STUCK-Z * MO-STUCK-Z
+     IF WS-STUCK > 0.0000001 AND L-KIND NOT = MO-KIND-PISTON
+         COMPUTE WS-DX = WS-DX * MO-STUCK-X
+         COMPUTE WS-DY = WS-DY * MO-STUCK-Y
+         COMPUTE WS-DZ = WS-DZ * MO-STUCK-Z
+         MOVE 0 TO MO-STUCK-X MO-STUCK-Y MO-STUCK-Z MO-VX MO-VY MO-VZ
+     END-IF
+*>   Step 5: the collision with the step-up. A component of exactly 0 is not moved; an axis that was not stopped reports the requested
+*>   distance itself, a stopped axis and a stepped move the distance covered.
+     MOVE MO-X TO WS-SX
+     MOVE MO-Y TO WS-SY
+     MOVE MO-Z TO WS-SZ
+     MOVE 0 TO WS-BY WS-BX WS-BZ WS-STEPPED
      IF WS-DY NOT = 0
-         MOVE MO-Y TO WS-SY
          MOVE 2 TO WS-AXIS
-         CALL "MOTION-AXIS" USING MO-STATE MW-WORLD WS-AXIS WS-DY WS-BLOCKED
-         COMPUTE MO-MOVE-Y = MO-Y - WS-SY
-         MOVE WS-BLOCKED TO MO-VCOLL
-         IF WS-BLOCKED = 1
-             MOVE 0 TO WS-NEW-VY
-             IF WS-DY < 0 AND MO-FLYING = 0
-                 MOVE 1 TO MO-LANDED
-                 MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE
-                 MOVE MO-MOVE-Y TO WS-MOVED
-                 CALL "MOTION-BOUNCE" USING MO-STATE MW-WORLD WS-DY WS-MOVED WS-NEW-VY
-             END-IF
-             MOVE WS-NEW-VY TO MO-VY
+         CALL "MOTION-AXIS" USING MO-STATE MW-WORLD WS-AXIS WS-DY WS-BY
+         MOVE WS-DY TO MO-MOVE-Y
+         IF WS-BY = 1
+             COMPUTE MO-MOVE-Y = MO-Y - WS-SY
          END-IF
      END-IF
      IF WS-DX NOT = 0 OR WS-DZ NOT = 0
-         MOVE MO-X TO WS-SX
          MOVE MO-Y TO WS-SY
-         MOVE MO-Z TO WS-SZ
-         MOVE 0 TO WS-STEPPED
          CALL "MOTION-HORIZONTAL" USING MO-STATE MW-WORLD WS-DX WS-DZ WS-BX WS-BZ
-         COMPUTE MO-HCOLL = FUNCTION MAX(WS-BX, WS-BZ)
-         IF MO-HCOLL = 1 AND MO-ON-GROUND = 1 AND MO-FLYING = 0 AND MO-IN-WATER = 0 AND MO-IN-LAVA = 0
+         COMPUTE WS-HC = FUNCTION MAX(WS-BX, WS-BZ)
+         IF WS-HC = 1 AND MO-ON-GROUND = 1 AND MO-FLYING = 0 AND MO-IN-WATER = 0 AND MO-IN-LAVA = 0
              CALL "MOTION-STEP-UP" USING MO-STATE MW-WORLD WS-SX WS-SY WS-SZ WS-DX WS-DZ WS-STEPPED
              IF WS-STEPPED = 1
-                 MOVE 0 TO MO-HCOLL WS-BX WS-BZ
                  COMPUTE MO-MOVE-Y = MO-MOVE-Y + MO-Y - WS-SY
              END-IF
          END-IF
-*>       A stopped axis and a stepped move report the distance covered; an axis that was not stopped the requested distance itself.
          MOVE WS-DX TO MO-MOVE-X
          IF WS-BX = 1 OR WS-STEPPED = 1
              COMPUTE MO-MOVE-X = MO-X - WS-SX
@@ -84,6 +114,56 @@
          IF WS-BZ = 1 OR WS-STEPPED = 1
              COMPUTE MO-MOVE-Z = MO-Z - WS-SZ
          END-IF
+     END-IF
+*>   Step 8: the flags, on-ground and the supporting block.
+     MOVE 0 TO WS-CX WS-CZ
+     COMPUTE WS-DIFF = FUNCTION ABS(WS-DX - MO-MOVE-X) - WS-TOLERANCE
+     IF WS-DIFF >= 0
+         MOVE 1 TO WS-CX MO-HCOLL
+     END-IF
+     COMPUTE WS-DIFF = FUNCTION ABS(WS-DZ - MO-MOVE-Z) - WS-TOLERANCE
+     IF WS-DIFF >= 0
+         MOVE 1 TO WS-CZ MO-HCOLL
+     END-IF
+     COMPUTE WS-DIFF = WS-DY - MO-MOVE-Y
+     IF WS-DIFF NOT = 0
+         MOVE 1 TO MO-VCOLL
+     END-IF
+     MOVE 0 TO WS-BELOW
+     IF MO-VCOLL = 1 AND WS-DY < 0
+         MOVE 1 TO WS-BELOW
+     END-IF
+*>   A replayed move of the server keeps the ground flag of its packet.
+     IF L-KIND NOT = MO-KIND-REPLAYED
+         MOVE WS-BELOW TO MO-ON-GROUND
+         CALL "MOTION-SUPPORT" USING MO-STATE MW-WORLD
+     END-IF
+*>   Step 10: the landing output of the contract (the fall rules themselves are 59 section 12).
+     IF WS-BELOW = 1 AND MO-FLYING = 0
+         MOVE 1 TO MO-LANDED
+         MOVE MO-FALL-DISTANCE TO MO-LAND-DISTANCE
+         MOVE 1 TO WS-WHICH
+         CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-LX WS-LY WS-LZ
+         CALL "MOTION-CELL-STATE" USING MW-WORLD WS-LX WS-LY WS-LZ MO-LAND-STATE WS-LOADED
+     END-IF
+*>   Step 11: restitution (8.2); a player has no bounciness of its own, so a collided horizontal axis loses its speed.
+     IF (WS-DY NOT = 0 AND MO-VCOLL = 1) OR MO-HCOLL = 1
+         IF WS-CX = 1
+             MOVE 0 TO MO-VX
+         END-IF
+         IF WS-CZ = 1
+             MOVE 0 TO MO-VZ
+         END-IF
+         IF MO-VCOLL = 1
+             MOVE MO-MOVE-Y TO WS-MOVED
+             CALL "MOTION-BOUNCE" USING MO-STATE MW-WORLD WS-MOVED WS-BELOW
+         END-IF
+     END-IF
+*>   Step 13: the block speed factor (8.3).
+     IF MO-FLYING = 0
+         CALL "MOTION-SPEED-FACTOR" USING MO-STATE MW-WORLD WS-FACTOR
+         COMPUTE MO-VX = MO-VX * WS-FACTOR
+         COMPUTE MO-VZ = MO-VZ * WS-FACTOR
      END-IF
      GOBACK.
  END PROGRAM MOTION-MOVE.
@@ -607,11 +687,200 @@
  END PROGRAM MOTION-EYE.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. MOTION-BOUNCE.
-*> USING the motion state, the world access, v (FLOAT-LONG: the vertical speed of the move, before the collision), moved (FLOAT-LONG: the
-*> distance the move completed), vy out (FLOAT-LONG: the vertical speed after the landing, 0 without a bounce). The block is the one
-*> 0.2 below the feet; its state goes to MO-LAND-STATE and its restitution is BSH-BOUNCE (thousandths; 59 section 8.2). No bounce
-*> while shift is held or for a landing not faster than the gravity 0.08 (LV-RESTITUTE).
+ PROGRAM-ID. MOTION-CELL-STATE.
+*> USING the world access, block x, y, z, state out, loaded out (BINARY-LONG): the cell program's answer; state 0 and loaded 1 for a
+*> cell it does not set.
+ DATA DIVISION.
+ LINKAGE SECTION.
+ COPY CTMWORLD.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-STATE                BINARY-LONG.
+ 01 L-LOADED               BINARY-LONG.
+ PROCEDURE DIVISION USING MW-WORLD L-X L-Y L-Z L-STATE L-LOADED.
+     MOVE 0 TO L-STATE
+     MOVE 1 TO L-LOADED
+     CALL MW-CELL-PROGRAM USING MW-HANDLE L-X L-Y L-Z L-STATE L-LOADED
+     GOBACK.
+ END PROGRAM MOTION-CELL-STATE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SUPPORT-FIND.
+*> USING the motion state, the world access, x and z of a box centre (FLOAT-LONG), found out (1 or 0), cell x, y, z out (BINARY-LONG):
+*> the cell whose collision shape touches the strip under the pose box at that centre (its bottom face thickened downward by one
+*> millionth) and whose centre is nearest the entity's position; equal distances: the smaller position (y, then z, then x). The
+*> cells of the strip and the cells under them are looked at (a shape may be 1.5 high).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-SBOX.
+    05 WS-SB               FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-OFFS.
+    05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-X0                  BINARY-LONG.
+ 01 WS-X1                  BINARY-LONG.
+ 01 WS-Y0                  BINARY-LONG.
+ 01 WS-Y1                  BINARY-LONG.
+ 01 WS-Z0                  BINARY-LONG.
+ 01 WS-Z1                  BINARY-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-SHAPE               BINARY-LONG.
+ 01 WS-HIT                 BINARY-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-BEST                FLOAT-LONG.
+ 01 WS-DIFF                FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-PX                   FLOAT-LONG.
+ 01 L-PZ                   FLOAT-LONG.
+ 01 L-FOUND                BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-PX L-PZ L-FOUND L-X L-Y L-Z.
+     MOVE 0 TO L-FOUND
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     COMPUTE WS-B(1) = L-PX - WS-HALF
+     COMPUTE WS-B(2) = MO-Y - 0.000001
+     COMPUTE WS-B(3) = L-PZ - WS-HALF
+     COMPUTE WS-B(4) = L-PX + WS-HALF
+     MOVE MO-Y TO WS-B(5)
+     COMPUTE WS-B(6) = L-PZ + WS-HALF
+     COMPUTE WS-X0 = FUNCTION INTEGER(WS-B(1))
+     COMPUTE WS-X1 = FUNCTION INTEGER(WS-B(4))
+     COMPUTE WS-Y1 = FUNCTION INTEGER(WS-B(2))
+     COMPUTE WS-Y0 = WS-Y1 - 1
+     COMPUTE WS-Z0 = FUNCTION INTEGER(WS-B(3))
+     COMPUTE WS-Z1 = FUNCTION INTEGER(WS-B(6))
+     PERFORM VARYING WS-Y FROM WS-Y0 BY 1 UNTIL WS-Y > WS-Y1
+         PERFORM VARYING WS-Z FROM WS-Z0 BY 1 UNTIL WS-Z > WS-Z1
+             PERFORM VARYING WS-X FROM WS-X0 BY 1 UNTIL WS-X > WS-X1
+                 MOVE 0 TO WS-HIT
+                 CALL "MOTION-CELL-SHAPE" USING MW-WORLD WS-X WS-Y WS-Z WS-SHAPE WS-OFFS
+                 IF WS-SHAPE NOT = 0
+                     PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                         COMPUTE WS-SB(WS-A) = WS-B(WS-A) - WS-OFF(WS-A)
+                         COMPUTE WS-SB(WS-A + 3) = WS-B(WS-A + 3) - WS-OFF(WS-A)
+                     END-PERFORM
+                     CALL "BSH-OVERLAPS" USING WS-SHAPE WS-X WS-Y WS-Z WS-SBOX WS-HIT
+                 END-IF
+                 IF WS-HIT = 1
+                     COMPUTE WS-DIST = (WS-X + 0.5 - MO-X) ** 2 + (WS-Y + 0.5 - MO-Y) ** 2 + (WS-Z + 0.5 - MO-Z) ** 2
+                     COMPUTE WS-DIFF = WS-DIST - WS-BEST
+                     IF L-FOUND = 0 OR WS-DIFF < 0
+                         MOVE 1 TO L-FOUND
+                         MOVE WS-DIST TO WS-BEST
+                         MOVE WS-X TO L-X
+                         MOVE WS-Y TO L-Y
+                         MOVE WS-Z TO L-Z
+                     END-IF
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     GOBACK.
+ END PROGRAM MOTION-SUPPORT-FIND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SUPPORT.
+*> USING the motion state, the world access: the main supporting block after a move (30 part 8 section 14.1.3). On the ground: the
+*> cell MOTION-SUPPORT-FIND gives for the position; when it gives none and the no-block flag MO-SUPPORT-NONE was 0, the cell it gives
+*> for where the entity stood before the move (the position less MO-MOVE-X and MO-MOVE-Z); MO-SUPPORT-NONE is then 1 when the result
+*> is empty. Not on the ground: no supporting block and the flag 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-PX                  FLOAT-LONG.
+ 01 WS-PZ                  FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     IF MO-ON-GROUND = 0
+         MOVE 0 TO MO-SUPPORT MO-SUPPORT-NONE
+         GOBACK
+     END-IF
+     MOVE MO-X TO WS-PX
+     MOVE MO-Z TO WS-PZ
+     CALL "MOTION-SUPPORT-FIND" USING MO-STATE MW-WORLD WS-PX WS-PZ WS-FOUND WS-X WS-Y WS-Z
+     IF WS-FOUND = 0 AND MO-SUPPORT-NONE = 0
+         COMPUTE WS-PX = MO-X - MO-MOVE-X
+         COMPUTE WS-PZ = MO-Z - MO-MOVE-Z
+         CALL "MOTION-SUPPORT-FIND" USING MO-STATE MW-WORLD WS-PX WS-PZ WS-FOUND WS-X WS-Y WS-Z
+     END-IF
+     MOVE WS-FOUND TO MO-SUPPORT
+     COMPUTE MO-SUPPORT-NONE = 1 - WS-FOUND
+     IF WS-FOUND = 1
+         MOVE WS-X TO MO-SUPPORT-X
+         MOVE WS-Y TO MO-SUPPORT-Y
+         MOVE WS-Z TO MO-SUPPORT-Z
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-SUPPORT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-ON-POS.
+*> USING the motion state, the world access, which (BINARY-LONG: 0 the below-affecting cell, offset 0.500001, 44 part 1 section 4.4;
+*> 1 the legacy cell, offset 0.2, 30 part 8 section 14.1.3), cell x, y, z out (BINARY-LONG). With a supporting block: its column
+*> with y = floor(feet y - offset); for the legacy cell the supporting cell itself when its state is a fence, a wall or a fence
+*> gate (BSH-FLAG-FENCE). For the below-affecting cell that rule changes nothing: under a box resting on such a block (1.5 high) the
+*> floor is the block's own cell. Without a supporting block: the cell that holds (x, y - offset, z).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-OFFSET              FLOAT-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-WHICH                BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-WHICH L-X L-Y L-Z.
+     MOVE 0.500001 TO WS-OFFSET
+     IF L-WHICH = 1
+         MOVE 0.2 TO WS-OFFSET
+     END-IF
+     COMPUTE L-Y = FUNCTION INTEGER(MO-Y - WS-OFFSET)
+     IF MO-SUPPORT = 0
+         COMPUTE L-X = FUNCTION INTEGER(MO-X)
+         COMPUTE L-Z = FUNCTION INTEGER(MO-Z)
+         GOBACK
+     END-IF
+     MOVE MO-SUPPORT-X TO L-X
+     MOVE MO-SUPPORT-Z TO L-Z
+     IF L-WHICH = 1
+         CALL "MOTION-CELL-STATE" USING MW-WORLD MO-SUPPORT-X MO-SUPPORT-Y MO-SUPPORT-Z WS-STATE WS-LOADED
+         IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+             COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-FENCE
+             IF FUNCTION MOD(WS-Q, 2) = 1
+                 MOVE MO-SUPPORT-Y TO L-Y
+             END-IF
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-ON-POS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SPEED-FACTOR.
+*> USING the motion state, the world access, factor out (FLOAT-LONG): the block speed factor of 59 section 8.3: the factor of the
+*> block that holds the feet position (BSH-SPEED, thousandths, 0 for 1); when that block is not water or bubble_column
+*> (BSH-FLAG-WATER-BLOCK) and its factor is exactly 1, the factor of the below-affecting cell; then base + e x (1 - base) in single
+*> precision, e the movement efficiency attribute.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTBSHAPE.
@@ -620,24 +889,131 @@
  01 WS-Z                   BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
  01 WS-LOADED              BINARY-LONG.
- 01 WS-RESTITUTION         FLOAT-LONG.
+ 01 WS-WHICH               BINARY-LONG VALUE 0.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-THOUSANDTHS         BINARY-LONG.
+ 01 WS-WATER               BINARY-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-BASE                FLOAT-LONG.
+ 01 WS-E                   FLOAT-LONG.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
- 01 L-V                    FLOAT-LONG.
- 01 L-MOVED                FLOAT-LONG.
- 01 L-VY                   FLOAT-LONG.
- PROCEDURE DIVISION USING MO-STATE MW-WORLD L-V L-MOVED L-VY.
-     MOVE 0 TO L-VY WS-RESTITUTION WS-STATE
+ 01 L-FACTOR               FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-FACTOR.
      COMPUTE WS-X = FUNCTION INTEGER(MO-X)
-     COMPUTE WS-Y = FUNCTION INTEGER(MO-Y - 0.2)
+     COMPUTE WS-Y = FUNCTION INTEGER(MO-Y)
      COMPUTE WS-Z = FUNCTION INTEGER(MO-Z)
-     CALL MW-CELL-PROGRAM USING MW-HANDLE WS-X WS-Y WS-Z WS-STATE WS-LOADED
-     MOVE WS-STATE TO MO-LAND-STATE
-     IF BSH-READY = 1 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
-         COMPUTE WS-RESTITUTION = BSH-BOUNCE(WS-STATE + 1) / 1000
+     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+     MOVE 0 TO WS-THOUSANDTHS WS-WATER
+     IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+         MOVE BSH-SPEED(WS-STATE + 1) TO WS-THOUSANDTHS
+         COMPUTE WS-Q = BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-WATER-BLOCK
+         COMPUTE WS-WATER = FUNCTION MOD(WS-Q, 2)
      END-IF
-     CALL "LV-RESTITUTE" USING L-V L-MOVED WS-RESTITUTION MO-SHIFT L-VY
+     IF WS-THOUSANDTHS = 0 AND WS-WATER = 0
+         CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
+         CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+         IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+             MOVE BSH-SPEED(WS-STATE + 1) TO WS-THOUSANDTHS
+         END-IF
+     END-IF
+     MOVE 1 TO L-FACTOR
+     IF WS-THOUSANDTHS = 0
+         GOBACK
+     END-IF
+     COMPUTE WS-D = WS-THOUSANDTHS / 1000
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-BASE
+     MOVE MO-ATTR-EFFICIENCY TO WS-F
+     MOVE WS-F TO WS-E
+     COMPUTE WS-D = 1 - WS-BASE
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-D
+     COMPUTE WS-D = WS-E * WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-D
+     COMPUTE WS-D = WS-BASE + WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO L-FACTOR
+     GOBACK.
+ END PROGRAM MOTION-SPEED-FACTOR.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-GRAVITY.
+*> USING the motion state, gravity out (FLOAT-LONG): the effective gravity (59 section 7.2 step 6): the gravity attribute 0.08, or
+*> the smaller of it and 0.01 with Slow Falling while the stored MO-VY is not above 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-GRAVITY             FLOAT-LONG VALUE 0.08.
+ 01 WS-SLOW                FLOAT-LONG VALUE 0.01.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ 01 L-GRAVITY              FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE L-GRAVITY.
+     MOVE WS-GRAVITY TO L-GRAVITY
+     IF MO-SLOW-FALLING = 1 AND MO-VY <= 0
+         MOVE WS-SLOW TO L-GRAVITY
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-GRAVITY.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-BOUNCE.
+*> USING the motion state, the world access, the collided y movement (FLOAT-LONG), from below (BINARY-LONG, 1 when the requested y
+*> was under 0): the vertical restitution of 59 section 8.2 on the stored MO-VY. A player's own bounciness is 0, so a collision
+*> from above gives 0. From below e is 0 when shift is held, when -vy is not above the effective gravity or when the state of the
+*> legacy cell has BSH-FLAG-NO-BOUNCE, else that state's restitution (BSH-BOUNCE, thousandths). With e above 0: q = moved / vy,
+*> G = q x g, L = 1 + q x (the vertical drag 0.98f - 1), and vy = (G - vy) x L x e; else vy = 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-E                   FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-Q                   FLOAT-LONG.
+ 01 WS-GG                  FLOAT-LONG.
+ 01 WS-L                   FLOAT-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-DRAG                FLOAT-LONG.
+ 01 WS-WHICH               BINARY-LONG VALUE 1.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-MOVED                FLOAT-LONG.
+ 01 L-BELOW                BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-MOVED L-BELOW.
+     MOVE 0 TO WS-E
+     IF L-BELOW = 1 AND MO-SHIFT = 0
+         CALL "MOTION-GRAVITY" USING MO-STATE WS-G
+         COMPUTE WS-D = 0 - MO-VY - WS-G
+         IF WS-D > 0
+             CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
+             CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+             IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+                 IF FUNCTION MOD(BSH-FLAGS(WS-STATE + 1), 2) = 0
+                     COMPUTE WS-E = BSH-BOUNCE(WS-STATE + 1) / 1000
+                 END-IF
+             END-IF
+         END-IF
+     END-IF
+     IF WS-E > 0
+         MOVE 0.98 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-DRAG
+         COMPUTE WS-Q = L-MOVED / MO-VY
+         COMPUTE WS-GG = WS-Q * WS-G
+         COMPUTE WS-L = 1 + WS-Q * (WS-DRAG - 1)
+         COMPUTE MO-VY = (WS-GG - MO-VY) * WS-L * WS-E
+     ELSE
+         MOVE 0 TO MO-VY
+     END-IF
      GOBACK.
  END PROGRAM MOTION-BOUNCE.
 

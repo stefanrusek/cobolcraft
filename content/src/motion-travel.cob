@@ -296,3 +296,533 @@
      END-IF
      GOBACK.
  END PROGRAM MOTION-CELL-FLUID.
+
+*> The input of the motion engine (docs/protocol/59-player-movement-simulation.md section 3). Where 59 marks single precision the
+*> value goes through a FLOAT-SHORT field and back (research R1 of specs/003-vanilla-movement).
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-KEY-VECTOR.
+*> USING mx (+1 left only, -1 right only, else 0), mz (+1 forward only, -1 backward only, else 0), both BINARY-LONG, x and z out
+*> (FLOAT-LONG): the move vector of 59 section 3.1, normalised in single precision; (0, 0) when its length is under 1.0E-4.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-L                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ LINKAGE SECTION.
+ 01 L-MX                   BINARY-LONG.
+ 01 L-MZ                   BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ PROCEDURE DIVISION USING L-MX L-MZ L-X L-Z.
+     MOVE 0 TO L-X L-Z
+     COMPUTE WS-D = FUNCTION SQRT(L-MX * L-MX + L-MZ * L-MZ)
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-L
+     IF WS-L < 0.0001
+         GOBACK
+     END-IF
+     COMPUTE WS-D = L-MX / WS-L
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO L-X
+     COMPUTE WS-D = L-MZ / WS-L
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO L-Z
+     GOBACK.
+ END PROGRAM MOTION-KEY-VECTOR.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-MODIFY-INPUT.
+*> USING x and z of the move vector (FLOAT-LONG, changed in place), the multiplier of the item being used (FLOAT-LONG; 1 when no
+*> item is used), moving slowly (BINARY-LONG 1 or 0), the sneaking speed attribute (FLOAT-LONG): the modifiers of 59 section 3.2 in
+*> their order, every product in single precision: 0.98, the item's multiplier, the sneaking speed, the square correction. A zero
+*> vector passes unchanged. The result's x is the strafe impulse and its z the forward impulse.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-L                   FLOAT-LONG.
+ 01 WS-INV                 FLOAT-LONG.
+ 01 WS-UX                  FLOAT-LONG.
+ 01 WS-UZ                  FLOAT-LONG.
+ 01 WS-AX                  FLOAT-LONG.
+ 01 WS-AZ                  FLOAT-LONG.
+ 01 WS-R                   FLOAT-LONG.
+ 01 WS-DIST                FLOAT-LONG.
+ 01 WS-M                   FLOAT-LONG.
+ LINKAGE SECTION.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-ITEM                 FLOAT-LONG.
+ 01 L-SLOW                 BINARY-LONG.
+ 01 L-SNEAK                FLOAT-LONG.
+ PROCEDURE DIVISION USING L-X L-Z L-ITEM L-SLOW L-SNEAK.
+     IF L-X = 0 AND L-Z = 0
+         GOBACK
+     END-IF
+*>   1 to 3: the factors, each a single-precision product.
+     MOVE 0.98 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-K
+     CALL "MOTION-SCALE32" USING L-X L-Z WS-K
+     IF L-ITEM NOT = 1
+         MOVE L-ITEM TO WS-F
+         MOVE WS-F TO WS-K
+         CALL "MOTION-SCALE32" USING L-X L-Z WS-K
+     END-IF
+     IF L-SLOW = 1
+         MOVE L-SNEAK TO WS-F
+         MOVE WS-F TO WS-K
+         CALL "MOTION-SCALE32" USING L-X L-Z WS-K
+     END-IF
+*>   4: the square correction.
+     COMPUTE WS-D = L-X * L-X + L-Z * L-Z
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-D
+     COMPUTE WS-D = FUNCTION SQRT(WS-D)
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-L
+     IF WS-L <= 0
+         GOBACK
+     END-IF
+     COMPUTE WS-D = 1 / WS-L
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-INV
+     MOVE L-X TO WS-UX
+     MOVE L-Z TO WS-UZ
+     CALL "MOTION-SCALE32" USING WS-UX WS-UZ WS-INV
+     COMPUTE WS-AX = FUNCTION ABS(WS-UX)
+     COMPUTE WS-AZ = FUNCTION ABS(WS-UZ)
+     IF WS-AZ > WS-AX
+         COMPUTE WS-D = WS-AX / WS-AZ
+     ELSE
+         COMPUTE WS-D = WS-AZ / WS-AX
+     END-IF
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-R
+     COMPUTE WS-D = WS-R * WS-R
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-D
+     COMPUTE WS-D = 1 + WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-D
+     COMPUTE WS-D = FUNCTION SQRT(WS-D)
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-DIST
+     COMPUTE WS-D = WS-L * WS-DIST
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-M
+     IF WS-M > 1
+         MOVE 1 TO WS-M
+     END-IF
+     CALL "MOTION-SCALE32" USING WS-UX WS-UZ WS-M
+     MOVE WS-UX TO L-X
+     MOVE WS-UZ TO L-Z
+     GOBACK.
+ END PROGRAM MOTION-MODIFY-INPUT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SCALE32.
+*> USING x, z (FLOAT-LONG, changed in place), a factor (FLOAT-LONG holding a single-precision value): both multiplied by the factor in
+*> single precision.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ LINKAGE SECTION.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-K                    FLOAT-LONG.
+ PROCEDURE DIVISION USING L-X L-Z L-K.
+     COMPUTE WS-D = L-X * L-K
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO L-X
+     COMPUTE WS-D = L-Z * L-K
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO L-Z
+     GOBACK.
+ END PROGRAM MOTION-SCALE32.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-SINCOS.
+*> USING an angle in degrees (FLOAT-LONG), sine and cosine out (FLOAT-LONG): the table functions of docs/protocol/39-portals.md
+*> section 6.3 for the float angle f32(degrees x 0.017453292f) (59 conventions): a table of 65536 floats, entry i the float of
+*> sin(i / 10430.378350470453), built at the first call; sine is entry (long)(x * 10430.378350470453) & 65535 and cosine the entry
+*> of that product plus 16384.0, the conversion truncating toward zero and a negative index wrapping.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-READY               BINARY-LONG VALUE 0.
+ 01 WS-TABLE.
+    05 WS-SINE             FLOAT-SHORT OCCURS 65536 TIMES.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-DEG                 FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-RAD                 FLOAT-LONG.
+ 01 WS-LONG                BINARY-DOUBLE.
+ 01 WS-INDEX               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DEGREES              FLOAT-LONG.
+ 01 L-SIN                  FLOAT-LONG.
+ 01 L-COS                  FLOAT-LONG.
+ PROCEDURE DIVISION USING L-DEGREES L-SIN L-COS.
+     IF WS-READY = 0
+         PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 65535
+             COMPUTE WS-D = WS-I / 10430.378350470453
+             COMPUTE WS-D = FUNCTION SIN(WS-D)
+             MOVE WS-D TO WS-SINE(WS-I + 1)
+         END-PERFORM
+         MOVE 1 TO WS-READY
+     END-IF
+     MOVE L-DEGREES TO WS-F
+     MOVE WS-F TO WS-DEG
+     MOVE 0.017453292 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-K
+     COMPUTE WS-D = WS-DEG * WS-K
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-RAD
+     COMPUTE WS-LONG = FUNCTION INTEGER-PART(WS-RAD * 10430.378350470453)
+     COMPUTE WS-INDEX = FUNCTION MOD(WS-LONG, 65536)
+     MOVE WS-SINE(WS-INDEX + 1) TO L-SIN
+     COMPUTE WS-LONG = FUNCTION INTEGER-PART(WS-RAD * 10430.378350470453 + 16384.0)
+     COMPUTE WS-INDEX = FUNCTION MOD(WS-LONG, 65536)
+     MOVE WS-SINE(WS-INDEX + 1) TO L-COS
+     GOBACK.
+ END PROGRAM MOTION-SINCOS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-RELATIVE.
+*> USING the motion state, an acceleration (FLOAT-LONG holding a single-precision value): the input-to-velocity step of 59 section
+*> 3.3. The impulse (MO-STRAFE, 0, MO-FORWARD) adds nothing when its squared length is under 1.0E-7, is normalised when that is above
+*> 1, is multiplied by the acceleration and turned by the table sine and cosine of MO-YAW: (x c - z s, z c + x s) is added to MO-VX
+*> and MO-VZ. The pitch never enters.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-SQ                  FLOAT-LONG.
+ 01 WS-LEN                 FLOAT-LONG.
+ 01 WS-IX                  FLOAT-LONG.
+ 01 WS-IZ                  FLOAT-LONG.
+ 01 WS-SIN                 FLOAT-LONG.
+ 01 WS-COS                 FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ 01 L-ACCEL                FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE L-ACCEL.
+     COMPUTE WS-SQ = MO-STRAFE * MO-STRAFE + MO-FORWARD * MO-FORWARD
+     IF WS-SQ < 0.0000001
+         GOBACK
+     END-IF
+     MOVE MO-STRAFE TO WS-IX
+     MOVE MO-FORWARD TO WS-IZ
+*>   Float items compare with a relative tolerance (cobolcraft-cobol): "above 1" is judged on the difference.
+     IF WS-SQ - 1 > 0
+         COMPUTE WS-LEN = FUNCTION SQRT(WS-SQ)
+         COMPUTE WS-IX = WS-IX / WS-LEN
+         COMPUTE WS-IZ = WS-IZ / WS-LEN
+     END-IF
+     COMPUTE WS-IX = WS-IX * L-ACCEL
+     COMPUTE WS-IZ = WS-IZ * L-ACCEL
+     CALL "MOTION-SINCOS" USING MO-YAW WS-SIN WS-COS
+     COMPUTE MO-VX = MO-VX + WS-IX * WS-COS - WS-IZ * WS-SIN
+     COMPUTE MO-VZ = MO-VZ + WS-IZ * WS-COS + WS-IX * WS-SIN
+     GOBACK.
+ END PROGRAM MOTION-RELATIVE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-CLEANUP.
+*> USING the motion state, the world access (not read): the velocity clean-up of 59 section 4.3 for a player: MO-VX and MO-VZ both
+*> become 0 when vx^2 + vz^2 is under 9.0E-6, MO-VY becomes 0 when its size is under 0.003. Both comparisons are strict and are
+*> made on a difference (two float items compare with a relative tolerance).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+*> The thresholds as doubles: a decimal literal in the subtraction is not the double the documents compare with.
+ 01 WS-FLAT                FLOAT-LONG VALUE 0.000009.
+ 01 WS-UP                  FLOAT-LONG VALUE 0.003.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     COMPUTE WS-D = MO-VX * MO-VX + MO-VZ * MO-VZ - WS-FLAT
+     IF WS-D < 0
+         MOVE 0 TO MO-VX MO-VZ
+     END-IF
+     COMPUTE WS-D = FUNCTION ABS(MO-VY) - WS-UP
+     IF WS-D < 0
+         MOVE 0 TO MO-VY
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-CLEANUP.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-JUMP-FACTOR.
+*> USING the motion state, the world access, factor out (FLOAT-LONG holding a single-precision value): the block jump factor of 59
+*> section 8.4: the factor of the block that holds the feet position (BSH-JUMP, thousandths, 0 for 1); when exactly 1, that of the
+*> below-affecting cell (MOTION-ON-POS).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-WHICH               BINARY-LONG VALUE 0.
+ 01 WS-THOUSANDTHS         BINARY-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-FACTOR               FLOAT-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-FACTOR.
+     COMPUTE WS-X = FUNCTION INTEGER(MO-X)
+     COMPUTE WS-Y = FUNCTION INTEGER(MO-Y)
+     COMPUTE WS-Z = FUNCTION INTEGER(MO-Z)
+     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+     MOVE 0 TO WS-THOUSANDTHS
+     IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+         MOVE BSH-JUMP(WS-STATE + 1) TO WS-THOUSANDTHS
+     END-IF
+     IF WS-THOUSANDTHS = 0
+         CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
+         CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-LOADED
+         IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+             MOVE BSH-JUMP(WS-STATE + 1) TO WS-THOUSANDTHS
+         END-IF
+     END-IF
+     MOVE 1 TO L-FACTOR
+     IF WS-THOUSANDTHS NOT = 0
+         COMPUTE WS-D = WS-THOUSANDTHS / 1000
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO L-FACTOR
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-JUMP-FACTOR.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-GROUND-JUMP.
+*> USING the motion state, the world access: the ground jump of 59 section 6.2. The power is, in single precision, the jump
+*> strength (the attribute's default 0.42f) times the block jump factor, plus 0.1f x (amplifier + 1) with Jump Boost; a power of
+*> 1.0E-5 or less does nothing; else MO-VY becomes the greater of the power and itself, and a sprinting player gains
+*> (-sin(yaw) x 0.2, 0, cos(yaw) x 0.2) with the table sine and cosine.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-FACTOR              FLOAT-LONG.
+ 01 WS-STRENGTH            FLOAT-LONG.
+ 01 WS-TENTH               FLOAT-LONG.
+ 01 WS-POWER               FLOAT-LONG.
+ 01 WS-BOOST               FLOAT-LONG.
+ 01 WS-SIN                 FLOAT-LONG.
+ 01 WS-COS                 FLOAT-LONG.
+ 01 WS-PUSH                FLOAT-LONG VALUE 0.2.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     CALL "MOTION-JUMP-FACTOR" USING MO-STATE MW-WORLD WS-FACTOR
+     MOVE 0.42 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-STRENGTH
+     COMPUTE WS-D = WS-STRENGTH * WS-FACTOR
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-POWER
+     MOVE 0 TO WS-BOOST
+     IF MO-JUMP-BOOST >= 0
+         MOVE 0.1 TO WS-D
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-TENTH
+         COMPUTE WS-D = WS-TENTH * (MO-JUMP-BOOST + 1)
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-BOOST
+     END-IF
+     COMPUTE WS-D = WS-POWER + WS-BOOST
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-POWER
+     IF WS-POWER <= 0.00001
+         GOBACK
+     END-IF
+     COMPUTE WS-D = WS-POWER - MO-VY
+     IF WS-D > 0
+         MOVE WS-POWER TO MO-VY
+     END-IF
+     IF MO-SPRINTING = 1
+         CALL "MOTION-SINCOS" USING MO-YAW WS-SIN WS-COS
+         COMPUTE MO-VX = MO-VX - WS-SIN * WS-PUSH
+         COMPUTE MO-VZ = MO-VZ + WS-COS * WS-PUSH
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-GROUND-JUMP.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-JUMP.
+*> USING the motion state, the world access: step 22 of 59 section 2.2 (the ground jump delay MO-JUMP-DELAY counts down while above
+*> 0) and the jump decision of section 6.1. Jump not held (MO-JUMPING 0) or flying: the delay becomes 0, nothing else. Otherwise,
+*> with h the lava height in lava, else the water height, W = in water and h above 0, and the threshold 0.4, the first of:
+*> W and (off the ground or h above the threshold): swim up (MO-VY + 0.03999999910593033, section 6.3); in lava and (off the
+*> ground or h above the threshold): the same; (on the ground, or W with h not above the threshold) and the delay 0: the ground
+*> jump (MOTION-GROUND-JUMP), delay 10.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-H                   FLOAT-LONG.
+ 01 WS-W                   BINARY-LONG.
+ 01 WS-HIGH                BINARY-LONG.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-THRESHOLD           FLOAT-LONG VALUE 0.4.
+ 01 WS-SWIM                FLOAT-LONG VALUE 0.03999999910593033.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+     IF MO-JUMP-DELAY > 0
+         SUBTRACT 1 FROM MO-JUMP-DELAY
+     END-IF
+     IF MO-JUMPING = 0 OR MO-FLYING = 1
+         MOVE 0 TO MO-JUMP-DELAY
+         GOBACK
+     END-IF
+     MOVE MO-WATER-HEIGHT TO WS-H
+     IF MO-IN-LAVA = 1
+         MOVE MO-LAVA-HEIGHT TO WS-H
+     END-IF
+     MOVE 0 TO WS-W WS-HIGH
+     IF MO-IN-WATER = 1 AND WS-H > 0
+         MOVE 1 TO WS-W
+     END-IF
+     COMPUTE WS-D = WS-H - WS-THRESHOLD
+     IF WS-D > 0
+         MOVE 1 TO WS-HIGH
+     END-IF
+     EVALUATE TRUE
+         WHEN (WS-W = 1 OR MO-IN-LAVA = 1) AND (MO-ON-GROUND = 0 OR WS-HIGH = 1)
+             COMPUTE MO-VY = MO-VY + WS-SWIM
+         WHEN (MO-ON-GROUND = 1 OR (WS-W = 1 AND WS-HIGH = 0)) AND MO-JUMP-DELAY = 0
+             CALL "MOTION-GROUND-JUMP" USING MO-STATE MW-WORLD
+             MOVE 10 TO MO-JUMP-DELAY
+     END-EVALUATE
+     GOBACK.
+ END PROGRAM MOTION-JUMP.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-TRAVEL.
+*> USING the motion state, the world access: travel (59 section 7), the air and ground branch of section 7.2 with the move inside.
+*> Step 1: the ground friction F: on the ground the friction of the below-affecting cell as the previous move left it (BSH-SLIP,
+*> thousandths, 0 for 0.6f), else 1. Step 2: the acceleration of section 4.1 (on the ground the speed MO-ATTR-SPEED, times
+*> 0.21600002f / F^3 when (double)F is above 0.6; in the air 0.02f, sprinting 0.025999999f) through MOTION-RELATIVE. Step 4:
+*> MOTION-MOVE with the velocity. Step 6: the working vertical value: with Levitation w + (0.05 x (amplifier + 1) - w) x 0.2,
+*> else w less the effective gravity (MOTION-GRAVITY), or, when the below-affecting cell taken before the move is not loaded,
+*> -0.1 above the world's minimum y and 0 at or under it. Step 7: the velocity becomes (vx x F x 0.91f, w x 0.98f, vz x F x 0.91f),
+*> the horizontal factor a single-precision product. The friction and drag modifier attributes have their defaults.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-D                   FLOAT-LONG.
+ 01 WS-F                   FLOAT-SHORT.
+ 01 WS-FRICTION            FLOAT-LONG.
+ 01 WS-ACCEL               FLOAT-LONG.
+ 01 WS-SPEED               FLOAT-LONG.
+ 01 WS-CUBE                FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
+ 01 WS-HDRAG               FLOAT-LONG.
+ 01 WS-VDRAG               FLOAT-LONG.
+ 01 WS-W                   FLOAT-LONG.
+ 01 WS-G                   FLOAT-LONG.
+ 01 WS-SIX-TENTHS          FLOAT-LONG VALUE 0.6.
+ 01 WS-WHICH               BINARY-LONG VALUE 0.
+ 01 WS-X                   BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-Z                   BINARY-LONG.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-BELOW-LOADED        BINARY-LONG.
+ 01 WS-VECTOR.
+    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-KIND                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+*>   Step 1.
+     CALL "MOTION-ON-POS" USING MO-STATE MW-WORLD WS-WHICH WS-X WS-Y WS-Z
+     CALL "MOTION-CELL-STATE" USING MW-WORLD WS-X WS-Y WS-Z WS-STATE WS-BELOW-LOADED
+     MOVE 1 TO WS-FRICTION
+     IF MO-ON-GROUND = 1
+         MOVE 0.6 TO WS-D
+         IF WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
+             IF BSH-SLIP(WS-STATE + 1) > 0
+                 COMPUTE WS-D = BSH-SLIP(WS-STATE + 1) / 1000
+             END-IF
+         END-IF
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-FRICTION
+     END-IF
+*>   Step 2.
+     IF MO-ON-GROUND = 1
+         MOVE MO-ATTR-SPEED TO WS-F
+         MOVE WS-F TO WS-SPEED
+         MOVE WS-SPEED TO WS-ACCEL
+         COMPUTE WS-D = WS-FRICTION - WS-SIX-TENTHS
+         IF WS-D > 0
+             COMPUTE WS-D = WS-FRICTION * WS-FRICTION
+             MOVE WS-D TO WS-F
+             MOVE WS-F TO WS-D
+             COMPUTE WS-D = WS-D * WS-FRICTION
+             MOVE WS-D TO WS-F
+             MOVE WS-F TO WS-CUBE
+             MOVE 0.21600002 TO WS-D
+             MOVE WS-D TO WS-F
+             MOVE WS-F TO WS-K
+             COMPUTE WS-D = WS-K / WS-CUBE
+             MOVE WS-D TO WS-F
+             MOVE WS-F TO WS-D
+             COMPUTE WS-D = WS-SPEED * WS-D
+             MOVE WS-D TO WS-F
+             MOVE WS-F TO WS-ACCEL
+         END-IF
+     ELSE
+         MOVE 0.02 TO WS-D
+         IF MO-SPRINTING = 1
+             MOVE 0.025999999 TO WS-D
+         END-IF
+         MOVE WS-D TO WS-F
+         MOVE WS-F TO WS-ACCEL
+     END-IF
+     CALL "MOTION-RELATIVE" USING MO-STATE WS-ACCEL
+*>   Step 4.
+     MOVE MO-VX TO WS-V(1)
+     MOVE MO-VY TO WS-V(2)
+     MOVE MO-VZ TO WS-V(3)
+     CALL "MOTION-MOVE" USING MO-STATE MW-WORLD WS-VECTOR WS-KIND
+*>   Step 6.
+     MOVE MO-VY TO WS-W
+     IF MO-LEVITATION >= 0
+         COMPUTE WS-W = WS-W + (0.05 * (MO-LEVITATION + 1) - WS-W) * 0.2
+     ELSE
+         IF WS-BELOW-LOADED = 0
+             MOVE 0 TO WS-W
+             IF MO-Y > MW-MIN-Y
+                 MOVE -0.1 TO WS-W
+             END-IF
+         ELSE
+             CALL "MOTION-GRAVITY" USING MO-STATE WS-G
+             COMPUTE WS-W = WS-W - WS-G
+         END-IF
+     END-IF
+*>   Step 7.
+     MOVE 0.91 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-K
+     COMPUTE WS-D = WS-FRICTION * WS-K
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-HDRAG
+     MOVE 0.98 TO WS-D
+     MOVE WS-D TO WS-F
+     MOVE WS-F TO WS-VDRAG
+     COMPUTE MO-VX = MO-VX * WS-HDRAG
+     COMPUTE MO-VY = WS-W * WS-VDRAG
+     COMPUTE MO-VZ = MO-VZ * WS-HDRAG
+     GOBACK.
+ END PROGRAM MOTION-TRAVEL.

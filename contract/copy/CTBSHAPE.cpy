@@ -31,7 +31,8 @@
 *>                  0 for a waterlogged or always wet state (a source) and without a fluid.
 *>   BSH-FLAGS      the sum of: 1 suppresses bounce, 2 suffocating, 4 solid for fluid flow, 8 resets a fall in the clip of
 *>                  59 section 12.3, 16 fence, wall or fence gate (supporting block), 32 erupting or continuous geyser,
-*>                  64 geyser-passable, 128 has a block entity, 256 unbreakable (destroy speed -1).
+*>                  64 geyser-passable, 128 has a block entity, 256 unbreakable (destroy speed -1), 512 the block water or
+*>                  bubble_column (its own speed factor counts, 59 section 8.3).
 *>   BSH-PUSH       the push reaction (30 part 3 section 5.4): 0 PUSH_PULL, 1 PUSH, 2 POPPED, 3 IMMOVEABLE.
 *>   BSH-SHAPE      shape id i at index i + 1: BSH-N boxes, each (x1, y1, z1, x2, y2, z2) in thousandths of a pixel (1/16 block,
 *>                  so 16000 is one block); shape id 0 is empty and 1 is the full cube. Equal shapes share an id.
@@ -50,6 +51,7 @@
  78 BSH-FLAG-GEYSER-PASS  VALUE 64.
  78 BSH-FLAG-ENTITY       VALUE 128.
  78 BSH-FLAG-UNBREAKABLE  VALUE 256.
+ 78 BSH-FLAG-WATER-BLOCK  VALUE 512.
  01 BSH-STORE EXTERNAL.
     05 BSH-READY          BINARY-LONG.
     05 BSH-COUNT          BINARY-LONG.
