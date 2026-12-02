@@ -298,6 +298,7 @@
  01 WS-RATE                BINARY-LONG.
  01 WS-SUPPORTED           BINARY-LONG.
  01 WS-CLIMBING            BINARY-LONG.
+ 01 WS-GROUND-FLAG         BINARY-LONG.
  LINKAGE SECTION.
  COPY PLAYPKT.
  01 L-ID                   BINARY-LONG.
@@ -344,6 +345,9 @@
          MOVE PL-X(WS-ROW) TO WS-OLD-X
          MOVE PL-Y(WS-ROW) TO WS-OLD-Y
          MOVE PL-Z(WS-ROW) TO WS-OLD-Z
+*>       The accepted packet is replayed on the server velocity (59 section 13.5; PLAYER-REPLAY below).
+         COMPUTE WS-GROUND-FLAG = FUNCTION MOD(PSB-FLAGS, 2)
+         CALL "PLAYER-REPLAY" USING WS-ROW PSB-X PSB-Y PSB-Z WS-GROUND-FLAG
          MOVE PSB-X TO PL-X(WS-ROW)
          MOVE PSB-Y TO PL-Y(WS-ROW)
          MOVE PSB-Z TO PL-Z(WS-ROW)
@@ -420,6 +424,52 @@
      CALL "PLAYER-FALL-STEP" USING WS-ROW WS-FALL WS-ON-GROUND
      GOBACK.
  END PROGRAM MOVE-PLAYER.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-REPLAY.
+*> USING player row, the accepted position x, y, z (FLOAT-LONG), the packet's ground flag (BINARY-LONG): the replay of an accepted
+*> Move Player position on the server velocity (59 section 13.5; contracts/motion-engine.md section 4), before the row takes
+*> the position. A packet that leaves the ground upward (the server's player on the ground, the flag 0, a rise) jumps the
+*> server's player (MOTION-JUMP with the jump held: the ground jump of 59 section 6.2 with the sprint boost). Then MOTION-MOVE
+*> from the last position by the packet's displacement as the mover kind "replayed": the collision response and the block speed
+*> factor change the velocity; the edge rule clamps the request (53 section 5.1). The motion record ends at the accepted position.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CTMWORLD.
+ 01 WS-D.
+    05 WS-DX               FLOAT-LONG.
+    05 WS-DY               FLOAT-LONG.
+    05 WS-DZ               FLOAT-LONG.
+ 01 WS-KIND                BINARY-LONG VALUE PM-KIND-REPLAYED.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-GROUND               BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-X L-Y L-Z L-GROUND.
+     MOVE PL-X(L-ROW) TO PM-X(L-ROW)
+     MOVE PL-Y(L-ROW) TO PM-Y(L-ROW)
+     MOVE PL-Z(L-ROW) TO PM-Z(L-ROW)
+     COMPUTE WS-DX = L-X - PL-X(L-ROW)
+     COMPUTE WS-DY = L-Y - PL-Y(L-ROW)
+     COMPUTE WS-DZ = L-Z - PL-Z(L-ROW)
+     CALL "PLAYER-MOTION-SYNC" USING L-ROW
+     CALL "PLAYER-MOTION-WORLD" USING PL-DIM(L-ROW) MW-WORLD
+     IF PM-ON-GROUND(L-ROW) = 1 AND L-GROUND = 0 AND WS-DY > 0
+         MOVE 1 TO PM-JUMPING(L-ROW)
+         MOVE 0 TO PM-JUMP-DELAY(L-ROW)
+         CALL "MOTION-JUMP" USING PM-ENTRY(L-ROW) MW-WORLD
+         MOVE 0 TO PM-JUMPING(L-ROW) PM-JUMP-DELAY(L-ROW)
+     END-IF
+     CALL "MOTION-MOVE" USING PM-ENTRY(L-ROW) MW-WORLD WS-D WS-KIND
+     MOVE L-X TO PM-X(L-ROW)
+     MOVE L-Y TO PM-Y(L-ROW)
+     MOVE L-Z TO PM-Z(L-ROW)
+     GOBACK.
+ END PROGRAM PLAYER-REPLAY.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOVE-ABILITIES.

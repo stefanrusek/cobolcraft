@@ -53,7 +53,7 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-SOUL-STEP.
-*> USING player row, force (BINARY-LONG): 59 section 11.4. The block is the one of the cell that holds (x, y - 0.500001, z), in
+*> USING player row, force (BINARY-LONG): 59 section 11.4. The block is the supporting block the server's moves keep (PM-SUPPORT of the motion record), in
 *> the tag soul_speed_blocks; flying is ability flight; riding is a vehicle of the player's entity. Inactive: the modifiers are
 *> added when not riding, not flying and on the block. Active: they stay while not riding, not flying and (on the block or not on
 *> the ground). PA-IN(row, 4) is the active level.
@@ -108,8 +108,10 @@
          END-IF
      END-IF
      MOVE 0 TO WS-ON-BLOCK
-     COMPUTE WS-CY = FUNCTION INTEGER(PL-Y(L-ROW) - 0.500001)
-     CALL "WORLD-GET-BLOCK" USING PL-DIM(L-ROW) WS-BX WS-CY WS-BZ WS-STATE
+     MOVE 0 TO WS-STATE
+     IF PM-SUPPORT(L-ROW) = 1
+         CALL "WORLD-GET-BLOCK" USING PL-DIM(L-ROW) PM-SUPPORT-X(L-ROW) PM-SUPPORT-Y(L-ROW) PM-SUPPORT-Z(L-ROW) WS-STATE
+     END-IF
      IF WS-STATE > 0 AND WS-STATE < CB-STATE-COUNT
          MOVE CB-S-BLOCK(WS-STATE + 1) TO WS-BLOCK
          CALL "CONTENT-TAG-HAS" USING WS-REGISTRY WS-TAG WS-BLOCK WS-ON-BLOCK

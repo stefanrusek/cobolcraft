@@ -116,3 +116,108 @@
      END-EVALUATE
      GOBACK.
  END PROGRAM PLAYER-MOTION-RECORD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MOTION-SYNC.
+*> USING player row: what the motion engine reads of the player beside its position and velocity, copied from the core's player
+*> row into the motion record: pose, ability flight, shift, sprint, facing, spectator, may-fly, no input, the server's fall mode
+*> and the effects Jump Boost (7), Levitation (24), Slow Falling (27) and Dolphin's Grace (29).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ 01 WS-EFFECT              BINARY-LONG.
+ 01 WS-LEVEL               BINARY-LONG.
+ 01 WS-LEFT                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     MOVE PL-POSE(L-ROW) TO PM-POSE(L-ROW)
+     MOVE PL-FLYING(L-ROW) TO PM-FLYING(L-ROW)
+     MOVE PL-SNEAKING(L-ROW) TO PM-SHIFT(L-ROW)
+     MOVE PL-SPRINTING(L-ROW) TO PM-SPRINTING(L-ROW)
+     MOVE PL-YAW(L-ROW) TO PM-YAW(L-ROW)
+     MOVE PL-PITCH(L-ROW) TO PM-PITCH(L-ROW)
+     MOVE 0 TO PM-SPECTATOR(L-ROW) PM-MAY-FLY(L-ROW)
+     IF PL-MODE(L-ROW) = 3
+         MOVE 1 TO PM-SPECTATOR(L-ROW)
+     END-IF
+     IF PL-MODE(L-ROW) = 1 OR PL-MODE(L-ROW) = 3
+         MOVE 1 TO PM-MAY-FLY(L-ROW)
+     END-IF
+     MOVE 0 TO PM-STRAFE(L-ROW) PM-FORWARD(L-ROW) PM-JUMPING(L-ROW)
+     MOVE 1 TO PM-FALL-MODE(L-ROW)
+     MOVE 7 TO WS-EFFECT
+     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     COMPUTE PM-JUMP-BOOST(L-ROW) = WS-LEVEL - 1
+     MOVE 24 TO WS-EFFECT
+     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     COMPUTE PM-LEVITATION(L-ROW) = WS-LEVEL - 1
+     MOVE 27 TO WS-EFFECT
+     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     COMPUTE PM-SLOW-FALLING(L-ROW) = FUNCTION MIN(WS-LEVEL, 1)
+     MOVE 29 TO WS-EFFECT
+     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
+     COMPUTE PM-DOLPHIN(L-ROW) = FUNCTION MIN(WS-LEVEL, 1)
+     GOBACK.
+ END PROGRAM PLAYER-MOTION-SYNC.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-OWN-TICK.
+*> USING player row: the player's own movement tick of the server (59 section 13.5; 30 part 8 section 14.1.1;
+*> contracts/motion-engine.md section 4): from the client's position, with zero input, MOTION-FLUIDS, MOTION-CLEANUP,
+*> MOTION-TRAVEL and MOTION-BLOCKS on the server velocity (PM-VX, PM-VY, PM-VZ), then the position is the client's again. The
+*> resets of 59 section 12.2 at the player's position run here, once a tick (the engine's, the core's own water test of the box
+*> and ability flight); the tick accumulates no fall distance (fall mode 1) and deals no landing. A rider has no tick of its own.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CTMWORLD.
+ 01 WS-WET                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     IF EN-VEHICLE(PL-ENTITY-ROW(L-ROW)) > 0
+         GOBACK
+     END-IF
+     MOVE PL-X(L-ROW) TO PM-X(L-ROW) PM-TICK-X(L-ROW)
+     MOVE PL-Y(L-ROW) TO PM-Y(L-ROW) PM-TICK-Y(L-ROW)
+     MOVE PL-Z(L-ROW) TO PM-Z(L-ROW) PM-TICK-Z(L-ROW)
+     CALL "PLAYER-MOTION-SYNC" USING L-ROW
+     CALL "PLAYER-MOTION-WORLD" USING PL-DIM(L-ROW) MW-WORLD
+     IF PL-FLYING(L-ROW) = 1
+         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
+     END-IF
+     CALL "MOTION-FLUIDS" USING PM-ENTRY(L-ROW) MW-WORLD
+*>   The core's own water test of the box (29a section 8.3 step 2; fluids of blocks the shape tables do not hold).
+     CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
+     IF WS-WET = 1 AND PM-IN-WATER(L-ROW) = 0
+         MOVE 1 TO PM-IN-WATER(L-ROW)
+         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
+     END-IF
+     CALL "MOTION-CLEANUP" USING PM-ENTRY(L-ROW) MW-WORLD
+     CALL "MOTION-TRAVEL" USING PM-ENTRY(L-ROW) MW-WORLD
+     CALL "MOTION-BLOCKS" USING PM-ENTRY(L-ROW) MW-WORLD
+     MOVE PL-X(L-ROW) TO PM-X(L-ROW)
+     MOVE PL-Y(L-ROW) TO PM-Y(L-ROW)
+     MOVE PL-Z(L-ROW) TO PM-Z(L-ROW)
+     MOVE 0 TO PM-LANDED(L-ROW)
+     GOBACK.
+ END PROGRAM PLAYER-OWN-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-OWN-TICK.
+*> Once per server tick, after the entity and block entity phases (59 section 13.5, the tick order): every player's own tick.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-ROW                 BINARY-LONG.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0
+             CALL "PLAYER-OWN-TICK" USING WS-ROW
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-OWN-TICK.

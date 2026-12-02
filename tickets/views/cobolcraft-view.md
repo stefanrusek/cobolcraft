@@ -97,6 +97,7 @@ project: CobolCraft
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 | [CC-0120](../CC-0120-stalagmite-damage-type-for-dripstone-landings.md) | Stalagmite damage type for a landing on an upward dripstone tip | feature | stefanrusek |  | --- |
+| [CC-0121](../CC-0121-server-geyser-launch-of-a-player.md) | The server's geyser launch of a player (MOTION-GEYSER in the block entity phase) | feature | stefanrusek |  | --- |
 
 ### ready
 

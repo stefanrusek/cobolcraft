@@ -17,6 +17,8 @@
 *>                     -EFFICIENCY of the motion record).
 *>   PA-SEEN-*         what the Soul Speed activation last saw (11.4): the block position, the feet slot's item and patch, the mode.
 *>   PA-TICKS          the tick count of the player's tracker pass (update interval 2, 18 section 9.2).
+*> The server velocity of a player is PM-VX, PM-VY, PM-VZ of its motion record (59 section 13.5).
+*>   PA-VEL-MARK       1 while the velocity was changed by an impact and not yet sent (59 section 13.5).
     05 PA-ENTRY OCCURS 64 TIMES.
        10 PA-IN                   BINARY-LONG OCCURS 7 TIMES.
        10 PA-SENT                 BINARY-LONG OCCURS 7 TIMES.
@@ -29,3 +31,4 @@
        10 PA-SEEN-VAR             BINARY-LONG.
        10 PA-SEEN-MODE            BINARY-LONG.
        10 PA-TICKS                BINARY-LONG.
+       10 PA-VEL-MARK             BINARY-LONG.

@@ -74,6 +74,8 @@
      MOVE 1 TO PL-FLYING(WS-ROW)
      MOVE 58.0 TO WS-Y
      PERFORM DO-MOVE
+*>   Ability flight zeroes the distance each tick (59 section 12.2): the reset is the player's own tick's (12.1).
+     CALL "PLAYER-OWN-TICK" USING WS-ROW
      PERFORM ADD-STATE
      MOVE 0 TO PL-FLYING(WS-ROW)
      MOVE 1 TO PL-MODE(WS-ROW)

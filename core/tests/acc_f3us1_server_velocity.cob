@@ -165,6 +165,7 @@
      PERFORM VARYING WS-CX FROM 19 BY 1 UNTIL WS-CX > 21
          PERFORM PLACE-AT
      END-PERFORM
+     MOVE 20.5 TO WS-FZ
      PERFORM REST-ALICE
 
 *>   59 section 13.5: "the collision response and block speed factor of the replayed packet moves".
@@ -230,6 +231,7 @@
      END-IF
      PERFORM ASSERT-N
      MOVE 0 TO PL-SNEAKING(WS-ROW)
+     MOVE 20.5 TO WS-FX WS-FZ
      PERFORM REST-ALICE
 
 *>   59 section 13.5: "a server-side ground jump (with the 0.2 sprint boost) when a position packet leaves the ground upward".
@@ -246,6 +248,10 @@
      COMPUTE TL-OBSERVED-N ROUNDED = PM-VZ(WS-ROW) * 10000000
      PERFORM ASSERT-N
      PERFORM REST-ALICE
+*>   A Move Player Pos Rot on the ground turns the player to yaw 0 (facing +z) first.
+     MOVE 31 TO WS-MOVE
+     PERFORM SEND-MOVE
+     MOVE 30 TO WS-MOVE
      MOVE 1 TO PL-SPRINTING(WS-ROW)
      MOVE 101.42 TO WS-FY
      MOVE 0 TO WS-FLAGS

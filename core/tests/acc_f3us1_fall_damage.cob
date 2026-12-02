@@ -43,6 +43,7 @@
  01 WS-HIT                 BINARY-LONG.
  01 WS-VY                  FLOAT-LONG VALUE 0.
  01 WS-TEXT                PIC X(4096).
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 0 TO CS-DEFAULT-MODE
@@ -209,12 +210,16 @@
      PERFORM FALL-START
      MOVE 106 TO WS-FY
      PERFORM SEND-MOVE
-     MOVE WS-VY TO PM-VY(WS-ROW)
+*>   The inside hooks and the honey slide run in the server's own movement tick (59 sections 12.1 and 13.5): one tick after each
+*>   packet that ends inside the cell, with the server velocity WS-VY.
      MOVE 101.5 TO WS-FY
      PERFORM SEND-MOVE
      MOVE WS-VY TO PM-VY(WS-ROW)
+     CALL "TEST-TICKS" USING WS-ONE
      MOVE 101.4 TO WS-FY
      PERFORM SEND-MOVE
+     MOVE WS-VY TO PM-VY(WS-ROW)
+     CALL "TEST-TICKS" USING WS-ONE
      MOVE 101 TO WS-FY
      MOVE 1 TO WS-FLAGS
      PERFORM SEND-MOVE

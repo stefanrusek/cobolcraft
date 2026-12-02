@@ -38,6 +38,7 @@
  01 WS-DUR                 BINARY-LONG VALUE 6000.
  01 WS-EFLAGS              BINARY-LONG VALUE 6.
  01 WS-TEXT                PIC X(4096).
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 0 TO CS-DEFAULT-MODE
@@ -105,9 +106,9 @@
      MOVE "acceptance US1-19 given Levitation when a packet moves the player down then the distance before it was 0" TO TL-CASE
      MOVE 0 TO WS-FLAGS
      MOVE 111 TO WS-FY
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      MOVE 108 TO WS-FY
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      MOVE 106 TO WS-FY
      PERFORM SEND-MOVE
      MOVE 2000 TO TL-EXPECTED-N
@@ -124,19 +125,25 @@
      MOVE 0 TO PL-HURT-COOLDOWN(WS-ROW)
      MOVE 0 TO WS-FLAGS
      MOVE 110 TO WS-FY
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      MOVE 111 TO WS-FY
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      MOVE 106 TO WS-FY
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      COMPUTE WS-FY = 101 + WS-LAST
-     PERFORM SEND-MOVE
+     PERFORM SEND-TICK
      MOVE 101 TO WS-FY
      MOVE 1 TO WS-FLAGS
      PERFORM SEND-MOVE
      COMPUTE TL-OBSERVED-N ROUNDED = 30 - PL-HEALTH(WS-ROW)
      PERFORM ASSERT-N
      CALL "TEST-DRAIN-HEALTH" USING WS-ALICE WS-TEXT.
+
+*> One Move Player packet and the server tick that follows it (a client sends one a tick): the resets of 59 section 12.2 at the
+*> player's position are the server's own movement tick's (59 section 12.1).
+ SEND-TICK.
+     PERFORM SEND-MOVE
+     CALL "TEST-TICKS" USING WS-ONE.
 
  SEND-MOVE.
      CALL "TEST-MOVE" USING WS-ALICE WS-MOVE WS-FX WS-FY WS-FZ WS-YAW WS-PITCH WS-FLAGS.

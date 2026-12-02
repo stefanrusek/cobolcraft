@@ -62,66 +62,10 @@
      MOVE L-GROUND TO PM-ON-GROUND(L-ROW)
      MOVE 1 TO PM-FALL-MODE(L-ROW)
      CALL "PLAYER-MOTION-WORLD" USING PL-DIM(L-ROW) MW-WORLD
-*>   59 section 12.2: ability flight.
-     IF PL-FLYING(L-ROW) = 1
-         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
-     END-IF
-*>   59 section 12.2: the climbable feet cell (7.3).
-     CALL "MOVE-CLIMBING" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-CLIMBING
-     IF WS-CLIMBING = 1
-         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
-     END-IF
-*>   59 section 12.2: the inside hook of the feet cell's block.
-     COMPUTE WS-BX = FUNCTION INTEGER(PL-X(L-ROW))
-     COMPUTE WS-BY = FUNCTION INTEGER(PL-Y(L-ROW))
-     COMPUTE WS-BZ = FUNCTION INTEGER(PL-Z(L-ROW))
-     CALL "WORLD-GET-BLOCK" USING PL-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-STATE
-     MOVE 0 TO WS-KIND
-     IF BSH-READY = 1 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
-         MOVE BSH-INSIDE(WS-STATE + 1) TO WS-KIND
-     END-IF
-     IF WS-KIND >= 1 AND WS-KIND <= 3
-         CALL "MOTION-CELL-HOOK" USING PM-ENTRY(L-ROW) MW-WORLD WS-BX WS-BY WS-BZ WS-STATE WS-PRECISE
-     END-IF
-*>   59 section 10.4: the honey slide, in each honey cell under a corner of the box at the feet's height.
-     CALL "MOVE-POSE-BOX" USING PL-POSE(L-ROW) WS-HALF WS-HEIGHT
-     PERFORM VARYING WS-CORNER FROM 0 BY 1 UNTIL WS-CORNER > 3
-         COMPUTE WS-CORNER-X = PL-X(L-ROW) - WS-HALF + 2 * WS-HALF * FUNCTION MOD(WS-CORNER, 2)
-         COMPUTE WS-CORNER-Z = PL-Z(L-ROW) - WS-HALF + 2 * WS-HALF * FUNCTION INTEGER(WS-CORNER / 2)
-         COMPUTE WS-BX = FUNCTION INTEGER(WS-CORNER-X)
-         COMPUTE WS-BZ = FUNCTION INTEGER(WS-CORNER-Z)
-         CALL "WORLD-GET-BLOCK" USING PL-DIM(L-ROW) WS-BX WS-BY WS-BZ WS-STATE
-         IF BSH-READY = 1 AND WS-STATE > 0 AND WS-STATE < BSH-MAX-STATES
-             IF BSH-INSIDE(WS-STATE + 1) = 4
-                 CALL "MOTION-CELL-HOOK" USING PM-ENTRY(L-ROW) MW-WORLD WS-BX WS-BY WS-BZ WS-STATE WS-PRECISE
-             END-IF
-         END-IF
-     END-PERFORM
-*>   The stuck multiplier of a hook belongs to the engine's move, which the server does not run here.
-     MOVE 0 TO PM-STUCK-X(L-ROW) PM-STUCK-Y(L-ROW) PM-STUCK-Z(L-ROW)
-*>   The fluid state of the position (59 section 12.2: touching water resets; MOTION-FALL repeats the update only out of water).
-     CALL "MOTION-FLUID-UPDATE" USING PM-ENTRY(L-ROW) MW-WORLD
-*>   The core's own water test of the box (29a section 8.3 step 2; fluids of blocks the shape tables do not hold).
-     CALL "FLUID-TOUCHES-WATER" USING PL-DIM(L-ROW) PL-X(L-ROW) PL-Y(L-ROW) PL-Z(L-ROW) WS-WET
-     IF WS-WET = 1 AND PM-IN-WATER(L-ROW) = 0
-         MOVE 1 TO PM-IN-WATER(L-ROW)
-         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
-     END-IF
-*>   59 section 12.2: under Slow Falling (27) or Levitation (24) the distance is 0 before every move.
-     MOVE 27 TO WS-EFFECT
-     CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
-     IF WS-LEVEL = 0
-         MOVE 24 TO WS-EFFECT
-         CALL "EFFECT-LEVEL" USING L-ROW WS-EFFECT WS-LEVEL WS-LEFT
-     END-IF
-     IF WS-LEVEL > 0
-         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
-     END-IF
+*>   The supporting block of the server's player follows the ground flag the packet set (30 part 8 section 14.1.3).
+     CALL "MOTION-SUPPORT" USING PM-ENTRY(L-ROW) MW-WORLD
+*>   The resets of 59 section 12.2 at the player's position belong to the player's own tick (PLAYER-OWN-TICK, player-motion.cob).
      CALL "MOTION-FALL" USING PM-ENTRY(L-ROW) MW-WORLD L-DY L-GROUND
-*>   Ability flight keeps the distance at 0 (59 section 12.2: each tick).
-     IF PL-FLYING(L-ROW) = 1
-         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
-     END-IF
 *>   59 section 11.4: a landing with a fall distance above 0 evaluates the Soul Speed activation again.
      IF PM-LANDED(L-ROW) = 1
          CALL "PLAYER-SOUL-STEP" USING L-ROW WS-SOUL-FORCE

@@ -13,7 +13,7 @@
 *>     MO-LAND-STATE the state of the legacy cell) for a move stopped from below while not flying. Step 11: restitution (8.2) when
 *>     (requested y not 0 and MO-VCOLL) or MO-HCOLL: a collided horizontal axis gets speed 0, a vertical collision MOTION-BOUNCE.
 *>     Step 13: MO-VX and MO-VZ times the block speed factor (MOTION-SPEED-FACTOR) while not flying. Step 4, the edge rule
-*>     (53 section 5.1): for the mover kind "own", with MO-SHIFT, not flying, a requested y of at most 0 and the Player above
+*>     (53 section 5.1): for the mover kinds "own" and "replayed" (the server's replay of Move Player is clamped too), with MO-SHIFT, not flying, a requested y of at most 0 and the Player above
 *>     ground (on the ground, or a fall distance below 0.6 and no fall of 0.6 less that distance straight down), MOTION-BACKOFF
 *>     reduces the requested x and z. Step 9: MO-MINOR, the minor horizontal collision of 59 section 5.4 from the collided
 *>     movement and the impulses MO-STRAFE and MO-FORWARD, 0 without a horizontal collision.
@@ -115,7 +115,7 @@
          MOVE 0 TO MO-STUCK-X MO-STUCK-Y MO-STUCK-Z MO-VX MO-VY MO-VZ
      END-IF
 *>   Step 4: the edge rule changes the requested movement only.
-     IF L-KIND = MO-KIND-OWN AND MO-SHIFT = 1 AND MO-FLYING = 0 AND WS-DY <= 0
+     IF (L-KIND = MO-KIND-OWN OR L-KIND = MO-KIND-REPLAYED) AND MO-SHIFT = 1 AND MO-FLYING = 0 AND WS-DY <= 0
          MOVE MO-ON-GROUND TO WS-ABOVE
          COMPUTE WS-REACH = WS-H - MO-FALL-DISTANCE
          IF WS-ABOVE = 0 AND WS-REACH > 0
