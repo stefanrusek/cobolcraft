@@ -1,0 +1,4 @@
+T286 red: python3 tools/runtests.py --build build core --only acc_f3us1_lift_server (fails to link: BLOCK-LIFT does not exist)
+  "_BLOCK__LIFT", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:

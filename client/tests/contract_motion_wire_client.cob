@@ -229,6 +229,20 @@
      MOVE 45 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = PL-YAW
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The lift's answer (59 section 13.6, the standing worked example): from (10.5, 63.9375, 20.5), yaw 0, the Accept
+*>   Teleportation carries the id and the raised position.
+     MOVE 10.5 TO PL-X
+     MOVE 63.9375 TO PL-Y
+     MOVE 20.5 TO PL-Z
+     MOVE 0 TO PL-YAW PL-PITCH
+     CALL "TEST-CLEAR-SENT" USING CLIENT-STATE WS-CONN
+     MOVE "contract/fixtures/wire/play-s2c-49-player-position-lift.hex" TO WS-PATH
+     CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
+     CALL "TEST-SENT" USING CLIENT-STATE WS-CONN WS-INDEX PB-BUFFER WS-FOUND
+     MOVE "contract motion wire client: the answer to the lift equals play-c2s-00-accept-teleportation-lift.hex" TO TL-CASE
+     MOVE "contract/fixtures/wire/play-c2s-00-accept-teleportation-lift.hex" TO WS-PATH
+     CALL "TEST-SAME-AS-FIXTURE" USING PB-BUFFER WS-PATH TESTLIB-ASSERT
+     MOVE "N" TO TL-MODE
      MOVE "contract/fixtures/wire/play-s2c-49-player-position-teleport.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      MOVE "contract motion wire client: Player Position re-sent: the position is the packet's (x 10.5)" TO TL-CASE

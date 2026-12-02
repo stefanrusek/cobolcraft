@@ -1,0 +1,7 @@
+T288 to T290 green, one unit: python3 tools/runtests.py --build build core --only acc_f3us1_lift_server
+passed 31 failed 0
+The 49 core programs around farmland, eyes of ender, CMD-MOVE-PLAYER and the movement check:
+passed 1162 failed 16
+Its 16 failing cases were in acc_us14_tools_wire (12) and acc_f2us12_end_travel (4): both used Use Item On while a teleport was unconfirmed, which does nothing since T236 (59 13.2; 05c). Rewritten, no case removed: the tests answer the pending teleport (acc_us14_tools_wire also sends the Status Only packet that puts the ground flag back). Rerun of the two:
+passed 37 failed 0
+T289: MOVE-PLAYER stores the known movement after FARM-LANDED, so the lift of a landing takes the previous packet's (59 13.6); FARM-PUSH-UP lifts the entities that are no players.

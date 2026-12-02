@@ -1,0 +1,1 @@
+T287: the lift case named for contract_motion_wire_core (the builder equal to play-s2c-49-player-position-lift.hex: change (0, 0.0625, 0), zero velocity and rotation, flags 0x1FF) is the case 'Player Position of the lift by a growing block equals its fixture' written with T229; it passes since T230. No case was added and no failing run exists for this task.

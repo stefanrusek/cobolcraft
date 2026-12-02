@@ -95,6 +95,10 @@
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-NONE                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-EYE-NAME            PIC X(16) VALUE "eye".
+ 01 WS-EYE-TRUE            PIC X(16) VALUE "true".
+ 01 WS-EYE-OLD             PIC X(16).
+ 01 WS-WITH-EYE            BINARY-LONG.
  LINKAGE SECTION.
  01 L-ID                   BINARY-LONG.
  01 L-STATE                BINARY-LONG.
@@ -115,6 +119,10 @@
      END-IF
      MOVE 1 TO L-HANDLED
      MOVE CN-PLAYER(L-ID) TO WS-ROW
+*>   The frame grows taller with the eye: the players whose box overlaps the added shape are lifted before the block is written
+*>   (29b part 2 section 9.5.3 row 4; 59 section 13.6).
+     CALL "SW-SET-PROP" USING L-STATE WS-EYE-NAME WS-EYE-TRUE WS-WITH-EYE WS-EYE-OLD
+     CALL "BLOCK-LIFT" USING PL-DIM(WS-ROW) L-X L-Y L-Z L-STATE WS-WITH-EYE
      CALL "PORTAL-EYE-PLACE" USING PL-DIM(WS-ROW) L-X L-Y L-Z WS-RESULT WS-CX WS-CY WS-CZ WS-DESTROYED
      MOVE PL-HELD(WS-ROW) TO WS-HELD
      CALL "INV-REMOVE" USING WS-ROW WS-HELD WS-ONE

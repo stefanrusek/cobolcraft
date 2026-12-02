@@ -428,6 +428,9 @@
  01 WS-SUPPORTED           BINARY-LONG.
  01 WS-CLIMBING            BINARY-LONG.
  01 WS-GROUND-FLAG         BINARY-LONG.
+ 01 WS-KNOWN-X             FLOAT-LONG.
+ 01 WS-KNOWN-Y             FLOAT-LONG.
+ 01 WS-KNOWN-Z             FLOAT-LONG.
  LINKAGE SECTION.
  COPY PLAYPKT.
  01 L-ID                   BINARY-LONG.
@@ -486,14 +489,14 @@
          MOVE PSB-Z TO PL-Z(WS-ROW)
          MOVE 1 TO WS-MOVED
      END-IF
-*>   The known movement (59 section 13.2): the displacement of this accepted packet, zero for one without a position change.
-     MOVE 0 TO PA-KNOWN-X(WS-ROW) PA-KNOWN-Y(WS-ROW) PA-KNOWN-Z(WS-ROW)
+*>   The known movement (59 section 13.2): the displacement of this accepted packet, zero for one without a position change. It
+*>   is stored after the landing's trampling below, whose lift takes the known movement of the previous packet (59 section 13.6).
+     MOVE 0 TO WS-KNOWN-X WS-KNOWN-Y WS-KNOWN-Z
      IF WS-MOVED = 1
-         COMPUTE PA-KNOWN-X(WS-ROW) = PL-X(WS-ROW) - WS-OLD-X
-         COMPUTE PA-KNOWN-Y(WS-ROW) = PL-Y(WS-ROW) - WS-OLD-Y
-         COMPUTE PA-KNOWN-Z(WS-ROW) = PL-Z(WS-ROW) - WS-OLD-Z
+         COMPUTE WS-KNOWN-X = PL-X(WS-ROW) - WS-OLD-X
+         COMPUTE WS-KNOWN-Y = PL-Y(WS-ROW) - WS-OLD-Y
+         COMPUTE WS-KNOWN-Z = PL-Z(WS-ROW) - WS-OLD-Z
      END-IF
-     MOVE 1 TO PA-MOVED(WS-ROW)
      IF L-PACKET-ID = 31 OR L-PACKET-ID = 32
          MOVE PSB-YAW TO PL-YAW(WS-ROW)
          MOVE PSB-PITCH TO PL-PITCH(WS-ROW)
@@ -529,6 +532,10 @@
 *>       A landing on farmland tramples it (29b part 2 section 9.3).
          CALL "FARM-LANDED" USING PL-ENTITY-ROW(WS-ROW)
      END-IF
+     MOVE WS-KNOWN-X TO PA-KNOWN-X(WS-ROW)
+     MOVE WS-KNOWN-Y TO PA-KNOWN-Y(WS-ROW)
+     MOVE WS-KNOWN-Z TO PA-KNOWN-Z(WS-ROW)
+     MOVE 1 TO PA-MOVED(WS-ROW)
 *>   Exhaustion of sprinting (0.1 per metre; walking costs nothing) and of a jump (17 section 4.9).
      CALL "POSE-UPDATE" USING WS-ROW
      IF WS-MOVED = 1 AND PL-FLYING(WS-ROW) = 0
