@@ -1,0 +1,8 @@
+$ python3 tools/runtests.py --build build --only acc_us3_movement --only test_physics* --only test_phys_eye --only test_view_bob_state client
+passed 110 failed 0
+exit status 0
+(rewritten to the documented values, docs/protocol/59 section 7.2 "Worked: start, stop, sprint on ordinary ground" and 53 section 15.2:
+acc_us3_movement (five ticks from rest and the stop: 1.0727511 blocks), test_physics_ice (the stop on a default block: 0.2558461 after the release),
+test_physics_shapes (slab and torch walks: 23 ticks and the release, x 5.3230; back over the slab edge, x -3.0731), test_view_bob_state (walkDist and the bob
+on the documented walk; the SMOOTH-STORE cases set the velocity). Each of them first stands two ticks. No case was removed.
+Binary flags inside STRING statements go through FUNCTION CHAR(flag + 49) in 9 test programs (the flags are BINARY-LONG since T103).)
