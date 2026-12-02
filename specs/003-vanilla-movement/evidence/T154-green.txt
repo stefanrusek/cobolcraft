@@ -1,0 +1,4 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_climb --only acc_f3us1_fluids client
+passed 68 failed 0
+exit status 0
+PHYS-TICK no longer clamps or lifts on a climbable; PHYS-CLIMBING stays (contract_movement_blocks_client calls it).

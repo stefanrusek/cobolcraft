@@ -608,8 +608,6 @@
 *>     server last got (Move Player or the accepted Player Position).
 *>     Fluids (29a section 8; client/src/physics-fluid.cob): the box touches water or lava, the eye is inside one, the fluid's
 *>     height above the feet (0 none), and the horizontal speed in blocks per tick kept while in a fluid.
-       10 PL-PUSH-X          FLOAT-LONG.    *> the current's push of this tick (29a section 8.3)
-       10 PL-PUSH-Z          FLOAT-LONG.
        10 PL-GLIDING         PIC 9.          *> elytra gliding (17 section 3.13; physics-glide.cob): PL-VX, PL-VY, PL-VZ then hold the glider's velocity in blocks per tick
        10 PL-JUMP            PIC 9.
        10 PL-FLY-TRIG        BINARY-LONG.    *> the flight-toggle counter in ticks (59 section 7.8, 13 section 1.4: 7 at the first jump press, counted down each tick)

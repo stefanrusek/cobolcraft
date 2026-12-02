@@ -7,19 +7,16 @@
 *>   - the position at the start of the tick is kept (step 1; PL-TICK-X, -Y, -Z);
 *>   - the push out of suffocating blocks (step 14; MOTION-PUSH-OUT), the sprint (steps 9, 15, 16; PHYS-SPRINT), the flight toggle (step 17; PHYS-FLY-TOGGLE), the flight vertical input
 *>     (steps 20, 21; MOTION-FLY-INPUT);
-*>   - the fluid update (step 5; PHYS-FLUID) and the swimming flag (step 6; 53 section 4);
+*>   - the fluid update (steps 5 and 7; MOTION-FLUIDS: the currents join the velocity) and the swimming flag (step 6; 53 section 4);
 *>   - an elytra glide (17 section 3.13; physics-glide.cob): Space pressed in the air with an elytra worn starts it (PHYS-GLIDE-START,
 *>     from PHYS-INPUT, survival-like players without mayfly only), and while PL-GLIDING PHYS-GLIDE replaces the rest of the tick;
-*>   - the keys (step 12; PHYS-KEYS, physics-input.cob);
+*>   - the keys (step 12; PHYS-KEYS, physics-input.cob); the sink in water (step 19; MOTION-SINK);
 *>   - the push of an Explode packet's knockback (PL-KB-X, PL-KB-Z) is added to the velocity and cleared;
-*>   - in a fluid and not flying, the fluid step PHYS-TICK-FLUID of this file (13 section 1.3, 18 section 3.2);
-*>   - otherwise the velocity clean-up (step 23; MOTION-CLEANUP), the input (step 24; PHYS-MOVE-INPUT), the jump decision (step 25;
-*>     MOTION-JUMP) and the travel with the move, the collision, the block speed factor, gravity and drag inside (step 27;
-*>     MOTION-TRAVEL, content/src/motion-travel.cob, motion-move.cob). The engine works on the motion state PL-MOTION
-*>     (CLSTATE.cpy) and sets the on-ground and collision flags;
-*>   - on a climbable block (ladder, vines, scaffolding: 13 section 1.3) the velocity is clamped before the travel: 0.15 sideways, no
-*>     faster than 0.15 down and not down at all while sneaking; blocked sideways or with Space held the vertical speed becomes 0.2
-*>     before the tick's gravity;
+*>   - the velocity clean-up (step 23; MOTION-CLEANUP), the input (step 24; PHYS-MOVE-INPUT), the jump decision (step 25;
+*>     MOTION-JUMP) and the travel (step 27; MOTION-TRAVEL, content/src/motion-travel.cob, motion-move.cob): the air, water and
+*>     lava branches, the climbing rules, the swimming steering and the ledge assist, with the move, the collision, the block
+*>     speed factor, gravity and drag inside. The engine works on the motion state PL-MOTION (CLSTATE.cpy) and sets the
+*>     on-ground and collision flags;
 *>   - landing (step 29; 13 section 1.4): a flying Player that comes down onto the ground stops flying (a spectator keeps flying) and
 *>     Player Abilities is sent;
 *>   - the position is clamped to +-2.9999999E7 on x and z (step 31);
@@ -68,15 +65,9 @@
  01 WS-MZ                  BINARY-LONG.
  01 WS-JUMP                BINARY-LONG.
  01 WS-SNEAK               BINARY-LONG.
- 01 WS-FLUID               BINARY-LONG.
  01 WS-WAS-GROUND          BINARY-LONG.
- 01 WS-CLIMB               BINARY-LONG.
  01 WS-CONN                BINARY-LONG VALUE 1.
  01 WS-LIMIT               FLOAT-LONG VALUE 29999999.
- 01 WS-CLIMB-SIDE          FLOAT-LONG VALUE 0.15.
- 01 WS-CLIMB-UP            FLOAT-LONG VALUE 0.2.
- 01 WS-GRAVITY             FLOAT-LONG VALUE 0.08.
- 01 WS-DRAG-Y              FLOAT-LONG VALUE 0.98.
  COPY CTMWORLD.
  LINKAGE SECTION.
  COPY CLSTATE.
@@ -86,7 +77,9 @@
      MOVE PL-Z TO PL-TICK-Z
 *>   "Under water" of this tick (59 section 2.2 step 3): the eyes of the fluid update before this one.
      MOVE PL-EYES-WATER TO PL-UNDER-WATER
-     CALL "PHYS-FLUID" USING CLIENT-STATE
+*>   The fluid update (steps 5 and 7): heights, eyes, the fall distance, the currents into the velocity.
+     CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+     CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
      CALL "PHYS-KEYS" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
 *>   The swimming flag (53 section 4): kept while sprinting in water, set when sprinting with the eyes under water; never while flying.
      IF PL-SWIMMING = 1
@@ -99,7 +92,6 @@
          END-IF
      END-IF
 *>   The push out of suffocating blocks (step 14; 59 section 4.4), not for a spectator.
-     CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
      IF PL-MODE NOT = 3
          CALL "MOTION-PUSH-OUT" USING PL-MOTION MW-WORLD
      END-IF
@@ -115,20 +107,12 @@
              GOBACK
          END-IF
      END-IF
-*>   The flight toggle (step 17), then the flight vertical input and the fall distance of a flying Player (steps 20 and 21).
+*>   The flight toggle (step 17), the sink in water (step 19), then the flight vertical input and the fall distance of a flying Player (steps 20 and 21).
      CALL "PHYS-FLY-TOGGLE" USING CLIENT-STATE WS-JUMP MW-WORLD
      MOVE WS-JUMP TO PL-JUMPING
      MOVE WS-SNEAK TO PL-SHIFT
+     CALL "MOTION-SINK" USING PL-MOTION
      CALL "MOTION-FLY-INPUT" USING PL-MOTION
-     MOVE 0 TO WS-FLUID
-     IF PL-FLYING = 0
-         IF PL-IN-WATER = 1
-             MOVE 1 TO WS-FLUID
-         END-IF
-         IF PL-IN-LAVA = 1
-             MOVE 2 TO WS-FLUID
-         END-IF
-     END-IF
 *>   The push of an Explode packet's knockback joins the velocity.
      COMPUTE PL-VX = PL-VX + PL-KB-X
      COMPUTE PL-VZ = PL-VZ + PL-KB-Z
@@ -137,31 +121,11 @@
 *>   The collision context of the tick (51 section 1.8.2): the entity bottom and the descending flag as they are when the move starts.
      MOVE PL-Y TO PL-CTX-Y
      MOVE WS-SNEAK TO PL-CTX-DESC
-     IF WS-FLUID > 0
-         CALL "PHYS-TICK-FLUID" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK WS-FLUID
-     ELSE
-         CALL "MOTION-CLEANUP" USING PL-MOTION MW-WORLD
-         CALL "PHYS-MOVE-INPUT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
-         CALL "MOTION-JUMP" USING PL-MOTION MW-WORLD
-*>       On a climbable block (13 section 1.3) the velocity is clamped.
-         MOVE 0 TO WS-CLIMB
-         IF PL-FLYING = 0
-             CALL "PHYS-CLIMBING" USING CLIENT-STATE WS-CLIMB
-         END-IF
-         IF WS-CLIMB > 0
-             COMPUTE PL-VX = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, PL-VX))
-             COMPUTE PL-VZ = FUNCTION MIN(WS-CLIMB-SIDE, FUNCTION MAX(0 - WS-CLIMB-SIDE, PL-VZ))
-             COMPUTE PL-VY = FUNCTION MAX(0 - WS-CLIMB-SIDE, PL-VY)
-             IF WS-SNEAK = 1 AND WS-CLIMB = 1
-                 COMPUTE PL-VY = FUNCTION MAX(0, PL-VY)
-             END-IF
-         END-IF
-         CALL "MOTION-TRAVEL" USING PL-MOTION MW-WORLD
-*>       Climbing: blocked sideways against the ladder, or Space held, the vertical speed becomes 0.2 before this tick's gravity (13 section 1.3).
-         IF WS-CLIMB > 0 AND (PL-HCOLL = 1 OR WS-JUMP = 1)
-             COMPUTE PL-VY = (WS-CLIMB-UP - WS-GRAVITY) * WS-DRAG-Y
-         END-IF
-     END-IF
+*>   Steps 23 to 27: the clean-up, the input, the jump decision and the travel (air, water, lava, climbing and flight inside).
+     CALL "MOTION-CLEANUP" USING PL-MOTION MW-WORLD
+     CALL "PHYS-MOVE-INPUT" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
+     CALL "MOTION-JUMP" USING PL-MOTION MW-WORLD
+     CALL "MOTION-TRAVEL" USING PL-MOTION MW-WORLD
 *>   Landing (13 section 1.4): a flying Player that comes down onto the ground stops flying (a spectator
 *>   keeps flying) and Player Abilities is sent.
      IF PL-FLYING = 1 AND WS-WAS-GROUND = 0 AND PL-ON-GROUND = 1 AND PL-MODE NOT = 3
@@ -175,185 +139,6 @@
      CALL "PHYS-FOV" USING CLIENT-STATE
      GOBACK.
  END PROGRAM PHYS-TICK.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PHYS-TICK-FLUID.
-*> USING CLIENT-STATE, mx, mz, jump, shift (the keys of the tick, PHYS-KEYS), fluid (1 water, 2 lava): the tick's movement of a
-*> player in a fluid who is not flying (13 section 1.3; 18 section 3.2). The input accelerates by 0.02 a tick (0.3 of it with the
-*> crouching flag) along the facing, with the current's push (PL-PUSH-X, PL-PUSH-Z); the speed is kept in PL-VX, PL-VY and PL-VZ.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-DRAG                FLOAT-LONG.
- 01 WS-DEPTH               FLOAT-LONG.
- 01 WS-RAISED              FLOAT-LONG.
- 01 WS-RX                  FLOAT-LONG.
- 01 WS-RZ                  FLOAT-LONG.
- 01 WS-SPEED               FLOAT-LONG.
- 01 WS-LENGTH              FLOAT-LONG.
- 01 WS-YAW                 FLOAT-LONG.
- 01 WS-HX                  FLOAT-LONG.
- 01 WS-HZ                  FLOAT-LONG.
- 01 WS-BLOCKED             BINARY-LONG.
- 01 WS-BX                  BINARY-LONG.
- 01 WS-HIT                 BINARY-LONG.
- 01 WS-BELOW               FLOAT-LONG.
- 01 WS-DY                  FLOAT-LONG.
- 01 WS-LOOK-Y              FLOAT-LONG.
- 01 WS-K                   FLOAT-LONG.
- 01 WS-ABOVE               BINARY-LONG.
- 01 WS-ZERO                FLOAT-LONG VALUE 0.
- 01 WS-ZERO2               FLOAT-LONG VALUE 0.
- 01 WS-REACH               FLOAT-LONG VALUE 0.6.
- 01 WS-FALL                BINARY-LONG.
- 01 WS-LANDED              BINARY-LONG.
- 01 WS-VECTOR.
-    05 WS-V                FLOAT-LONG OCCURS 3 TIMES.
- COPY CTMOTION.
- LINKAGE SECTION.
- COPY CLSTATE.
- 01 L-MX                   BINARY-LONG.
- 01 L-MZ                   BINARY-LONG.
- 01 L-JUMP                 BINARY-LONG.
- 01 L-SNEAK                BINARY-LONG.
- 01 L-FLUID                BINARY-LONG.
- PROCEDURE DIVISION USING CLIENT-STATE L-MX L-MZ L-JUMP L-SNEAK L-FLUID.
-     MOVE 0.02 TO WS-SPEED
-*>   Moving slowly (53 section 6.1: the crouching flag of the keys of the tick before) takes 0.3 of the speed.
-     IF PL-SNEAK-FLAG = 1
-         COMPUTE WS-SPEED = WS-SPEED * 0.3
-     END-IF
-     MOVE 0 TO WS-HX WS-HZ
-     COMPUTE WS-LENGTH = FUNCTION SQRT(L-MZ ** 2 + L-MX ** 2)
-     IF WS-LENGTH > 0
-         COMPUTE WS-YAW = PL-YAW * FUNCTION PI / 180
-         COMPUTE WS-HX = (0 - L-MZ * FUNCTION SIN(WS-YAW) + L-MX * FUNCTION COS(WS-YAW))
-             * WS-SPEED / WS-LENGTH
-         COMPUTE WS-HZ = (L-MZ * FUNCTION COS(WS-YAW) + L-MX * FUNCTION SIN(WS-YAW))
-             * WS-SPEED / WS-LENGTH
-     END-IF
-*>   Space adds 0.04 of vertical speed in a fluid deeper than 0.4 or off the ground (a jump from the ground in a shallower
-*>   one); sneaking in water takes 0.04 off (13 section 1.3).
-     COMPUTE PL-VX = PL-VX + PL-PUSH-X + WS-HX
-     COMPUTE PL-VZ = PL-VZ + PL-PUSH-Z + WS-HZ
-     MOVE PL-WATER-HEIGHT TO WS-DEPTH
-     IF L-FLUID = 2
-         MOVE PL-LAVA-HEIGHT TO WS-DEPTH
-     END-IF
-     IF L-JUMP = 1
-         IF WS-DEPTH > 0.4 OR PL-ON-GROUND = 0
-             COMPUTE PL-VY = PL-VY + 0.04
-         ELSE
-             MOVE 0.42 TO PL-VY
-         END-IF
-     END-IF
-     IF L-SNEAK = 1 AND L-FLUID = 1
-         COMPUTE PL-VY = PL-VY - 0.04
-     END-IF
-     MOVE PL-VX TO WS-HX
-     MOVE PL-VZ TO WS-HZ
-*>   Swimming steers the vertical speed toward the look direction (53 section 9.1): k 0.085 looking down past -0.2, else 0.06; skipped looking
-*>   up without Space when the point 0.9 above the feet is out of the water.
-     IF PL-SWIMMING = 1
-         COMPUTE WS-LOOK-Y = 0 - FUNCTION SIN(PL-PITCH * FUNCTION PI / 180)
-         MOVE 0.06 TO WS-K
-         IF WS-LOOK-Y < -0.2
-             MOVE 0.085 TO WS-K
-         END-IF
-         IF NOT (WS-LOOK-Y > 0 AND L-JUMP = 0 AND PL-WATER-HEIGHT < 0.9)
-             COMPUTE PL-VY = PL-VY + (WS-LOOK-Y - PL-VY) * WS-K
-         END-IF
-     END-IF
-     MOVE PL-VY TO WS-DY
-     MOVE 0 TO WS-V(1) WS-V(3)
-     MOVE PL-VY TO WS-V(2)
-     CALL "PHYS-WORLD-MOVE" USING CLIENT-STATE WS-VECTOR L-SNEAK MO-STATE
-*>   A downward move stopped by a floor: the speed becomes the bounce of the block (MOTION-BOUNCE, content/src/motion-move.cob) or 0.
-*>   That is a landing (docs/protocol/18 section 3): the tick reports the ground even when the horizontal move that follows takes
-*>   the box off the step it landed on.
-     MOVE 0 TO WS-LANDED
-     IF MO-VCOLL = 1
-         MOVE MO-LANDED TO WS-LANDED
-         MOVE MO-VY TO PL-VY
-     END-IF
-*>   Sneaking at an edge (53 section 5): not rising, above the ground (on it, or ground within 0.6 below).
-     IF L-SNEAK = 1 AND WS-DY <= 0
-         MOVE PL-ON-GROUND TO WS-ABOVE
-         IF WS-ABOVE = 0
-             CALL "PHYS-CAN-FALL" USING CLIENT-STATE WS-ZERO WS-ZERO2 WS-REACH WS-FALL
-             COMPUTE WS-ABOVE = 1 - WS-FALL
-         END-IF
-         IF WS-ABOVE = 1
-             CALL "PHYS-BACKOFF" USING CLIENT-STATE WS-HX WS-HZ
-         END-IF
-     END-IF
-*>   The horizontal move with the step-up (MOTION-MOVE). An axis was blocked when the collided displacement differs from the wanted one.
-     MOVE WS-HX TO WS-V(1)
-     MOVE 0 TO WS-V(2)
-     MOVE WS-HZ TO WS-V(3)
-     CALL "PHYS-WORLD-MOVE" USING CLIENT-STATE WS-VECTOR L-SNEAK MO-STATE
-     MOVE MO-HCOLL TO PL-HCOLL
-     MOVE 0 TO WS-BX WS-BLOCKED
-     IF MO-HCOLL = 1
-         IF FUNCTION ABS(MO-MOVE-X - WS-HX) > 0.000000001
-             MOVE 1 TO WS-BX
-         END-IF
-         IF FUNCTION ABS(MO-MOVE-Z - WS-HZ) > 0.000000001
-             MOVE 1 TO WS-BLOCKED
-         END-IF
-     END-IF
-     MOVE WS-HX TO PL-MOVE-X
-     MOVE WS-HZ TO PL-MOVE-Z
-*>   The fluid's drag (18 section 3.2): water 0.8 on every axis (0.9 horizontally while sprinting) then, falling, 0.005 off the
-*>   vertical speed; lava 0.5 (0.5, 0.8, 0.5 in lava not deeper than 0.4, then the falling adjustment) and 0.02 off the vertical
-*>   speed. A blocked horizontal axis stops; a horizontal collision with the box 0.6 higher free sets the vertical speed to 0.3.
-     IF WS-BX = 1
-         MOVE 0 TO PL-VX
-     END-IF
-     IF WS-BLOCKED = 1
-         MOVE 0 TO PL-VZ
-     END-IF
-     EVALUATE TRUE
-         WHEN L-FLUID = 1
-             MOVE 0.8 TO WS-DRAG
-             IF PL-SPRINTING = 1
-                 MOVE 0.9 TO WS-DRAG
-             END-IF
-             COMPUTE PL-VX = PL-VX * WS-DRAG
-             COMPUTE PL-VZ = PL-VZ * WS-DRAG
-             COMPUTE PL-VY = PL-VY * 0.8
-             IF PL-VY <= 0 AND PL-SPRINTING = 0
-                 COMPUTE PL-VY = PL-VY - 0.005
-             END-IF
-         WHEN PL-LAVA-HEIGHT > 0.4
-             COMPUTE PL-VX = PL-VX * 0.5
-             COMPUTE PL-VZ = PL-VZ * 0.5
-             COMPUTE PL-VY = PL-VY * 0.5 - 0.02
-         WHEN OTHER
-             COMPUTE PL-VX = PL-VX * 0.5
-             COMPUTE PL-VZ = PL-VZ * 0.5
-             COMPUTE PL-VY = PL-VY * 0.8
-             IF PL-VY <= 0
-                 COMPUTE PL-VY = PL-VY - 0.005
-             END-IF
-             COMPUTE PL-VY = PL-VY - 0.02
-     END-EVALUATE
-     IF PL-HCOLL = 1
-         COMPUTE WS-RAISED = PL-Y + 0.6
-         COMPUTE WS-RX = PL-X + PL-VX
-         COMPUTE WS-RZ = PL-Z + PL-VZ
-         CALL "PHYS-COLLIDES" USING CLIENT-STATE WS-RX WS-RAISED WS-RZ WS-HIT
-         IF WS-HIT = 0
-             MOVE 0.3 TO PL-VY
-         END-IF
-     END-IF
-     COMPUTE WS-BELOW = PL-Y - 0.001
-     CALL "PHYS-COLLIDES" USING CLIENT-STATE PL-X WS-BELOW PL-Z WS-HIT
-     MOVE WS-HIT TO PL-ON-GROUND
-     IF WS-LANDED = 1
-         MOVE 1 TO PL-ON-GROUND
-     END-IF
-     GOBACK.
- END PROGRAM PHYS-TICK-FLUID.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PHYS-FOV.
