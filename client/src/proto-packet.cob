@@ -65,6 +65,8 @@
  01 WS-ID                  BINARY-LONG.
  01 WS-RATE                FLOAT-SHORT VALUE 9.0.
  01 WS-FLOAT               FLOAT-SHORT.
+ 01 WS-YAW-F               FLOAT-SHORT.
+ 01 WS-PITCH-F             FLOAT-SHORT.
  01 WS-I                   BINARY-LONG.
  01 WS-COUNT               BINARY-LONG.
  01 WS-BIT                 BINARY-LONG.
@@ -204,8 +206,10 @@
              PERFORM 3 TIMES
                  CALL "PB-GET-DOUBLE" USING L-PACKET WS-DOUBLE
              END-PERFORM
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-YAW
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-PITCH
+             CALL "PB-GET-FLOAT" USING L-PACKET WS-YAW-F
+             CALL "PB-GET-FLOAT" USING L-PACKET WS-PITCH-F
+             MOVE WS-YAW-F TO PL-YAW
+             MOVE WS-PITCH-F TO PL-PITCH
              MOVE 1 TO PL-POSITIONED
 *>           A teleport is no walking: the view does not slide from the old place (smooth.cob).
              MOVE 0 TO PL-OSET
@@ -216,7 +220,7 @@
              MOVE PL-Z TO PL-SENT-Z
              MOVE PL-YAW TO PL-SENT-YAW
              MOVE PL-PITCH TO PL-SENT-PITCH
-             CALL "CLP-ACCEPT-TELEPORT" USING OUT-BUFFER WS-ID PL-X PL-Y PL-Z PL-YAW PL-PITCH
+             CALL "CLP-ACCEPT-TELEPORT" USING OUT-BUFFER WS-ID PL-X PL-Y PL-Z WS-YAW-F WS-PITCH-F
              CALL "NET-SEND" USING CLIENT-STATE L-CONN OUT-BUFFER
 *>           The first position after a finished chunk batch: the spawn area has arrived, so
 *>           Player Loaded now (05c 0x2C; CobolCraft's join sends the position after the initial
@@ -228,7 +232,8 @@
              END-IF
          WHEN WS-PHASE = PH-PLAY AND L-ID = 65
              CALL "PB-GET-BYTE" USING L-PACKET PL-ABILITIES
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-FLY-SPEED
+             CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT
+             MOVE WS-FLOAT TO PL-FLY-SPEED
              CALL "PB-GET-FLOAT" USING L-PACKET PL-WALK-SPEED
 *>           Flags: 0x02 flying (the server's word on it), 0x04 may fly.
              COMPUTE WS-BIT = PL-ABILITIES / 2

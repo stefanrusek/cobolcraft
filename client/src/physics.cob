@@ -77,6 +77,9 @@
 *> USING CLIENT-STATE: one client tick of the local player's movement.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+*> The horizontal velocity kept on slippery ground (the path the tick of 59 section 2.2 replaces).
+ 01 WS-SLIP-X              FLOAT-LONG VALUE 0.
+ 01 WS-SLIP-Z              FLOAT-LONG VALUE 0.
  COPY CLCONST.
  COPY CCSHIM.
  01 WS-KJ                  BINARY-LONG.
@@ -147,7 +150,7 @@
              MOVE 0 TO PL-SWIMMING
          END-IF
      ELSE
-         IF PL-SPRINTING = 1 AND PL-IN-WATER = 1 AND PL-EYE-WATER = 1 AND PL-FLYING = 0
+         IF PL-SPRINTING = 1 AND PL-IN-WATER = 1 AND PL-EYES-WATER = 1 AND PL-FLYING = 0
              MOVE 1 TO PL-SWIMMING
          END-IF
      END-IF
@@ -210,9 +213,9 @@
      IF WS-FLUID > 0
          COMPUTE PL-VX = PL-VX + PL-PUSH-X + WS-HX
          COMPUTE PL-VZ = PL-VZ + PL-PUSH-Z + WS-HZ
-         MOVE PL-WATER-H TO WS-DEPTH
+         MOVE PL-WATER-HEIGHT TO WS-DEPTH
          IF WS-FLUID = 2
-             MOVE PL-LAVA-H TO WS-DEPTH
+             MOVE PL-LAVA-HEIGHT TO WS-DEPTH
          END-IF
          IF WS-JUMP = 1
              IF WS-DEPTH > 0.4 OR PL-ON-GROUND = 0
@@ -261,7 +264,7 @@
          IF WS-LOOK-Y < -0.2
              MOVE 0.085 TO WS-K
          END-IF
-         IF NOT (WS-LOOK-Y > 0 AND WS-JUMP = 0 AND PL-WATER-H < 0.9)
+         IF NOT (WS-LOOK-Y > 0 AND WS-JUMP = 0 AND PL-WATER-HEIGHT < 0.9)
              COMPUTE PL-VY = PL-VY + (WS-LOOK-Y - PL-VY) * WS-K
          END-IF
      END-IF
@@ -287,7 +290,7 @@
 *>   (0.454 of the direct step) and the velocity is kept with a drag of F x 0.91 a tick (0.91 in the air, 0.546 on ordinary ground, where only
 *>   what was carried over from ice remains); on ordinary ground nothing is carried and the step is direct as before.
      IF PL-FLYING = 1 OR WS-FLUID > 0
-         MOVE 0 TO PL-SLIP-X PL-SLIP-Z
+         MOVE 0 TO WS-SLIP-X WS-SLIP-Z
      ELSE
          CALL "PHYS-FRICTION" USING CLIENT-STATE WS-FRICTION
          MOVE 0 TO WS-ICE-HX WS-ICE-HZ
@@ -297,15 +300,15 @@
              COMPUTE WS-ICE-HZ = WS-HZ * WS-ICE-SCALE
              MOVE 0 TO WS-HX WS-HZ
          END-IF
-         COMPUTE WS-HX = WS-HX + PL-SLIP-X + WS-ICE-HX
-         COMPUTE WS-HZ = WS-HZ + PL-SLIP-Z + WS-ICE-HZ
-         COMPUTE PL-SLIP-X = (PL-SLIP-X + WS-ICE-HX) * WS-FRICTION * 0.91
-         COMPUTE PL-SLIP-Z = (PL-SLIP-Z + WS-ICE-HZ) * WS-FRICTION * 0.91
-         IF FUNCTION ABS(PL-SLIP-X) < 0.003
-             MOVE 0 TO PL-SLIP-X
+         COMPUTE WS-HX = WS-HX + WS-SLIP-X + WS-ICE-HX
+         COMPUTE WS-HZ = WS-HZ + WS-SLIP-Z + WS-ICE-HZ
+         COMPUTE WS-SLIP-X = (WS-SLIP-X + WS-ICE-HX) * WS-FRICTION * 0.91
+         COMPUTE WS-SLIP-Z = (WS-SLIP-Z + WS-ICE-HZ) * WS-FRICTION * 0.91
+         IF FUNCTION ABS(WS-SLIP-X) < 0.003
+             MOVE 0 TO WS-SLIP-X
          END-IF
-         IF FUNCTION ABS(PL-SLIP-Z) < 0.003
-             MOVE 0 TO PL-SLIP-Z
+         IF FUNCTION ABS(WS-SLIP-Z) < 0.003
+             MOVE 0 TO WS-SLIP-Z
          END-IF
      END-IF
 *>   The push of an Explode packet's knockback adds to the horizontal move and decays by 0.546 a tick on the ground, 0.91 in the air.
@@ -341,7 +344,7 @@
      MOVE 0 TO WS-V(2)
      MOVE WS-HZ TO WS-V(3)
      CALL "PHYS-WORLD-MOVE" USING CLIENT-STATE WS-VECTOR WS-SNEAK MO-STATE
-     MOVE MO-HCOLL TO PL-COLLIDED
+     MOVE MO-HCOLL TO PL-HCOLL
      MOVE 0 TO WS-BX WS-BLOCKED
      IF MO-HCOLL = 1
          IF FUNCTION ABS(MO-MOVE-X - WS-HX) > 0.000000001
@@ -354,7 +357,7 @@
      MOVE WS-HX TO PL-MOVE-X
      MOVE WS-HZ TO PL-MOVE-Z
 *>   Climbing: blocked sideways against the ladder, or Space held, the vertical speed becomes 0.2 before this tick's gravity (13 section 1.3).
-     IF WS-CLIMB > 0 AND (PL-COLLIDED = 1 OR WS-JUMP = 1)
+     IF WS-CLIMB > 0 AND (PL-HCOLL = 1 OR WS-JUMP = 1)
          COMPUTE PL-VY = (0.2 - 0.08) * 0.98
      END-IF
 *>   The fluid's drag (18 section 3.2): water 0.8 on every axis (0.9 horizontally while sprinting) then, falling, 0.005 off the
@@ -379,7 +382,7 @@
                  IF PL-VY <= 0 AND PL-SPRINTING = 0
                      COMPUTE PL-VY = PL-VY - 0.005
                  END-IF
-             WHEN PL-LAVA-H > 0.4
+             WHEN PL-LAVA-HEIGHT > 0.4
                  COMPUTE PL-VX = PL-VX * 0.5
                  COMPUTE PL-VZ = PL-VZ * 0.5
                  COMPUTE PL-VY = PL-VY * 0.5 - 0.02
@@ -392,7 +395,7 @@
                  END-IF
                  COMPUTE PL-VY = PL-VY - 0.02
          END-EVALUATE
-         IF PL-COLLIDED = 1
+         IF PL-HCOLL = 1
              COMPUTE WS-RAISED = PL-Y + 0.6
              COMPUTE WS-RX = PL-X + PL-VX
              COMPUTE WS-RZ = PL-Z + PL-VZ

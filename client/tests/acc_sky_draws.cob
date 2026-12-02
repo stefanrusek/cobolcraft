@@ -219,7 +219,7 @@
      CALL "OPTIONS-SET" USING CLIENT-STATE WS-NAME WS-VALUE WS-LENGTH WS-OK
 
 *>   Under water the fog hides the sky: none drawn (the frame is built by itself: a step finds the eye's block again).
-     MOVE 1 TO PL-EYE-WATER
+     MOVE 1 TO PL-EYES-WATER
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE SPACES TO WS-TEXT
      CALL "TEST-SKY-DRAWS" USING CLIENT-STATE WS-TEXT
@@ -227,7 +227,7 @@
      MOVE "sun 0 moon 0 stars 0 clouds 0 pipes 0/0/0" TO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE 0 TO PL-EYE-WATER
+     MOVE 0 TO PL-EYES-WATER
 
 *>   A dimension without sky light (the Nether, the End, cobolcraft:subroutine): none of it, by day or by night.
      MOVE 0 TO PL-HAS-SKY

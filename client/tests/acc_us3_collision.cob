@@ -32,7 +32,7 @@
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TWENTY
      MOVE SPACES TO WS-TEXT
      CALL "TEST-POSITION" USING CLIENT-STATE WS-TEXT
-     STRING FUNCTION TRIM(WS-TEXT) " " PL-COLLIDED DELIMITED BY SIZE INTO WS-TEXT
+     STRING FUNCTION TRIM(WS-TEXT) " " PL-HCOLL DELIMITED BY SIZE INTO WS-TEXT
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      MOVE "acceptance US3-2 given a solid block ahead when the Player walks into it for 20 ticks "
          & "then they stop with their box against its face (z 3 - 0.35) and do not pass through"

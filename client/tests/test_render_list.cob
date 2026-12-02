@@ -325,7 +325,7 @@
 
 *>   The camera's eye in a fluid (12 section 3.3, fog colour): the clear colour is the water fog colour #050533 under water, the lava
 *>   fog colour #991900 in lava.
-     MOVE 1 TO PL-EYE-WATER
+     MOVE 1 TO PL-EYES-WATER
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list the eye under water clears to the water fog colour (#050533)" TO TL-CASE
      MOVE "T" TO TL-MODE
@@ -354,8 +354,8 @@
      MOVE "0.0666  0.1333  0.2666 1.00 -8.00 81.60 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO TB-FOG(1) TB-FOG-END(1)
-     MOVE 0 TO PL-EYE-WATER
-     MOVE 1 TO PL-EYE-LAVA
+     MOVE 0 TO PL-EYES-WATER
+     MOVE 1 TO PL-EYES-LAVA
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list the eye in lava clears to the lava fog colour (#991900)" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
@@ -372,7 +372,7 @@
      MOVE "render list the eye in lava has fog: the lava fog colour, strength 1, start 0.25, end 1" TO TL-CASE
      MOVE "0.6000  0.0980  0.0000 1.00 0.25 1.00 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE 0 TO PL-EYE-LAVA
+     MOVE 0 TO PL-EYES-LAVA
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list an eye in no fluid has no fog (strength 0)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
@@ -402,7 +402,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO PL-VIEW-DISTANCE
 *>   The Nether's own fog (DIMFX-ENV) in no fluid: the clear colour is the fog colour #330808, the fog from 10 to 96; a dimension without one leaves the sky.
-     MOVE 0 TO PL-EYE-LAVA PL-EYE-WATER
+     MOVE 0 TO PL-EYES-LAVA PL-EYES-WATER
      MOVE 1 TO DX-FOG-SET
      COMPUTE DX-FOG-R = 51 / 255
      COMPUTE DX-FOG-G = 8 / 255

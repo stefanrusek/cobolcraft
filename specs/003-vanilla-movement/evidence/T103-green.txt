@@ -1,0 +1,8 @@
+$ make -C client lib
+exit status 0
+$ python3 tools/runtests.py --build build --only contract_motion_engine_client --only acc_us14_elytra_flight --only test_glide_physics client
+FAIL contract motion engine client: a walking tick in the order of 59 2.2: z moves 0.0980000 expected=980000 observed=2000000
+FAIL contract motion engine client: a walking tick: the stored vz is 0.0535080 expected=535080 observed=0
+passed 49 failed 2
+exit status 1
+(the two failing cases are the tick order cases of T092, red until T105; the program links and its other cases pass; acc_us14_elytra_flight and test_glide_physics pass)
