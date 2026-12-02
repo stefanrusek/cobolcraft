@@ -236,6 +236,7 @@
      END-IF
      CALL "SHOT-INPUT" USING CLIENT-STATE
      CALL "STARTUP-COMMANDS" USING CLIENT-STATE
+     CALL "STARTUP-ATTACK" USING CLIENT-STATE
      CALL "SCREEN-INPUT" USING CLIENT-STATE
      CALL "DEBUG-OVERLAY-INPUT" USING CLIENT-STATE
      CALL "CAMERA-INPUT" USING CLIENT-STATE
@@ -292,6 +293,8 @@
          IF PL-LOADED = 1
              CALL "ANIMATE-TICK" USING CLIENT-STATE
          END-IF
+*>       The block particles of the explosions recorded since the last tick (42-7 section 3.2; CC-0102).
+         CALL "EXPLOSION-TICK" USING CLIENT-STATE
          CALL "PARTICLES-TICK" USING CLIENT-STATE
          CALL "PORTAL-BE-TICK" USING CLIENT-STATE
 *>       The portal process, and the End's flash clock (39 section 9, 38 section 11).

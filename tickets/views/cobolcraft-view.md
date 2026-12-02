@@ -89,6 +89,10 @@ project: CobolCraft
 | [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
+| [CC-0110](../CC-0110-an-end-crystal-explodes-from-any-damage.md) | An end crystal explodes from any damage | bug | stefanrusek |  | --- |
+| [CC-0111](../CC-0111-setblock-updates-the-neighbours.md) | The setblock command updates the neighbours | bug | stefanrusek |  | --- |
+| [CC-0112](../CC-0112-summon-tnt-takes-the-fuse-tag.md) | A summoned TNT takes the fuse of its tag | bug | stefanrusek |  | --- |
+| [CC-0113](../CC-0113-fire-lights-tnt.md) | Fire lights TNT | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -106,6 +110,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
 
 ### unverified
 

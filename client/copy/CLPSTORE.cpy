@@ -5,7 +5,7 @@
 *> PQ-SLOT. PQ-DATA holds the PCL record of CLPCL.cpy byte for byte (240 bytes; the field is 256 so a
 *> larger record would be caught by the size test of test_particles_live). PQ-CLASS is the provider
 *> class (1 heart, 2 crit, 3 poof and spit, 4 cloud and sneeze, 5 explosion, 6 sweep attack, 7 the smoke
-*> family, 8 the falling leaves), PQ-TYPE the registry id of the particle type (42-1 section 2). PQ-EXTRA holds the PCLX record of CLPCLX.cpy (84 bytes) of a
+*> family, 8 the falling leaves, 9 the explosion seed, which is in the engine's NO_RENDER group), PQ-TYPE the registry id of the particle type (42-1 section 2). PQ-EXTRA holds the PCLX record of CLPCLX.cpy (84 bytes) of a
 *> class that keeps one (the falling leaves). PQ-LAST is the slot the last PARTICLE-SPAWN call filled, 0 when it made nothing. Two clients in one process share this store (the process owns one view of the world).
  78 PQ-MAX                  VALUE 2048.
  01 PQ-STORE EXTERNAL.
@@ -17,4 +17,24 @@
        10 PQ-TYPE           BINARY-LONG.
        10 PQ-DATA           PIC X(256).
        10 PQ-EXTRA          PIC X(96).
+*> The client explosion tracker (42-particles-7 section 3.2; CC-0102; client/src/particles-explode.cob): the explosions of the Explode packets read since the
+*> last client tick whose block particle list is not empty: centre, radius, block count and the weighted list (type, scaling, speed, weight; PX-WEIGHT their
+*> sum). The bounds are this implementation's: 64 explosions between two ticks, the first 8 entries of a list; the options of an entry's particle are not kept.
+ 78 PX-MAX                  VALUE 64.
+ 78 PX-MAX-ENTRIES          VALUE 8.
+ 01 PX-STORE EXTERNAL.
+    05 PX-COUNT             BINARY-LONG.
+    05 PX-ROW               OCCURS 64 TIMES.
+       10 PX-X              FLOAT-LONG.
+       10 PX-Y              FLOAT-LONG.
+       10 PX-Z              FLOAT-LONG.
+       10 PX-RADIUS         FLOAT-LONG.
+       10 PX-BLOCKS         BINARY-LONG.
+       10 PX-ENTRIES        BINARY-LONG.
+       10 PX-WEIGHT         BINARY-LONG.
+       10 PX-ENTRY          OCCURS 8 TIMES.
+          15 PX-E-TYPE      BINARY-LONG.
+          15 PX-E-SCALING   FLOAT-LONG.
+          15 PX-E-SPEED     FLOAT-LONG.
+          15 PX-E-WEIGHT    BINARY-LONG.
  COPY CLENG REPLACING ==01 ENGINE.== BY ==01 ENGINE EXTERNAL.==.
