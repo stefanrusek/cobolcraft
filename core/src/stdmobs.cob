@@ -1714,6 +1714,8 @@
          WHEN OTHER
 *>           The goal selector evaluates on the ticks where (tickCount + id) mod 2 = 0 (18 section 2.7), with the roll nextInt(60) of the stroll goal (interval 120);
 *>           the iron golem's stroll (GolemRandomStrollInVillage, interval 240, 44 part 3 section 6) rolls nextInt(120): outside a village it falls back to a random spot.
+*>           No other goal holds the mob: its look goals may run (MOB-HEAD-TICK, core/src/mob-look.cob).
+             MOVE 1 TO EN-AI-FREE(WS-ROW)
              COMPUTE WS-Q = CW-TICKS + EN-ID(WS-ROW)
              COMPUTE WS-EVAL = FUNCTION MOD(WS-Q, 2)
              MOVE SM-STROLL-ROLL TO WS-STROLL-ROLL
