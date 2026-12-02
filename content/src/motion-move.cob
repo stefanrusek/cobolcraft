@@ -1,7 +1,7 @@
 *> The collision step of the motion engine (specs/003-vanilla-movement/contracts/motion-engine.md section 3; docs/protocol/51
 *> sections 6 and 6.1, 53 section 5, 59 section 8). The collision programs were moved from client/src/physics.cob with unchanged behaviour
 *> (plan "Execution mode", Foundational); MOTION-MOVE has the order of 59 section 8.1. Every cell is read through the cell program of the world access (CTMWORLD.cpy) and
-*> BSH-COLL-AT (block-movement.cob) with the collision context MW-CONTEXT as the caller set it.
+*> BSH-COLL-AT (block-movement.cob) with the collision context MW-CONTEXT, which MOTION-MOVE fills from the motion state before it queries (the feet y, the fall distance, shift as descending, the leather boots; 59 section 10.6); the no-clip direction stays the caller's.
 *>   MOTION-MOVE USING motion state (CTMOTION.cpy), world access, requested vector (3 FLOAT-LONG: x, y, z), mover kind (BINARY-LONG,
 *>     MO-KIND-*): the move step in the order of 59 section 8.1. Step 1: a spectator adds the movement to its position, all collision
 *>     flags clear. Step 3: a stuck multiplier of squared length above 1.0E-7 multiplies the request (not a piston's), is cleared and
@@ -81,6 +81,10 @@
     05 L-V                 FLOAT-LONG OCCURS 3 TIMES.
  01 L-KIND                 BINARY-LONG.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD L-VECTOR L-KIND.
+     MOVE MO-Y TO MWC-FEET-Y
+     MOVE MO-FALL-DISTANCE TO MWC-FALL-DISTANCE
+     MOVE MO-SHIFT TO MWC-DESCENDING
+     MOVE MO-SNOW-BOOTS TO MWC-SNOW-WALKER
      MOVE 0 TO MO-MOVE-X MO-MOVE-Y MO-MOVE-Z MO-HCOLL MO-VCOLL MO-MINOR MO-LANDED MO-LAND-DISTANCE MO-LAND-STATE
      MOVE L-V(1) TO WS-DX
      MOVE L-V(2) TO WS-DY
