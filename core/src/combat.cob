@@ -644,36 +644,6 @@
  END PROGRAM HEALTH-HURT.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. COMBAT-MOTION-SEND.
-*> USING player row, vx, vy, vz (thousandths of a block per tick): Set Entity Motion 0x67 to the player.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CORESTATE.
- COPY PROTO.
- 01 WS-CAPACITY            BINARY-LONG VALUE 64.
- 01 WS-PACKET-ID           BINARY-LONG VALUE 103.
- 01 WS-X                   FLOAT-LONG.
- 01 WS-Y                   FLOAT-LONG.
- 01 WS-Z                   FLOAT-LONG.
- LINKAGE SECTION.
- 01 L-ROW                  BINARY-LONG.
- 01 L-VX                   BINARY-LONG.
- 01 L-VY                   BINARY-LONG.
- 01 L-VZ                   BINARY-LONG.
- PROCEDURE DIVISION USING L-ROW L-VX L-VY L-VZ.
-     COMPUTE WS-X = L-VX / 1000
-     COMPUTE WS-Y = L-VY / 1000
-     COMPUTE WS-Z = L-VZ / 1000
-     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
-     CALL "PB-PUT-VARINT" USING PB-BUFFER PL-ENTITY-ID(L-ROW)
-     CALL "PB-PUT-LPVEC3" USING PB-BUFFER WS-X WS-Y WS-Z
-     CALL "CORE-SEND" USING PL-CONN(L-ROW) PB-BUFFER
-     CALL "PB-FREE" USING PB-BUFFER
-     GOBACK.
- END PROGRAM COMBAT-MOTION-SEND.
-
- IDENTIFICATION DIVISION.
  PROGRAM-ID. COMBAT-KNOCKBACK-HIT.
 *> USING victim player row, attacker player row, extra knockback K (thousandths, 0 none), fresh (1 a full hit, 0 a hit that only added the difference inside
 *> the hurt window): the knockback of a player's attack on a player (17 section 4.6; 59 section 13.5 table rows 1 and 2), on the victim's server velocity
@@ -727,57 +697,24 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. COMBAT-POINT-KNOCKBACK.
-*> USING victim player row, source x, source z (FLOAT-LONG): the default knockback of a fresh hit by a damage source with a position and no attacker player (17 section 4.6 and 4.2 step 9): 0.4 away from
-*> the point (the direction is the point minus the victim), the velocity before taken as 0 (the core keeps no player velocity); a victim exactly on the point gets a random direction (the vector
-*> (nextDouble - nextDouble) x 0.01 each until it is long enough). The victim is sent the resulting Set Entity Motion.
+*> USING victim player row, source x, source z (FLOAT-LONG): the default knockback of a fresh hit by a damage source with a position and no attacker player (17 section 4.6 and 4.4 step 9): 0.4 away from
+*> the point (the direction is the point minus the victim) on the victim's server velocity through the push entry (PLAYER-PUSH: a victim exactly on the point gets a random direction); the velocity is
+*> marked changed and sent by the next tracker pass (59 section 13.5).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- 01 WS-STRENGTH            BINARY-LONG VALUE 400.
- 01 WS-RESIST              BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-VX                  BINARY-LONG VALUE 0.
- 01 WS-VY                  BINARY-LONG VALUE 0.
- 01 WS-VZ                  BINARY-LONG VALUE 0.
- 01 WS-NX                  BINARY-LONG.
- 01 WS-NY                  BINARY-LONG.
- 01 WS-NZ                  BINARY-LONG.
- 01 WS-STATUS              BINARY-LONG.
- 01 WS-GROUND              BINARY-LONG.
- 01 WS-ARMOR               BINARY-LONG.
- 01 WS-TOUGH               BINARY-LONG.
- 01 WS-PROT                BINARY-LONG.
- 01 WS-SALT                BINARY-LONG VALUE 104.
- 01 WS-B21                 BINARY-LONG VALUE 21.
- 01 WS-A                   BINARY-LONG.
- 01 WS-B                   BINARY-LONG.
- COPY ENCHCTX.
+ 01 WS-DEFAULT-KB          FLOAT-LONG VALUE 0.4000000059604645.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  LINKAGE SECTION.
  01 L-VICTIM               BINARY-LONG.
  01 L-X                    FLOAT-LONG.
  01 L-Z                    FLOAT-LONG.
  PROCEDURE DIVISION USING L-VICTIM L-X L-Z.
-     MOVE PL-ON-GROUND(L-VICTIM) TO WS-GROUND
-     MOVE 0 TO EC-DIRECT
-     MOVE SPACES TO EC-DAMAGE-KEY EC-VICTIM-KEY
-     MOVE -1 TO EC-VICTIM-ID
-     CALL "COMBAT-ARMOR-STATS" USING L-VICTIM ENCH-CTX WS-ARMOR WS-TOUGH WS-RESIST WS-PROT
-     COMPUTE WS-DX ROUNDED = (L-X - PL-X(L-VICTIM)) * 1000
-     COMPUTE WS-DZ ROUNDED = (L-Z - PL-Z(L-VICTIM)) * 1000
-     CALL "TOOL-KNOCKBACK" USING WS-STRENGTH WS-RESIST WS-DX WS-DZ WS-VX WS-VY WS-VZ WS-GROUND WS-NX WS-NY WS-NZ WS-STATUS
-     IF WS-STATUS = 2
-         PERFORM UNTIL WS-DX * WS-DX + WS-DZ * WS-DZ >= 10
-             CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-A
-             CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-B
-             COMPUTE WS-DX = WS-A - WS-B
-             CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-A
-             CALL "XP-RANDOM" USING WS-SALT WS-B21 WS-B
-             COMPUTE WS-DZ = WS-A - WS-B
-         END-PERFORM
-         CALL "TOOL-KNOCKBACK" USING WS-STRENGTH WS-RESIST WS-DX WS-DZ WS-VX WS-VY WS-VZ WS-GROUND WS-NX WS-NY WS-NZ WS-STATUS
-     END-IF
-     CALL "COMBAT-MOTION-SEND" USING L-VICTIM WS-NX WS-NY WS-NZ
+     COMPUTE WS-DX = L-X - PL-X(L-VICTIM)
+     COMPUTE WS-DZ = L-Z - PL-Z(L-VICTIM)
+     CALL "PLAYER-PUSH" USING L-VICTIM WS-DEFAULT-KB WS-DX WS-DZ WS-ONE
      GOBACK.
  END PROGRAM COMBAT-POINT-KNOCKBACK.
 

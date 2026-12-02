@@ -2,7 +2,7 @@
 *> the row's attack damage), no attack animation event 4 on the hoglin, the hoglin brain (repellents, fleeing piglins, hunting by piglins) is not modelled.
 *>
 *>   HOGLIN-THROW USING dx, dz (thousandths from the hoglin to the target), resistance (thousandths), r1, r3 (nextFloat in thousandths), r2 (0 to 20: nextInt(21)), vx, vy, vz out (thousandths per tick)
-*>   HOGLIN-HIT USING player row, mob row, vx out, vy out, vz out    an adult hoglin or zoglin's hit throws the player (COMBAT-MOTION-SEND); zeros for a baby or another mob
+*>   HOGLIN-HIT USING player row, mob row, vx out, vy out, vz out    an adult hoglin or zoglin's hit throws the player (PLAYER-PUSH-SEND); zeros for a baby or another mob
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. HOGLIN-THROW.
