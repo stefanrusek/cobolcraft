@@ -1214,6 +1214,7 @@
              END-IF
          END-PERFORM
      END-PERFORM
+     CALL "BSH-MOVE-BUILD"
      MOVE 1 TO BSH-READY
      COMPUTE BSH-TYPE = CT-SET-TYPE + 1
      GOBACK.

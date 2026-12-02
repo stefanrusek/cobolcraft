@@ -27,7 +27,8 @@
 *>   BSH-FALL       the landing rule (59 section 12.4): 0 default, 1 half distance (dyed bed, shelf mushroom),
 *>                  2 multiplier 0.2 (hay, honey), 3 slime, 4 powder snow, 5 upward dripstone tip.
 *>   BSH-FLUID      0 none, 1 water, 2 lava (the state's own fluid or the water of a waterlogged state; 29a section 1.2).
-*>   BSH-LEVEL      the fluid's amount 1 to 8, plus 8 when it is falling (as ST-LEVEL; 29a section 8); 0 without a fluid.
+*>   BSH-LEVEL      the liquid block's level 0 to 15 (0 the source, 1 to 7 amount 8 - level, 8 and over falling; 29a section 1.2);
+*>                  0 for a waterlogged or always wet state (a source) and without a fluid.
 *>   BSH-FLAGS      the sum of: 1 suppresses bounce, 2 suffocating, 4 solid for fluid flow, 8 resets a fall in the clip of
 *>                  59 section 12.3, 16 fence, wall or fence gate (supporting block), 32 erupting or continuous geyser,
 *>                  64 geyser-passable, 128 has a block entity, 256 unbreakable (destroy speed -1).

@@ -82,7 +82,7 @@ contract test program is created and extended:
 
 | Program | Created | Extended |
 |---|---|---|
-| `content/tests/contract_movement_blocks_content.cob` | Phase 2 | Phase 3 |
+| `content/tests/contract_move_blocks_content.cob` (the name `contract_movement_blocks_content` exceeds cobc's base name limit) | Phase 2 | Phase 3 |
 | `client/tests/contract_movement_blocks_client.cob` | Phase 2 | Phase 3 |
 | `core/tests/contract_movement_blocks_core.cob` | Phase 2 | Phases 3, 8 |
 | `content/tests/contract_motion_engine_content.cob` | Phase 2 | Phase 8 (`MOTION-FALL`); the entries of phases 4 to 7 are asserted against the worked examples by the `test_motion_examples_*` programs |

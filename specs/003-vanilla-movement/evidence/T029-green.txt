@@ -1,0 +1,4 @@
+# One run after BSH-MOVE-BUILD (fluids T028, restitution T029, push reaction and flag bits T030) and BSH-COLL-AT (T031) were written: the test links only with all of them.
+$ python3 tools/runtests.py --build build/alt --only contract_move_blocks_content content
+passed 52 failed 0
+exit status: 0
