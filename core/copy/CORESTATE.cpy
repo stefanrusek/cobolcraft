@@ -118,7 +118,6 @@
        10 PL-YAW             FLOAT-SHORT.
        10 PL-PITCH           FLOAT-SHORT.
        10 PL-ON-GROUND       PIC 9.
-       10 PL-FALL-START      FLOAT-LONG.
        10 PL-MODE            PIC 9.              *> 0 survival, 1 creative
        10 PL-FLYING          PIC 9.
        10 PL-HEALTH          FLOAT-SHORT.

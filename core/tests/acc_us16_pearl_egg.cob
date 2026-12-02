@@ -7,6 +7,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY PLAYPKT.
  COPY PROJSTATE.
  01 WS-PLAYER              BINARY-LONG.
@@ -102,6 +103,7 @@
 *>   It flies, lands and teleports the owner there for 5 damage.
      MOVE PL-HEALTH(WS-PLAYER) TO WS-HEALTH
      MOVE PL-Z(WS-PLAYER) TO WS-Z
+     MOVE 4 TO PM-FALL-DISTANCE(WS-PLAYER)
      MOVE 0 TO WS-I
      PERFORM UNTIL WS-I >= 100 OR EN-USED(WS-ROW) = 0
          CALL "THROWN-TICK"
@@ -125,9 +127,9 @@
      MOVE 5 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = WS-HEALTH - PL-HEALTH(WS-PLAYER)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance US16 17 3.15 the fall distance starts again at the landing" TO TL-CASE
-     COMPUTE TL-EXPECTED-N = FUNCTION INTEGER(PL-Y(WS-PLAYER) * 1000)
-     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(PL-FALL-START(WS-PLAYER) * 1000)
+     MOVE "acceptance US16 17 3.15 the fall distance (4 before the arrival) starts again at the landing (59 12.2)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = FUNCTION INTEGER(PM-FALL-DISTANCE(WS-PLAYER) * 1000)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   PEARL-ARRIVE: the endermite roll (under 50 of 1000) with monsters spawning, and a dead owner.
      MOVE PL-X(WS-PLAYER) TO WS-X

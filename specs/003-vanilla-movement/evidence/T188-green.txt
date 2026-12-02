@@ -1,0 +1,4 @@
+PLMOTION.cpy is copied by core/src/player-motion.cob (PLAYER-MOTION-NEW); the core library built in the run of T189-green.txt:
+$ python3 tools/runtests.py --build build --only acc_f3us1_fall_damage --only contract_movement_blocks_core core
+passed 54 failed 0
+exit status 0

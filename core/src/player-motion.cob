@@ -10,6 +10,22 @@
 *>     the record of BE-MOVING-RECORD; a shulker box (type 24, 31 part 1 section 3.1) gives the lid's record with the box's state and its
 *>     facing. Any other index, type or unused entry answers found 0 and an empty record.
 
+*>   PLAYER-MOTION-NEW USING player row (BINARY-LONG): the motion record of a new player (PLMOTION.cpy): everything zero, no Jump
+*>     Boost and no Levitation (-1), the fall mode "reset only" (1), the fall distance 0.
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MOTION-NEW.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY PLMOTION.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     INITIALIZE PM-ENTRY(L-ROW)
+     MOVE -1 TO PM-JUMP-BOOST(L-ROW) PM-LEVITATION(L-ROW)
+     MOVE 1 TO PM-FALL-MODE(L-ROW)
+     GOBACK.
+ END PROGRAM PLAYER-MOTION-NEW.
+
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-MOTION-WORLD.
  DATA DIVISION.

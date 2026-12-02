@@ -968,6 +968,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CITEMS.
  COPY RULES.
  COPY CTOOLS.
@@ -1103,13 +1104,13 @@
      MOVE PL-SPRINTING(L-ROW) TO WS-SPRINTING
      MOVE 0 TO WS-FALL
      MOVE PL-ON-GROUND(L-ROW) TO WS-GROUND
-     IF PL-ON-GROUND(L-ROW) = 0 AND PL-FALL-START(L-ROW) > PL-Y(L-ROW)
+     IF PL-ON-GROUND(L-ROW) = 0 AND PM-FALL-DISTANCE(L-ROW) > 0
          MOVE 1 TO WS-FALL
      END-IF
      CALL "TOOL-BREAK-MODS" USING L-ROW WS-EFFICIENCY WS-HASTE WS-FATIGUE WS-WATER
      MOVE 0 TO WS-BONUS WS-SMASH WS-FALLM
-     IF PL-ON-GROUND(L-ROW) = 0 AND PL-FALL-START(L-ROW) > PL-Y(L-ROW)
-         COMPUTE WS-FALLM = (PL-FALL-START(L-ROW) - PL-Y(L-ROW)) * 1000
+     IF PL-ON-GROUND(L-ROW) = 0 AND PM-FALL-DISTANCE(L-ROW) > 0
+         COMPUTE WS-FALLM = PM-FALL-DISTANCE(L-ROW) * 1000
      END-IF
      IF WS-SHORT = "mace"
          CALL "TOOL-MACE-CAN-SMASH" USING WS-FALLM WS-ZERO WS-SMASH
@@ -1162,7 +1163,7 @@
 *>   The held tool wears (5.1): item_damage_per_attack 1 for a sword, mace, trident or spear, 2 for a pickaxe, axe, shovel or hoe.
 *>   A smash ends the fall (17 section 4.8); a charged ground sword hit that is no crit and no sprint hit sweeps (4.3).
      IF WS-SMASH = 1
-         MOVE PL-Y(L-ROW) TO PL-FALL-START(L-ROW)
+         MOVE 0 TO PM-FALL-DISTANCE(L-ROW)
      END-IF
      MOVE 0 TO WS-SWORD
      IF WS-LEN >= 6
