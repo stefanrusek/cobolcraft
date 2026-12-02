@@ -1583,6 +1583,44 @@
  END PROGRAM BE-SHULKER-TICK.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. BE-SHULKER-RUN RECURSIVE.
+*> USING block entity index: the live tick of a shulker box (31 part 1 section 13.2; BE-TICK-ALL): the lid's tick (BE-SHULKER-TICK); on
+*> the ticks that leave 0 or 1 and that reach 1 or 0 the neighbour updates: the box's state tells its neighbours' shapes (flags 3) and
+*> its neighbours are updated; on every tick of the opening status the players in the lid's swept slab are pushed on their server
+*> motion (13.5; PLAYERS-MOVING-PUSH, core/src/player-motion.cob). Other entities are not pushed by a lid (CC-0062).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CBLOCKS.
+ COPY BESTATE.
+ LOCAL-STORAGE SECTION.
+ COPY CTMOVING.
+ 01 LS-NEIGHBOURS          BINARY-LONG.
+ 01 LS-PUSH                BINARY-LONG.
+ 01 LS-STATE               BINARY-LONG.
+ 01 LS-BLOCK               BINARY-LONG.
+ 01 LS-FLAGS               BINARY-LONG VALUE 3.
+ 01 LS-BUDGET              BINARY-LONG VALUE 512.
+ 01 LS-FOUND               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-INDEX                BINARY-LONG.
+ PROCEDURE DIVISION USING L-INDEX.
+     CALL "BE-SHULKER-TICK" USING L-INDEX LS-NEIGHBOURS LS-PUSH
+     IF LS-NEIGHBOURS = 1
+         CALL "WORLD-GET-BLOCK" USING BE-DIM(L-INDEX) BE-X(L-INDEX) BE-Y(L-INDEX) BE-Z(L-INDEX) LS-STATE
+         CALL "BU-SHAPE-UPDATES" USING BE-DIM(L-INDEX) BE-X(L-INDEX) BE-Y(L-INDEX) BE-Z(L-INDEX) LS-STATE LS-FLAGS LS-BUDGET
+         MOVE CB-S-BLOCK(LS-STATE + 1) TO LS-BLOCK
+         CALL "BU-NEIGHBORS-AT" USING BE-DIM(L-INDEX) BE-X(L-INDEX) BE-Y(L-INDEX) BE-Z(L-INDEX) LS-BLOCK
+     END-IF
+     IF LS-PUSH = 1 AND BE-USED(L-INDEX) = 1
+         CALL "PLAYER-MOTION-RECORD" USING L-INDEX MV-RECORD LS-FOUND
+         IF LS-FOUND = 1
+             CALL "PLAYERS-MOVING-PUSH" USING MV-RECORD
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM BE-SHULKER-RUN.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. BE-SHULKER-FACE.
  DATA DIVISION.
  LINKAGE SECTION.

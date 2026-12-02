@@ -2,7 +2,9 @@
 *> motion-travel.cob): the world access over a dimension row.
 *>   PLAYER-MOTION-WORLD USING dimension row (BINARY-LONG), world access (CTMWORLD.cpy): the cell program PLAYER-MOTION-CELL of this
 *>     file, the dimension row as the handle, the dimension's minimum y and height, its fast lava flag (FLUID-FAST; 29a section 8.3),
-*>     no moving-block program, and a collision context of an entity that does not descend (feet height 0; the caller sets it).
+*>     the moving-block program PLAYER-MOTION-MOVING, and a collision context of an entity that does not descend (feet height 0; the caller sets it).
+*>   PLAYER-MOTION-MOVING USING handle (the dimension row), block x, y, z (BINARY-LONG), MV-RECORD out, found out: the moving-block program
+*>     (contracts/moving-blocks.md section 2): the record of the block entity of that cell (PLAYER-MOTION-RECORD), found 0 without one.
 *>   PLAYER-MOTION-CELL USING handle (the dimension row), block x, y, z (BINARY-LONG), state out, loaded out: the state of a world cell
 *>     and loaded 1; a cell of a chunk that is not in the cache answers state 0 and loaded 0, and nothing is generated.
 *>   PLAYER-MOTION-RECORD USING block entity index (BINARY-LONG), MV-RECORD out (CTMOVING.cpy), found out (BINARY-LONG): the moving block
@@ -33,6 +35,7 @@
  WORKING-STORAGE SECTION.
  COPY DIMENSIONS.
  01 WS-CELL                USAGE PROGRAM-POINTER VALUE NULL.
+ 01 WS-MOVING              USAGE PROGRAM-POINTER VALUE NULL.
  01 WS-FAST                BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
@@ -41,8 +44,11 @@
      IF WS-CELL = NULL
          SET WS-CELL TO ENTRY "PLAYER-MOTION-CELL"
      END-IF
+     IF WS-MOVING = NULL
+         SET WS-MOVING TO ENTRY "PLAYER-MOTION-MOVING"
+     END-IF
      SET MW-CELL-PROGRAM TO WS-CELL
-     SET MW-MOVING-PROGRAM TO NULL
+     SET MW-MOVING-PROGRAM TO WS-MOVING
      MOVE L-DIM TO MW-HANDLE
      MOVE DM-MIN-Y(L-DIM) TO MW-MIN-Y
      MOVE DM-HEIGHT(L-DIM) TO MW-HEIGHT
@@ -375,3 +381,62 @@
      CALL "PLAYER-VELOCITY-SEND" USING L-ROW
      GOBACK.
  END PROGRAM PLAYER-PUSH-SEND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MOTION-MOVING.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-INDEX               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-HANDLE               BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ COPY CTMOVING.
+ 01 L-FOUND                BINARY-LONG.
+ PROCEDURE DIVISION USING L-HANDLE L-X L-Y L-Z MV-RECORD L-FOUND.
+     MOVE 0 TO L-FOUND
+     CALL "BE-FIND" USING L-HANDLE L-X L-Y L-Z WS-INDEX
+     IF WS-INDEX > 0
+         CALL "PLAYER-MOTION-RECORD" USING WS-INDEX MV-RECORD L-FOUND
+     END-IF
+     GOBACK.
+ END PROGRAM PLAYER-MOTION-MOVING.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-MOVING-PUSH.
+*> USING a moving block record (CTMOVING.cpy): the block entity tick's push of the players (contracts/moving-blocks.md section 4,
+*> the order on the server; 59 section 10.5): for every player of the record's dimension, riders left out, the engine entry of
+*> the record's kind (MOTION-PISTON before the piston's tick, MOTION-SHULKER after a lid's tick that raised its progress) runs
+*> on the player's server motion record from the accepted position, which is then the record's position again: the server
+*> velocity, the ground flags and the stuck multiplier change, the accepted position does not.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ COPY CTMWORLD.
+ 01 WS-ROW                 BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CTMOVING.
+ PROCEDURE DIVISION USING MV-RECORD.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0 AND PL-DIM(WS-ROW) = MV-HANDLE AND PL-STATE(WS-ROW) = PS-ALIVE
+             IF EN-VEHICLE(PL-ENTITY-ROW(WS-ROW)) = 0
+                 MOVE PL-X(WS-ROW) TO PM-X(WS-ROW)
+                 MOVE PL-Y(WS-ROW) TO PM-Y(WS-ROW)
+                 MOVE PL-Z(WS-ROW) TO PM-Z(WS-ROW)
+                 CALL "PLAYER-MOTION-SYNC" USING WS-ROW
+                 CALL "PLAYER-MOTION-WORLD" USING PL-DIM(WS-ROW) MW-WORLD
+                 IF MV-KIND = MV-KIND-PISTON
+                     CALL "MOTION-PISTON" USING PM-ENTRY(WS-ROW) MW-WORLD MV-RECORD
+                 ELSE
+                     CALL "MOTION-SHULKER" USING PM-ENTRY(WS-ROW) MW-WORLD MV-RECORD
+                 END-IF
+                 MOVE PL-X(WS-ROW) TO PM-X(WS-ROW)
+                 MOVE PL-Y(WS-ROW) TO PM-Y(WS-ROW)
+                 MOVE PL-Z(WS-ROW) TO PM-Z(WS-ROW)
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-MOVING-PUSH.

@@ -147,6 +147,24 @@
      MOVE "contract moving blocks core: a live shulker box leaves the lid's record (shulker, the box, facing up, opening, open count 1)" TO WS-CASE
      MOVE "found 1 kind 2 cell 8,101,7 state shulker_box facing 1 extending 0 source 0 progress 1 status 1 count 1" TO WS-EXP
      PERFORM CHECK-RECORD
+*>   The lid is ticked (31 part 1 section 13.2): after the one tick its record's progress is 0.1 and the previous progress 0.
+     COMPUTE WS-OBS-N ROUNDED = MV-PROGRESS * 1000 + MV-PROGRESS-OLD * 1000000
+     MOVE 100 TO WS-EXP-N
+     MOVE "contract moving blocks core: a live shulker box is ticked: the lid's record has progress 0.1 after one tick, previous progress 0" TO WS-CASE
+     PERFORM ASSERT-N
+*>   The core's moving-block program of the world access (contracts/moving-blocks.md section 2) answers the record of a cell.
+     CALL "PLAYER-MOTION-MOVING" USING WS-DIM WS-X WS-Y WS-Z MV-RECORD WS-FOUND
+     COMPUTE WS-OBS-N = WS-FOUND * 10 + MV-KIND
+     MOVE 12 TO WS-EXP-N
+     MOVE "contract moving blocks core: the core's moving-block program answers the lid's record for the box's cell (found, kind 2)" TO WS-CASE
+     PERFORM ASSERT-N
+     MOVE 6 TO WS-X MOVE 1 TO WS-Z
+     CALL "PLAYER-MOTION-MOVING" USING WS-DIM WS-X WS-Y WS-Z MV-RECORD WS-FOUND
+     MOVE WS-FOUND TO WS-OBS-N
+     MOVE 0 TO WS-EXP-N
+     MOVE "contract moving blocks core: the core's moving-block program answers nothing for a cell without a block entity" TO WS-CASE
+     PERFORM ASSERT-N
+     MOVE 8 TO WS-X MOVE 7 TO WS-Z
 
 *>   D. a block entity that is neither, and no block entity: no record.
      MOVE 12 TO WS-X MOVE 101 TO WS-Y MOVE 7 TO WS-Z
