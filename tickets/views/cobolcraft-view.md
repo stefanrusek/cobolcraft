@@ -86,15 +86,6 @@ project: CobolCraft
 | [CC-0086](../CC-0086-world-generation-is-its-own-package.md) | World generation is its own package | feature | stefanrusek |  | --- |
 | [CC-0087](../CC-0087-convergence-tests-pin-their-seed-and-do-not-sleep.md) | Convergence tests pin their world seed and do not wait in sleeps | feature | stefanrusek |  | --- |
 | [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
-
-### ready
-
-| ID | Title | Type | Owner | Blocked | PR |
-|---|---|---|---|---|---|
-| [CC-0081](../CC-0081-the-gate-runs-tests-in-tiers.md) | The gate runs tests in four tiers and only the cheap tiers count for coverage | feature | stefanrusek |  | --- |
-| [CC-0082](../CC-0082-redundant-expensive-tests-are-purged.md) | Redundant expensive tests are purged by fixed rules and unit tests carry the coverage | feature | stefanrusek |  | --- |
-| [CC-0083](../CC-0083-an-intermediate-gate-runs-only-reachable-tests.md) | An intermediate gate runs only the tests a change can reach | feature | stefanrusek |  | --- |
-| [CC-0084](../CC-0084-in-game-tests-run-from-test-blocks-on-one-server.md) | In-game tests run from test blocks on one server and one superflat world | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
@@ -114,6 +105,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
 
 ### unverified
 
