@@ -1299,6 +1299,10 @@
  COPY CTMOTION.
  COPY CTMWORLD.
  PROCEDURE DIVISION USING MO-STATE MW-WORLD.
+*>   Slow Falling or Levitation: the fall distance is 0 before every travel (59 section 12.2).
+     IF MO-SLOW-FALLING = 1 OR MO-LEVITATION >= 0
+         MOVE 0 TO MO-FALL-DISTANCE
+     END-IF
 *>   Section 7.1: the steering of a swimmer, then the fluid branch when in water or lava and not flying, else the air branch.
      IF MO-SWIMMING = 1
          CALL "MOTION-SWIM-STEER" USING MO-STATE MW-WORLD

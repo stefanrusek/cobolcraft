@@ -6,6 +6,8 @@
 *>                        the cells of its end box tested once more (39 section 2.2a); all records are consumed.
 *>   MOTION-CELL-HOOK     the inside hook of one cell (9.4, 10.2): cobweb (Weaving: 44 part x1 section 2.4), berry bush, powder
 *>                        snow, bubble column, the honey slide (10.4).
+*>   MOTION-GEYSER        the launch of an erupting or continuous potent_sulfur block (31 part 8 section 9.6; 59 section 10.5),
+*>                        called by the block entity phase for each such block.
 *>   MOTION-PASS-RECORDS  the records the pass works on (9.2).
 *>   MOTION-LEGS          the straight legs of a record (9.3).
 *>   MOTION-LEG-CELLS     the cells of one leg with their step numbers (9.3): the short leg, else the start box, the corner walk
@@ -620,3 +622,105 @@
      MOVE 0 TO MO-REC-COUNT
      GOBACK.
  END PROGRAM MOTION-BLOCKS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOTION-GEYSER.
+*> USING the motion state, the world access, the block x, y, z of a potent_sulfur block P (BINARY-LONG): the launch entity ticker
+*> of 31 part 8 section 9.6 for the Player, when the state at P has BSH-FLAG-GEYSER (erupting or continuous).
+*>   The source (9.4): the cells P + 1 to P + 5 upward: a water source (BSH-FLUID 1, BSH-LEVEL 0) in a geyser-passable state
+*>   (BSH-FLAG-GEYSER-PASS: an empty collision shape, so air and the water block too) is passed; the first other cell is the
+*>   source cell when it is geyser-passable, else there is none; past P + 5 there is none.
+*>   h = source y - P y - 1. n: the first i of 0 to 6 x h - 1 whose cell P + 1 + i is not geyser-passable, else 6 x h.
+*>   The box: the cell above P stretched up by n - 1 (with n 0 down by 1). A Player who is not a spectator and whose box
+*>   overlaps it: with vy above -0.5 a fall distance above 1 becomes 1 (59 section 12.2); then, not flying, with vy under
+*>   0.30000001192092896 + h x 0.1, vy grows by 0.20000000298023224.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CTBSHAPE.
+ 01 WS-STATE               BINARY-LONG.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-Y                   BINARY-LONG.
+ 01 WS-SOURCE-Y            BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-PASS                BINARY-LONG.
+ 01 WS-H                   BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-STOP                BINARY-LONG.
+ 01 WS-Y-LO                FLOAT-LONG.
+ 01 WS-Y-HI                FLOAT-LONG.
+ 01 WS-HALF                FLOAT-LONG.
+ 01 WS-HEIGHT              FLOAT-LONG.
+ 01 WS-BASE                FLOAT-LONG VALUE 0.30000001192092896.
+ 01 WS-FORCE               FLOAT-LONG VALUE 0.20000000298023224.
+ 01 WS-OVER                FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ PROCEDURE DIVISION USING MO-STATE MW-WORLD L-X L-Y L-Z.
+     IF MO-SPECTATOR = 1
+         GOBACK
+     END-IF
+     CALL "MOTION-CELL-STATE" USING MW-WORLD L-X L-Y L-Z WS-STATE WS-LOADED
+     IF FUNCTION MOD(FUNCTION INTEGER(BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-GEYSER), 2) = 0
+         GOBACK
+     END-IF
+*>   The source cell.
+     MOVE 0 TO WS-FOUND WS-STOP
+     COMPUTE WS-I = L-Y + 1
+     PERFORM VARYING WS-Y FROM WS-I BY 1 UNTIL WS-Y > L-Y + 5 OR WS-STOP = 1
+         CALL "MOTION-CELL-STATE" USING MW-WORLD L-X WS-Y L-Z WS-STATE WS-LOADED
+         COMPUTE WS-PASS = FUNCTION MOD(FUNCTION INTEGER(BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-GEYSER-PASS), 2)
+         IF NOT (BSH-FLUID(WS-STATE + 1) = 1 AND BSH-LEVEL(WS-STATE + 1) = 0 AND WS-PASS = 1)
+             MOVE 1 TO WS-STOP
+             IF WS-PASS = 1
+                 MOVE 1 TO WS-FOUND
+                 MOVE WS-Y TO WS-SOURCE-Y
+             END-IF
+         END-IF
+     END-PERFORM
+     IF WS-FOUND = 0
+         GOBACK
+     END-IF
+     COMPUTE WS-H = WS-SOURCE-Y - L-Y - 1
+     COMPUTE WS-N = 6 * WS-H
+     MOVE 0 TO WS-STOP
+     PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I >= 6 * WS-H OR WS-STOP = 1
+         COMPUTE WS-Y = L-Y + 1 + WS-I
+         CALL "MOTION-CELL-STATE" USING MW-WORLD L-X WS-Y L-Z WS-STATE WS-LOADED
+         IF FUNCTION MOD(FUNCTION INTEGER(BSH-FLAGS(WS-STATE + 1) / BSH-FLAG-GEYSER-PASS), 2) = 0
+             MOVE WS-I TO WS-N
+             MOVE 1 TO WS-STOP
+         END-IF
+     END-PERFORM
+     COMPUTE WS-Y-LO = L-Y + 1
+     COMPUTE WS-Y-HI = L-Y + 1 + WS-N
+     IF WS-N = 0
+         MOVE L-Y TO WS-Y-LO
+         COMPUTE WS-Y-HI = L-Y + 2
+     END-IF
+     CALL "MOTION-POSE-BOX" USING MO-POSE WS-HALF WS-HEIGHT
+     IF MO-X + WS-HALF - L-X <= 0 OR MO-X - WS-HALF - L-X - 1 >= 0
+         GOBACK
+     END-IF
+     IF MO-Z + WS-HALF - L-Z <= 0 OR MO-Z - WS-HALF - L-Z - 1 >= 0
+         GOBACK
+     END-IF
+     IF MO-Y + WS-HEIGHT - WS-Y-LO <= 0 OR MO-Y - WS-Y-HI >= 0
+         GOBACK
+     END-IF
+     IF MO-VY + 0.5 > 0 AND MO-FALL-DISTANCE - 1 > 0
+         MOVE 1 TO MO-FALL-DISTANCE
+     END-IF
+     IF MO-FLYING = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-OVER = MO-VY - WS-BASE - WS-H * 0.1
+     IF WS-OVER < 0
+         COMPUTE MO-VY = MO-VY + WS-FORCE
+     END-IF
+     GOBACK.
+ END PROGRAM MOTION-GEYSER.

@@ -10,7 +10,7 @@
 *>                MOTION-JUMP, MOTION-TRAVEL; with WS-BLOCKS 1 the position at the start of the tick is kept in MO-TICK-X, -Y, -Z
 *>                and the block effect pass (MOTION-BLOCKS, step 28) follows travel; WS-TOTAL sums the z displacement.
 *>   RUN-LIST     one tick per value of WS-LIST (a "-" runs the tick without a check): the value of kind WS-KIND1 is compared
-*>                (1 z displacement, 2 stored vz, 3 y displacement, 4 height over WS-BASE-Y, 5 stored vy, 6 z); WS-LIST2 with
+*>                (1 z displacement, 2 stored vz, 3 y displacement, 4 height over WS-BASE-Y, 5 stored vy, 7 fall distance, else z); WS-LIST2 with
 *>                WS-KIND2 likewise when it is not spaces. The case is WS-NAME, the kind and the tick.
 *>   NEAR         WS-GOT against WS-WANT to 7 decimals (one unit of the seventh allowed).
 *>   NEAR-TOTAL   the same for a total of displacements the document prints rounded (five units of the seventh allowed; the bound of
@@ -32,6 +32,9 @@
      MOVE "vine" TO WS-KEY
      CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
      MOVE "scaffolding" TO WS-KEY
+     CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
+     MOVE "minecraft:fall_damage_resetting" TO WS-TAG
+     MOVE "cobweb" TO WS-KEY
      CALL "TEST-TAG-NEED" USING WS-TAG WS-KEY
      CALL "BSH-BUILD"
      MOVE SPACES TO WS-PROPS
@@ -154,6 +157,9 @@
          WHEN 5
              MOVE MO-VY TO WS-GOT
              STRING FUNCTION TRIM(WS-NAME) ": tick" WS-TICK-ED ": stored vy" DELIMITED BY SIZE INTO TL-CASE
+         WHEN 7
+             MOVE MO-FALL-DISTANCE TO WS-GOT
+             STRING FUNCTION TRIM(WS-NAME) ": tick" WS-TICK-ED ": fall distance" DELIMITED BY SIZE INTO TL-CASE
          WHEN OTHER
              MOVE MO-Z TO WS-GOT
              STRING FUNCTION TRIM(WS-NAME) ": tick" WS-TICK-ED ": z" DELIMITED BY SIZE INTO TL-CASE
