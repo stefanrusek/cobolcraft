@@ -138,6 +138,7 @@ project: CobolCraft
 | [CC-0151](../CC-0151-a-moving-piston-entry-with-an-invalid-property-carries-the-default-state.md) | A moving piston entry of a chunk with an invalid property carries the block's default state | bug | stefanrusek |  | --- |
 | [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 
 ### ready
 
