@@ -48,6 +48,7 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -177,6 +178,7 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

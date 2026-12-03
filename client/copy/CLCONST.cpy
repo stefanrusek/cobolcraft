@@ -245,6 +245,8 @@
  78 MESH-SLOT-PREVIEW       VALUE 65023.
 *> The vibrant mode's glow of the sky round a low sun (one fan in the sun's frame, texture 2, UI pipeline; sky-render.cob SKY-GLOW-MESH; CC-0071).
  78 MESH-SLOT-GLOW          VALUE 65024.
+*> The water mask of the boats (water-mask.cob; CC-0130): one mesh, eye-relative, drawn depth-only (CC-PIPE-DEPTH) on the UI atlas's white swatch.
+ 78 MESH-SLOT-WATER-MASK    VALUE 65025.
  78 CL-SWING-MS             VALUE 300.  *> the hand's swing, milliseconds
 
 *> Weather kinds (standin-content §14.1), from the Game Event pair (rain level, thunder level).
