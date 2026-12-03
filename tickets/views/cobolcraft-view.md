@@ -124,6 +124,8 @@ project: CobolCraft
 | [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
 | [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
 | [CC-0133](../CC-0133-the-local-player-rides-minecarts-and-mounts.md) | The local player rides minecarts and mounts | feature | stefanrusek |  | --- |
+| [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
+| [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 
 ### ready
 

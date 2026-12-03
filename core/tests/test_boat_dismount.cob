@@ -42,6 +42,10 @@
  01 WS-VALID               BINARY-LONG.
  01 WS-INPUT-ID            BINARY-LONG VALUE 43.
  01 WS-SHIFT               BINARY-LONG VALUE 32.
+ 01 WS-MOVE-ID             BINARY-LONG VALUE 30.
+ 01 WS-GROUND              BINARY-LONG VALUE 1.
+ 01 WS-NO-YAW              FLOAT-SHORT VALUE 0.
+ 01 WS-NO-PITCH            FLOAT-SHORT VALUE 0.
  01 WS-TEXT                PIC X(1024).
  01 WS-CASE                PIC X(240).
  01 WS-EX                  PIC -(5)9.9(4).
@@ -222,6 +226,31 @@
      MOVE "test boat dismount 16.4 the ride is over and the teleport is awaited" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = EN-RIDER(WS-ROW) * 100 + EN-VEHICLE(PL-ENTITY-ROW(WS-P1)) * 10 + CN-TELEPORT-ACKED(WS-CONN)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A position whose box enters a boat that the last accepted box did not meet is "something new" (59 section 8.5.3,
+*>   isEntityCollidingWithAnythingNew): the core answers with a teleport and keeps the old position. A player already in the boat's box moves within it.
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 1.0375
+     COMPUTE PL-Y(WS-P1) = WS-FY + 1
+     MOVE EN-Z(WS-ROW) TO PL-Z(WS-P1)
+     MOVE 1 TO PL-ON-GROUND(WS-P1)
+     COMPUTE WS-X = EN-X(WS-ROW) + 0.9
+     COMPUTE WS-Y = WS-FY + 1
+     MOVE EN-Z(WS-ROW) TO WS-Z
+     CALL "TEST-MOVE" USING WS-CONN WS-MOVE-ID WS-X WS-Y WS-Z WS-NO-YAW WS-NO-PITCH WS-GROUND
+     MOVE "test boat dismount 59 8.5.3 a position inside a boat's box from outside it is refused (x from the boat in 1.0E-4, times 10, plus the teleport confirmed flag)" TO TL-CASE
+     MOVE 103750 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-X(WS-P1) - EN-X(WS-ROW)) * 100000 + CN-TELEPORT-ACKED(WS-CONN)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     IF CN-TELEPORT-ACKED(WS-CONN) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
+     END-IF
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 0.9
+     COMPUTE WS-X = EN-X(WS-ROW) + 0.85
+     CALL "TEST-MOVE" USING WS-CONN WS-MOVE-ID WS-X WS-Y WS-Z WS-NO-YAW WS-NO-PITCH WS-GROUND
+     MOVE "test boat dismount 59 8.5.3 a player whose box is in the boat's box already moves within it (the same number)" TO TL-CASE
+     MOVE 85001 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-X(WS-P1) - EN-X(WS-ROW)) * 100000 + CN-TELEPORT-ACKED(WS-CONN)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 

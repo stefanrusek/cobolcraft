@@ -254,7 +254,7 @@
 *> USING player row, feet x, y, z of a new position (FLOAT-LONG), hit out (BINARY-LONG): 1 when the box of the player's pose at the new
 *> position meets a collision shape that its box at the last accepted position (the row's) does not meet (53 section 10.3 rule 7;
 *> specs/003-vanilla-movement data-model section 7): a player already inside a block may move within it and out of it, and one
-*> that a moving block has reached is not pulled back for it. The shapes are those of the player's context (MOVE-CONTEXT-OF, the
+*> that a moving block has reached is not pulled back for it. A boat the player does not ride counts the same way (BOAT-COLLIDES-NEW). The shapes are those of the player's context (MOVE-CONTEXT-OF, the
 *> fall distance counted to the height checked); a cell with a moving block record (a moving piston, a shulker box's lid) has the
 *> shape of its record (MOVING-SHAPE), which can reach out of its cell, so one cell more is asked all round (51 section 6).
  DATA DIVISION.
@@ -374,6 +374,10 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+*>   A boat that the claimed box enters and the last accepted box did not meet (59 section 8.5.3; boat-dismount.cob).
+     IF L-HIT = 0 AND PL-ENTITY-ROW(L-ROW) > 0
+         CALL "BOAT-COLLIDES-NEW" USING L-ROW WS-NEW WS-OLD L-HIT
+     END-IF
      GOBACK.
  END PROGRAM MOVE-COLLIDES-NEW.
 
