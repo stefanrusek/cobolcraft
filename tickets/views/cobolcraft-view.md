@@ -149,6 +149,8 @@ project: CobolCraft
 | [CC-0161](../CC-0161-a-press-on-a-boat-with-a-throwable-item-in-hand-follows-the-documented-rule.md) | A press of the use button on a boat with a throwable item in hand follows the documented rule | bug | stefanrusek |  | --- |
 | [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
 | [CC-0165](../CC-0165-a-player-reading-the-end-poem-is-out-of-the-end.md) | A player reading the end poem is out of the End | bug | stefanrusek |  | --- |
+| [CC-0171](../CC-0171-a-render-distance-above-16-chunks-up-to-the-settings-32.md) | A render distance above 16 chunks, up to the setting's 32 | feature | stefanrusek |  | --- |
+| [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
 
 ### ready
 
