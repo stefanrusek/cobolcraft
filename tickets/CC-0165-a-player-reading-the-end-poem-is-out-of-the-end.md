@@ -1,6 +1,6 @@
 ---
 spile: ticket
-id: CC-0159
+id: CC-0165
 type: bug
 status: draft
 owner: stefanrusek
@@ -16,7 +16,7 @@ implementation:
   pr:
 ---
 
-# CC-0159: A player reading the end poem is out of the End
+# CC-0165: A player reading the end poem is out of the End
 
 ## Summary
 While the end poem screen is open, the player is no longer in the End: nothing there can hurt or move her, and other players do not see her there.

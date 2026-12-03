@@ -4,7 +4,7 @@
 *> afterwards the portal sends her there at once), the eye of ender used on an end_portal_frame (one eye used up, Level Event 1503, and with the ring complete nine
 *> end_portal blocks and the global Level Event 1038) and falling out of the world in the End (4 damage a tick below y -64). The pure rules are in portal-39b.cob and
 *> end-38d.cob. Not done (open items): end gateways are in end-gateway.cob, mobs and items do not use end portals (players only), a player
-*> stays in the End's level while the credits show (CC-0159), the
+*> stays in the End's level while the credits show (CC-0165), the
 *> chunk ticket, wonGame is not saved (seenCredits is, player-data.cob), the Respawn after the credits keeps the data kinds of every dimension switch (DIM-SWITCH), the death
 *> void damage is CAUSE-VOID (out_of_world), the items of blocks replaced by the portal fill are not dropped.
 *>
