@@ -195,6 +195,29 @@
      MOVE "test boat dismount 16.4 the player is at the dismount location: 1.2723 the way it looks (yaw 0), on the floor" TO WS-CASE
      MOVE "0.0000 0.0000 1.2723" TO TL-EXPECTED
      PERFORM SHOW-POINT
+*>   A player who stands on a boat is a collider of the boat's move (59 section 8.5.2, the vehicle rule: a pushable entity that is not its
+*>   passenger): the boat does not rise into the player; beside the boat the player does not hold it.
+     MOVE EN-X(WS-ROW) TO PL-X(WS-P1)
+     COMPUTE PL-Y(WS-P1) = EN-Y(WS-ROW) + 0.5625
+     MOVE EN-Z(WS-ROW) TO PL-Z(WS-P1)
+     MOVE EN-Y(WS-ROW) TO WS-Y
+     MOVE 0 TO EN-VX(WS-ROW) EN-VZ(WS-ROW)
+     MOVE 0.05 TO EN-VY(WS-ROW)
+     CALL "BOAT-MOVE" USING WS-ROW
+     MOVE "test boat dismount 59 8.5.2 a boat with a player standing on it does not rise (the rise in 1.0E-7 plus the speed left in 1.0E-4)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (EN-Y(WS-ROW) - WS-Y) * 10000000 + EN-VY(WS-ROW) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 3
+     MOVE EN-Y(WS-ROW) TO WS-Y
+     MOVE 0.05 TO EN-VY(WS-ROW)
+     CALL "BOAT-MOVE" USING WS-ROW
+     MOVE "test boat dismount 59 8.5.2 the same boat with the player 3 blocks beside it rises by its speed (the rise in 1.0E-7 plus the speed left in 1.0E-4)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 500500 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (EN-Y(WS-ROW) - WS-Y) * 10000000 + EN-VY(WS-ROW) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "N" TO TL-MODE
      MOVE "test boat dismount 16.4 the ride is over and the teleport is awaited" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
