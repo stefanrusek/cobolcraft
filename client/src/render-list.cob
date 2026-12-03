@@ -315,6 +315,13 @@
              COMPUTE WS-FWD(WS-C) = 0 - RL-VIEW(WS-I + 2)
          END-PERFORM
      END-IF
+*>   The vibrant mode's shaders mirror and light in the view as it is drawn (CC-0135): there the world's up direction is that of the view
+*>   with the tilt and the bob (the view matrix's second column now). The beta and the vanilla mode keep the direction set above.
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE RL-VIEW(5) TO RL-FOG(9)
+         MOVE RL-VIEW(6) TO RL-FOG(10)
+         MOVE RL-VIEW(7) TO RL-FOG(11)
+     END-IF
 *>   Projection x view.
      PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 3
          PERFORM VARYING WS-R FROM 0 BY 1 UNTIL WS-R > 3

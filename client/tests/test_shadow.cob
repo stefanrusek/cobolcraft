@@ -770,6 +770,45 @@
      MOVE 10489 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-MR-LEVEL * 100
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The plane's height for the shaders is that from the origin of the view as drawn (CC-0135): with the world's up direction (0, 0.8, 0.6) in the view and the
+*>   view's origin moved by (0, 0.1, 0.05) (the bob), the pool 1.01 under the eye lies 1.01 - 0.08 - 0.03 = 0.9 under that origin; RL-MR-DY stays the height from the eye.
+     MOVE 0 TO RL-VIEW(5) RL-VIEW(13)
+     MOVE 0.8 TO RL-VIEW(6)
+     MOVE 0.6 TO RL-VIEW(7)
+     MOVE 0.1 TO RL-VIEW(14)
+     MOVE 0.05 TO RL-VIEW(15)
+     MOVE 0 TO RL-MR-VOTE-COUNT
+     MOVE 11 TO WS-MR-S
+     MOVE 8.89 TO WS-MR-Y
+     MOVE 150 TO WS-MR-N
+     MOVE -2 TO WS-OX
+     MOVE -3 TO WS-OZ
+     MOVE -9.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "mirror frame: a view whose origin the bob moved 0.11 up along the world's up direction has the plane 0.9 under it (float 36, x 1000)" TO TL-CASE
+     MOVE -900 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-VB-PARAM(36) * 1000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "mirror frame: the plane's height from the eye stays 1.01 under it in that view (x 100)" TO TL-CASE
+     MOVE -101 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = RL-MR-ON * RL-MR-DY * 100
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A view whose origin lies on the plane's other side has no plane.
+     MOVE 2 TO RL-VIEW(14)
+     MOVE 0 TO RL-MR-VOTE-COUNT
+     MOVE 11 TO WS-MR-S
+     MOVE 8.89 TO WS-MR-Y
+     MOVE 150 TO WS-MR-N
+     MOVE -2 TO WS-OX
+     MOVE -3 TO WS-OZ
+     MOVE -9.9 TO WS-OY
+     CALL "MIRROR-VOTE" USING CLIENT-STATE WS-MR-S WS-MR-Y WS-MR-N WS-OX WS-OY WS-OZ
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
+     MOVE "mirror frame: a view whose origin the view effects moved under the plane has no mirror pass (on 0)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE RL-MR-ON TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO RETURN-CODE
      STOP RUN.
 

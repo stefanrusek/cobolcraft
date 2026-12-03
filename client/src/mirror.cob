@@ -58,15 +58,17 @@
 *> USING CLIENT-STATE, world shown (BINARY-LONG), projection x view (16 FLOAT-LONG), eye (3 FLOAT-LONG); after VIBRANT-FRAME and after
 *> RL-CULL-PLANE is set. The frame has a mirror pass (RL-MR-ON 1) in the vibrant mode with the world shown, water reflections on
 *> (float 24 of the parameter block), the eye in no fluid, and votes of the vibrant frame before whose height with the most weight lies
-*> more than 0.05 under the eye: that height is the plane (RL-MR-LEVEL; RL-MR-DY from the eye, also float 36 of the parameter block,
-*> which is 0 or 1 in a frame without a plane). The votes are emptied for this frame's sections (RL-MR-VOTING 1). In every other frame
+*> more than 0.05 under the eye: that height is the plane (RL-MR-LEVEL; RL-MR-DY from the eye; float 36 of the parameter block, which
+*> is 0 or 1 in a frame without a plane, is its height from the origin of the view as drawn, RL-VIEW with the view effects: the shim's
+*> shaders work in that view; a frame whose view effects lift that origin to the plane or under it has no plane). The votes are emptied for this frame's sections (RL-MR-VOTING 1). In every other frame
 *> the votes stay as they are (the comparison pictures draw the modes in turn).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CCSHIM.
  01 WS-I                   BINARY-LONG.
  01 WS-BEST                FLOAT-LONG.
- 01 WS-LEVEL               FLOAT-LONG.
+ 01 WS-LEVEL               FLOAT-LONG VALUE 0.
+ 01 WS-SEEN                FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-WORLD                BINARY-LONG.
@@ -88,13 +90,16 @@
          END-IF
      END-PERFORM
      MOVE 0 TO RL-MR-VOTE-COUNT
-     IF WS-BEST NOT > 0 OR WS-LEVEL > L-EYE(2) - 0.05
+*>   The plane's height in the view as it is drawn (CC-0135): the view effects (VIEW-POSE: the tilt and the bob) move the view's origin
+*>   off the eye, by the view matrix's fourth column; along the world's up direction in the view (its second column) that is this far.
+     COMPUTE WS-SEEN = WS-LEVEL - L-EYE(2) + RL-VIEW(13) * RL-VIEW(5) + RL-VIEW(14) * RL-VIEW(6) + RL-VIEW(15) * RL-VIEW(7)
+     IF WS-BEST NOT > 0 OR WS-LEVEL > L-EYE(2) - 0.05 OR WS-SEEN NOT < 0
          GOBACK
      END-IF
      MOVE 1 TO RL-MR-ON
      MOVE WS-LEVEL TO RL-MR-LEVEL
      COMPUTE RL-MR-DY = WS-LEVEL - L-EYE(2)
-     MOVE RL-MR-DY TO RL-VB-PARAM(36)
+     MOVE WS-SEEN TO RL-VB-PARAM(36)
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
          MOVE L-PV(WS-I) TO RL-MR-PV(WS-I)
      END-PERFORM
