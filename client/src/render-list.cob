@@ -36,6 +36,12 @@
  01 WS-SG-CAPACITY         BINARY-LONG VALUE SGR-MAX-VERTICES.
  01 WS-SG-AREA.
     05 WS-SG-VERTEX        PIC X(44) OCCURS SGR-MAX-VERTICES TIMES.
+*> The water mask of the boats (water-mask.cob; CC-0130): 36 vertices a boat, and the count last uploaded.
+ 01 WS-WM-COUNT            BINARY-LONG.
+ 01 WS-WM-UPLOADED         BINARY-LONG.
+ 01 WS-WM-CAPACITY         BINARY-LONG VALUE 2304.
+ 01 WS-WM-AREA.
+    05 WS-WM-VERTEX        PIC X(44) OCCURS 2304 TIMES.
  01 WS-ATTRIBUTE           PIC X(64).
  01 WS-FOG                 BINARY-DOUBLE.
  01 WS-FOG-Q               BINARY-DOUBLE.
@@ -549,6 +555,17 @@
      MOVE CC-PIPE-OPAQUE TO WS-PIPE
      MOVE CC-TEX-UI TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-EP-VERTEX(1) RL-EP-COUNT RL-EP-UPLOADED
+         WS-PIPE WS-TEX WS-PV-TABLE
+*>   The water mask of the boats (34-8 section 7.4 step 7; CC-0130), after the figures and before the water: it writes depth and no colour, so the
+*>   translucent sections that follow are not drawn inside a boat's hull.
+     MOVE 0 TO WS-WM-COUNT
+     IF WS-WORLD = 1
+         CALL "WATER-MASK-MESH" USING CLIENT-STATE WS-EYE-TABLE WS-WM-VERTEX(1) WS-WM-CAPACITY WS-WM-COUNT
+     END-IF
+     MOVE MESH-SLOT-WATER-MASK TO WS-SLOT
+     MOVE CC-PIPE-DEPTH TO WS-PIPE
+     MOVE CC-TEX-UI TO WS-TEX
+     CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT WS-WM-VERTEX(1) WS-WM-COUNT WS-WM-UPLOADED
          WS-PIPE WS-TEX WS-PV-TABLE
 *>   Translucent sections back to front (insertion sort, farthest first).
      PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-TCOUNT

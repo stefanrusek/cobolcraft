@@ -216,6 +216,8 @@
  01 WS-RANDOM              FLOAT-LONG.
  01 WS-SHOT-RC             BINARY-LONG.
  01 WS-SMOOTH-MODE         BINARY-LONG.
+ 01 WS-RIDE-ROW            BINARY-LONG.
+ 01 WS-RIDE-RAFT           BINARY-LONG.
  01 B-EVENTS BASED.
     05 B-EVENT             PIC X(24) OCCURS 4096 TIMES.
  LINKAGE SECTION.
@@ -266,7 +268,9 @@
              MOVE PL-Y TO WS-PY
              MOVE PL-Z TO WS-PZ
              CALL "SMOOTH-STORE" USING CLIENT-STATE
-             IF PL-SLEEP = 0
+*>           A player in a boat does not move by itself (riding.cob; 44-8 section 16.2): the ride's tick follows the entities' interpolation step below.
+             CALL "RIDE-BOAT-ROW" USING CLIENT-STATE WS-RIDE-ROW WS-RIDE-RAFT
+             IF PL-SLEEP = 0 AND WS-RIDE-ROW = 0
                  CALL "PHYS-TICK" USING CLIENT-STATE
              END-IF
              CALL "SMOOTH-WALK" USING CLIENT-STATE
@@ -276,6 +280,9 @@
              CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
 *>           The step of this tick of every entity on its way to a received position (44-8 section 15; entities-lerp.cob).
              CALL "ENTITIES-LERP-TICK" USING CLIENT-STATE
+             IF WS-RIDE-ROW > 0
+                 CALL "RIDE-TICK" USING CLIENT-STATE
+             END-IF
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
 *>           The block entity phase (59 section 2.1), after the player's tick: the moving pistons and shulker lids of the
@@ -283,7 +290,12 @@
              CALL "MB-TICK" USING CLIENT-STATE
              CALL "PHYS-GEYSERS" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
-             CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+*>           A passenger of a boat sends the packets of 44-8 section 16.3 in place of the Move Player selection.
+             IF WS-RIDE-ROW > 0
+                 CALL "RIDE-SEND" USING CLIENT-STATE WS-CONN
+             ELSE
+                 CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+             END-IF
          END-IF
          CALL "CLP-SEND-SIMPLE" USING CLIENT-STATE WS-CONN WS-ID
          COMPUTE PL-TIME = FUNCTION MOD(PL-TIME + 1, 24000)

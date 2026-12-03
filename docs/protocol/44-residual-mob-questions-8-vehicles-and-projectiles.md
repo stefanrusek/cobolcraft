@@ -2,11 +2,11 @@
 
 | Item | Value |
 |---|---|
-| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives; 15.11: the body and head yaw of a mob on the server and on the client, the body rotation control, the look control, the two look goals, the head limits per mob and which yaw each packet carries); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
-| Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21) |
+| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives; 15.11: the body and head yaw of a mob on the server and on the client, the body rotation control, the look control, the two look goals, the head limits per mob and which yaw each packet carries); the local player as a passenger (section 16: what the client does with Set Passengers, the rider's tick and seat position, the steering inputs, the packets sent while riding, dismount on both sides, the clientbound Move Vehicle, the eye height); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
+| Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21); its own Open question 17 (the `setInput` mapping and the Paddle Boat handler) by section 16 |
 | Not here | `thunderHit` effects, item pickup and throw delays (21 Open question 13: other rounds); the area effect cloud application loop and decorations (part 9); explosion internals (20 section 6 and later rounds) |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d` (already recorded in [README.md](README.md); version 26.3, protocol 777, data version 5023) |
-| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
+| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, and, for section 16, the classes and methods named at its head (the riding code of `ClientPacketListener`, `ClientLevel`, `Minecraft`, `LocalPlayer`, `KeyboardInput`, `Input`, `Player`, `LivingEntity`, `Entity`, `EntityAttachments`, `Avatar`, `AbstractBoat`, `ServerPlayer`, `ServerLevel`, `ServerEntity`, `ServerGamePacketListenerImpl`, `Relative`, `ServerboundMoveVehiclePacket`), with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
 | Status | Written by the reader for the gameplay story "all the standard mobs exist and have their standard behavior" in `tickets/CC-0001-client-polish.md`; GAP-31 of `docs/design/README.md` (RS26) |
 
 Class names in backticks say where a fact was read; they are not the design. Tick = 1/20 s, distances in blocks, velocities in
@@ -34,6 +34,7 @@ Nothing in this document is marked "(recalled, not verified)": values that were 
 13. [Validation](#13-validation)
 14. [Open questions](#14-open-questions)
 15. [Client-side smoothing of entity movement](#15-client-side-smoothing-of-entity-movement-interpolation-handlers-head-body-walk-and-swing)
+16. [The local player as a passenger](#16-the-local-player-as-a-passenger)
 
 ## 1. Cross-references and corrections to earlier documents
 
@@ -192,7 +193,7 @@ The controlling passenger (`getControllingPassenger`) is the first passenger whe
 
 `rideHeight` (`rideHeight(dimensions)`): wooden boats and chest boats `height / 3` = 0.1875; rafts and chest rafts `height x 0.8888889` = 0.5.
 
-**Passenger rotation** (`positionRider`, `clampRotation`, `onPassengerTurned`): passengers of an entity type in tag `can_turn_in_boats` are left alone. For the others, when the passenger's instance is authoritative each tick: passenger yaw and head yaw increase by the boat's `deltaRotation`; then `clampRotation(passenger)`:
+**Passenger rotation** (`positionRider`, `clampRotation`, `onPassengerTurned`): passengers of an entity type in tag `can_turn_in_boats` are left alone. For the others, each tick: when the passenger's instance is authoritative, passenger yaw and head yaw increase by the boat's `deltaRotation`; then, authoritative or not, `clampRotation(passenger)` (16.2 gives the order within the rider's tick):
 
 1. `bodyYaw = boat.yRot`, except that an `Animal` passenger when the boat is full (passengers == max) gets `boat.yRot + 90` when its entity id is even and `+ 270` when odd (sitting sideways).
 2. The passenger's body yaw is set to `bodyYaw`. A `Mob` passenger also gets its yaw set to `bodyYaw` and its head clamped to the body, and the method returns `wrapDegrees(bodyYaw - passenger.yRot)`.
@@ -863,10 +864,18 @@ Status key: items marked Closed were read; items marked Not read name what was s
     - Done: `FishingHook` (10.1), `AbstractThrownPotion` and `ThrownSplashPotion` (10.2), `LlamaSpit` (10.3), the lure-phase splash particle count (10.1: `2 + nextInt(2)`), and `Snowball`, `ThrownEgg`, `ThrownExperienceBottle` and the `ShulkerBullet` speed (10.4).
     - Not done: `FireworkRocketEntity` internals (constants seen in the class: 0.002297, 0.05, 1.5, 0.1, 0.5, 1.15, 0.04, life values 10/6/7, 3.0f) are those of 17 and remain "assumed correct" until they are decoded; the exact `potion_duration_scale` default; the blaze type test of `Snowball` (inferred, 10.4).
     - Not covered at all in this area and readable: `EvokerFangs` (11 only says it is not a projectile entity), `EyeOfEnder`, `SmallFireball` internals (section 9 says "not detailed here") and `ShulkerBullet` homing internals beyond the speed.
-17. **`ServerboundPaddleBoat` server handling and the player-input to `setInput` mapping** (not re-read): are in 05c and 13; the handler was not read.
+17. Closed by section 16: the `setInput` mapping and the tick in which it is applied (16.2), the Paddle Boat handler and the Player Input handler (16.3).
 18. **Vehicle interpolation handlers**: closed by section 15 (the handlers of boats, the old minecart behaviour and every other type, the living-entity step counts, the stepped playback, head, body, walk and swing); only `NewMinecartBehavior.lerpSteps`/`adjustToRails` remain open (section 15, Open question 21).
 19. Closed in part: the `SimpleExplosionDamageCalculator` meanings were read (section 8: field meanings, immune-block resistance 3600000.0, flying-player knockback 0). Not read: the explosion engine parameters for `TRIGGER` and `TNT` interactions; the engine is in 20 section 6 and later rounds.
 20. Closed: armor stand, item frame, painting, display entities, interaction and marker, and the area effect cloud loop are covered by the part-9 file `44-residual-mob-questions-9-end-bosses-decorations.md` (its header Covers row confirmed by reading it).
+
+Items 21 to 30 are in 15.10. Items of section 16:
+
+31. **The movement flags of a rider** (16.2, 16.3): the on-ground and horizontal-collision flags a riding player reports in Move Player Rot are whatever its own, discarded movement step left. Their value in a boat was not traced (it needs the collision of the rider's box with the boat and the blocks under it). The server does not read them for a passenger (read), so an implementation may send false for both (inferred).
+32. **Scale of the player's vehicle attachment** (16.2): `(0, 0.6, 0)` is the value at scale 1.0. How the scale attribute changes the attachment (`EntityDimensions.scale`) was not read.
+33. **Who receives the tracker's Set Passengers** (16.1, 16.4): `ServerEntity.sendChanges` sends it to "the tracking players" through its synchronizer; whether that includes the riding player itself (who also gets the packet directly) was not read (the synchronizer's implementation). The client handler gives the same result for a repeated packet, except that the overlay text is shown only when the player was not riding the vehicle before.
+34. **Fallback dismount search and underwater dismount** (16.4): `Level.findFreePosition` (used when the vehicle is removed or stands in a portal block) was not read; the server-side rule that makes a living rider leave a vehicle that "dismounts under water" (`LivingEntity.baseTick`, `Entity.dismountsUnderwater`) was seen and not expanded.
+35. **Camera and small flags of a rider** (16.2, 16.7): the minecart branch of `Camera.alignWithEntity`, the readers of the local player's hands-busy flag, and the looping riding sounds of minecarts, the happy ghast and the nautilus (`RidingMinecartSoundInstance`, `RidingEntitySoundInstance`) were not read.
 
 ## 15. Client-side smoothing of entity movement: interpolation handlers, head, body, walk and swing
 
@@ -1228,3 +1237,199 @@ Building blocks:
 | Mob conversion, single-entity type (`convertTo`) | the old mob's `yRot` and `xRot` (snap to the old mob's position and rotation) | `c` of the new mob (not copied) | the old mob's `yBodyRot` (copied) |
 
 Worked example (natural spawn): `R` = 0.5 and `c` = 3.0. Server: `yRot` 180, `yHeadRot` 3.0, `yBodyRot` 0. Add Entity: yaw byte floor(180 x 256 / 360) = 128, stored as the signed byte -128 and unpacked to -180 degrees; head yaw byte floor(3.0 x 256 / 360) = 2, unpacked to 2.8125 degrees. Client: `yRot` -180, `yHeadRot` = `yBodyRot` = 2.8125. So a naturally spawned mob that stands still is drawn with body and head near yaw 0 on both sides whatever its `yRot`; its body takes the entity yaw on the first tick in which it moves (15.11.2 case 1). On the server's first tick the look control, with no look target, turns the head from 3.0 to the body yaw 0 (15.11.4 step 3), and the body rule counts a stable head (|0 - 0| is not above 15); the next due tick sends Rotate Head with byte 0.
+
+## 16. The local player as a passenger
+
+This section closes the gap behind `tickets/CC-0131`: what the client does when the **local player** rides, and the matching server side. It is written for a player in a boat; a rule that holds for every vehicle says "general". It does not repeat the boat (sections 3.1 to 3.9), the server's Move Vehicle validation (44-7 section 10.4.1), the wire forms (05b 0x6D Set Passengers, 05a 0x3A clientbound Move Vehicle, 05b 0x49 Player Position with its TeleportFlags, 05c 0x20 Move Player Rot, 0x22 Move Vehicle, 0x23 Paddle Boat, 0x2A Player Command, 0x2B Player Input), the player's own tick (59 section 2.2, where 59 in this section always means `59-player-movement-simulation.md` unless the sound document is named), the poses (53) or the interpolation handlers (section 15).
+
+Read in the artifact of the header (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3, protocol 777, the artifact already recorded in [README.md](README.md)), by static reading of the bytecode only: `ClientPacketListener` (`handleSetEntityPassengersPacket`, `handleMoveVehicle`, `handleMovePlayer`), `ClientLevel` (`tickNonPassenger`, `tickPassenger`, the entity loop), `Minecraft.tick` (the place of `sendChanges`), `LocalPlayer` (`startRiding`, `removeVehicle`, `rideTick`, `sendChanges`, `sendIsSprintingIfNeeded`, `isShiftKeyDown`, `aiStep`, `applyInput`, `isSprintingPossible`, `vehicleCanSprint`), `KeyboardInput.tick`, `Input`, `Player` (`rideTick`, `wantsToStopRiding`, `removeVehicle`, `tick`, `aiStep`, `travel`, `updatePlayerPose`, `getDesiredPose`), `LivingEntity` (`rideTick`, `stopRiding`, `dismountVehicle`, `aiStep`, `calculateEntityAnimation`, `getPassengerRidingPosition`), `Entity` (`rideTick`, `positionRider`, `getVehicleAttachmentPoint`, `getPassengerRidingPosition`, `startRiding`, `canRide`, `ejectPassengers`, `removeVehicle`, `stopRiding`, `addPassenger`, `removePassenger`, `getControlledVehicle`, `isLocalInstanceAuthoritative`, `isClientAuthoritative`, `baseTick`, `turn`, `dismountTo`, `getDismountLocationForPassenger`, `absSnapTo`, `getClientPositionAndRotation`, `canSprint`), `EntityAttachments`, `Avatar` (the pose dimensions), `AbstractBoat` (`tick`, `positionRider`, `clampRotation`, `setInput`, `getControllingPassenger`), `ServerPlayer` (`startRiding`, `removeVehicle`, `rideTick`, `teleportTo`), `ServerLevel.tickPassenger`, `ServerEntity.sendChanges` (its first step), `ServerGamePacketListenerImpl` (`handlePlayerInput`, `handlePaddleBoat`, `handleMovePlayer`, the passenger branch of `handlePlayerPositionChange`, `teleport`), `Relative`, `ServerboundMoveVehiclePacket.fromEntity`. Nothing here is recalled; deductions are marked "(inferred)".
+
+Terms. **Rider**: the passenger. **Controlling passenger** of a boat: its first passenger when that is a player, otherwise none (3.5). **Controlled vehicle** of a player (`getControlledVehicle`): the player's direct vehicle when the player is that vehicle's controlling passenger, otherwise none. **Root vehicle**: the vehicle at the bottom of the riding chain (for a player in a boat: the boat; for an entity that rides nothing: itself). **Locally authoritative** (15.2): on the client, the local player, and any vehicle whose controlling passenger is the local player; on the server, every entity except a player and a vehicle controlled by a player.
+
+### 16.1 Boarding: what the server sends and what the client does with Set Passengers
+
+**Server, general** (`Entity.startRiding(vehicle, force, sendEvents)`, called with force false by the boat's interact, 3.9). The request is refused when any of these holds: the vehicle is already the rider's vehicle; the vehicle cannot take passengers at all; the vehicle's type is not serialisable; the vehicle rides the rider, directly or through a chain; and, when not forced, the rider may not ride (`canRide`: its shift-key flag is set, or its `boardingCooldown` is above 0) or the vehicle refuses (`canAddPassenger`, 3.1). Otherwise, in order: a rider that already rides something stops riding it first; the rider's pose becomes `STANDING`; the vehicle is recorded on the rider; the rider joins the vehicle's passenger list; the game event `ENTITY_MOUNT` is emitted at the vehicle's position; then every server player among the vehicle's direct and indirect passengers fires the advancement criterion `START_RIDING_TRIGGER` (read; advancements are not part of this section).
+
+Passenger list order: a rider joins at the **end**, with one exception that exists only on the server: a player who joins a vehicle whose first passenger is not a player is inserted at the **front** (so the player becomes the controlling passenger of a boat that already carries a mob).
+
+**Server, for a player** (`ServerPlayer.startRiding`), after the above succeeded, in this order to the player's own connection:
+
+1. The server positions its copy of the player on the seat (16.2 formula).
+2. A **Player Position** packet (a teleport with a new teleport id, 59 section 13.2): position = the seat position, absolute; velocity (0, 0, 0), absolute; yaw 0 and pitch 0 with the two rotation flags `Y_ROT` and `X_ROT` set (flag numbers 3 and 4 of the nine `Relative` values X 0, Y 1, Z 2, Y_ROT 3, X_ROT 4, DELTA_X 5, DELTA_Y 6, DELTA_Z 7, ROTATE_DELTA 8), so the rotation is unchanged.
+3. Only when the vehicle is a living entity: the vehicle's active effects. Not for a boat.
+4. **Set Passengers** for the vehicle with its new list.
+
+Other clients learn of the change from the entity tracker: each tracker tick first compares the vehicle's passenger list with the list it last sent and, when they differ, sends Set Passengers to the tracking players (`ServerEntity.sendChanges`; whether that group includes the rider is Open question 33).
+
+**Client, Set Passengers** (`handleSetEntityPassengersPacket`; general, every vehicle and every passenger):
+
+1. An unknown vehicle id: a warning is logged and the packet is ignored.
+2. `wasRiding` = the local player was a direct or indirect passenger of this vehicle before the packet.
+3. **Every** current passenger of the vehicle stops riding, from the last to the first. A client-side stop only unlinks: the rider's vehicle is cleared, it leaves the list, its `boardingCooldown` becomes 60 (a player then sets it to 0), and the local player clears its hands-busy flag. Position, velocity, rotation and pose are **not** touched. This is all the client does for a passenger that is no longer listed.
+4. Each listed id, in packet order: an unknown entity is skipped silently; a known one starts riding the vehicle with force true (no `canRide` and no `canAddPassenger` test) and no game event. That sets its pose to `STANDING` and appends it to the list, so the client's list order is the packet's order. A passenger that stays listed is thus removed and added again by every packet.
+5. Only for the local player, when it is listed: the remembered id of a removed vehicle is forgotten (15.2, Teleport Entity). Then, only when `wasRiding` is false:
+   - when the vehicle is a boat, raft or chest variant: the player's previous-tick yaw, yaw and head yaw are all set to the **boat's yaw** (the player faces the bow, and the frame does not turn towards it); the pitch is kept;
+   - the overlay message (the action-bar text, whose display rules are in document 57; it is set with the animate flag false) is set to the translatable text with key `mount.onboard` and one argument (`%1$s`), the display name of the key bound to sneak; for a `Cushion` vehicle the key is `mount.sit`. The same text is given to the narrator.
+
+No sound is played for a boat. `LocalPlayer.startRiding` starts looping sounds only for other vehicles: two for a minecart (the inside and the inside-underwater sound), one for a happy ghast, one for a nautilus (the sound document `59-sounds-and-music-1-data-engine-and-music.md` covers sound instances).
+
+The handler does **not** move the local player. On the vanilla server the Player Position of step 2 arrives first, while the client is not yet a passenger, and is applied as usual (the player jumps to the seat and answers Accept Teleportation); without it the player is put on the seat by its first rider tick (16.2). The client answers the teleport before it sends its first Move Vehicle, which matters because the server ignores Move Vehicle while a teleport is unanswered (44-7 section 10.4.1 step 2).
+
+The client never starts riding by itself: its boat interaction only reports success (3.9).
+
+### 16.2 The rider's tick on the client
+
+**Order (general).** The client's entity loop ticks only entities that are not passengers. For each such entity: its common tick (15.3) and its own tick; then each of its passengers in list order, each followed at once by its own passengers. A passenger is handled thus: when it is removed, or its recorded vehicle is not the entity that is ticking it, it stops riding and is not ticked; a passenger that is not a player and not in the ticking list is skipped; otherwise its common tick (15.3: previous-tick position and rotation saved, interpolation step, tick count) and then its **ride tick**. So within one client tick the boat's whole tick of 3.2, including its move, comes **before** the rider's tick, and the rider is placed on the boat's new position in the same tick. The server uses the same order (`ServerLevel.tickPassenger`).
+
+**The ride tick of the local player**, in order:
+
+1. The rider's velocity is set to (0, 0, 0) (`Entity.rideTick`).
+2. The rider's normal tick runs: all of 59 section 2.2, with the differences of the table below.
+3. When the rider is still a passenger: the vehicle positions it (formula below) and, for a boat, adjusts its yaw (below).
+4. The rider's fall distance is set to 0 (`LivingEntity.rideTick`).
+5. The hands-busy flag is cleared. When the player's controlled vehicle is a boat: the boat receives the steering inputs (`setInput`): **left** = the left key, **right** = the right key, **up** = the forward key, **down** = the backward key, all taken from the key record read in step 12 of **this** tick (59 section 2.2; the seven-flag record forward, backward, left, right, jump, shift, sprint built from the bound keys by `KeyboardInput.tick`). The hands-busy flag is set when any of the four is held (its readers were not traced).
+
+Because the boat ticks before the rider, an input set in step 5 is used by `controlBoat` (3.5) in the boat's **next** tick: steering lags the keys by one tick. A player who is the second passenger has no controlled vehicle and sets nothing.
+
+What differs in step 2 while the player is a passenger (each row read; the step numbers are those of 59 section 2.2):
+
+| Part of the tick | As a passenger |
+|---|---|
+| On-ground flag | set false at the start of the tick (step 2) |
+| Vehicle gone | a passenger whose vehicle is removed stops riding at the start of its base tick; `boardingCooldown` counts down by 1 while positive (`Entity.baseTick`, both sides) |
+| Movement sneak (`crouching`, step 11) | always false |
+| Push out of blocks (step 14) | skipped |
+| Sprint (step 16) | can start only when the vehicle allows sprinting and is locally authoritative; a boat never allows it (`Entity.canSprint` is false and the boat does not override it). The stop rules are those of 59 section 5.3 |
+| Swimming flag (step 6) | cleared, never set (53 section 4) |
+| Flight toggle (step 17) | the double jump toggles flight only when the vehicle is one that jumps on the jump key; not for a boat |
+| Travel and move (step 27) | **still run**: `Player.travel` skips its own swimming and flight parts and runs the plain living-entity travel with the player's own key input, from the zero velocity of step 1. Its results do not last: the position is overwritten in step 3, the velocity is zeroed by step 1 of the next ride tick, the fall distance by step 4. The movement emission (step sounds and the like) is suppressed for a passenger, and the walk animation is stopped instead of advanced |
+| Entity touch pass (end of `Player.aiStep`) | the search box is the union of the player's box and the vehicle's box, inflated by (1, 0, 1), instead of the player's box inflated by (1, 0.5, 1) |
+| Pose (step 32) | the pose update of 53 section 3 runs with one difference: the per-pose fit test (and its fallback to crouching or swimming) is skipped, so the desired pose is used as it is. The outer guard still applies (no pose change at all in a tick in which the swimming-pose box does not fit), and so does the order of the desired-pose choice: sleeping, then the swimming flag (never set for a rider), fall flying, spin attack, then `CROUCHING` when the shift key is held and the player is not flying, else `STANDING`. For a rider in a boat that is `STANDING`, or `CROUCHING` while shift is held. Both poses carry the same vehicle attachment (below) |
+
+An implementation may leave the travel and move of a rider out, since nothing of it survives the tick except the two movement flags reported in Move Player Rot (16.3), which the server does not read for a passenger (inferred; Open question 31).
+
+**Rider position (general, `Entity.positionRider`).** With `B` the vehicle's position, `P` the vehicle's passenger attachment point for this rider and `V` the rider's own vehicle attachment point:
+
+`rider position = B + P - V`, applied as a plain position set (no collision test, no interpolation).
+
+- `P` for a boat is the point of 3.6 (computed with the boat's current dimensions; a vehicle that is not a living entity uses the scale factor 1.0, a living vehicle uses the dimensions of its pose and its scale times its age scale). With boat yaw `y` in degrees, ride height `h` (0.1875 boat, 0.5 raft) and seat offset `s` (3.6): `P = (-sin(y) x s, h, cos(y) x s)`.
+- `V` is the first `VEHICLE` attachment of the rider's current dimensions, rotated about the vertical axis by the **rider's** yaw (the same rotation rule as `P`, with the rider's yaw). For a player it is `(0, 0.6, 0)` in the standing and in the crouching pose (`Avatar.DEFAULT_VEHICLE_ATTACHMENT`, attached to both pose dimensions; section 5), so the rotation has no effect. The value is for the default scale 1.0 (Open question 32).
+
+So a player alone in a boat stands at `(B.x, B.y + 0.1875 - 0.6, B.z)` = 0.4125 below the boat's origin, on a raft at `B.y - 0.1`; the first of two passengers at `(B.x - 0.2 sin(y), B.y - 0.4125, B.z + 0.2 cos(y))` and the second at `(B.x + 0.6 sin(y), B.y - 0.4125, B.z - 0.6 cos(y))`.
+
+**Rider yaw in a boat (`AbstractBoat.positionRider`), after the position, every tick:**
+
+1. A rider whose entity type is in tag `can_turn_in_boats`: nothing more.
+2. When the **rider** is locally authoritative (on the client: the local player; on the server: never a player): the rider's yaw and head yaw each increase by the boat's `deltaRotation` as it stands after this tick's boat tick (3.4, 3.5; it is 0 for a boat that is not locally authoritative, 16.6).
+3. In **every** case, authoritative or not: `clampRotation` (3.6 steps 1 to 3): the body yaw is set to the boat's yaw and a player's yaw is brought within 105 degrees of it. (3.6 read as if the clamp ran only for an authoritative rider; it runs for every rider that is not in the tag, on both sides.)
+
+A mouse turn of a rider ends by calling the vehicle's `onPassengerTurned` (3.6), which clamps at once and shifts the previous-tick yaw by the same amount (`Entity.turn`, general).
+
+### 16.3 Packets the client sends while the local player is a passenger
+
+All of the per-tick sending below happens once per client tick in `LocalPlayer.sendChanges`, which runs **after** the entity ticks and the block entity ticks of that tick, and does nothing until the client has reported itself loaded. The Paddle Boat packet is sent earlier, inside the boat's tick. Order within one client tick:
+
+| # | Packet | Sent when | Values |
+|---|---|---|---|
+| 1 | Paddle Boat (05c 0x23) | **every tick**, not on change, and only when the boat is locally authoritative (the local player is its controlling passenger); sent in the boat's tick right after `controlBoat` (3.2 step 6c, which is correct as written) | the two paddle states of 3.5 step 6 as just computed |
+| 2 | Player Input (05c 0x2B) | when the key record differs from the record last sent (any of the seven flags); this rule is the same whether riding or not | the new record; it becomes the record last sent |
+| 3 | Move Player Rot (05c 0x20) | **every tick** while a passenger, without comparing with anything | the player's yaw and pitch; the flags carry the player's present on-ground and horizontal-collision flags |
+| 4 | Move Vehicle (05c 0x22) | **every tick**, without comparing, when the player's **root** vehicle is not the player and is locally authoritative | the root vehicle's position, yaw and pitch (the target of its interpolation when one exists, else its present values) and the root vehicle's on-ground flag |
+| 5 | Player Command, start or stop sprinting (05c 0x2A) | only in a tick in which packet 4 was sent, and only when the sprint state differs from the state last reported | action 1 or 2; the state becomes the state last reported |
+
+While a passenger the client sends **no** Move Player Pos, Pos Rot or Status Only: the selection of 05c (`sendPosition`) is not run, its last-sent position, rotation and flags are not updated, and its 20-tick reminder counter does not advance. After a dismount the first selection therefore compares with the values sent before boarding. A passenger that does not control its vehicle (the second player in a boat) sends only packets 2 and 3, and no sprint command at all.
+
+**What the server does with them** (read):
+
+- Move Player from a passenger (`handleMovePlayer`, then `handlePlayerPositionChange`): the handler's general exits come first, in this order: invalid values disconnect the player; a player who has won the game is ignored; a client that has not loaded is ignored; while a teleport is unanswered only the rotation is taken (the reported yaw and pitch, wrapped, are snapped onto the player) and nothing else runs. That last case is the normal one right after boarding, until the Accept Teleportation of 16.1 is processed; for a passenger it has the same visible result as the passenger branch. Past those exits, for a passenger: only the yaw and pitch are used. The player is snapped to its **own** present position with the reported rotation (wrapped to degrees); the reported position and both flags are ignored, and none of the movement checks runs.
+- Player Input (`handlePlayerInput`): the record is stored as the player's last client input; when the client has loaded, the idle timer is reset and the player's **shift-key flag** is set to the record's shift flag.
+- Paddle Boat (`handlePaddleBoat`): when the player's controlled vehicle is a boat, its two paddle states are set to the packet's values (they reach other clients as the boat's metadata, 3.1); otherwise the packet is ignored.
+- Move Vehicle: 44-7 section 10.4.1.
+
+### 16.4 Dismount
+
+**The server decides.** On the client the shift key does not end the ride: the test below is skipped on the client side (`Player.rideTick`). Locally the key only (a) goes into the key record, so a Player Input is sent (16.3), and (b) makes the rider's pose `CROUCHING` while held (16.2). The client stops riding only when told so by Set Passengers (16.1 step 3), or when the vehicle is removed (16.2 table; 15.2 for the remembered vehicle id), or when its riding link is found broken by the tick order rule of 16.2.
+
+**Server, where the ride ends.** At the very start of the player's ride tick (so after the vehicle's tick of that server tick): when the player wants to stop riding (`wantsToStopRiding`: its shift-key flag, set only by the Player Input handler, 16.3) and is a passenger, it stops riding and the rest of that ride tick is skipped. After every ride tick of a server player, ended or not, the riding statistic is updated: when the player is still a passenger and its position changed during the ride tick, the distance moved in that tick, in centimetres (the length of the position change times 100, rounded), is added to the statistic of the vehicle kind (`BOAT_ONE_CM` for a boat; minecart, pig, horse, strider, happy ghast and nautilus have their own). Because `canRide` (16.1) also tests the shift-key flag, a player cannot board while shift is held. Other ends of a ride are in 3.2 step 3 (60 ticks under water), 3.7 (drag bubble column) and the removal of the vehicle.
+
+**Server, stop riding of a player** (`LivingEntity.stopRiding`, `ServerPlayer.removeVehicle`, `Player.removeVehicle`, `Entity.removeVehicle`), in order:
+
+1. The riding link is cleared and the player leaves the vehicle's passenger list; `boardingCooldown` is set to 60 by the generic rule and then to **0** for a player (a mob keeps 60, so it cannot re-board for 3 seconds; a player can at once).
+2. The game event `ENTITY_DISMOUNT` is emitted at the vehicle's position (not when the rider itself is being removed for a reason that does not destroy it).
+3. Only when the vehicle was a living entity: one Remove Mob Effect packet per active effect of the vehicle.
+4. **Set Passengers** for the old vehicle, with its remaining passengers, to the player's own connection.
+5. The dismount location is chosen:
+   - the rider itself is removed: its present position;
+   - the vehicle is removed, or the block at the vehicle's block position is in block tag `portals`: the point (vehicle x, the greater of the rider's y and the vehicle's y, vehicle z), improved by a free-position search around it when the rider is at most 4 wide and 4 high (the search was not read, Open question 34);
+   - otherwise the vehicle's own rule: for a boat 3.9 "Dismount", whose fallback, the **base vehicle location**, is `(vehicle x, the top of the vehicle's box, vehicle z)`: for a boat at `B` that is `(B.x, B.y + 0.5625, B.z)`.
+6. The player is moved there with a **Player Position** packet (`ServerPlayer.teleportTo`, a new teleport id): position absolute; velocity (0, 0, 0) with the flags `DELTA_X`, `DELTA_Y`, `DELTA_Z` and `ROTATE_DELTA` set; yaw 0 and pitch 0 with `Y_ROT` and `X_ROT` set. Every flag except X, Y and Z is set: only the position changes, the client keeps its velocity and rotation.
+
+The tracker then sends Set Passengers to the other tracking players as in 16.1.
+
+**Client, on that Set Passengers** (the local player is not in the list): step 3 of 16.1 and nothing else. The player keeps the position of its last rider tick, its velocity (whatever the last rider tick left, 16.2), its rotation and its pose. The Player Position that follows is now applied, since the player is no longer a passenger (59 section 13.2), and answered. From the next tick the player ticks as a normal entity: the pose update of that tick picks the pose (53), and the position sending of 05c resumes (16.3).
+
+A Player Position that arrives while the client is **still** a passenger is not applied, but is still answered with Accept Teleportation (59 section 13.2).
+
+### 16.5 Clientbound Move Vehicle (05a 0x3A)
+
+`handleMoveVehicle`, with `R` the local player's root vehicle:
+
+1. The packet is ignored unless `R` is not the player itself and `R` is locally authoritative (so a passenger that does not steer ignores it).
+2. When the distance between the packet's position and `R`'s client position (the target of `R`'s interpolation when one exists, else its present position) is greater than 9.999999747378752E-6: an active interpolation of `R` is cancelled and `R` is **snapped** to the packet's position, yaw and pitch (x and z clamped to +-3.0E7; the yaw is taken modulo 360 and the pitch clamped to -90..90; the previous-tick position and rotation are set to the same values, so nothing is interpolated). A packet that differs only in rotation changes nothing.
+3. In both cases of step 2 the client replies at once, in the packet phase, with a serverbound Move Vehicle built as packet 4 of 16.3 from `R`'s state after step 2.
+
+The handler does not reposition the rider; the rider's next ride tick does (16.2).
+
+### 16.6 The boat's tick: steered by the local player, or not
+
+Section 3.2 step 6 and 15.2 give the two branches; what they mean for a rider:
+
+| | The local player is the first passenger | The local player is the second passenger, or rides behind a mob |
+|---|---|---|
+| Boat locally authoritative on this client | yes | no (`getControllingPassenger` is the first passenger when it is a player, else none; `isLocalInstanceAuthoritative` follows the controlling passenger) |
+| Boat's velocity, `deltaRotation` | simulated here: `floatBoat`, `controlBoat`, move (3.2 step 6) | both set to zero every tick |
+| Boat's position | from the local simulation; Move Entity and Entity Position Sync packets for the boat only update the codec base (15.2) | from the server's packets through the Linear handler in 3 steps (15.4) |
+| `setInput`, Paddle Boat, Move Vehicle, sprint command | sent or set by this client (16.2, 16.3) | never |
+| Paddle animation | from the local paddle states | from the boat's metadata |
+| Rider yaw | carried by `deltaRotation`, then clamped | not carried (`deltaRotation` is 0), only clamped to within 105 degrees of the boat's yaw |
+
+How a passenger that does not steer follows the boat: in each client tick the boat's common tick performs its interpolation step first (15.3), then the rider's ride tick places the rider at `B + P - V` with the boat's new, interpolated position (16.2). The rider has no path of its own; it is exactly on its seat every tick, and the frame interpolates both between their previous-tick and present positions.
+
+On the server a boat steered by a player is **not** authoritative: its velocity and `deltaRotation` are zeroed every tick, its position comes from the Move Vehicle handler (44-7 section 10.4.1), and the server's copy of each rider is placed and yaw-clamped by the same rules in the rider's server tick. When the steering player leaves, the server simulates the boat again from that zero velocity (inferred from 3.2 step 6).
+
+### 16.7 Eye height and camera of a riding player
+
+The rider's pose is `STANDING` (set on boarding, kept by the pose update), so its box is 0.6 x 1.8 and its eye height 1.62 (section 5); while shift is held it is `CROUCHING`, 0.6 x 1.5 with eye height 1.27 (read in `Avatar`), until the server ends the ride. The eye of a player alone in a boat is therefore at `B.y + 0.1875 - 0.6 + 1.62 = B.y + 1.2075`. On boarding the previous-tick yaw is set together with the yaw (16.1), so the view does not swing to the bow over a frame.
+
+The camera class has no boat rule: the only vehicle test found in `Camera` is for a minecart of the new behaviour (`alignWithEntity`; not expanded, Open question 35). The rest of the camera (eye-height easing, third person) is unchanged for a rider and belongs to the rendering and pose documents (12, 53).
+
+### 16.8 Worked example
+
+An oak boat is at rest at `B` = (10.5, 62.523, 10.5), yaw 0, floating at its vertical equilibrium (12.1, so `y` stays). A player with id `p` boards it; the boat has id `b`. The forward key goes down before client tick 1 and stays down. Numbers are rounded to the digits shown; the y in each Move Vehicle is the boat's actual y of that tick, constant here only to the rounding of 62.523.
+
+**Boarding.** Server to the player: Player Position (position (10.5, 62.1105, 10.5) since 62.523 + 0.1875 - 0.6 = 62.1105; velocity 0; yaw 0 and pitch 0 with `Y_ROT` and `X_ROT` set), then Set Passengers (`b`, [`p`]). Client: the teleport puts the player at (10.5, 62.1105, 10.5) and is answered with Accept Teleportation; Set Passengers makes the player ride, sets its yaw, previous-tick yaw and head yaw to 0, and shows the `mount.onboard` overlay. Eye at y = 63.7305.
+
+| Client tick | Boat tick (3.4, 3.5) | Rider after its ride tick | Packets sent, in order |
+|---|---|---|---|
+| 1 | inputs still all false: velocity 0 x 0.9 = 0; paddles (false, false); boat stays | (10.5, 62.1105, 10.5); keys read: forward; `setInput(left false, right false, up true, down false)` | Paddle Boat (false, false); Player Input (forward: mask 0x01); Move Player Rot (yaw 0, the player's pitch); Move Vehicle (10.5, 62.523, 10.5, yaw 0, pitch 0) |
+| 2 | velocity z = 0 x 0.9 + 0.04 = 0.04; paddles (true, true); boat z = 10.54 | (10.5, 62.1105, 10.54) | Paddle Boat (true, true); Move Player Rot (yaw 0, pitch); Move Vehicle (10.5, 62.523, 10.54, yaw 0, pitch 0) |
+| 3 | velocity z = 0.04 x 0.9 + 0.04 = 0.076; boat z = 10.616 | (10.5, 62.1105, 10.616) | Paddle Boat (true, true); Move Player Rot (yaw 0, pitch); Move Vehicle (10.5, 62.523, 10.616, yaw 0, pitch 0) |
+
+The boat first moves in tick 2: the one-tick lag of 16.2. No Player Input is sent in ticks 2 and 3 (the record did not change), no Move Player position packet in any tick, and `deltaRotation` stays 0 so the rider's yaw stays 0. The on-ground flag of Move Vehicle is the boat's (false for a floating boat, inferred); the two flags of Move Player Rot are Open question 31.
+
+**Leaving.** The player presses shift in tick 4: the client sends Player Input (forward and shift) in that tick and keeps riding. The server sets the shift-key flag and, in the player's next server ride tick, ends the ride: Set Passengers (`b`, []) and a Player Position to the location of 3.9 (or, failing that, (boat x, boat y + 0.5625, boat z)) with every flag but X, Y, Z. The client stops riding on the first packet and moves on the second.
+
+### 16.9 Validation
+
+| # | Check | Expected |
+|---|---|---|
+| V22 | Set Passengers lists the local player on a boat with yaw 37, the player was not riding it | player yaw, previous-tick yaw and head yaw 37; pitch and position unchanged; overlay `mount.onboard` |
+| V23 | The same packet again while riding | no overlay, no yaw change; the player still rides |
+| V24 | Player alone in a boat at (0, 64, 0) | rider at (0, 63.5875, 0); on a raft (0, 63.9, 0) |
+| V25 | Second of two passengers, boat at the origin height 64, yaw 90 | rider at (0.6, 63.5875, 0) (the stern of a boat facing -x is at +x) |
+| V26 | Forward pressed at tick 1 by the controlling passenger, boat at rest in water | boat displacement 0 in tick 1, 0.04 in tick 2, 0.076 in tick 3 |
+| V27 | Any tick as a controlling passenger | exactly one Paddle Boat, one Move Player Rot and one Move Vehicle, in that order, and no Move Player with a position |
+| V28 | Any tick as the second passenger | one Move Player Rot; no Paddle Boat, no Move Vehicle |
+| V29 | Shift pressed while riding (client) | Player Input with the shift flag; the client still rides until Set Passengers arrives |
+| V30 | Clientbound Move Vehicle 2 blocks away, local player steering | boat snapped there with no interpolation; one serverbound Move Vehicle with the snapped values |
+| V31 | Clientbound Move Vehicle while the local player is the second passenger | ignored, no reply |

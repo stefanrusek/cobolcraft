@@ -1,0 +1,65 @@
+---
+spile: ticket
+id: CC-0131
+type: bug
+status: unverified
+owner: stefanrusek
+resolution:
+blocked_by: []
+created: 2026-12-02
+relations:
+  depends_on: []
+  relates_to: [CC-0130, CC-0103]
+  supersedes: []
+implementation:
+  branch: 015-lane-boats
+  pr:
+---
+
+# CC-0131: The player rides a boat
+
+## Summary
+A player who uses a boat sits in it, steers it with the movement keys and leaves it with the sneak key.
+
+## User Stories
+
+### As a Player, I want to get into a boat
+- Given a boat within my reach that has a free seat, and I do not sneak
+- When I use it
+- Then I sit on its seat and my view turns to its bow
+
+### As a Player, I want to steer the boat I sit in
+- Given I am the first passenger of a boat
+- When I hold forward, back, left or right
+- Then the boat moves and turns as docs/protocol/44-residual-mob-questions-8-vehicles-and-projectiles.md section 3.5 says, I stay on its seat, and the server has the boat and me at the same place
+
+### As a Player, I want to leave the boat
+- Given I ride a boat
+- When I press sneak
+- Then the ride ends
+
+## Functional Requirements
+- FR-001 (first story): on Set Passengers that names the local player the client keeps the player's place in the passenger list; a player new to a boat takes the boat's yaw (44-8 section 16.1).
+- FR-002 (first and second story): while the vehicle is a boat or raft the client tick puts the player on the seat (boat position + seat point - (0, 0.6, 0)), with no movement of its own, and holds the player's yaw within 105 degrees of the boat's (section 16.2).
+- FR-003 (second story): the boat whose first passenger is the local player is simulated by the client in the order of section 3.2 step 6 (status, floatBoat, controlBoat, move), with the inputs of the rider's tick before; movement packets for it only set the base of the position codec (sections 15.2 and 16.6).
+- FR-004 (second story): each tick of a ride the client sends Paddle Boat (the first passenger), Move Player Rot, Move Vehicle (the first passenger) and no Move Player with a position (section 16.3).
+- FR-005 (second story): a clientbound Move Vehicle snaps the steered boat when it is more than 9.999999747378752E-6 away and is answered with a Move Vehicle (section 16.5).
+- FR-006 (third story): the sneak key is reported with Player Input; the ride ends on the client when Set Passengers no longer names the player (section 16.4).
+- FR-007 (all stories): the check against a real window is the operator's.
+
+## Notes
+> [!NOTE]
+> Reported by the operator on 2026-12-02 from a play-test of the local merge bc36b61e (release build, world "New World (2)"): "I still can't get into boats"; earlier builds had the same fault.
+>
+> Behaviour before this ticket (bc36b61e), measured through the real core by client/tests/acc_cc0131_board_boat.cob: the client sent Interact, the core seated the player (BOAT-USE, core/src/mob-21-boat.cob) and sent Set Passengers, and the client kept the vehicle's id (PL-VEHICLE, client/src/hud-packets.cob, used for the mount hearts only). The client tick then ran the player's own movement (PHYS-TICK, client/src/loop.cob) and the Move Player selection: the player stayed where it stood (3 blocks from the seat in the test) and walked on, the core ignored its position reports (core/src/movement.cob), and no Move Vehicle was sent, so the boat never moved. The fault is on main; the lanes of the merge did not change it.
+
+> [!NOTE]
+> Built on branch 015-lane-boats (2026-12-02).
+>
+> Docs: 44-8 section 16 (the local player as a passenger), a clean-room round (commit 75b258a5).
+> Client: client/src/riding.cob (RIDE-TICK, RIDE-SEND, RIDE-VEHICLE-READ and the boat's status, float, control and move), called from client/src/loop.cob in place of PHYS-TICK and CLP-MOVE-SEND while the vehicle is a boat or raft; client/src/hud-packets.cob (Set Passengers), client/src/proto-packet.cob (clientbound Move Vehicle), client/src/protocol-play.cob (CLP-MOVE-VEHICLE, CLP-PADDLE-BOAT), client/src/entities-replica.cob (the steered boat's movement packets set the codec base only; the boat of a passenger who does not steer is interpolated). This is FR-003 of CC-0103 for boats and rafts.
+> Core: no change.
+>
+> Not built: the overlay text mount.onboard and the previous-tick yaw on boarding (16.1), the clamp at each mouse turn (the clamp runs once a tick), the hands-busy flag, bubble columns (3.7), the lily pad and the margin cells of the ground friction scan (3.3), the pushing and loading of other entities (3.2 step 10), the rider's Player Input flags other than shift. A vehicle that is no boat keeps the behaviour of before (its packets move it; the player is not seated and sends no Move Vehicle).
+> The core ends a ride in place (MOB-RIDE-STOP, core/src/mob-18-ride.cob): it sends no Player Position on boarding or on leaving and has no dismount location (44-8 sections 16.1, 16.4 and 3.9), so the player who leaves is at the seat, inside the boat's box, 0.4125 below the boat's origin.
+> Not covered by a test: the second passenger of a boat (it needs a second player), the clientbound Move Vehicle, the statuses under water, under flowing water and in air and the re-entry from the air, a raft, a chest boat.

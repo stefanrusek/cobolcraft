@@ -271,6 +271,9 @@
                      CALL STATIC "cc_vk_fog" USING BY REFERENCE RL-D-MATRIX(WS-I, 1)
                  WHEN WS-SLOT < MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-HIGHLIGHT OR WS-SLOT = MESH-SLOT-HITBOX OR RL-D-PIPELINE(WS-I) = CC-PIPE-GLINT OR RL-D-PIPELINE(WS-I) = CC-PIPE-CRUMBLING OR RL-D-PIPELINE(WS-I) = CC-PIPE-UI
                      CONTINUE
+*>               The water mask of the boats (CC-0130) is no draw of the mirror pass: the pass has no depth-only pipeline.
+                 WHEN RL-D-PIPELINE(WS-I) = CC-PIPE-DEPTH
+                     CONTINUE
                  WHEN OTHER
                      CALL STATIC "cc_vk_draw" USING BY VALUE WS-SLOT BY VALUE RL-D-PIPELINE(WS-I)
                          BY VALUE RL-D-TEX(WS-I) BY REFERENCE RL-D-MATRIX(WS-I, 1)

@@ -829,7 +829,8 @@ static void create_pipeline(int pass, int p, VkShaderModule vert, VkShaderModule
         .srcAlphaBlendFactor = p == CC_PIPE_GLINT ? VK_BLEND_FACTOR_ZERO : VK_BLEND_FACTOR_ONE,
         .dstAlphaBlendFactor = p == CC_PIPE_CRUMBLING ? VK_BLEND_FACTOR_ZERO : p == CC_PIPE_GLINT ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
         .alphaBlendOp = VK_BLEND_OP_ADD,
-        .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
+        /* CC-0130: the depth-only pipeline of a pass with a colour target (the water mask) writes no colour. */
+        .colorWriteMask = p == CC_PIPE_DEPTH ? 0 : VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT,
     };
     VkPipelineColorBlendStateCreateInfo colour = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
@@ -882,6 +883,8 @@ static void create_pipelines(void) {
     VkShaderModule fullscreen_vert = shader(spv_fullscreen_vert, sizeof spv_fullscreen_vert);
     VkShaderModule fullscreen_frag = shader(spv_fullscreen_frag, sizeof spv_fullscreen_frag);
     create_pipeline(CC_PASS_SHADOW, CC_PIPE_DEPTH, depth_vert, depth_frag);
+    create_pipeline(CC_PASS_MAIN, CC_PIPE_DEPTH, depth_vert, depth_frag); /* CC-0130: the water mask (34-8 section 7.4) */
+    create_pipeline(CC_PASS_HDR, CC_PIPE_DEPTH, depth_vert, depth_frag);
     create_pipeline(CC_PASS_FINAL, CC_PIPE_UI, ui_vert, ui_frag);
     create_pipeline(CC_PASS_FINAL, CC_PIPE_FULLSCREEN, fullscreen_vert, fullscreen_frag);
     /* CC-0071: the glint of the UI's item icons in the final pass; the bloom chain's pipelines (one render pass serves both ways: the

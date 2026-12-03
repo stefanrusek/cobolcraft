@@ -41,3 +41,5 @@ bias of entitySolidZOffsetForward.
   translucent, ui, crumbling, glint and translucent-cull), which cannot be proved without the game window. The
   painting depth bias is recorded on the p70i.md line of T51207 (the painting drawing itself was built).
 - Mesh slots in use end at MESH-SLOT-PREVIEW 65023 and the shim maximum is 65535 (wrap agent A, D).
+- 2026-12-02: the boat water patch is built by CC-0130 (branch 015-lane-boats): CC_PIPE_DEPTH exists in the main and HDR passes with colour
+  write mask 0 and the patch is drawn through it. The depth-biased pass of the painting's back is not built.

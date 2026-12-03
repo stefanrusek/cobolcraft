@@ -245,6 +245,8 @@
  78 MESH-SLOT-PREVIEW       VALUE 65023.
 *> The vibrant mode's glow of the sky round a low sun (one fan in the sun's frame, texture 2, UI pipeline; sky-render.cob SKY-GLOW-MESH; CC-0071).
  78 MESH-SLOT-GLOW          VALUE 65024.
+*> The water mask of the boats (water-mask.cob; CC-0130): one mesh, eye-relative, drawn depth-only (CC-PIPE-DEPTH) on the UI atlas's white swatch.
+ 78 MESH-SLOT-WATER-MASK    VALUE 65025.
  78 CL-SWING-MS             VALUE 300.  *> the hand's swing, milliseconds
 
 *> Weather kinds (standin-content §14.1), from the Game Event pair (rain level, thunder level).
@@ -286,11 +288,12 @@
  78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
-*> The uploads after the section meshes are 21 at most (CC-0125): the entity mesh, the UI mesh and the 19 meshes of RENDER-MESH-ADD.
- 78 CL-UPLOAD-RESERVE       VALUE 21.
-*> The draws after the section meshes are 22 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 19 meshes of
+*> The uploads after the section meshes are 22 at most (CC-0125): the entity mesh, the UI mesh and the 20 meshes of RENDER-MESH-ADD
+*> (the water mask of the boats, CC-0130, is the twentieth).
+ 78 CL-UPLOAD-RESERVE       VALUE 22.
+*> The draws after the section meshes are 23 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 20 meshes of
 *> RENDER-MESH-ADD.
- 78 CL-DRAW-RESERVE         VALUE 22.
+ 78 CL-DRAW-RESERVE         VALUE 23.
  78 CL-MAX-DIM-TYPES        VALUE 8.
  78 CL-MAX-LEVELS           VALUE 8.
  78 CL-MAX-NODES            VALUE 4096.   *> the tree of a dedicated server's operator has 2396 nodes (57-client-closures-4 section 5.1)
