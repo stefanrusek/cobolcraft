@@ -79,6 +79,20 @@
      COMPUTE WS-O ROUNDED = WS-YAWF
      MOVE -20 TO WS-E
      PERFORM CHECK-N
+*>   The turn takes the short way round (18 section 4.4 rotlerp: wrapDegrees of the difference, limited to maxTurn): a target at -x is yaw 90, the bee at yaw -170
+*>   is 260 degrees before it and 100 degrees past it, so it turns 20 the other way: -190, which is 170 in 0..360.
+     MOVE WS-FX TO EN-X(WS-BEE)
+     MOVE WS-FY TO EN-Y(WS-BEE)
+     MOVE WS-FZ TO EN-Z(WS-BEE)
+     MOVE 0 TO EN-VX(WS-BEE) EN-VY(WS-BEE) EN-VZ(WS-BEE)
+     COMPUTE WS-WX = WS-FX - 10
+     MOVE -170 TO WS-YAWF
+     CALL "M44-FLY-MOVE" USING WS-BEE WS-WX WS-WY WS-WZ WS-MOD WS-TURN WS-YAWF
+     MOVE "acceptance US15 18 rotlerp: from yaw -170 toward 90 the yaw turns 20 the short way (170 in 0..360)" TO WS-CASE
+     COMPUTE WS-O ROUNDED = WS-YAWF
+     COMPUTE WS-O = FUNCTION MOD(WS-O, 360)
+     MOVE 170 TO WS-E
+     PERFORM CHECK-N
 *>   Acceleration (18 section 3.2.2, CC-0140): the input is f = modifier x flying_speed (bee 0.6) along the yaw and the velocity gains 0.02 x f (the generic travelInAir of a bee).
      MOVE WS-FX TO EN-X(WS-BEE)
      MOVE WS-FY TO EN-Y(WS-BEE)

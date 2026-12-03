@@ -39,6 +39,8 @@ production line to be run by a test. The lines are in `client/src/riding.cob` (7
 - FR-2: Tests run `core/src/boat-dismount.cob` lines 149, 150 and 272, `content/src/motion-entities.cob` lines 40 and 110
   and `client/src/entities-replica.cob` line 551.
 - FR-3: A line that no documented input reaches is removed, with the reason recorded in the program header.
+- FR-4: Tests in `content/tests` run every line of `content/src/motion-entities.cob`, so that `make gate-content` lists
+  no line of it.
 
 ## Notes
 > [!NOTE]
@@ -49,6 +51,18 @@ production line to be run by a test. The lines are in `client/src/riding.cob` (7
 > `RIDE-LEVEL-ABOVE`). `core/src/boat-dismount.cob`: 149, 150, 272. `content/src/motion-entities.cob`: 40, 110.
 > `client/src/entities-replica.cob`: 551. `git blame` gives every one of these lines to a commit of `015-lane-boats`
 > (690233b2, 421b31b1, 7fb8f94e, df175dd0).
+
+> [!NOTE]
+> `make gate-content` on `019-integration` at 82e71ada (log `gatefast-logs/integ019/p2/gate-content.log`): passed 7430,
+> failed 0, 41 uncovered lines, all in `content/src/motion-entities.cob` (the content package's own tests do not call
+> it; the client and core tests run all of it but lines 40 and 110). `make gate-client` at the same head: 201 uncovered
+> lines, the 80 client lines above and 121 lines of `sp-proc.cob`, `sp-host.cob`, `screens/connecting.cob` and
+> `screenshot.cob` that `make gate-client` also lists on origin/main (72ccdb8e).
+
+> [!NOTE]
+> `make gate-core` at 82e71ada (log `gatefast-logs/integ019/p2/gate-core.log`): passed 41934, failed 0; of this
+> ticket's files it lists `core/src/boat-dismount.cob` lines 149, 150, 240 and 272 (line 240 is run only by tests
+> outside the core package).
 
 ## Source
 Found by the gate run on the first integration branch (`019-integration`), handoff `scratchpad/handoffs/integ019-1.md`.

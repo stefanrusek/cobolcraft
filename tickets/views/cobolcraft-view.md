@@ -140,6 +140,7 @@ project: CobolCraft
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0161](../CC-0161-a-press-on-a-boat-with-a-throwable-item-in-hand-follows-the-documented-rule.md) | A press of the use button on a boat with a throwable item in hand follows the documented rule | bug | stefanrusek |  | --- |
+| [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
 
 ### ready
 
