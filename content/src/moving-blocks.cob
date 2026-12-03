@@ -575,10 +575,8 @@
                  COMPUTE WS-TOP = WS-V(WS-I, 5) / 16000
              END-IF
          END-PERFORM
+*>       The movement is horizontal here (WS-MDIR >= 2), so the facing is north, south, west or east: the axis is z or x.
          MOVE 3 TO WS-FAXIS
-         IF MV-FACING < 2
-             MOVE 2 TO WS-FAXIS
-         END-IF
          IF MV-FACING > 3
              MOVE 1 TO WS-FAXIS
          END-IF
