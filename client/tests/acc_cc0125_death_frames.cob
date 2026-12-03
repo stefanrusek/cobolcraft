@@ -128,9 +128,19 @@
      END-PERFORM
      MOVE "acceptance CC-0125 death frames: Then no frame of the 4 seconds after the respawn lists more mesh uploads than the render list holds" TO TL-CASE
      PERFORM ASSERT-BOUND
-     MOVE 60 TO WS-N
-     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+*>   The core sends the chunks again at a rate set by its real-clock budgets (CHUNKFEED CF-BUDGET-US, GENQUEUE GQ-MS-HUNDREDTHS), one to
+*>   eight a tick: the wait is for the replica, not for a number of ticks (CC-0162). 200 rows: after the 84 that one frame frees (below) more
+*>   than the 85 of the next case are left. 600 ticks at most; a replica that never gets there fails the case of the 85 rows.
+     MOVE 0 TO WS-WAITED
      PERFORM COUNT-ROWS
+     PERFORM UNTIL WS-USED >= 200 OR WS-WAITED >= 600
+         CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+         ADD 1 TO WS-WAITED
+         PERFORM CHECK-UPLOADS
+         PERFORM COUNT-ROWS
+     END-PERFORM
+     MOVE "acceptance CC-0125 death frames: Then no frame while the chunks arrive again lists more mesh uploads than the render list holds" TO TL-CASE
+     PERFORM ASSERT-BOUND
 
 *>   The replica is emptied once more, as Respawn does (WORLD-CLEAR). The first frame frees the slots of as many rows as its list holds. Before
 *>   the second, ten section meshes are new in the first row (what the mesher leaves when chunks arrive again while rows are still to be
