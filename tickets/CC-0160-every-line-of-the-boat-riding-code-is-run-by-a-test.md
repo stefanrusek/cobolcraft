@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0160
 type: bug
-status: draft
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -12,7 +12,7 @@ relations:
   relates_to: [CC-0131, CC-0132, CC-0134]
   supersedes: []
 implementation:
-  branch:
+  branch: 019-integration
   pr:
 ---
 
@@ -63,6 +63,15 @@ production line to be run by a test. The lines are in `client/src/riding.cob` (7
 > `make gate-core` at 82e71ada (log `gatefast-logs/integ019/p2/gate-core.log`): passed 41934, failed 0; of this
 > ticket's files it lists `core/src/boat-dismount.cob` lines 149, 150, 240 and 272 (line 240 is run only by tests
 > outside the core package).
+
+> [!NOTE]
+> Tests added on `019-integration` (2026-12-03): `client/tests/test_cc0160_ride_cover.cob` (db76a55d; 31 cases, the 79
+> lines of `riding.cob` and `entities-replica.cob` line 551), `core/tests/test_cc0160_boat_cover.cob` (73b91693; 6 cases,
+> `boat-dismount.cob` lines 149, 150, 240, 272), `content/tests/test_cc0160_entity_colliders.cob` (fcf1dc6b; 64 cases,
+> the 41 lines of `motion-entities.cob` in the content package, lines 40 and 110 among them). No production line was
+> removed and none was left for want of a documented behaviour. Measured at 90e4e76a: `make cover-changed
+> SINCE=origin/main JOBS=3` (log `gatefast-logs/integ019/r2/close/cover.log`): passed 145700, failed 1
+> (`test_render_list_digest`), 0 uncovered changed lines.
 
 ## Source
 Found by the gate run on the first integration branch (`019-integration`), handoff `scratchpad/handoffs/integ019-1.md`.
