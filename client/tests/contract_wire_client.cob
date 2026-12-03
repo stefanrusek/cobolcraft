@@ -126,6 +126,7 @@
  01 WS-PART-LENGTH         BINARY-LONG VALUE 5.
  01 WS-PART-OK             BINARY-LONG.
  01 WS-PART                BINARY-LONG.
+ 01 WS-EIGHT-CHUNKS        BINARY-LONG VALUE 8.
  PROCEDURE DIVISION.
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      CALL "CL-INIT" USING CLIENT-STATE
@@ -136,6 +137,8 @@
      PERFORM VARYING WS-PART FROM 1 BY 1 UNTIL WS-PART > 7
          CALL "OPTIONS-SET" USING CLIENT-STATE WS-PART-NAME(WS-PART) WS-PART-VALUE WS-PART-LENGTH WS-PART-OK
      END-PERFORM
+*>   the render distance setting 8, the view distance of the Client Information fixture (CC-0170: the packet carries the setting)
+     CALL "TEST-RENDER-DISTANCE" USING CLIENT-STATE WS-EIGHT-CHUNKS
 
 *>   ---- status and login: builders ----
      MOVE 1 TO WS-INTENT
