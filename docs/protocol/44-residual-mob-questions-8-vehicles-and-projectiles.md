@@ -6,7 +6,7 @@
 | Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21); its own Open question 17 (the `setInput` mapping and the Paddle Boat handler) by section 16 |
 | Not here | `thunderHit` effects, item pickup and throw delays (21 Open question 13: other rounds); the area effect cloud application loop and decorations (part 9); explosion internals (20 section 6 and later rounds) |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d` (already recorded in [README.md](README.md); version 26.3, protocol 777, data version 5023) |
-| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, and, for section 16, the classes and methods named at its head (the riding code of `ClientPacketListener`, `ClientLevel`, `Minecraft`, `LocalPlayer`, `KeyboardInput`, `Input`, `Player`, `LivingEntity`, `Entity`, `EntityAttachments`, `Avatar`, `AbstractBoat`, `ServerPlayer`, `ServerLevel`, `ServerEntity`, `ServerGamePacketListenerImpl`, `Relative`, `ServerboundMoveVehiclePacket`), with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
+| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, and, for section 16, the classes and methods named at its head (the riding code of `ClientPacketListener`, `ClientLevel`, `Minecraft`, `LocalPlayer`, `KeyboardInput`, `Input`, `Player`, `LivingEntity`, `Entity`, `EntityAttachments`, `Avatar`, `AbstractBoat`, `ServerPlayer`, `ServerLevel`, `ServerEntity`, `ServerGamePacketListenerImpl`, `Relative`, `ServerboundMoveVehiclePacket`), and, for section 16.10, `AbstractBoat.getDismountLocationForPassenger`, `Entity.getCollisionHorizontalEscapeVector`, `Entity.getDismountLocationForPassenger`, `BlockGetter.getBlockFloorHeight` (both overloads), `LevelReader.isWaterAt`, `BlockPos.containing`, `Vec3.upFromBottomCenterOf`, `LivingEntity` and `Player` (`getDismountPoses`, `getLocalBoundsForPose`, `getDimensions`), the pose table of `Avatar`, `Mth` (`sin`, `cos`, `sqrt`, `floor`, `SQRT_OF_TWO`) and the member lists of `Boat`, `Raft`, `ChestBoat`, `ChestRaft`, `AbstractChestBoat` and `VehicleEntity`, the fluid tag file `data/minecraft/tags/fluid/water.json`, `SlabBlock.getFluidState`, `Entity.getBbWidth`, and a search of every class of the jar for a declaration of `getDismountPoses`, with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
 | Status | Written by the reader for the gameplay story "all the standard mobs exist and have their standard behavior" in `tickets/CC-0001-client-polish.md`; GAP-31 of `docs/design/README.md` (RS26) |
 
 Class names in backticks say where a fact was read; they are not the design. Tick = 1/20 s, distances in blocks, velocities in
@@ -223,7 +223,7 @@ So a boat above a bubble column waits 60 ticks (about 3 s) and is then launched 
 - **Chest boats** (`AbstractChestBoat.interact`): base interaction first; then if the boat can take a passenger and the player is **not** using secondary use, the result is PASS and the base riding rule applies (the player boards); otherwise `interactWithContainerVehicle(player)` opens the 27-slot chest menu (3 rows of 9, menu type `generic_9x3`; menu layout is GAP-19, 13 and later documents) and, if it consumed the action on the server, the `CONTAINER_OPEN` game event is emitted and nearby piglins are angered (`PiglinAi.angerNearbyPiglins`, 21 Open question 4). Container size 27.
 - **Destroy of a chest boat**: `destroy` drops the boat item then calls `chestVehicleDestroyed` (the contents scatter; with a loot table key set and not yet generated the loot is generated first, as for the player-opened chest). `remove(reason)`: on the server, when the removal reason destroys, the contents are dropped (`Containers.dropContents`). A leashed boat drops its leash on removal.
 - **Leash geometry** (`AbstractBoat`, read): boats support the quad leash; `getLeashOffset` is `(0, 0.88 x height, 0.64 x width)`; `getQuadLeashOffsets` is built from the four numbers `(0, 0.64, 0.382, 0.88)` (the shared quad-leash helper's argument order; the helper itself was not read).
-- **Dismount** (`getDismountLocationForPassenger(passenger)`): let `escape = collisionHorizontalEscapeVector(boat.width x sqrt(2), passenger.width, passenger.yRot)`; candidate x = `boat.x + escape.x`, z = `boat.z + escape.z`. If the block position `(x, boat.maxY, z)` holds no water: collect up to two candidate heights (the floor height of the block, then of the block below, kept when `isBlockFloorValid`); for each dismount pose of the passenger in order (`getDismountPoses`) and each candidate: if `DismountHelper.canDismountTo` accepts the point, the passenger takes that pose and that location. If nothing fits (or the cell holds water) the base vehicle location is used.
+- **Dismount** (`getDismountLocationForPassenger(passenger)`): the full rule, its helpers and a worked example are in 16.10. In short: a point is taken beside the boat in the direction the passenger looks; when the cell under it holds water, or no pose fits there, the passenger is put on top of the boat. (An earlier wording of this bullet said the water test reads the cell at the top of the boat's box; it reads the cell **below** that one, 16.10.2 step 3.)
 
 ### 3.10 Items and spawning
 
@@ -446,6 +446,7 @@ Constants: `POS_ROT_LERP_TICKS` 3; `ON_RAIL_Y_OFFSET` 0.1; `OPPOSING_SLOPES_REST
 - `nonClimbableShape(pos)`: an empty shape when the block is in tag `climbable` or is an open trapdoor, else the block's collision shape.
 - `findCeilingFrom(pos, n, shapeAt)`: for k = 0 to n - 1 going up from `pos`, the first cell whose shape is non-empty returns `pos.y + k + shape minimum y`; if none, positive infinity.
 - `findSafeDismountLocation(type, world, pos, checkDangerous)` (used by other vehicles): null if `checkDangerous` and the block is dangerous for the type; the floor height is read over the shape of the block below (`nonClimbableShape`); null when `isBlockFloorValid` fails, or when `checkDangerous` and the floor height is <= 0 and the block below is dangerous; the point is `upFromBottomCenterOf(pos, floor)`; null if the type's box there collides; for the `player` type null when the block or the block above is in tag `invalid_spawn_inside`; null outside the world border; else the point.
+- The helpers named above and not defined here are defined in 16.10: the block floor height (`getBlockFloorHeight`, both forms) in 16.10.3, `upFromBottomCenterOf` in 16.10.4, the dismount poses and their boxes in 16.10.5.
 
 **Hurt and drops**: section 2. A minecart with a passenger being hurt behaves the same.
 
@@ -846,7 +847,7 @@ Checks an implementation can run against the text above.
 Status key: items marked Closed were read; items marked Not read name what was searched or why they remain.
 
 1. **`NewMinecartBehavior`** (not read): `stepAlongTrack` is described in 4.5 and the factor `Mth.SQRT_OF_TWO` is read there; `lerpSteps`, `getCurrentLerpStep`, `adjustToRails` and the client rotation lerps are readable in the same package (client-side presentation; runs only with the experimental pack). Vehicle interpolation handlers are item 18.
-2. Closed in part: `DismountHelper` read (offsets, `isBlockFloorValid`, `canDismountTo`, `findCeilingFrom`; 4.6). Not read, readable: the world's `getBlockFloorHeight`.
+2. Closed: `DismountHelper` read (offsets, `isBlockFloorValid`, `canDismountTo`, `findCeilingFrom`; 4.6); the world's `getBlockFloorHeight` read, both forms (16.10.3).
 3. **`Entity.move` collision, `EntitySelector.pushableBy`, `Entity.push`** and the server's move-vehicle validation belong to the entity framework and packet documents.
 4. **Boat bubble-column triggers**: the block side (`BubbleColumnBlock` calling `onAboveBubbleColumn`) is block behaviour.
 5. Closed: `Entity.getGravity()` read (3.1).
@@ -876,6 +877,15 @@ Items 21 to 30 are in 15.10. Items of section 16:
 33. **Who receives the tracker's Set Passengers** (16.1, 16.4): `ServerEntity.sendChanges` sends it to "the tracking players" through its synchronizer; whether that includes the riding player itself (who also gets the packet directly) was not read (the synchronizer's implementation). The client handler gives the same result for a repeated packet, except that the overlay text is shown only when the player was not riding the vehicle before.
 34. **Fallback dismount search and underwater dismount** (16.4): `Level.findFreePosition` (used when the vehicle is removed or stands in a portal block) was not read; the server-side rule that makes a living rider leave a vehicle that "dismounts under water" (`LivingEntity.baseTick`, `Entity.dismountsUnderwater`) was seen and not expanded.
 35. **Camera and small flags of a rider** (16.2, 16.7): the minecart branch of `Camera.alignWithEntity`, the readers of the local player's hands-busy flag, and the looping riding sounds of minecarts, the happy ghast and the nautilus (`RidingMinecartSoundInstance`, `RidingEntitySoundInstance`) were not read.
+
+Items of section 16.10:
+
+36. **Scale of the pose boxes** (16.10.5): the boxes are the pose dimensions times the entity's scale (`getScale`), and for a generic living entity also times its age scale. `EntityDimensions.scale` and the two scale getters were not read (the same gap as item 32); the sizes in 16.10.5 are those at scale 1.0.
+37. **Entity-dependent block collisions** (16.10.2 step 6): the pose test asks for the block collision shapes with the passenger as the collision context (`CollisionContext.of(entity)`), while the floor height uses the context-free collision shape. Which blocks answer differently for a context (and how) was not read; for ordinary blocks the two are the same (inferred).
+38. **The top of an empty shape** (16.10.3): what `VoxelShape.max` returns for an empty shape was not read. The result of the floor rule does not depend on it as long as it is below 1 or not a number (inferred from the comparison read), so 16.10.3 gives "no floor".
+39. **Rotation after the dismount teleport** (16.4 step 6): not re-read in the 16.10 round; 16.4 stands as written.
+40. **Block shapes used as examples** (16.10.3, 16.10.7, 16.10.8): the collision shapes of the full block, the slabs and the collision-free blocks were not read in the 16.10 round; the rows apply the read rule to a shape top of 1 or 0.5. V37 also assumes that a box whose bottom face only touches the top of a shape does not intersect it (inferred; the shape intersection test of `getBlockCollisions` was not read).
+41. **Fluid state of a waterlogged cell** (16.10.2 step 3, V38): read: the tag `water` holds `water` and `flowing_water`; a slab's fluid state is source water when its `waterlogged` property is true (`SlabBlock.getFluidState`); the world asks the chunk for the fluid state of a cell (`Level.getFluidState`). Not read: the chunk's getter and the caching of a block state's fluid state (that the cell's fluid state is the one its block gives), and the same method of the other waterloggable blocks.
 
 ## 15. Client-side smoothing of entity movement: interpolation handlers, head, body, walk and swing
 
@@ -1361,7 +1371,7 @@ While a passenger the client sends **no** Move Player Pos, Pos Rot or Status Onl
 5. The dismount location is chosen:
    - the rider itself is removed: its present position;
    - the vehicle is removed, or the block at the vehicle's block position is in block tag `portals`: the point (vehicle x, the greater of the rider's y and the vehicle's y, vehicle z), improved by a free-position search around it when the rider is at most 4 wide and 4 high (the search was not read, Open question 34);
-   - otherwise the vehicle's own rule: for a boat 3.9 "Dismount", whose fallback, the **base vehicle location**, is `(vehicle x, the top of the vehicle's box, vehicle z)`: for a boat at `B` that is `(B.x, B.y + 0.5625, B.z)`.
+   - otherwise the vehicle's own rule: for a boat 16.10, whose fallback, the **base vehicle location**, is `(vehicle x, the top of the vehicle's box, vehicle z)`: for a boat at `B` that is `(B.x, B.y + 0.5625, B.z)`.
 6. The player is moved there with a **Player Position** packet (`ServerPlayer.teleportTo`, a new teleport id): position absolute; velocity (0, 0, 0) with the flags `DELTA_X`, `DELTA_Y`, `DELTA_Z` and `ROTATE_DELTA` set; yaw 0 and pitch 0 with `Y_ROT` and `X_ROT` set. Every flag except X, Y and Z is set: only the position changes, the client keeps its velocity and rotation.
 
 The tracker then sends Set Passengers to the other tracking players as in 16.1.
@@ -1417,7 +1427,7 @@ An oak boat is at rest at `B` = (10.5, 62.523, 10.5), yaw 0, floating at its ver
 
 The boat first moves in tick 2: the one-tick lag of 16.2. No Player Input is sent in ticks 2 and 3 (the record did not change), no Move Player position packet in any tick, and `deltaRotation` stays 0 so the rider's yaw stays 0. The on-ground flag of Move Vehicle is the boat's (false for a floating boat, inferred); the two flags of Move Player Rot are Open question 31.
 
-**Leaving.** The player presses shift in tick 4: the client sends Player Input (forward and shift) in that tick and keeps riding. The server sets the shift-key flag and, in the player's next server ride tick, ends the ride: Set Passengers (`b`, []) and a Player Position to the location of 3.9 (or, failing that, (boat x, boat y + 0.5625, boat z)) with every flag but X, Y, Z. The client stops riding on the first packet and moves on the second.
+**Leaving.** The player presses shift in tick 4: the client sends Player Input (forward and shift) in that tick and keeps riding. The server sets the shift-key flag and, in the player's next server ride tick, ends the ride: Set Passengers (`b`, []) and a Player Position to the location of 16.10 (worked in 16.10.7; or, failing that, (boat x, boat y + 0.5625, boat z)) with every flag but X, Y, Z. The client stops riding on the first packet and moves on the second.
 
 ### 16.9 Validation
 
@@ -1433,3 +1443,145 @@ The boat first moves in tick 2: the one-tick lag of 16.2. No Player Input is sen
 | V29 | Shift pressed while riding (client) | Player Input with the shift flag; the client still rides until Set Passengers arrives |
 | V30 | Clientbound Move Vehicle 2 blocks away, local player steering | boat snapped there with no interpolation; one serverbound Move Vehicle with the snapped values |
 | V31 | Clientbound Move Vehicle while the local player is the second passenger | ignored, no reply |
+
+### 16.10 The boat's dismount location
+
+This subsection gives the rule that 16.4 step 5 calls "the vehicle's own rule" for a boat, with every helper it needs. It closes the follow-up of `tickets/CC-0131`. It was read in the artifact of the header (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3, protocol 777, the artifact already recorded in [README.md](README.md)), by static reading of the bytecode only; the classes and methods are in the header's Method row. Nothing here is recalled; deductions are marked "(inferred)". It does not repeat 16.4 (when a ride ends, the packets, the other two choices of step 5) or the `DismountHelper` facts of 4.6 (`isBlockFloorValid`, `canDismountTo`).
+
+**Who uses it.** The rule is a method of `AbstractBoat`. `Boat`, `Raft`, `ChestBoat`, `ChestRaft` and `AbstractChestBoat` do not replace it (their member lists were read): boats, rafts and both chest variants use the same rule with the same size (3.1: width 1.375, height 0.5625). It runs on the server, once, at the moment of 16.4 step 5.
+
+Terms. A **cell** is a block position (integer x, y, z). `floor(v)` is the greatest integer not above `v` (`Mth.floor`, so -0.5 gives -1). Coordinates are doubles unless "float" is written.
+
+#### 16.10.1 The escape vector (`Entity.getCollisionHorizontalEscapeVector`)
+
+Inputs: a vehicle width `vw` and a passenger width `pw` (blocks, doubles) and a yaw `yaw` (degrees, float; any value, not reduced to a range first). Output: a horizontal vector `(ex, 0, ez)` in blocks.
+
+| Step | Value |
+|---|---|
+| Reach | `h = (vw + pw + 0.00001) / 2`. The small constant is the float 1.0E-5 widened to a double (9.999999747378752E-6) |
+| Direction | `s = -sin(yaw x 0.017453292)`, `c = cos(yaw x 0.017453292)`. The product is a float multiplication (0.017453292 is the float pi / 180); `sin` and `cos` are the game's table functions (below), giving floats |
+| Scale | `m = max(abs(s), abs(c))` |
+| Result | `ex = s x h / m`, `ez = c x h / m`, the y component is 0 (multiply first, then divide, in doubles) |
+
+The vector points where the passenger looks, horizontally (the yaw convention of the protocol: yaw 0 looks toward +z). It is not of length `h`: it is scaled so that its **larger** component has magnitude exactly `h`. The end point therefore lies on a square of half-side `h` around the vehicle's centre, and on a diagonal both components have magnitude `h`.
+
+The table functions (`Mth.sin`, `Mth.cos`): a table of 65536 floats, entry `i` = the sine of `i / 10430.378350470453` radians, rounded to float (10430.378350470453 is 65536 / (2 pi)). `sin(r)` is the entry with index `trunc(r x 10430.378350470453)` reduced to its low 16 bits; `cos(r)` is the entry with index `trunc(r x 10430.378350470453 + 16384.0)` reduced to its low 16 bits (truncation toward zero to a 64-bit integer, then the bit mask, which also handles negative angles). At a multiple of 90 degrees the component that should be 0 can come out as a tiny non-zero number (magnitude below 0.0002 x h, from the table step; inferred); it never moves the point out of its cell unless the vehicle's coordinate is that close to a cell boundary.
+
+For a boat the arguments are: `vw` = the boat's width as a float times the float square root of 2 (`Mth.SQRT_OF_TWO` = the float nearest to sqrt(2), 1.4142135), the float product widened: 1.375 x 1.4142135 = 1.9445436; `pw` = the passenger's present box width (`getBbWidth`: the width of the dimensions the entity holds at that moment, which are those of its current pose (inferred: the pose-to-dimensions refresh was not read in this round); for a player 0.6 in the standing, crouching and swimming poses, as the float 0.6 widened: 0.6000000238; the pose table of `Avatar` also gives 0.6 for fall flying and spin attack and 0.2 for dying, and the sleeping width was not read); `yaw` = the passenger's present yaw. So for a player leaving a boat `h = (1.9445436 + 0.6000000 + 0.00001) / 2` = **1.2722768**.
+
+| Passenger yaw | Looks toward | `(s, c)` | Escape vector `(ex, ez)` for a player and a boat |
+|---|---|---|---|
+| 0 | +z | (0, 1) | (0, +1.2722768) |
+| 90 | -x | (-1, 0) | (-1.2722768, 0) |
+| 180 | -z | (0, -1) | (0, -1.2722768) |
+| 270 (or -90) | +x | (1, 0) | (+1.2722768, 0) |
+| 45 | -x and +z | (-0.7071068, 0.7071068) | (-1.2722768, +1.2722768) |
+| 30 | | (-0.4999723, 0.8660414) | (-0.7344952, +1.2722768) |
+
+The zeros of the first four rows are exact or of magnitude at most 2E-16 in this artifact's table (computed from the table rule above). The last two rows are the two worked values: at 45 degrees both components reach `h`; at 30 degrees `m = 0.8660414`, so `ex = -0.4999723 x 1.2722768 / 0.8660414`.
+
+#### 16.10.2 The rule (`AbstractBoat.getDismountLocationForPassenger`)
+
+Inputs: the boat (position `B`, its box) and the passenger (its width, yaw, and its list of dismount poses). Output: a point, and possibly a new pose of the passenger.
+
+1. **Horizontal point.** `(ex, ez)` = the escape vector of 16.10.1. `px = B.x + ex`, `pz = B.z + ez`. These two values are final: every candidate below has exactly this x and z (they are not moved to a cell centre).
+2. **Upper cell and lower cell.** The upper cell `U` is `(floor(px), floor(top), floor(pz))` where `top` is the top of the boat's box (`B.y + 0.5625`). The lower cell `L` is the cell directly below `U`.
+3. **Water test.** When the fluid in `L` is in fluid tag `water` (`isWaterAt`: the fluid state of the cell is tested against the tag, whose members are `water` and `flowing_water`, read in `data/minecraft/tags/fluid/water.json`; so source water and flowing water count, and so does a waterlogged block: read for the slab, whose fluid state is source water when its `waterlogged` property is true; that the world's fluid state of a cell is the fluid state of its block state, and the same for other waterloggable blocks, is inferred, Open question 41), nothing more is tried: go to step 7. Only `L` is tested, not `U`.
+4. **Candidate points**, at most two, kept in this order:
+   - first `U`: `f` = the block floor height of `U` (16.10.3, the form taking a cell: the block's own collision shape, not the non-climbable shape of 4.6). When `isBlockFloorValid(f)` (finite and below 1, 4.6) the point `(px, U.y + f, pz)` is a candidate; otherwise `U` gives none;
+   - then `L`, in the same way: the point `(px, L.y + f', pz)` with `f'` the block floor height of `L`, when that is valid.
+
+   "Kept" means the whole point is kept; a cell whose floor height is not valid contributes nothing, and the other cell is still examined. The list can be empty.
+5. **Search order.** The passenger's dismount poses are taken in their order (16.10.5) as the **outer** loop, the candidate points in their order as the **inner** loop: first pose at the `U` point, first pose at the `L` point, second pose at the `U` point, and so on.
+6. **Test.** For a pose and a point: the passenger's box for that pose (16.10.5) is placed with its bottom centre at the point, and `canDismountTo` (4.6) is asked: no non-empty block collision shape may intersect the box, and the box must be inside the world border. Only blocks are tested: entities, the boat among them, do not block. On the first success the passenger's pose is **set** to that pose (`setPose`) and the point is the result.
+7. **Fallback.** When step 3 found water, the list is empty, or no pair passed: the result is the base vehicle location (16.10.6). The passenger's pose is not touched on this path.
+
+Consequences worth stating (all inferred from the steps above and the block shapes of Open question 40). The upper cell is level with the top of the boat: for a floating boat (y about 62.52 on water cells of y 62) `U` is at y 63 and `L` is the water-level cell at y 62. A candidate over open water therefore always ends on the boat. On land beside the water, `U` is normally air over a full block: floor height 0, the point is at the block's top. The `L` candidate matters when `L` holds a low block (a bottom slab in `L` gives the point `L.y + 0.5`) or is empty over a full block one further down (the point `L.y`).
+
+#### 16.10.3 The block floor height (`BlockGetter.getBlockFloorHeight`)
+
+It answers "how high above the bottom of this cell is the surface one would stand on", as a double, and has two forms.
+
+**General form** (a shape for the cell, and a way to get the shape of the cell below, which is asked for only when needed):
+
+| The cell's shape | Result |
+|---|---|
+| not empty | the greatest y of the shape (its top, in cell units), whatever is below |
+| empty, and the top `t` of the shape below is at least 1 | `t - 1` (0 for a full block below; 0.5 for a shape below that rises to 1.5) |
+| empty, and the shape below is lower than 1 or empty | **negative infinity** (the double value, not a number such as -1): there is no floor |
+
+**Form taking a cell** (the one the boat uses): the general form with the block's **collision shape** in that cell (context-free) and the collision shape of the block in the cell below.
+
+Only one cell below is ever consulted; the search does not go further down. With `isBlockFloorValid` (finite and below 1):
+
+| Cell holds | Cell below holds | Floor height | Valid |
+|---|---|---|---|
+| nothing with collision (air, water, grass plants) | full block | 0 | yes |
+| nothing with collision | bottom slab, or nothing with collision | negative infinity | no |
+| nothing with collision | top slab (top at 1) | 0 | yes |
+| nothing with collision | shape rising to 1.5 | 0.5 | yes |
+| full block | anything | 1.0 | no (not below 1) |
+| bottom slab | anything | 0.5 | yes |
+| top slab | anything | 1.0 | no |
+
+The minecart rule of 4.6 and `findSafeDismountLocation` use the general form with `nonClimbableShape` for both shapes; the boat does not.
+
+The top of an empty shape was not read (Open question 38); the third row of the first table holds for any value below 1 (inferred). The second table applies the rule to shapes by their top: the collision shapes of the named blocks (a full block's top at 1, a bottom slab's at 0.5, a top slab's at 1, which blocks have no collision) were not read in this round and come from the block shape documents (Open question 40).
+
+#### 16.10.4 `Vec3.upFromBottomCenterOf(cell, dy)`
+
+The point `(cell.x + 0.5, cell.y + dy, cell.z + 0.5)`: the centre of the cell's bottom face raised by `dy`. The boat's rule does **not** use it (its points keep `px` and `pz`); the minecart rule and `findSafeDismountLocation` of 4.6 do.
+
+#### 16.10.5 Dismount poses and their boxes (`getDismountPoses`, `getLocalBoundsForPose`)
+
+| Entity | Poses, in order |
+|---|---|
+| Player (`Player`) | `STANDING`, `CROUCHING`, `SWIMMING` |
+| Any other living entity (`LivingEntity`) | `STANDING` only. No other class replaces the list: every class of the jar was searched and only `LivingEntity` and `Player` declare `getDismountPoses` |
+
+The box of a pose is `width` wide in x and z, centred on the point (from `-width / 2` to `+width / 2`), and reaches from the point's y up to `y + height`.
+
+| Player pose | Width | Height |
+|---|---|---|
+| `STANDING` | 0.6 | 1.8 |
+| `CROUCHING` | 0.6 | 1.5 |
+| `SWIMMING` | 0.6 | 0.6 |
+
+(`Avatar`, the pose table; the values are floats widened to doubles.) For another living entity the box is its type's width and height. Both are multiplied by the entity's scale, and the generic one also by its age scale (Open question 36); at scale 1.0 the table holds.
+
+So a player gets up to six tests: standing, then crouching, then swimming, each at the `U` point and then the `L` point. A player that only fits crouched or prone is given that pose by the server; from the next tick its normal pose update (53) applies (inferred: the pose update was not read in this round).
+
+#### 16.10.6 The base vehicle location (`Entity.getDismountLocationForPassenger`)
+
+Confirmed as 16.4 states it: `(vehicle x, the top of the vehicle's box, vehicle z)`, for a boat `(B.x, B.y + 0.5625, B.z)`. `VehicleEntity` does not replace it (its member list was read), so the boat's fallback is this point. No block or collision test is made for it and no pose is set.
+
+#### 16.10.7 Worked example
+
+A boat at `B` = (10.5, 62.523, 10.5) floats on a pool whose water cells are at y 62. The player (width 0.6, scale 1.0) has yaw 90 when the ride ends.
+
+- Escape vector: `h` = 1.2722768, yaw 90 looks toward -x: `(ex, ez)` = (-1.2722768, 0).
+- Point: `px` = 10.5 - 1.2722768 = **9.2277232**, `pz` = **10.5**.
+- Top of the boat's box: 62.523 + 0.5625 = 63.0855. Upper cell `U` = (9, 63, 10); lower cell `L` = (9, 62, 10).
+
+Note the reach: from the centre of cell x = 10 the point lands in cell x = 9, the cell **next to** the boat's cell, not two cells away. A grass block two cells toward -x (x = 8, top at y 63) with water at x = 9 is therefore not reached: that layout is case (a).
+
+**(a) `L` is a water cell** (open water at (9, 62, 10); also the layout "grass at x = 8, water elsewhere"). Step 3 finds water; no candidate is built. Result: the base vehicle location **(10.5, 63.0855, 10.5)**, the pose is not set by this rule.
+
+**(b) `L` is a solid block with air above** (the grass block is at (9, 62, 10), its top at y 63; (9, 63, 10) and (9, 64, 10) are air). Step 3: no water in `L`. Candidates: `U` is empty over a full block, floor height 0, valid, point (9.2277232, 63.0, 10.5); `L` is a full block, floor height 1.0, not valid, no second point. First pair: `STANDING` at that point. The box spans x 8.9277232 to 9.5277232, y 63.0 to 64.8, z 10.2 to 10.8, which touches the cells x 8 and 9, y 63 and 64, z 10. With those cells free of collision the test passes. Result: **(9.2277232, 63.0, 10.5)**, pose **`STANDING`**. If (8, 63, 10) held a full block, the standing, crouching and swimming boxes would all intersect it (they share the same x range and all start at y 63.0), and the result would be the fallback of (a). If only (8, 64, 10) held a full block, the standing box (to y 64.8) and the crouching box (to y 64.5) would intersect it but the swimming box (y 63.0 to 63.6) would not reach cell y 64: the result would be (9.2277232, 63.0, 10.5) with pose `SWIMMING`, as in V36.
+
+The packets that carry the result are those of 16.4 steps 4 and 6.
+
+#### 16.10.8 Validation
+
+| # | Check | Expected |
+|---|---|---|
+| V32 | Escape vector, boat and player, yaw 0, 90, 180, 270 | (0, +1.2722768), (-1.2722768, 0), (0, -1.2722768), (+1.2722768, 0), the zeros to within 0.0003 |
+| V33 | Escape vector, yaw 45 and yaw 30 | (-1.2722768, +1.2722768) and (-0.7344952, +1.2722768) |
+| V34 | Boat at (10.5, 62.523, 10.5), yaw 90, water at (9, 62, 10) | (10.5, 63.0855, 10.5), pose unchanged |
+| V35 | The same, full block at (9, 62, 10); air at (9, 63, 10), (9, 64, 10), (8, 63, 10) and (8, 64, 10); (8, 62, 10) is water (its content does not matter here: the box starts at y 63.0) | (9.2277232, 63.0, 10.5), `STANDING` |
+| V36 | The same as V35 (same cells at x = 8: water at (8, 62, 10), air at (8, 63, 10) and (8, 64, 10)) with a full block at (9, 64, 10) in place of the air (headroom 1.0) | (9.2277232, 63.0, 10.5), `SWIMMING` (standing 1.8 and crouching 1.5 do not fit, 0.6 does) |
+| V37 | The same as V34 but: bottom slab (not waterlogged) at (9, 62, 10) over a full block at (9, 61, 10); air at (9, 63, 10), (9, 64, 10), (8, 63, 10) and (8, 64, 10); (8, 62, 10) holds nothing with collision (water) | `U` gives no candidate (empty over a shape lower than 1); `L` gives (9.2277232, 62.5, 10.5), `STANDING` (the box spans x 8.9277232 to 9.5277232 and y 62.5 to 64.3, so it reaches into cell (8, 62, 10), which must be free of collision) |
+| V37b | The same as V37 with a full block at (8, 62, 10) | fallback (10.5, 63.0855, 10.5), pose unchanged: the standing, crouching and swimming boxes at the `L` point all start at y 62.5 with the same x range and intersect that block, and `U` gives no candidate |
+| V38 | The same as V34 but a waterlogged bottom slab at (9, 62, 10) | fallback (10.5, 63.0855, 10.5): the fluid of `L` is water (inferred for the step from the slab's fluid state to the world's fluid state of the cell, Open question 41) |
+| V39 | Floor height of an empty cell over an empty cell | negative infinity, not valid |
+| V40 | A chest raft in place of the boat in V35 | the same result |
