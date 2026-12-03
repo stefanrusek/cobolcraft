@@ -5,7 +5,9 @@
 #   46 section 5.1 (particle explosion_emitter 29); 59 section 13.5 ("Worked: explosion"); 00 section 2.
 # Stated inputs: centre (0.0, 0.0, 0.0); radius 4.0; block count 0; knockback present (0.463435, 0.1876912, 0.0);
 #   explosion particle explosion_emitter (29, no options); explosion sound inline minecraft:entity.generic.explode with no
-#   fixed range; no block particles; play sound true (particle, sound and counts are the fixture's choice).
+#   fixed range; the default block particle list of 42-particles-7 section 3.3 (poof 69: scaling 0.5, speed 1.0, weight 1;
+#   smoke 72: scaling 1.0, speed 1.0, weight 1), which an explosion of radius 2 or more that destroys blocks sends
+#   (42-particles-7 section 3.1 step 3); play sound true (sound and block count are the fixture's choice).
 
 24                                               # packet id: VarInt 0x24 (36) Explode
 00 00 00 00 00 00 00 00                          # Center.X: Double 0.0
@@ -23,5 +25,13 @@
 79 2e 67 65 6e 65 72 69 63 2e 65 78 70 6c 6f 64  #   (continued)
 65                                               #   (continued)
 00                                               # Explosion sound: fixed range absent
-00                                               # Block particles: VarInt count 0
+02                                               # Block particles: VarInt count 2
+45                                               # Block particles[0]: Particle type VarInt 69 poof (no options)
+3f 00 00 00                                      # Block particles[0]: scaling Float 0.5 (IEEE-754 binary32 3f000000)
+3f 80 00 00                                      # Block particles[0]: speed Float 1.0 (IEEE-754 binary32 3f800000)
+01                                               # Block particles[0]: weight VarInt 1
+48                                               # Block particles[1]: Particle type VarInt 72 smoke (no options)
+3f 80 00 00                                      # Block particles[1]: scaling Float 1.0 (IEEE-754 binary32 3f800000)
+3f 80 00 00                                      # Block particles[1]: speed Float 1.0 (IEEE-754 binary32 3f800000)
+01                                               # Block particles[1]: weight VarInt 1
 01                                               # Play sound: Boolean true
