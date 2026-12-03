@@ -133,7 +133,6 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY PLMOTION.
- 01 WS-M                   BINARY-LONG.
  01 WS-ID                  PIC X(64).
  01 WS-AMOUNT              FLOAT-LONG.
  01 WS-SINGLE              FLOAT-SHORT.
@@ -155,7 +154,7 @@
                  MOVE "minecraft:enchantment.soul_speed/feet" TO WS-ID
                  MOVE 1 TO WS-AMOUNT
                  MOVE 0 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
          WHEN 2
              MOVE 26 TO PB-AT-ATTRIBUTE(L-INDEX)
@@ -164,26 +163,26 @@
                  MOVE "minecraft:sprinting" TO WS-ID
                  MOVE 0.30000001192092896 TO WS-AMOUNT
                  MOVE 2 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
              IF PA-IN(L-ROW, 1) > 0
                  MOVE "minecraft:effect.speed" TO WS-ID
                  COMPUTE WS-AMOUNT = WS-SPEED * PA-IN(L-ROW, 1)
                  MOVE 2 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
              IF PA-IN(L-ROW, 2) > 0
                  MOVE "minecraft:effect.slowness" TO WS-ID
                  COMPUTE WS-AMOUNT = WS-SLOW * PA-IN(L-ROW, 2)
                  MOVE 2 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
              IF PA-IN(L-ROW, 4) > 0
                  MOVE "minecraft:enchantment.soul_speed/feet" TO WS-ID
                  COMPUTE WS-SINGLE = 0.0405 + 0.0105 * (PA-IN(L-ROW, 4) - 1)
                  MOVE WS-SINGLE TO WS-AMOUNT
                  MOVE 0 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
          WHEN 3
              MOVE 29 TO PB-AT-ATTRIBUTE(L-INDEX)
@@ -192,7 +191,7 @@
                  MOVE "minecraft:effect.jump_boost" TO WS-ID
                  MOVE PA-IN(L-ROW, 7) TO WS-AMOUNT
                  MOVE 0 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
          WHEN 4
              MOVE 31 TO PB-AT-ATTRIBUTE(L-INDEX)
@@ -202,7 +201,7 @@
                  COMPUTE WS-SINGLE = 0.15 + 0.15 * (PA-IN(L-ROW, 6) - 1)
                  MOVE WS-SINGLE TO WS-AMOUNT
                  MOVE 0 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
          WHEN OTHER
              MOVE 37 TO PB-AT-ATTRIBUTE(L-INDEX)
@@ -212,19 +211,35 @@
                  COMPUTE WS-SINGLE = 0.33333334 + 0.33333334 * (PA-IN(L-ROW, 5) - 1)
                  MOVE WS-SINGLE TO WS-AMOUNT
                  MOVE 0 TO WS-OP
-                 PERFORM ADD-MOD
+                 CALL "PLAYER-ATTR-ADD-MOD" USING PB-ATTRIBUTES L-INDEX WS-ID WS-AMOUNT WS-OP
              END-IF
      END-EVALUATE
      GOBACK.
 
- ADD-MOD.
+ END PROGRAM PLAYER-ATTR-FILL.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-ATTR-ADD-MOD.
+*> USING PB-ATTRIBUTES, snapshot index, modifier id (PIC X(64)), amount (FLOAT-LONG), operation (BINARY-LONG): one more
+*> modifier of the snapshot (a program of its own, not a paragraph of PLAYER-ATTR-FILL).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-M                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY PBATTR.
+ 01 L-INDEX                BINARY-LONG.
+ 01 L-ID                   PIC X(64).
+ 01 L-AMOUNT               FLOAT-LONG.
+ 01 L-OP                   BINARY-LONG.
+ PROCEDURE DIVISION USING PB-ATTRIBUTES L-INDEX L-ID L-AMOUNT L-OP.
      ADD 1 TO PB-AT-MOD-COUNT(L-INDEX)
      MOVE PB-AT-MOD-COUNT(L-INDEX) TO WS-M
-     MOVE WS-ID TO PB-AT-MOD-ID(L-INDEX, WS-M)
-     MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-ID)) TO PB-AT-MOD-ID-LENGTH(L-INDEX, WS-M)
-     MOVE WS-AMOUNT TO PB-AT-MOD-AMOUNT(L-INDEX, WS-M)
-     MOVE WS-OP TO PB-AT-MOD-OPERATION(L-INDEX, WS-M).
- END PROGRAM PLAYER-ATTR-FILL.
+     MOVE L-ID TO PB-AT-MOD-ID(L-INDEX, WS-M)
+     MOVE FUNCTION LENGTH(FUNCTION TRIM(L-ID)) TO PB-AT-MOD-ID-LENGTH(L-INDEX, WS-M)
+     MOVE L-AMOUNT TO PB-AT-MOD-AMOUNT(L-INDEX, WS-M)
+     MOVE L-OP TO PB-AT-MOD-OPERATION(L-INDEX, WS-M)
+     GOBACK.
+ END PROGRAM PLAYER-ATTR-ADD-MOD.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-ATTR-VALUE.
