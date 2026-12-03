@@ -42,6 +42,9 @@
  01 WS-X0                  FLOAT-LONG.
  01 WS-Z0                  FLOAT-LONG.
  01 WS-D                   FLOAT-LONG.
+ 01 WS-LEFT-X              FLOAT-LONG.
+ 01 WS-LEFT-Y              FLOAT-LONG.
+ 01 WS-LEFT-Z              FLOAT-LONG.
  01 WS-QUERY               PIC X(257).
  01 WS-AREA                PIC X(4096).
  01 WS-ANSWER              FLOAT-LONG.
@@ -205,15 +208,20 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   Sneak: the ride ends.
-     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY-SHIFT WS-DOWN
-     MOVE 3 TO WS-N
-     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
-     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY-SHIFT WS-UP
-     MOVE 3 TO WS-N
-     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     PERFORM LEAVE-BOAT
      MOVE "acceptance CC-0131 When I press sneak Then I ride nothing" TO TL-CASE
      MOVE -1 TO TL-EXPECTED-N
      MOVE PL-VEHICLE TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   The dismount location (44-8 section 16.10): I look along the boat (17.8 degrees), the point 1.2722768 that way is over the pool's water,
+*>   so the base vehicle location: the top of the boat's box.
+     MOVE "acceptance CC-0131 Given the place 1.27 blocks the way I look is over water When the ride ends Then I am on top of the boat's box (0.5625 above its origin)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF FUNCTION ABS(WS-LEFT-X - EN-X(WS-ROW)) < 0.05 AND FUNCTION ABS(WS-LEFT-Z - EN-Z(WS-ROW)) < 0.05
+             AND FUNCTION ABS(WS-LEFT-Y - EN-Y(WS-ROW) - 0.5625) < 0.01
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   A boat on the grass beside the pool: on land the drag is the ground's friction (0.6 for grass, 44-8 section 3.4), so forward tends to 0.1 a tick.
@@ -266,8 +274,40 @@
          MOVE 1 TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   On land: I look along +Z (yaw 0), the point 1.2722768 ahead is air over grass: I stand there, on the ground.
+     PERFORM LEAVE-BOAT
+     MOVE "acceptance CC-0131 Given the place 1.27 blocks the way I look is free ground When the ride ends Then I stand there, on the ground" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF PL-VEHICLE = -1 AND FUNCTION ABS(WS-LEFT-X - EN-X(WS-ROW)) < 0.01 AND FUNCTION ABS(WS-LEFT-Z - EN-Z(WS-ROW) - 1.2722768) < 0.01
+             AND FUNCTION ABS(WS-LEFT-Y - WS-GY) < 0.001
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 5 TO WS-N
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-N
+     MOVE Z"data get entity Alice Pos[2] 1000" TO WS-QUERY
+     PERFORM ASK-CORE
+     MOVE "acceptance CC-0131 Then 5 ticks later I still stand there and so has me the core (to 0.01)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF FUNCTION ABS(PL-Z - WS-LEFT-Z) < 0.01 AND FUNCTION ABS(PL-Y - WS-GY) < 0.001 AND FUNCTION ABS(WS-ANSWER - PL-Z) < 0.01
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "CORE-STOP" USING WS-REASON
      STOP RUN.
+
+ LEAVE-BOAT.
+*>   Sneak down, a tick at a time until the ride has ended (10 at most), sneak up: WS-LEFT-* is where the player is at the end of the step that ended it.
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY-SHIFT WS-DOWN
+     PERFORM VARYING WS-T FROM 1 BY 1 UNTIL WS-T > 10 OR PL-VEHICLE = -1
+         CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
+     END-PERFORM
+     MOVE PL-X TO WS-LEFT-X
+     MOVE PL-Y TO WS-LEFT-Y
+     MOVE PL-Z TO WS-LEFT-Z
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY-SHIFT WS-UP.
 
  ASK-CORE.
 *>   The number at the end of the console's reply to WS-QUERY ("... is <n>"), over 1000; the lines waiting before it are dropped.

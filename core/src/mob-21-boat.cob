@@ -2,7 +2,7 @@
 *> destroy and boarding). Each boat is a tracker row of its entity type (EN-BT-KIND 1 boat or raft, 2 chest boat or raft; EN-HEALTH 1 marks it alive for the damage entry points
 *> and EN-SADDLE 1 that the rider's client moves it with Move Vehicle, see MOB-RIDE-MOVE). The rider is a player row (EN-RIDER of the boat, EN-VEHICLE of the player's entity).
 *> Open (not built): a second passenger that is a mob (two players seat, 3.6), the paddle input and animation, pushing and loading of other entities, bubble columns, leads, the ground friction scan (every solid cell under
-*> the boat has friction 0.6), the dismount location search, the chest menu of a chest boat and the scattering of its contents, the boat item and the dispenser, explosions, saving.
+*> the boat has friction 0.6), the chest menu of a chest boat and the scattering of its contents, the boat item and the dispenser, explosions, saving.
 *>   BOAT-KIND USING type, kind out                         0 not a boat, 1 boat or raft, 2 chest boat or chest raft
 *>   BOAT-SPAWN USING dim, x, y, z, yaw (FLOAT-LONG), entity key (PIC X(112)), row out    a boat of that type (row 0 when the key is no boat)
 *>   BOAT-STATUS USING row, status out                      3.3: 0 in water, 1 under water, 2 under flowing water, 3 on land, 4 in air; EN-BT-WLEVEL is the water level
@@ -474,6 +474,7 @@
  COPY CORESTATE.
  01 WS-OLD                 BINARY-LONG.
  01 WS-STATUS              BINARY-LONG.
+ 01 WS-RIDER               BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
@@ -487,7 +488,9 @@
      IF EN-BT-OOC(L-ROW) >= 60
          PERFORM 2 TIMES
              IF EN-RIDER(L-ROW) > 0
+                 MOVE EN-RIDER(L-ROW) TO WS-RIDER
                  CALL "MOB-RIDE-STOP" USING L-ROW
+                 CALL "BOAT-LEAVE" USING L-ROW WS-RIDER
              END-IF
          END-PERFORM
      END-IF

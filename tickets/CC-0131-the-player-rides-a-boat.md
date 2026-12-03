@@ -36,7 +36,7 @@ A player who uses a boat sits in it, steers it with the movement keys and leaves
 ### As a Player, I want to leave the boat
 - Given I ride a boat
 - When I press sneak
-- Then the ride ends
+- Then the ride ends and I am at the boat's dismount location: on free ground 1.27 blocks the way I look when there is such ground, else on top of the boat
 
 ## Functional Requirements
 - FR-001 (first story): on Set Passengers that names the local player the client keeps the player's place in the passenger list; a player new to a boat takes the boat's yaw (44-8 section 16.1).
@@ -45,6 +45,7 @@ A player who uses a boat sits in it, steers it with the movement keys and leaves
 - FR-004 (second story): each tick of a ride the client sends Paddle Boat (the first passenger), Move Player Rot, Move Vehicle (the first passenger) and no Move Player with a position (section 16.3).
 - FR-005 (second story): a clientbound Move Vehicle snaps the steered boat when it is more than 9.999999747378752E-6 away and is answered with a Move Vehicle (section 16.5).
 - FR-006 (third story): the sneak key is reported with Player Input; the ride ends on the client when Set Passengers no longer names the player (section 16.4).
+- FR-008 (third story): the core puts a player who leaves a boat at the location of 44-8 section 16.10 and sends Player Position after Set Passengers (section 16.4 steps 4 to 6).
 - FR-007 (all stories): the check against a real window is the operator's.
 
 ## Notes
@@ -60,6 +61,15 @@ A player who uses a boat sits in it, steers it with the movement keys and leaves
 > Client: client/src/riding.cob (RIDE-TICK, RIDE-SEND, RIDE-VEHICLE-READ and the boat's status, float, control and move), called from client/src/loop.cob in place of PHYS-TICK and CLP-MOVE-SEND while the vehicle is a boat or raft; client/src/hud-packets.cob (Set Passengers), client/src/proto-packet.cob (clientbound Move Vehicle), client/src/protocol-play.cob (CLP-MOVE-VEHICLE, CLP-PADDLE-BOAT), client/src/entities-replica.cob (the steered boat's movement packets set the codec base only; the boat of a passenger who does not steer is interpolated). This is FR-003 of CC-0103 for boats and rafts.
 > Core: no change.
 >
-> Not built: the overlay text mount.onboard and the previous-tick yaw on boarding (16.1), the clamp at each mouse turn (the clamp runs once a tick), the hands-busy flag, bubble columns (3.7), the lily pad and the margin cells of the ground friction scan (3.3), the pushing and loading of other entities (3.2 step 10), the rider's Player Input flags other than shift. A vehicle that is no boat keeps the behaviour of before (its packets move it; the player is not seated and sends no Move Vehicle).
-> The core ends a ride in place (MOB-RIDE-STOP, core/src/mob-18-ride.cob): it sends no Player Position on boarding or on leaving and has no dismount location (44-8 sections 16.1, 16.4 and 3.9), so the player who leaves is at the seat, inside the boat's box, 0.4125 below the boat's origin.
-> Not covered by a test: the second passenger of a boat (it needs a second player), the clientbound Move Vehicle, the statuses under water, under flowing water and in air and the re-entry from the air, a raft, a chest boat.
+> Not built: the previous-tick yaw on boarding (16.1), the clamp at each mouse turn (the clamp runs once a tick), the hands-busy flag, bubble columns (3.7), the lily pad and the margin cells of the ground friction scan (3.3), the pushing and loading of other entities (3.2 step 10), the rider's Player Input flags other than shift. A vehicle that is no boat keeps the behaviour of before (its packets move it; the player is not seated and sends no Move Vehicle).
+> At that commit (690233b2) the core ended a ride in place (MOB-RIDE-STOP, core/src/mob-18-ride.cob): no Player Position on leaving and no dismount location, so the player who left was at the seat, inside the boat's box, 0.4125 below the boat's origin.
+> Not covered by a test: the statuses under water, under flowing water and in air and the re-entry from the air.
+
+> [!NOTE]
+> Follow-up of 2026-12-02 on the same branch: the overlay message of boarding (RIDE-OVERLAY: the text mount.onboard with the name of the sneak key, 16.1 step 5) and client/tests/acc_cc0131_boat_kinds.cob: a bamboo raft, an oak chest boat, the core's Move Vehicle correction (the raft's replica row is put 12 blocks off by the test) and the second seat (the core cannot seat a second player in a hosted test world, so that Set Passengers is built with the protocol encoders and read by the client). Minecarts and mounts are CC-0133.
+
+> [!NOTE]
+> The dismount location (2026-12-02, same branch). Docs: 44-8 section 16.10 (the escape vector, the two candidate cells, the floor height, the poses, the fallback), a second clean-room round; the old text of 3.9 named the wrong cell for the water test.
+> Core: core/src/boat-dismount.cob (BOAT-FLOOR-HEIGHT, BOAT-DISMOUNT-POINT, BOAT-LEAVE), called when the shift key ends a ride in a boat (MOB-RIDE-INPUT, core/src/mob-18-ride.cob) and when a boat under water for 60 ticks ejects its riders (BOAT-STEP, core/src/mob-21-boat.cob): Player Position after Set Passengers, the position absolute and every other relative flag set. contract/copy/COREAPI.cpy is unchanged.
+> Tests: core/tests/test_boat_dismount.cob; the leaving cases of client/tests/acc_cc0131_board_boat.cob (over water: the top of the boat's box; on land: 1.2722768 ahead on the ground, and the core has the player there).
+> Not built: the pose the rule sets (the core's pose update chooses the pose), the world border of the test, the Player Position of boarding (16.1 step 2), the location of a rider whose boat is destroyed (16.4 step 5: BOAT-HURT ends that ride in place). A vehicle that is no boat still ends its ride in place (CC-0133).

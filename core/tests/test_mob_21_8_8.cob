@@ -69,6 +69,10 @@
  01 WS-MV-FLAGS            BINARY-LONG VALUE 1.
  01 WS-CAPACITY            BINARY-LONG VALUE 128.
  01 WS-Y0                  FLOAT-LONG.
+ 01 WS-KEEP-X              FLOAT-LONG.
+ 01 WS-KEEP-Y              FLOAT-LONG.
+ 01 WS-KEEP-Z              FLOAT-LONG.
+ 01 WS-KEEP-BY             FLOAT-LONG.
  PROCEDURE DIVISION.
      CALL "MS-TEST-OPEN" USING WS-PLAYER
      MOVE PL-DIM(WS-PLAYER) TO WS-DIM
@@ -450,6 +454,9 @@
      CALL "BOAT-SPAWN" USING WS-DIM WS-PX WS-PY WS-PZ WS-YAW WS-KEY WS-ROW
      MOVE WS-PLAYER TO EN-RIDER(WS-ROW)
      MOVE WS-ROW TO EN-VEHICLE(PL-ENTITY-ROW(WS-PLAYER))
+     MOVE PL-X(WS-PLAYER) TO WS-KEEP-X
+     MOVE PL-Y(WS-PLAYER) TO WS-KEEP-Y
+     MOVE PL-Z(WS-PLAYER) TO WS-KEEP-Z
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 59
          CALL "BOAT-STEP" USING WS-ROW
      END-PERFORM
@@ -457,11 +464,22 @@
      MOVE 1159 TO WS-E
      COMPUTE WS-O = EN-BT-STATUS(WS-ROW) * 1000 + EN-BT-OOC(WS-ROW) + EN-RIDER(WS-ROW) / WS-PLAYER * 100
      PERFORM CHECK-N
+     MOVE EN-Y(WS-ROW) TO WS-KEEP-BY
      CALL "BOAT-STEP" USING WS-ROW
      MOVE "acceptance US15 21§8.8 3.2 on the 60th tick under water the passengers are ejected" TO WS-CASE
      MOVE 0 TO WS-E
      COMPUTE WS-O = EN-RIDER(WS-ROW) + EN-VEHICLE(PL-ENTITY-ROW(WS-PLAYER))
      PERFORM CHECK-N
+*>   The ejected player is put at the boat's dismount location (44-8 section 16.10; CC-0131): the cell below the top of the boat's box holds water, so
+*>   the top of the box at the boat's place, where the boat was when the tick began (the eject comes before the boat's move, 3.2 steps 3 and 6). The
+*>   player is then put back where it stood: the cases below place their boats from there.
+     MOVE "acceptance US15 44-8§16.10 the ejected player is on top of the boat's box (thousandths from the boat's origin: x, y, z; 0.5625 rounds to 563)" TO WS-CASE
+     MOVE 563 TO WS-E
+     COMPUTE WS-O ROUNDED = (PL-X(WS-PLAYER) - EN-X(WS-ROW)) * 1000000000 + (PL-Y(WS-PLAYER) - WS-KEEP-BY) * 1000 + (PL-Z(WS-PLAYER) - EN-Z(WS-ROW)) * 1000000
+     PERFORM CHECK-N
+     MOVE WS-KEEP-X TO PL-X(WS-PLAYER)
+     MOVE WS-KEEP-Y TO PL-Y(WS-PLAYER)
+     MOVE WS-KEEP-Z TO PL-Z(WS-PLAYER)
      CALL "ENTITY-REMOVE" USING WS-ROW
 *>   BOAT-USE on something that is no boat, BOAT-TICK (CORE-TICK's entry) on a boat in the air.
      COMPUTE WS-PX = PL-X(WS-PLAYER) + 1
