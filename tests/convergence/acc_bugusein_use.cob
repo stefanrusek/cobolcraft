@@ -168,12 +168,13 @@
      PERFORM COUNT-ITEMS
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   an ender pearl pressed on the ground is thrown
+*>   an ender pearl pressed on the ground is thrown (looking to the side: straight ahead the boat of the first part lies under the crosshair, and a press on
+*>   a boat boards it, CC-0131)
      MOVE "/clear Alice" TO WS-LINE
      PERFORM SAY-AND-STEP
      MOVE "/give Alice ender_pearl 3" TO WS-LINE
      PERFORM SAY-AND-STEP
-     MOVE 0 TO PL-YAW
+     MOVE 90 TO PL-YAW
      MOVE 50 TO PL-PITCH
      PERFORM CLICK
      MOVE "ender_pearl" TO WS-KEY-ITEM-NAME
