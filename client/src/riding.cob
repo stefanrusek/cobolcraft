@@ -4,11 +4,13 @@
 *> and RIDE-SEND in place of the Move Player selection (16.3). The first passenger steers (PL-RIDE-MODE 1): the boat is simulated here in the order of 3.2 step 6
 *> (status, floatBoat, controlBoat, move) from the inputs the rider's tick before handed over, and reported with Move Vehicle; any other passenger (mode 2) sits
 *> on the boat the server moves (the Linear handler, 15.4).
-*> Not built: the overlay text mount.onboard and the yaw of the previous tick on boarding (16.1 step 5), the hands-busy flag, the clamp at each mouse turn
+*> Not built: the yaw of the previous tick on boarding (16.1 step 5), the overlay text of a cushion (mount.sit), the hands-busy flag, the clamp at each mouse turn
 *> (onPassengerTurned: the clamp runs once a tick), bubble columns (3.7), the lily pad of the ground friction scan and its margin cells (3.3), the pushing of
 *> other entities (3.2 step 10), a vehicle that is no boat (it keeps the behaviour of before: its packets move it, the player is not seated).
 *>   RIDE-BOAT-ROW USING CLIENT-STATE, row out, raft out      the replica row of PL-VEHICLE when it is a boat or raft (0 when it is none), 1 for a raft
-*>   RIDE-START USING CLIENT-STATE                            the player became a passenger of PL-VEHICLE: the mode, the boat's state at rest, the player's yaw
+*>   RIDE-START USING CLIENT-STATE                            the player is a passenger of PL-VEHICLE: the mode
+*>   RIDE-BOARD USING CLIENT-STATE                            the player is new on the vehicle: the boat's state at rest, the player's yaw, the overlay message
+*>   RIDE-OVERLAY USING CLIENT-STATE                          the overlay message mount.onboard
 *>   RIDE-STOP USING CLIENT-STATE                             the ride ended
 *>   RIDE-FLUID USING world, cell x, y, z, height out, kind out    the water of a cell: 0 none, 1 flowing, 2 source; the height 1 under water, else amount / 9
 *>   RIDE-STATUS USING CLIENT-STATE, world, row, status out   3.3: 0 in water, 1 under water, 2 under flowing water, 3 on land, 4 in air
@@ -94,8 +96,50 @@
      IF WS-ROW > 0
          MOVE EN-YAW(WS-ROW) TO PL-YAW
      END-IF
+     CALL "RIDE-OVERLAY" USING CLIENT-STATE
      GOBACK.
  END PROGRAM RIDE-BOARD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. RIDE-OVERLAY.
+*> USING CLIENT-STATE: the overlay message of boarding (16.1 step 5): the translated text mount.onboard with one argument, the name of the key bound to sneak
+*> (the translation of its name in the key table, CLOPTS.cpy; the name itself when the language has none), not animated.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLOPTS.
+ COPY CLCONST.
+ COPY CLARGS.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-AT                  BINARY-LONG.
+ 01 WS-KEY                 PIC X(80).
+ 01 WS-KEY-LENGTH          BINARY-LONG.
+ 01 WS-TEXT                PIC X(512).
+ 01 WS-LENGTH              BINARY-LONG.
+ 01 WS-ANIMATE             BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     MOVE 0 TO WS-AT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > KT-COUNT OR WS-AT > 0
+         IF KT-GLFW(WS-I) = KB-CODE(KB-SNEAK)
+             MOVE WS-I TO WS-AT
+         END-IF
+     END-PERFORM
+     INITIALIZE LANG-ARGS
+     MOVE 1 TO LA-COUNT
+     IF WS-AT > 0
+         MOVE KT-NAME(WS-AT) TO WS-KEY
+         MOVE FUNCTION LENGTH(FUNCTION TRIM(KT-NAME(WS-AT))) TO WS-KEY-LENGTH
+         CALL "LANG-GET" USING CLIENT-STATE WS-KEY WS-KEY-LENGTH WS-TEXT WS-LENGTH
+         MOVE WS-TEXT(1:256) TO LA-TEXT(1)
+         MOVE FUNCTION MIN(WS-LENGTH, 256) TO LA-LENGTH(1)
+     END-IF
+     MOVE "mount.onboard" TO WS-KEY
+     MOVE 13 TO WS-KEY-LENGTH
+     CALL "LANG-FORMAT" USING CLIENT-STATE WS-KEY WS-KEY-LENGTH LANG-ARGS WS-TEXT WS-LENGTH
+     CALL "ACTIONBAR-SET" USING CLIENT-STATE WS-TEXT WS-LENGTH WS-ANIMATE
+     GOBACK.
+ END PROGRAM RIDE-OVERLAY.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RIDE-STOP.
