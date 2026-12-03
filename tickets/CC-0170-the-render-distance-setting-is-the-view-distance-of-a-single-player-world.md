@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0170
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -66,4 +66,9 @@ setting").
   under the load named above; the release build was not measured).
 - Tests: `client/tests/acc_cc0170_render_distance.cob`, `client/tests/test_client_info_distance.cob` (9 of their 15
   cases failed with the entry points present and the three call sites not yet changed; 15 pass).
+- Checks on 0f003916 (2026-12-03): the client package's tests 94213 passed, 1 failed (`test_render_list_digest`, "with the
+  translucent sort on": the same observed digest as on 019-integration before this change); client lint 0 failed;
+  `make cover-changed SINCE=origin/019-integration` 0 uncovered changed lines.
+- Not checked: the release build, the child-process host and a window on screen at the distances 12 and 16 (frame
+  rate, time to fill).
 - `TEST-SP-START` (`client/tests/CLTEST.cpy`) sets the option to 2; `TEST-RENDER-DISTANCE` sets it in a test.
