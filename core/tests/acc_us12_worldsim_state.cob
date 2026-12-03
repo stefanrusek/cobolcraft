@@ -168,6 +168,9 @@
      MOVE "0 5 0" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
+*>   The wake-up moved the sleeper out of the bed with a teleport; a client answers it, and until the answer a use is ignored
+*>   (59 section 13.2).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
      MOVE "acceptance US12 33 5.2 given daylight when a bed is used then the player does not sleep" TO TL-CASE
      MOVE 6000 TO CW-TIME
      MOVE 0 TO CW-RAINING

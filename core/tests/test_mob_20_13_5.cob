@@ -9,6 +9,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CONTENT.
  COPY BRWORLD.
  COPY EVKSTATE.
@@ -138,7 +139,7 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-N TO TL-OBSERVED-N
      PERFORM ASSERT-LINE
-*>   2. The knockback of an owned bite on a player: Set Entity Motion (103) after the hurt; an owner-less bite sends none.
+*>   2. The knockback of an owned bite on a player: Set Entity Motion (103) after the hurt; an owner-less bite sends the velocity without knockback.
      MOVE 0 TO WS-WARM
      MOVE PL-X(WS-PLAYER) TO WS-X
      MOVE PL-Z(WS-PLAYER) TO WS-Z
@@ -151,6 +152,8 @@
      PERFORM 8 TIMES
          CALL "EVK-FANG-TICK"
      END-PERFORM
+*>   A marked velocity is sent once in the server tick, before the entity phase (59 section 13.5): the pass is run here.
+     CALL "PLAYERS-VELOCITY-SEND"
      CALL "TEST-DRAIN-IDS" USING WS-CONN WS-IDS
      PERFORM MOTION-COUNT
      MOVE "an owned bite on a player sends Set Entity Motion (103)" TO WS-LABEL
@@ -159,16 +162,22 @@
      PERFORM ASSERT-LINE
      MOVE 20 TO PL-HEALTH(WS-PLAYER)
      MOVE 0 TO PL-HURT-COOLDOWN(WS-PLAYER)
+     MOVE 0 TO PM-VX(WS-PLAYER) PM-VZ(WS-PLAYER)
      MOVE 0 TO WS-OWNER
      CALL "EVK-FANG-ADD" USING WS-DIM WS-X WS-Y WS-Z WS-WARM WS-OWNER
      PERFORM 8 TIMES
          CALL "EVK-FANG-TICK"
      END-PERFORM
+*>   A marked velocity is sent once in the server tick, before the entity phase (59 section 13.5): the pass is run here.
+     CALL "PLAYERS-VELOCITY-SEND"
      CALL "TEST-DRAIN-IDS" USING WS-CONN WS-IDS
      PERFORM MOTION-COUNT
-     MOVE "an owner-less bite (magic: no knockback) sends none" TO WS-LABEL
-     MOVE 0 TO TL-EXPECTED-N
-     MOVE WS-MOTION-TOKENS TO TL-OBSERVED-N
+*>   Every accepted full hit marks the velocity, even of a type that gives no knockback (59 section 13.5): one Set Entity
+*>   Motion is sent, and the server velocity it carries has no horizontal part (thousandths after the count).
+     MOVE "an owner-less bite (magic: no knockback) sends one Set Entity Motion of a velocity without knockback" TO WS-LABEL
+     MOVE 1000 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = WS-MOTION-TOKENS * 1000
+         + FUNCTION SQRT(PM-VX(WS-PLAYER) * PM-VX(WS-PLAYER) + PM-VZ(WS-PLAYER) * PM-VZ(WS-PLAYER)) * 1000
      PERFORM ASSERT-LINE
      MOVE 0 TO BW-DIFFICULTY
      MOVE 20 TO PL-HEALTH(WS-PLAYER)
@@ -178,6 +187,8 @@
      PERFORM 8 TIMES
          CALL "EVK-FANG-TICK"
      END-PERFORM
+*>   A marked velocity is sent once in the server tick, before the entity phase (59 section 13.5): the pass is run here.
+     CALL "PLAYERS-VELOCITY-SEND"
      CALL "TEST-DRAIN-IDS" USING WS-CONN WS-IDS
      PERFORM MOTION-COUNT
      MOVE "an owned bite that does not land (Peaceful scales it to 0) sends none" TO WS-LABEL
@@ -235,6 +246,8 @@
      PERFORM 8 TIMES
          CALL "EVK-FANG-TICK"
      END-PERFORM
+*>   A marked velocity is sent once in the server tick, before the entity phase (59 section 13.5): the pass is run here.
+     CALL "PLAYERS-VELOCITY-SEND"
      CALL "TEST-DRAIN-IDS" USING WS-CONN WS-IDS
      PERFORM MOTION-COUNT
      MOVE "a player exactly on an owned fang is still knocked back (random direction)" TO WS-LABEL
