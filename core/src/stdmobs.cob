@@ -1789,6 +1789,15 @@
          CALL "VEX-FLY" USING WS-ROW
          GOBACK
      END-IF
+*>   A bee, allay or parrot flies by the flying move control (no gravity, no fall damage); its velocity takes the one drag of that
+*>   control (0.91 a tick, 18 section 3.2.2), so it flies before the decay of the walkers below.
+     MOVE 0 TO WS-FLIER
+     IF EN-RIDER(WS-ROW) = 0
+         CALL "M44-FLY-TICK" USING WS-ROW WS-YAW WS-FLIER
+     END-IF
+     IF WS-FLIER = 1
+         GOBACK
+     END-IF
 *>   The push of an explosion (EN-VX, EN-VZ; EN-VY is the vertical speed itself) adds to the walk and decays by 0.546 a tick on the ground, 0.91 in the air.
 *>   Over a block of friction F above 0.6 (ice, 18 section 3.2) the walk only accelerates by 0.454 x 0.21600002 / F^3 of its step, and EN-VX, EN-VZ
 *>   carry the velocity with a decay of F x 0.91.
@@ -1817,14 +1826,6 @@
          END-IF
      END-IF
      MOVE EN-Y(WS-ROW) TO WS-FALL-Y
-*>   A bee, allay or parrot flies by the flying move control (no gravity, no fall damage).
-     MOVE 0 TO WS-FLIER
-     IF EN-RIDER(WS-ROW) = 0
-         CALL "M44-FLY-TICK" USING WS-ROW WS-YAW WS-FLIER
-     END-IF
-     IF WS-FLIER = 1
-         GOBACK
-     END-IF
 *>   A slime or magma cube walks only in its jumps (CubeMobMoveControl, 44 part 6 section 9.3; 20 section 10: the hop's own motion).
      IF WS-CUBE = 1
          CALL "CUBE-HOP" USING WS-ROW WS-M WS-HX WS-HZ WS-YAW

@@ -1,9 +1,11 @@
 *> The flying move of allay, bee and parrot (002-lane-mobsa2; docs/protocol/18-mob-framework.md FlyingMoveControl and travelFlying, section 3).
 *> M44-FLY-MOVE USING row, wanted x, y, z (FLOAT-LONG), speed modifier (0 = 1.0), max turn (degrees a tick), yaw (FLOAT-SHORT in and out):
-*> - Nearer to the wanted point than sqrt(2.5E-7): no input. Otherwise the yaw turns toward atan2(dz, dx) - 90 degrees by at most the max turn, speed = modifier x flying_speed (bee 0.6,
-*>   parrot 0.4, allay and the rest 0.1), and the vertical input is +speed when the point is above, -speed when below.
-*> - moveRelative: the velocity (EN-VX, EN-VY, EN-VZ) gains (-sin yaw, 0, cos yaw) x speed and vy x speed more or less (input y x speed); the row moves by the velocity, each axis stopping at a solid
-*>   cell (that component becomes 0); then the velocity is multiplied by 0.91 (air). There is no gravity. The pitch is sent as 0 (the pitch turn of the control is not done).
+*> - Nearer to the wanted point than sqrt(2.5E-7): no input. Otherwise the yaw turns toward atan2(dz, dx) - 90 degrees by at most the max turn, f = modifier x flying_speed (bee 0.6,
+*>   parrot 0.4, allay and the rest 0.1), and the input is (0, +f or -f, f): +f when the point is above, -f otherwise (a level point too).
+*> - moveRelative (18 section 3.2.2, "One formula for every medium"): the input is zeroed when its squared length is below 1.0E-7 and normalised when it is above 1; the velocity
+*>   (EN-VX, EN-VY, EN-VZ) gains k x the input, the forward part along (-sin yaw, cos yaw). k is 0.02 for a bee and a parrot (the generic travelInAir) and f for an allay
+*>   (travelFlying with its speed). The row moves by the velocity, each axis stopping at a solid cell (that component becomes 0); then the velocity is multiplied by 0.91 (air).
+*>   There is no gravity. The pitch is sent as 0 (the pitch turn of the control is not done). Steady state: k x input / 0.09 blocks a tick (bee 0.1333, parrot 0.0889, allay 0.1111).
 *> M44-FLY-SPEED USING species key, flying speed out.
 
  IDENTIFICATION DIVISION.
@@ -38,6 +40,11 @@
  01 WS-RAD                 FLOAT-LONG.
  01 WS-SPEED               FLOAT-LONG.
  01 WS-FLY                 FLOAT-LONG.
+ 01 WS-IN-Y                FLOAT-LONG.
+ 01 WS-IN-Z                FLOAT-LONG.
+ 01 WS-LEN2                FLOAT-LONG.
+ 01 WS-LEN                 FLOAT-LONG.
+ 01 WS-K                   FLOAT-LONG.
  01 WS-X                   FLOAT-LONG.
  01 WS-Y                   FLOAT-LONG.
  01 WS-Z                   FLOAT-LONG.
@@ -99,15 +106,28 @@
              MOVE 1.0 TO WS-SPEED
          END-IF
          COMPUTE WS-SPEED = WS-SPEED * WS-FLY
-         COMPUTE WS-RAD = WS-YAW * FUNCTION PI / 180
-         COMPUTE EN-VX(L-ROW) = EN-VX(L-ROW) - FUNCTION SIN(WS-RAD) * WS-SPEED
-         COMPUTE EN-VZ(L-ROW) = EN-VZ(L-ROW) + FUNCTION COS(WS-RAD) * WS-SPEED
+         MOVE WS-SPEED TO WS-IN-Z
+         COMPUTE WS-IN-Y = - WS-SPEED
          IF WS-DY > 0
-             COMPUTE EN-VY(L-ROW) = EN-VY(L-ROW) + WS-SPEED * WS-SPEED
+             MOVE WS-SPEED TO WS-IN-Y
          END-IF
-         IF WS-DY < 0
-             COMPUTE EN-VY(L-ROW) = EN-VY(L-ROW) - WS-SPEED * WS-SPEED
+         COMPUTE WS-LEN2 = WS-IN-Y * WS-IN-Y + WS-IN-Z * WS-IN-Z
+         IF WS-LEN2 < 0.0000001
+             MOVE 0 TO WS-IN-Y WS-IN-Z
          END-IF
+         IF WS-LEN2 > 1
+             COMPUTE WS-LEN = FUNCTION SQRT(WS-LEN2)
+             COMPUTE WS-IN-Y = WS-IN-Y / WS-LEN
+             COMPUTE WS-IN-Z = WS-IN-Z / WS-LEN
+         END-IF
+         MOVE 0.02 TO WS-K
+         IF WS-KEY = "allay"
+             MOVE WS-SPEED TO WS-K
+         END-IF
+         COMPUTE WS-RAD = WS-YAW * FUNCTION PI / 180
+         COMPUTE EN-VX(L-ROW) = EN-VX(L-ROW) - FUNCTION SIN(WS-RAD) * WS-IN-Z * WS-K
+         COMPUTE EN-VZ(L-ROW) = EN-VZ(L-ROW) + FUNCTION COS(WS-RAD) * WS-IN-Z * WS-K
+         COMPUTE EN-VY(L-ROW) = EN-VY(L-ROW) + WS-IN-Y * WS-K
      END-IF
      MOVE WS-YAW TO WS-YAW-OUT
      MOVE EN-X(L-ROW) TO WS-X

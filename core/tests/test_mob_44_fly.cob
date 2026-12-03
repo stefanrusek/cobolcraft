@@ -79,7 +79,7 @@
      COMPUTE WS-O ROUNDED = WS-YAWF
      MOVE -20 TO WS-E
      PERFORM CHECK-N
-*>   Acceleration: speed = modifier x flying_speed along the yaw; the bee 0.6 flying speed: vz before drag with yaw 0 toward +z.
+*>   Acceleration (18 section 3.2.2, CC-0140): the input is f = modifier x flying_speed (bee 0.6) along the yaw and the velocity gains 0.02 x f (the generic travelInAir of a bee).
      MOVE WS-FX TO EN-X(WS-BEE)
      MOVE WS-FY TO EN-Y(WS-BEE)
      MOVE WS-FZ TO EN-Z(WS-BEE)
@@ -89,15 +89,15 @@
      MOVE 0 TO WS-YAWF
      MOVE 0.1 TO WS-MOD
      CALL "M44-FLY-MOVE" USING WS-BEE WS-WX WS-WY WS-WZ WS-MOD WS-TURN WS-YAWF
-     MOVE "acceptance US15 18 travelFlying: modifier 0.1 x flying speed 0.6 = 0.06 along +z, then x 0.91 = 0.0546" TO WS-CASE
-     COMPUTE WS-O ROUNDED = EN-VZ(WS-BEE) * 10000
-     MOVE 546 TO WS-E
+     MOVE "acceptance US15 18 travelFlying: modifier 0.1 x flying speed 0.6 = 0.06, x 0.02 = 0.0012 along +z, then x 0.91 = 0.001092" TO WS-CASE
+     COMPUTE WS-O ROUNDED = EN-VZ(WS-BEE) * 1000000
+     MOVE 1092 TO WS-E
      PERFORM CHECK-N
-     MOVE "acceptance US15 18 travelFlying: the bee moved by that velocity before the drag (z + 0.06)" TO WS-CASE
-     COMPUTE WS-O ROUNDED = (EN-Z(WS-BEE) - WS-FZ) * 1000
-     MOVE 60 TO WS-E
+     MOVE "acceptance US15 18 travelFlying: the bee moved by that velocity before the drag (z + 0.0012)" TO WS-CASE
+     COMPUTE WS-O ROUNDED = (EN-Z(WS-BEE) - WS-FZ) * 100000
+     MOVE 120 TO WS-E
      PERFORM CHECK-N
-*>   Vertical: a target above gives yya = +speed (vy += speed x speed = 0.0036 before drag).
+*>   Vertical: a target above gives yya = +f (vy += 0.02 x f = 0.0012 before drag).
      MOVE WS-FY TO EN-Y(WS-BEE)
      MOVE 0 TO EN-VX(WS-BEE) EN-VY(WS-BEE) EN-VZ(WS-BEE)
      MOVE WS-FX TO WS-WX
