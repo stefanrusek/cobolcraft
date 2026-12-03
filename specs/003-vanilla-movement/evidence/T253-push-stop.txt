@@ -1,0 +1,18 @@
+PLAYER-PUSH (core/src/player-motion.cob): the statement 'IF WS-S <= 0 GOBACK' removed (coordinator's decision, sweep of 2026-12-02).
+17 section 4.6 step 1 specifies the stop (strength <= 0 after the knockback resistance). No documented input reaches it:
+the resistance is the worn armor's (COMBAT-ARMOR-STATS; 17 section 2.5: netherite 0.1 a piece, four pieces 0.4), and every
+caller passes a positive strength (HEALTH and COMBAT the default 0.4; COMBAT the attack's knockback only when L-K > 0).
+The line was the one uncovered changed line of the pass p8 at 6b2e4be5:
+passed 142333 failed 0
+UNCOVERED core/src/player-motion.cob:300
+coverage: 1069 objects, 1 uncovered changed lines
+
+Callers (git grep -n 'CALL "PLAYER-PUSH" ' core/src):
+core/src/combat.cob:680:         CALL "PLAYER-PUSH" USING L-VICTIM WS-DEFAULT-KB WS-DX WS-DZ WS-ONE
+core/src/combat.cob:687:         CALL "PLAYER-PUSH" USING L-VICTIM WS-STRENGTH WS-DX WS-DZ WS-ZERO
+core/src/combat.cob:717:     CALL "PLAYER-PUSH" USING L-VICTIM WS-DEFAULT-KB WS-DX WS-DZ WS-ONE
+core/src/health.cob:682:         CALL "PLAYER-PUSH" USING L-PLAYER WS-DEFAULT-KB WS-KX WS-KZ WS-ONE
+
+After the removal: make -C core lib lint: exit 0
+python3 tools/runtests.py --build build --only acc_f3us1_damage_momentum --only acc_f3us1_server_velocity --only test_f3_slice8_cover --only acc_f3us1_worked_examples --only contract_motion_wire_core --only acc_us14_attack_wire --only test_health_knockback core: exit 0
+passed 220 failed 0

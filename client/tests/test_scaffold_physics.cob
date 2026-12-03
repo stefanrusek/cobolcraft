@@ -6,6 +6,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-LID-ONE             BINARY-LONG VALUE 1.
+ 01 WS-LID-PARAM           BINARY-LONG VALUE 1.
  COPY CLSTATE.
  COPY CLCONST.
  COPY CCSHIM.
@@ -208,7 +209,7 @@
 *>   The lid is opened by its Block Event and ten ticks: the collision reads the lid's record of the moving-block overlay, not the
 *>   renderer's list (feature 003, gap K18; the case set SB-T and SB-STATUS of the list before).
      MOVE 1 TO WS-LID-ONE
-     CALL "SHULKER-EVENT" USING CLIENT-STATE WS-X WS-Y WS-Z WS-LID-ONE WS-LID-ONE
+     CALL "SHULKER-EVENT" USING CLIENT-STATE WS-X WS-Y WS-Z WS-LID-ONE WS-LID-PARAM
      PERFORM 10 TIMES
          CALL "MB-TICK" USING CLIENT-STATE
      END-PERFORM

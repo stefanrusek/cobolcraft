@@ -10,3 +10,11 @@ Rewritten in client/tests/test_physics_fluid.cob (no case removed, one added):
 Subset run before the rewrite: evidence/T155-before.txt (693 cases of the client programs on physics, fluids, climbing, poses,
 flight, falls: 6 failing, the 5 above and the knockback case of test_motion_local, slice 8). test_swim needed no change.
 The whole client suite was not run by the lane.
+
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# The whole client suite at the end of the feature: no failing case (the knockback case of test_motion_local of slice 8 included).

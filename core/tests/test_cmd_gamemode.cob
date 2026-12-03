@@ -130,20 +130,21 @@
      CALL "TEST-DRAIN-CHAT" USING WS-ID-OPAL WS-DISCARD
      CALL "TEST-DRAIN-CHAT" USING WS-ID-ALICE WS-DISCARD
      CALL "TEST-DRAIN-CHAT" USING WS-ID-BOB WS-DISCARD
-     MOVE "acceptance US13 /gamemode Alice is sent Game Event 3, Player" & " Abilities, Set Health and the message when she changes to s" & "urvival" TO TL-CASE
+     MOVE "acceptance US13 /gamemode Alice is sent Player Info Update, Game Event 3, Player" & " Abilities, Set Health and the message when she changes to s" & "urvival" TO TL-CASE
      CALL "TEST-DRAIN-IDS" USING WS-ID-ALICE WS-IDS
      MOVE "gamemode survival Alice" TO WS-LINE
      CALL "TEST-RUN" USING WS-ID-OPAL WS-LINE WS-DISCARD
      CALL "TEST-DRAIN-IDS" USING WS-ID-ALICE WS-IDS
      MOVE WS-IDS TO WS-TEXT
-     MOVE "39 65 106 124" TO WS-EXPECTED
+*>   Player Info Update with UPDATE_GAME_MODE (71) goes to every player in play, the player itself included (09 section 3.6).
+     MOVE "71 39 65 106 124" TO WS-EXPECTED
      CALL "TEST-EXPECT" USING TL-CASE WS-EXPECTED WS-TEXT
-     MOVE "acceptance US13 /gamemode Alice is sent Game Event 3, Player" & " Abilities and the message, and no Set Health, when she chan" & "ges to creative" TO TL-CASE
+     MOVE "acceptance US13 /gamemode Alice is sent Player Info Update, Game Event 3, Player" & " Abilities and the message, and no Set Health, when she chan" & "ges to creative" TO TL-CASE
      MOVE "gamemode creative Alice" TO WS-LINE
      CALL "TEST-RUN" USING WS-ID-OPAL WS-LINE WS-DISCARD
      CALL "TEST-DRAIN-IDS" USING WS-ID-ALICE WS-IDS
      MOVE WS-IDS TO WS-TEXT
-     MOVE "39 65 124" TO WS-EXPECTED
+     MOVE "71 39 65 124" TO WS-EXPECTED
      CALL "TEST-EXPECT" USING TL-CASE WS-EXPECTED WS-TEXT
      MOVE "acceptance US13 /gamemode a selector with an option" TO TL-CASE
      MOVE "gamemode survival @a[name=Bob]" TO WS-LINE

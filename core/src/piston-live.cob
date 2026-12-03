@@ -1,35 +1,8 @@
 *> Live pistons, part 1: the helpers and the structure resolver over the world (docs/protocol/30-redstone-3-pistons.md sections 1, 4 and 5). The plain-number programs of redstone-30-3.cob (RS1-PSR-*)
 *> work on a grid of kind codes; these read the blocks of the level: the push reaction and the block entity test of 5.1 come from the block table (CB-PUSH of BLOCKS-PUSH-OF, BE-BLOCK-TYPE).
-*>   PST-IDS-ENSURE                                          resolves the slime and honey blocks from the open block table (once per CB-EPOCH)
 *>   PST-FACING-OF USING state, facing out                   the facing property as a direction number (0 down, 1 up, 2 north, 3 south, 4 west, 5 east)
 *>   PST-STATE-OF USING block (1 sticky_piston, 2 piston, 3 piston_head, 4 moving_piston), facing, extended or short, type (0 normal, 1 sticky), state out
 *> The structure resolver (PST-RESOLVE, PST-PUSHABLE and their helpers) is content/src/piston-resolve.cob; the lists are in content/copy/PSTATE.cpy.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PST-IDS-ENSURE.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CBLOCKS.
- COPY PSTATE.
- 01 WS-I                   BINARY-LONG.
- 01 WS-BARE                PIC X(48).
- PROCEDURE DIVISION.
-     IF PS-EPOCH = CB-EPOCH
-         GOBACK
-     END-IF
-     MOVE CB-EPOCH TO PS-EPOCH
-     MOVE -1 TO PS-SLIME PS-HONEY
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CB-BLOCK-COUNT
-         CALL "KEY-BARE" USING CB-KEY(WS-I) WS-BARE
-         IF WS-BARE = "slime_block"
-             COMPUTE PS-SLIME = WS-I - 1
-         END-IF
-         IF WS-BARE = "honey_block"
-             COMPUTE PS-HONEY = WS-I - 1
-         END-IF
-     END-PERFORM
-     GOBACK.
- END PROGRAM PST-IDS-ENSURE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PST-FACING-OF.

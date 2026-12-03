@@ -1,10 +1,7 @@
 *> Working state of the live piston code (core/src/piston-live.cob; docs/protocol/30-redstone-3-pistons.md): the structure resolver's lists (section 4: toPush and toDestroy, the cells in list order)
-*> and the ids resolved from the open block table once per CB-EPOCH (the sticky blocks of 4.5). PS-IN-TICK is 1 while the level handles its tick (WORLDSIM-TICK: the
+*> (the sticky blocks of 4.5 are told by the block key, PST-BLOCK-KIND of content/src/piston-resolve.cob). PS-IN-TICK is 1 while the level handles its tick (WORLDSIM-TICK: the
 *> block ticks, the chunk tick and the block events; level.isHandlingTick(), 2.3).
  01 PST-STATE EXTERNAL.
-    05 PS-EPOCH             BINARY-LONG.
-    05 PS-SLIME             BINARY-LONG.
-    05 PS-HONEY             BINARY-LONG.
     05 PS-IN-TICK           BINARY-LONG.
     05 PS-DIM               BINARY-LONG.
     05 PS-PX                BINARY-LONG.

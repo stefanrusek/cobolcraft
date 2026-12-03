@@ -134,6 +134,8 @@ project: CobolCraft
 | [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
 | [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
 | [CC-0133](../CC-0133-the-local-player-rides-minecarts-and-mounts.md) | The local player rides minecarts and mounts | feature | stefanrusek |  | --- |
+| [CC-0150](../CC-0150-a-shulker-lid-record-ends-when-the-client-removes-its-block.md) | A shulker lid record ends when the client itself removes the box's block | bug | stefanrusek |  | --- |
+| [CC-0151](../CC-0151-a-moving-piston-entry-with-an-invalid-property-carries-the-default-state.md) | A moving piston entry of a chunk with an invalid property carries the block's default state | bug | stefanrusek |  | --- |
 | [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 

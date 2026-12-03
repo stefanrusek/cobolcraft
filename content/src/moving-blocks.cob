@@ -495,6 +495,7 @@
  01 WS-STEP2               BINARY-LONG VALUE 2.
  01 WS-DIR                 BINARY-LONG.
  01 WS-MDIR                BINARY-LONG.
+ 01 WS-NOCLIP-DIR          BINARY-LONG.
  01 WS-DIST                FLOAT-LONG.
  01 WS-SLIME               BINARY-LONG.
  01 WS-AXIS                BINARY-LONG.
@@ -549,7 +550,8 @@
          END-EVALUATE
      END-IF
      IF WS-DIST > 0
-         CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-MDIR WS-DIST WS-MDIR
+         MOVE WS-MDIR TO WS-NOCLIP-DIR
+         CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-NOCLIP-DIR WS-DIST WS-MDIR
          IF MV-EXTENDING = 0 AND MV-SOURCE = 1
              COMPUTE WS-B(1) = MO-X - WS-HALF
              MOVE MO-Y TO WS-B(2)
@@ -573,10 +575,8 @@
                  COMPUTE WS-TOP = WS-V(WS-I, 5) / 16000
              END-IF
          END-PERFORM
+*>       The movement is horizontal here (WS-MDIR >= 2), so the facing is north, south, west or east: the axis is z or x.
          MOVE 3 TO WS-FAXIS
-         IF MV-FACING < 2
-             MOVE 2 TO WS-FAXIS
-         END-IF
          IF MV-FACING > 3
              MOVE 1 TO WS-FAXIS
          END-IF
@@ -605,7 +605,8 @@
              END-IF
          END-IF
          IF WS-STICKS = 1
-             CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-MDIR WS-DELTA WS-MDIR
+             MOVE WS-MDIR TO WS-NOCLIP-DIR
+             CALL "MOTION-PISTON-MOVE" USING MO-STATE MW-WORLD WS-NOCLIP-DIR WS-DELTA WS-MDIR
          END-IF
      END-IF
      GOBACK.

@@ -392,10 +392,14 @@
      MOVE 0 TO W2-SLEEP-COUNTER(WS-ROW).
 
  USE-BED-FOOT.
+*>   A wake-up moves her out of the bed with a teleport; a client answers it, and until the answer a use is ignored (59 section 13.2).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
      ADD 1 TO WS-SEQ
      CALL "TEST-USE-ON" USING WS-CONN WS-BX WS-BY WS-BZ WS-FACE WS-SEQ.
 
  USE-BED-HEAD.
+*>   A wake-up moves her out of the bed with a teleport; a client answers it, and until the answer a use is ignored (59 section 13.2).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
      ADD 1 TO WS-SEQ
      CALL "TEST-USE-ON" USING WS-CONN WS-BX WS-BY WS-HZ WS-FACE WS-SEQ.
 

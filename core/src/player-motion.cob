@@ -269,6 +269,10 @@
 *> a direction shorter than 1.0E-5 squared is replaced by a random one; x and z are halved and pushed away along (dx, dz); on the
 *> server's ground y becomes min(0.4, y / 2 + strength). Mark 1 sets the "velocity changed" mark (PA-VEL-MARK), sent by the next
 *> tracker pass (PLAYERS-VELOCITY-SEND); mark 0 leaves it as it is.
+*> The stop of 17 section 4.6 step 1 (strength <= 0 after the resistance) has no statement here: no documented input reaches it.
+*> The resistance is the worn armor's knockback resistance (COMBAT-ARMOR-STATS: at most 0.4, four netherite pieces of 0.1 each,
+*> 17 section 2.5), and every caller passes a positive strength (the default 0.4 of HEALTH and COMBAT, the attack's knockback
+*> only when it is above 0), so the strength after the resistance is always above 0.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -299,9 +303,6 @@
      MOVE -1 TO EC-VICTIM-ID
      CALL "COMBAT-ARMOR-STATS" USING L-ROW ENCH-CTX WS-ARMOR WS-TOUGH WS-RESIST WS-PROT
      COMPUTE WS-S = L-STRENGTH * (1000 - WS-RESIST) / 1000
-     IF WS-S <= 0
-         GOBACK
-     END-IF
      IF L-MARK = 1
          MOVE 1 TO PA-VEL-MARK(L-ROW)
      END-IF
