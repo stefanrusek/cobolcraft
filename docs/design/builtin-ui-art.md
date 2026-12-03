@@ -1850,6 +1850,58 @@ Not supplied here, with the reason: `key.keyboard.*` and `key.mouse.*` (13 secti
 `resourcePack.*`, 13 section 8); the difficulty and world-option texts (`options.difficulty*`, `options.worldOptions.*`), which belong to the in-world options of a
 world's owner and not to the Options screens of the title or pause menu in this client; `options.showNowPlayingToast*` (a legacy key that no option uses).
 
+### 6.3 The end poem (CC-0158)
+
+Source: the operator's play-test report of 2026-12-03 ("the end portal worked but no poem (If small we should make our own poem)",
+ticket CC-0158). The text below is CobolCraft's own: the orchestrator drafted it at the operator's request, and the operator may change
+it. The text that the standard game shows at this point is not used: it was not read, and no line below copies or restates it. No
+artifact was opened for this section.
+
+**When it shows.** Game Event 4 `WIN_GAME` (05a "Game Event"; sent by the server when a player who has not seen the credits enters an
+end portal block in the End, 39 section 7.3 step 1 and section 7.5) opens the **end poem screen**, in both world types. When the screen
+closes, the client sends Client Command `PERFORM_RESPAWN` (05c) and shows the world screen again (39 section 7.5: "the client sends
+Client Command `PERFORM_RESPAWN` (05c) and clears its screen"); the server's Respawn that follows takes the player out of the End. The
+screen does not pause a hosted world (40-1: `WinScreen` with the poem does not pause).
+
+**The text.** Thirteen lines in five stanzas. Each line is one key of the built-in `lang/en_us.json` (08 section 10.8.6), under
+`cobolcraft.` (Decision UI-14), so the generated language file never replaces it and a resource pack can. All texts are ASCII
+(Decision UI-11) and take no arguments.
+
+| Key | Stanza | Value |
+|---|---|---|
+| `cobolcraft.screen.end_poem.line.01` | 1 | You came through the dark door, and the sky let you pass. |
+| `cobolcraft.screen.end_poem.line.02` | 1 | The work is finished. Put down the sword. |
+| `cobolcraft.screen.end_poem.line.03` | 2 | Every stone here was counted before you touched it. |
+| `cobolcraft.screen.end_poem.line.04` | 2 | Every wave on the water was written out by hand, |
+| `cobolcraft.screen.end_poem.line.05` | 2 | line after line, in a language older than you, |
+| `cobolcraft.screen.end_poem.line.06` | 2 | a language made for ledgers, that learned to hold a sunrise. |
+| `cobolcraft.screen.end_poem.line.07` | 3 | Someone read the world closely, to write it down again. |
+| `cobolcraft.screen.end_poem.line.08` | 3 | Someone else checked the reading. |
+| `cobolcraft.screen.end_poem.line.09` | 3 | Then it was built from the words alone. |
+| `cobolcraft.screen.end_poem.line.10` | 4 | You walked in it. That was the last step, |
+| `cobolcraft.screen.end_poem.line.11` | 4 | the one that no one could write for you. |
+| `cobolcraft.screen.end_poem.line.12` | 5 | Go back up. The morning is still there. |
+| `cobolcraft.screen.end_poem.line.13` | 5 | Build something. |
+
+**Decision UI-30 (the end poem screen).** 39 section 12 item 4 records that the standard screen's presentation was not read, so the
+layout, the scroll and the way the screen ends are chosen here; they are the screen's whole behaviour. With `W` x `H` the GUI size
+(4.13.6):
+
+1. **Rows.** The text is 17 rows: the 13 lines in order, with one empty row after each stanza but the last (after lines 2, 6, 9
+   and 11). The row pitch is 12 GUI pixels. So line 1 is row 1, line 3 row 4, line 7 row 9, line 10 row 13, line 12 row 16 and
+   line 13 row 17.
+2. **Scroll.** `s` = the whole number of 50-millisecond steps since the screen opened, by the frame clock (1 GUI pixel every 50 ms,
+   20 pixels a second). The top of row `r` is at `y = H - s + (r - 1) x 12`: the first line starts just below the bottom edge and the
+   text moves up.
+3. **Lines.** A line is drawn while `-12 < y < H`, as normal text (white with shadow, Decision UI-12), centred:
+   `x = (W - text width) div 2`. The screen has no other widget.
+4. **End.** In the first frame with `s >= H + 17 x 12` (the last row has left the top edge) the screen closes by itself.
+5. **Escape** closes the screen at once. No other key and no click does anything on this screen.
+6. **Background.** The world is not drawn behind the screen (as on the death screen); the screen adds no background art.
+
+Reason: a scrolling column of centred lines needs no art and no new widget kind, the pitch leaves the 8-pixel font 4 pixels of air,
+and at 20 pixels a second a 320-pixel-high GUI shows the whole text in 26.2 seconds ((320 + 204) / 20).
+
 ## 7. World type selection
 
 ### 7.1 Model
@@ -2208,6 +2260,7 @@ Spot checks (pixel colours; `transparent` is RGBA 0, 0, 0, 0):
 | UI-27 | Placement and use of the empty-slot icons and of `container/slot` | 4.4 |
 | UI-29 | The options screens use the standard key names (`options.*`, `controls.*`, `key.*`, `soundCategory.*`) with the values read from the artifact | 6.2 |
 | UI-28 | Recipe-book tab rectangle 35 x 27 with the built-in sprite stretched, tab letter centred in 35, page label centred on panel x + 73, toast text positions and colours read from the client | 4.13.4 |
+| UI-30 | The end poem screen: 17 rows at a pitch of 12, 1 GUI pixel of scroll every 50 ms, centred white lines, closes itself after the last row or on Escape | 6.3 |
 
 ## 12. Open questions
 
