@@ -327,6 +327,9 @@
              CALL "PLAY-ATTRIBUTES-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 109
              CALL "PLAY-PASSENGERS-READ" USING CLIENT-STATE L-PACKET
+*>       Move Vehicle (05a 0x3A): the server's place of the boat the player steers (riding.cob; 44-8 section 16.5).
+         WHEN WS-PHASE = PH-PLAY AND L-ID = 58
+             CALL "RIDE-VEHICLE-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND (L-ID = 25 OR L-ID = 43)
 *>           Damage Event or Hurt Animation: both start with the damaged entity's id.
              CALL "PB-GET-VARINT" USING L-PACKET WS-ID

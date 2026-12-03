@@ -714,6 +714,28 @@
        10 PL-TICKS-FROZEN    BINARY-LONG.
        10 PL-HARDCORE        PIC 9.
        10 PL-VEHICLE         BINARY-LONG.    *> entity id of the vehicle ridden, -1 none
+*>     The ride in a boat or raft (riding.cob; 44-8 section 16; CC-0131). PL-RIDE-MODE 0 no boat ride (also the ride of another vehicle), 1 the local player is the
+*>     boat's first passenger and steers it (the boat is simulated here and reported with Move Vehicle), 2 a passenger who does not steer. PL-RIDE-SEAT the place in
+*>     the passenger list (1 the first) and PL-RIDE-COUNT its length. The steered boat: velocity, deltaRotation in degrees a tick, the status of 44-8 section 3.3 (-1 not
+*>     known yet), the water level, lastYd, the land friction, the on-ground flag, the inputs the rider's last tick handed over (setInput) and the paddle states.
+       10 PL-RIDE-MODE       BINARY-LONG.
+       10 PL-RIDE-SEAT       BINARY-LONG.
+       10 PL-RIDE-COUNT      BINARY-LONG.
+       10 PL-RIDE-VX         FLOAT-LONG.
+       10 PL-RIDE-VY         FLOAT-LONG.
+       10 PL-RIDE-VZ         FLOAT-LONG.
+       10 PL-RIDE-DROT       FLOAT-LONG.
+       10 PL-RIDE-STATUS     BINARY-LONG.
+       10 PL-RIDE-WLEVEL     FLOAT-LONG.
+       10 PL-RIDE-LASTYD     FLOAT-LONG.
+       10 PL-RIDE-FRICTION   FLOAT-LONG.
+       10 PL-RIDE-GROUND     BINARY-LONG.
+       10 PL-RIDE-LEFT       BINARY-LONG.
+       10 PL-RIDE-RIGHT      BINARY-LONG.
+       10 PL-RIDE-UP         BINARY-LONG.
+       10 PL-RIDE-DOWN       BINARY-LONG.
+       10 PL-RIDE-PADDLE-L   BINARY-LONG.
+       10 PL-RIDE-PADDLE-R   BINARY-LONG.
        10 PL-MOUNT-HEARTS    BINARY-LONG.
        10 PL-MOUNT-HEALTH    BINARY-LONG.
        10 LL-REASON          BINARY-LONG.    *> level-loading reason of the last Respawn: 0 none, 1 Nether portal, 2 End portal, 3 other (39 section 8.4)

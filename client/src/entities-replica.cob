@@ -477,10 +477,15 @@
                  MOVE EN-CB-Z(WS-ROW) TO WS-P(3)
                  MOVE 0 TO WS-SNAP
              END-IF
-*>           The vehicle the local player rides is not interpolated: its packets apply at once, as before.
-             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) = PL-VEHICLE
+*>           The vehicle the local player rides is not interpolated: its packets apply at once, as before. A boat is the exception (44-8 sections 15.2 and 16.6;
+*>           CC-0131): the boat the player steers is moved by this client, so a packet only sets the base of the position codec (WS-SNAP 2), and the boat the
+*>           player sits in without steering is interpolated like any other.
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) = PL-VEHICLE AND PL-RIDE-MODE NOT = 2
                  MOVE 1 TO WS-SNAP
                  CALL "ENTITY-LERP-CANCEL" USING CLIENT-STATE WS-ROW
+             END-IF
+             IF WS-ROW > 0 AND EN-ID(WS-ROW) = PL-VEHICLE AND PL-RIDE-MODE = 1
+                 MOVE 2 TO WS-SNAP
              END-IF
 *>           The path: one entry in the linear form, an entry per step in the stepped form (a ninth and later step takes the place of the eighth, its ticks added).
              MOVE 0 TO LP-N LP-STEPPED WS-TICKS
@@ -538,8 +543,12 @@
              CALL "PB-GET-ANGLE" USING PB-BUFFER WS-PITCH
              CALL "ENTITY-FIND" USING CLIENT-STATE WS-ID WS-ROW
              MOVE 1 TO WS-SNAP
-             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) NOT = PL-VEHICLE
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND (EN-ID(WS-ROW) NOT = PL-VEHICLE OR PL-RIDE-MODE = 2)
                  MOVE 0 TO WS-SNAP
+             END-IF
+*>           The boat the local player steers does not turn by a packet (44-8 section 15.2).
+             IF WS-ROW > 0 AND EN-ID(WS-ROW) = PL-VEHICLE AND PL-RIDE-MODE = 1
+                 MOVE 2 TO WS-SNAP
              END-IF
              IF WS-ROW > 0
                  MOVE WS-FLAGS TO EN-ON-GROUND(WS-ROW)
@@ -583,7 +592,7 @@
 *>           A type with an interpolation handler moves there over its steps when the new position is at most 64 blocks away (44-8 section 15.2); farther
 *>           away, or with no handler, or the local player's vehicle, the row is there at once and no interpolation is left.
              MOVE 1 TO WS-SNAP
-             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND EN-ID(WS-ROW) NOT = PL-VEHICLE
+             IF WS-ROW > 0 AND EN-IP-KIND(WS-ROW) > 0 AND (EN-ID(WS-ROW) NOT = PL-VEHICLE OR PL-RIDE-MODE = 2)
                  IF (WS-X - EN-X(WS-ROW)) ** 2 + (WS-Y - EN-Y(WS-ROW)) ** 2 + (WS-Z - EN-Z(WS-ROW)) ** 2 <= 4096
                      MOVE 0 TO WS-SNAP
                  END-IF

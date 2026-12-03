@@ -14,6 +14,7 @@
  PROCEDURE DIVISION USING CLIENT-STATE.
      MOVE 0 TO HB-FLASH-ARMED HB-COOLDOWN HB-BLINK HB-BLINK-TIME PL-MOUNT-HEARTS PL-MOUNT-HEALTH LL-REASON
      MOVE -1 TO PL-VEHICLE
+     MOVE 0 TO PL-RIDE-MODE PL-RIDE-SEAT PL-RIDE-COUNT
      GOBACK.
  END PROGRAM HUD-NEW-PLAYER.
 
@@ -261,7 +262,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAY-PASSENGERS-READ.
 *> USING CLIENT-STATE, packet (Set Passengers): the vehicle's entity id and its passengers; the local player riding it makes it PL-VEHICLE, the local
-*> player missing from the list of the vehicle he rode ends the ride (the mount row goes).
+*> player missing from the list of the vehicle he rode ends the ride (the mount row goes). The player's place in the list and the length of the list are
+*> kept for the ride in a boat (riding.cob; 44-8 section 16.1): the first passenger steers.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-VEHICLE             BINARY-LONG.
@@ -269,6 +271,7 @@
  01 WS-I                   BINARY-LONG.
  01 WS-ID                  BINARY-LONG.
  01 WS-ME                  BINARY-LONG.
+ 01 WS-WAS                 BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  COPY PROTO.
@@ -279,15 +282,25 @@
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-COUNT OR PB-ERROR = 1
          CALL "PB-GET-VARINT" USING PB-BUFFER WS-ID
          IF WS-ID = PL-ENTITY-ID
-             MOVE 1 TO WS-ME
+             MOVE WS-I TO WS-ME
          END-IF
      END-PERFORM
      IF PB-ERROR = 0
-         IF WS-ME = 1
-             MOVE WS-VEHICLE TO PL-VEHICLE
+         MOVE 0 TO WS-WAS
+         IF PL-VEHICLE = WS-VEHICLE
+             MOVE 1 TO WS-WAS
          END-IF
-         IF WS-ME = 0 AND PL-VEHICLE = WS-VEHICLE
-             MOVE -1 TO PL-VEHICLE
+         IF WS-ME > 0
+             MOVE WS-VEHICLE TO PL-VEHICLE
+             MOVE WS-ME TO PL-RIDE-SEAT
+             MOVE WS-COUNT TO PL-RIDE-COUNT
+             CALL "RIDE-START" USING CLIENT-STATE
+         END-IF
+         IF WS-ME > 0 AND WS-WAS = 0
+             CALL "RIDE-BOARD" USING CLIENT-STATE
+         END-IF
+         IF WS-ME = 0 AND WS-WAS = 1
+             CALL "RIDE-STOP" USING CLIENT-STATE
              MOVE 0 TO PL-MOUNT-HEARTS PL-MOUNT-HEALTH
          END-IF
      END-IF
