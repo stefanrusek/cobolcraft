@@ -1225,24 +1225,24 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-CLIENT-INFO.
-*> USING PB-BUFFER, skin parts byte: Client Information in play (05c 0x0E, the 03 layout of the configuration packet): en_us, view distance 8, full chat, colours, the
-*> skin parts, the right hand, no text filtering, listing allowed, all particles.
+*> USING PB-BUFFER, skin parts byte, view distance in chunks: Client Information in play (05c 0x0E, the 03 layout of the configuration packet): en_us, the view
+*> distance, full chat, colours, the skin parts, the right hand, no text filtering, listing allowed, all particles.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-ID                  BINARY-LONG VALUE 14.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
- 01 WS-EIGHT               BINARY-LONG VALUE 8.
  01 WS-LANGUAGE            PIC X(5) VALUE "en_us".
  01 WS-LANGUAGE-LENGTH     BINARY-LONG VALUE 5.
  01 WS-MAX16               BINARY-LONG VALUE 16.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-PARTS                BINARY-LONG.
- PROCEDURE DIVISION USING PB-BUFFER L-PARTS.
+ 01 L-DISTANCE             BINARY-LONG.
+ PROCEDURE DIVISION USING PB-BUFFER L-PARTS L-DISTANCE.
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ID
      CALL "PB-PUT-STRING" USING PB-BUFFER WS-LANGUAGE WS-LANGUAGE-LENGTH WS-MAX16
-     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-EIGHT
+     CALL "PB-PUT-BYTE" USING PB-BUFFER L-DISTANCE
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-ONE
      CALL "PB-PUT-UBYTE" USING PB-BUFFER L-PARTS
@@ -1266,6 +1266,7 @@
  01 WS-CAPACITY            BINARY-LONG VALUE 128.
  01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
  01 WS-PARTS               BINARY-LONG.
+ 01 WS-DISTANCE            BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -1278,7 +1279,8 @@
              END-IF
              MOVE WS-PARTS TO PL-INFO-PARTS
              CALL "PB-RESET" USING PB-BUFFER
-             CALL "CLP-CLIENT-INFO" USING PB-BUFFER WS-PARTS
+             CALL "OPTIONS-RENDER-DISTANCE" USING CLIENT-STATE WS-DISTANCE
+             CALL "CLP-CLIENT-INFO" USING PB-BUFFER WS-PARTS WS-DISTANCE
              CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
          END-IF
      END-IF

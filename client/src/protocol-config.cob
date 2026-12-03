@@ -114,7 +114,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-CONFIG-START.
 *> USING CLIENT-STATE, connection: the client's opening of configuration: brand "cobolcraft" and
-*> Client Information (en_us, view distance 8, full chat, colours, the skin parts of the options modelPart_* (PLAYER-PARTS-OPTIONS: 127 by default), right hand,
+*> Client Information (en_us, the view distance of the option renderDistance (09 section 3.1; CC-0170), full chat, colours, the skin parts of the options modelPart_* (PLAYER-PARTS-OPTIONS: 127 by default), right hand,
 *> listing allowed).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -124,7 +124,7 @@
  01 WS-ID                  BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
- 01 WS-EIGHT               BINARY-LONG VALUE 8.
+ 01 WS-DISTANCE            BINARY-LONG.
  01 WS-PARTS               BINARY-LONG.
  01 WS-CHANNEL             PIC X(15) VALUE "minecraft:brand".
  01 WS-CHANNEL-LENGTH      BINARY-LONG VALUE 15.
@@ -151,7 +151,8 @@
      CALL "PB-RESET" USING PB-BUFFER
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-STRING" USING PB-BUFFER WS-LANGUAGE WS-LANGUAGE-LENGTH WS-MAX16
-     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-EIGHT
+     CALL "OPTIONS-RENDER-DISTANCE" USING CLIENT-STATE WS-DISTANCE
+     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-DISTANCE
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-ONE
      CALL "PLAYER-PARTS-OPTIONS" USING CLIENT-STATE WS-PARTS

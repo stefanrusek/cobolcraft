@@ -278,6 +278,7 @@
  78 CL-GUEST-OUT            VALUE 65536.   *> each guest's outbound buffer, bytes
  78 CL-MAX-WIDGETS          VALUE 512.
  78 CL-MAX-CHUNKS           VALUE 1089.
+ 78 CL-VIEW-MAX             VALUE 16.   *> the largest view distance of a hosted world (SP-VIEW-DISTANCE): CL-MAX-CHUNKS is its 33 x 33 chunks (CC-0170, CC-0171)
  78 CL-MAX-SECTIONS         VALUE 24.   *> CE-MAX-SECTIONS: the tallest dimension (384 / 16)
  78 CL-MAX-LANG             VALUE 12000.
  78 CL-MAX-SPRITES          VALUE 4096. *> block and item atlas sprites (Faithful alone has 1,297 block sprites)

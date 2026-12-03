@@ -19,10 +19,13 @@
  01 WS-OK                  BINARY-LONG.
  01 WS-CAPACITY            BINARY-LONG VALUE 4096.
  01 B-PACKET               PIC X(512) BASED.
+ 01 WS-EIGHT-CHUNKS        BINARY-LONG VALUE 8.
  PROCEDURE DIVISION.
      CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
      CALL "CL-INIT" USING CLIENT-STATE
      CALL "PACK-STACK-INIT" USING CLIENT-STATE
+*>   the render distance setting 8 (CC-0170: the packet carries the setting)
+     CALL "TEST-RENDER-DISTANCE" USING CLIENT-STATE WS-EIGHT-CHUNKS
      MOVE "T" TO TL-MODE
 
 *>   No option set: every part is on, 127 (0x7f).
