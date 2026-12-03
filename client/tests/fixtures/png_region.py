@@ -33,6 +33,9 @@ The share of the fog colour (R, G, B, levels of 255) in rectangle A measured aga
 the same material nearer to the eye): the projection of (mean A - mean B) on (fog - mean B), in thousandths of the length of
 (fog - mean B). For fog values a (rectangle A) and b (rectangle B) of one material it is (a - b) / (1 - b). Exit status 0 when
 low <= share <= high.
+Usage: png_region.py tint A.png B.png x y w h low high
+The blue tint an overlay of alpha 0.053 lays over rectangle (x, y, w, h): (blue - red of A) - 0.947 x (blue - red of B), in tenths
+of a level of 255 (A the picture with the overlay, B the same frame without it). Exit status 0 when low <= tint <= high.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -208,7 +211,18 @@ def fogshare(argv):
     return 0 if int(argv[13]) <= measure <= int(argv[14]) else 1
 
 
+def tint(argv):
+    rect = list(map(int, argv[3:7]))
+    a = channels(argv[1], *rect)
+    b = channels(argv[2], *rect)
+    measure = 10 * ((a[2] - a[0]) - 0.947 * (b[2] - b[0]))
+    print("tint %s with %.1f %.1f %.1f without %.1f %.1f %.1f tint %.0f (bounds %s to %s)" % (argv[1], a[0], a[1], a[2], b[0], b[1], b[2], measure, argv[7], argv[8]))
+    return 0 if int(argv[7]) <= measure <= int(argv[8]) else 1
+
+
 def main(argv):
+    if argv[1] == "tint":
+        return tint(argv[1:])
     if argv[1] == "fogshare":
         return fogshare(argv[1:])
     if argv[1] == "area":

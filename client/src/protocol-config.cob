@@ -324,10 +324,13 @@
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
 *>                   The vanilla nether has the nether face table (37 part 1 section 2: cardinal_light nether; the other two default).
                      MOVE 1 TO RG-DIM-CARDINAL(WS-D)
+*>                   The ambient_light of the vanilla types (12 section 3.1): nether 0.1, end 0.25, overworld 0.
+                     MOVE 0.1 TO RG-DIM-AMBIENT(WS-D)
                  WHEN "minecraft:the_end"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
                      MOVE 1 TO RG-DIM-HAS-SKY(WS-D)
+                     MOVE 0.25 TO RG-DIM-AMBIENT(WS-D)
              END-EVALUATE
          END-IF
          IF WS-REGISTRY = "minecraft:worldgen/biome" AND WS-I <= CL-MAX-BIOMES
@@ -518,6 +521,8 @@
                              WHEN WN = "has_skylight"
                                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-VALUE
                                  MOVE WS-VALUE TO RG-DIM-HAS-SKY(WS-D)
+                             WHEN WN = "ambient_light" AND WS-TYPE = 5
+                                 CALL "PB-GET-FLOAT" USING PB-BUFFER RG-DIM-AMBIENT(WS-D)
                              WHEN WN = "cardinal_light" AND WS-TYPE = 8
                                  MOVE SPACES TO WS-TEXT
                                  CALL "NBT-READ-STRING" USING PB-BUFFER WS-TEXT WS-CAP WS-TEXT-LENGTH

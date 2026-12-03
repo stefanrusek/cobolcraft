@@ -239,6 +239,8 @@
  78 MESH-SLOT-HAND-ARM      VALUE 65019.
 *> The first-person fire overlay (one mesh, view space, texture 0, translucent; fire-overlay.cob). 65020 is MESH-SLOT-SIGNS (CLSIGN.cpy).
  78 MESH-SLOT-HAND-FIRE     VALUE 65021.
+*> The first-person water overlay (one mesh, view space, texture 7, the UI pipeline; water-overlay.cob).
+ 78 MESH-SLOT-HAND-WATER    VALUE 65025.
 *> The glint of the items that mobs hold (one mesh, eye-relative, texture 5, glint pipeline; item-held.cob).
  78 MESH-SLOT-GLINT-HELD    VALUE 65022.
 *> The player-model preview of the inventory screens (one mesh, screen space like the UI, texture 1, UI pipeline; preview.cob; 49 section 4).

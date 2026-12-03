@@ -313,6 +313,13 @@ PACKS["glint"] = ("folder", {
 })
 
 
+# The water overlay's texture (57-1 section 1.6a): 16 x 16 (the size of the real one), every texel its own colour and alpha.
+PACKS["underwater"] = ("folder", {
+    "pack.mcmeta": new_style("Water overlay"),
+    MISC + "underwater.png": png(16, 16, lambda x, y: (x * 10, y * 10, 200, 100 + x + y)),
+})
+
+
 # A trim pattern texture (54 section 18.4): the key greys A0A0A0 and 606060 at (0, 0) and (1, 0), a clear texel at (2, 0), a colour outside the key at (3, 0).
 def trim_pixel(x, y):
     if y == 0 and x == 0:

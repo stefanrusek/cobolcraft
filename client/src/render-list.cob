@@ -718,6 +718,8 @@
      CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
 *>   The first-person fire overlay of a burning local player (57-1 section 1): in the same pass, after the hand and the arm.
      CALL "FIRE-OVERLAY-MESH" USING CLIENT-STATE
+*>   The first-person water overlay with the eyes in water (57-1 section 1.6a).
+     CALL "WATER-OVERLAY-MESH" USING CLIENT-STATE WS-WORLD
      IF RL-HAND-COUNT > 0 OR RL-HA-COUNT > 0 OR RL-HF-COUNT > 0
          ADD 1 TO RL-DRAW-COUNT
          MOVE -1 TO RL-D-SLOT(RL-DRAW-COUNT)
@@ -750,12 +752,29 @@
      MOVE CC-TEX-ENTITIES TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HA-VERTEX(1) RL-HA-COUNT RL-HA-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+*>   The water overlay (57-1 sections 1.5 and 1.6a): one quad of texture 7 over the world and the hand, the same projection, the UI pipeline (texel x colour,
+*>   alpha blended, no depth test, no fog). The beta and the vanilla mode draw it here, under the flames. The vibrant mode draws it after the flames, as the
+*>   first draw of its final pass (SUBMIT-FRAME): over the tone-mapped picture, where the colours are those the screen shows.
+     IF CL-LIGHT-MODE NOT = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
 *>   The flames of a burning local player (57-1 section 1.3): two translucent quads of fire_1 of the block atlas, over the hand and the arm, the same projection.
      MOVE MESH-SLOT-HAND-FIRE TO WS-SLOT
      MOVE CC-PIPE-TRANSLUCENT TO WS-PIPE
      MOVE CC-TEX-BLOCKS TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HF-VERTEX(1) RL-HF-COUNT RL-HF-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
      ADD 1 TO RL-UPLOAD-COUNT
      MOVE MESH-SLOT-UI TO RL-U-SLOT(RL-UPLOAD-COUNT)
      SET RL-U-ADDR(RL-UPLOAD-COUNT) TO ADDRESS OF RL-UI-VERTEX(1)
