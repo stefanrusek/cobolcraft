@@ -1,6 +1,6 @@
 ---
 spile: ticket
-id: CC-0157
+id: CC-0159
 type: bug
 status: draft
 owner: stefanrusek
@@ -16,7 +16,7 @@ implementation:
   pr:
 ---
 
-# CC-0157: A vehicle with a long save goes into its rider's file
+# CC-0159: A vehicle with a long save goes into its rider's file
 
 ## Summary
 The vehicle of a lone rider is saved in the rider's file as `RootVehicle` whatever the length of its save compound, so the rider rides it again on return.
@@ -36,6 +36,6 @@ The vehicle of a lone rider is saved in the rider's file as `RootVehicle` whatev
 > [!NOTE]
 > Found while building CC-0155 (branch 020-lane-boatload, 2026-12-03).
 >
-> Behaviour on that branch: the known-player row keeps the payload of `RootVehicle` in 1024 bytes (`KK-ROOT-RAW`, core/copy/KKEEP.cpy). A vehicle whose `RootVehicle` payload is longer is not put into the rider's file: it stays in its chunk's entity list, and the rider comes back at the seat's position without riding (core/src/rider-keep.cob RIDER-KEEP; core/tests/acc_cc0155_boat_reload.cob, the two cases named CC-0157, with a boat that carries one tag of 895 characters). A `RootVehicle` longer than 1024 bytes in a player file read from disk is not kept (core/src/player-keep.cob PLAYER-KEEP-KEY).
+> Behaviour on that branch: the known-player row keeps the payload of `RootVehicle` in 1024 bytes (`KK-ROOT-RAW`, core/copy/KKEEP.cpy). A vehicle whose `RootVehicle` payload is longer is not put into the rider's file: it stays in its chunk's entity list, and the rider comes back at the seat's position without riding (core/src/rider-keep.cob RIDER-KEEP; core/tests/acc_cc0155_boat_reload.cob, the two cases named CC-0159, with a boat that carries one tag of 895 characters). A `RootVehicle` longer than 1024 bytes in a player file read from disk is not kept (core/src/player-keep.cob PLAYER-KEEP-KEY).
 >
 > Measured on that branch: the `RootVehicle` of an oak boat and of a tamed, saddled horse without a chest fit (the same test). Not measured: a horse, donkey, mule or llama with a chest, a vehicle with mob passengers.

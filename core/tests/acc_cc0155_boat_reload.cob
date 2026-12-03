@@ -314,7 +314,7 @@
      END-IF
      CALL "CORE-CONN-CLOSED" USING WS-CONN
 
-*>   The limit of the stored RootVehicle (1024 bytes, tickets/CC-0157): a boat whose save is longer (one tag of 895 characters among its Tags) stays in its chunk,
+*>   The limit of the stored RootVehicle (1024 bytes, tickets/CC-0159): a boat whose save is longer (one tag of 895 characters among its Tags) stays in its chunk,
 *>   so nothing of it is lost; its rider comes back without riding.
      CALL "TEST-JOIN" USING WS-ALICE WS-ALICE-LENGTH WS-CONN
      MOVE CN-PLAYER(WS-CONN) TO WS-P
@@ -329,14 +329,14 @@
      CALL "BOAT-USE" USING WS-P WS-B WS-STARTED
      PERFORM LEAVE-AND-REOPEN
      PERFORM FIND-BOAT
-     MOVE "CC-0157: a ridden boat whose save does not fit the stored RootVehicle is among the world's entities when the world opens" TO WS-CASE
+     MOVE "CC-0159: a ridden boat whose save does not fit the stored RootVehicle is among the world's entities when the world opens" TO WS-CASE
      MOVE 1 TO WS-E
      MOVE WS-BOATS TO WS-O
      PERFORM CHECK-N
      CALL "TEST-JOIN" USING WS-ALICE WS-ALICE-LENGTH WS-CONN
      MOVE CN-PLAYER(WS-CONN) TO WS-P
      PERFORM FIND-BOAT
-     MOVE "CC-0157: that boat is one boat with its tag after the join, a boat that can be boarded; its rider does not ride it" TO WS-CASE
+     MOVE "CC-0159: that boat is one boat with its tag after the join, a boat that can be boarded; its rider does not ride it" TO WS-CASE
      MOVE 0 TO WS-O
      IF WS-B > 0
          IF WS-BOATS = 1 AND EN-RIDER(WS-B) = 0 AND EN-VEHICLE(PL-ENTITY-ROW(WS-P)) = 0 AND EK-TAG-LEN(WS-B) = 897

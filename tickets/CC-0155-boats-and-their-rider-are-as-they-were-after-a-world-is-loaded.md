@@ -56,4 +56,4 @@ A boat that was in a world when it was saved is a boat again when the world is o
 >
 > Test: core/tests/acc_cc0155_boat_reload.cob, superflat and standard world: 28 of 38 cases failed before the change, 38 of 38 pass after it. It covers a boat and a tamed, saddled horse. core/tests/test_entity_nbt_3b.cob: its player now is out of the world while the first file is read and saved (setup only; expected values unchanged).
 >
-> Not built or not checked: the contents of a chest boat across a load; minecarts and other vehicles that are not mobs; a `RootVehicle` longer than 1024 bytes (CC-0157); two or more players on a server; the client window after a reload (operator play-test).
+> Not built or not checked: the contents of a chest boat across a load; minecarts and other vehicles that are not mobs; a `RootVehicle` longer than 1024 bytes (CC-0159); two or more players on a server; the client window after a reload (operator play-test).

@@ -11,7 +11,7 @@
 *>   ENTITY-SAVED-HERE USING tracker row, dimension, chunk x, chunk z, flag out                  1 when the row is a top-level entry of that chunk's entity list
 *>   RIDER-LEAVE USING player row                                                                a leaving player stops riding; a lone rider's vehicle leaves with it
 *>   RIDER-RESTORE USING player row                                                              the RootVehicle of a player who has joined: loaded, and ridden
-*> A RootVehicle longer than the 1024 bytes of KK-ROOT-RAW is not kept: that vehicle stays in the chunk and the rider returns without riding (tickets/CC-0157).
+*> A RootVehicle longer than the 1024 bytes of KK-ROOT-RAW is not kept: that vehicle stays in the chunk and the rider returns without riding (tickets/CC-0159).
 *> The vehicle of a player whose vehicle itself rides an entity is not a root: it stays in the chunk.
 
  IDENTIFICATION DIVISION.
