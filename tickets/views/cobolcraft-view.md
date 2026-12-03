@@ -48,6 +48,7 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -119,7 +120,6 @@ project: CobolCraft
 | [CC-0121](../CC-0121-server-geyser-launch-of-a-player.md) | The server's geyser launch of a player (MOTION-GEYSER in the block entity phase) | feature | stefanrusek |  | --- |
 | [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
 | [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
-| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 
 ### ready
@@ -179,6 +179,7 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

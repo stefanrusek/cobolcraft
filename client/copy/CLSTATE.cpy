@@ -712,6 +712,7 @@
        10 PL-ON-FIRE         PIC 9.          *> the on-fire bit (entry 0 bit 0 of Set Entity Data for the local player's entity id, 18 section 1.4): flames in the third-person view
        10 PL-MAX-AIR         BINARY-LONG.
        10 PL-TICKS-FROZEN    BINARY-LONG.
+       10 PL-WATER-VISION-TIME BINARY-LONG.   *> the water vision counter, 0 to 600 client ticks with the eyes in water (12 section 3.3b; water-vision.cob)
        10 PL-HARDCORE        PIC 9.
        10 PL-VEHICLE         BINARY-LONG.    *> entity id of the vehicle ridden, -1 none
        10 PL-MOUNT-HEARTS    BINARY-LONG.

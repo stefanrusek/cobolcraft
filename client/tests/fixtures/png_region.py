@@ -28,6 +28,11 @@ Usage: png_region.py steps DIR PREFIX x y w h bound NAME NAME ...
 The mean colour of the rectangle in the pictures DIR/PREFIXNAME.png, in the order given; the step between two neighbouring pictures is
 the sum over red, green and blue of the difference of the means, in tenths of a level of 255. Exit status 0 when no step is above
 `bound`; the colours and the steps are printed.
+Usage: png_region.py fogshare A.png x y w h bx by bw bh R G B low high
+The share of the fog colour (R, G, B, levels of 255) in rectangle A measured against rectangle B of the same picture (a surface of
+the same material nearer to the eye): the projection of (mean A - mean B) on (fog - mean B), in thousandths of the length of
+(fog - mean B). For fog values a (rectangle A) and b (rectangle B) of one material it is (a - b) / (1 - b). Exit status 0 when
+low <= share <= high.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -193,7 +198,19 @@ def area(argv):
     return 0 if low <= measure <= high else 1
 
 
+def fogshare(argv):
+    a = channels(argv[1], *map(int, argv[2:6]))
+    b = channels(argv[1], *map(int, argv[6:10]))
+    fog = list(map(int, argv[10:13]))
+    span = [f - q for f, q in zip(fog, b)]
+    measure = 1000 * sum((p - q) * d for p, q, d in zip(a, b, span)) / max(sum(d * d for d in span), 1e-9)
+    print("fogshare %s far %.1f %.1f %.1f near %.1f %.1f %.1f share %.0f (bounds %s to %s)" % (argv[1], a[0], a[1], a[2], b[0], b[1], b[2], measure, argv[13], argv[14]))
+    return 0 if int(argv[13]) <= measure <= int(argv[14]) else 1
+
+
 def main(argv):
+    if argv[1] == "fogshare":
+        return fogshare(argv[1:])
     if argv[1] == "area":
         return area(argv[1:])
     if argv[1] == "mirror":

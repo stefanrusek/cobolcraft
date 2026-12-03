@@ -184,6 +184,8 @@
      MOVE 0 TO PL-SPRINTING PL-EATING PL-USING PL-USE-KIND PL-POSE PL-EYE PL-SNEAK-FLAG PL-GLIDING PL-OSET PL-SLEEP
 *>   A new player entity starts with no walk distance, bob amount, hurt direction or death time (53 section 15.2).
      MOVE 0 TO PL-WALK PL-WALK-O PL-BOB PL-BOB-O PL-HURT-DIR PL-DEATH-TIME
+*>   Its water vision counter starts at 0 (12 section 3.3b: Respawn builds a new local player).
+     MOVE 0 TO PL-WATER-VISION-TIME
      MOVE 256 TO PL-HEIGHT
      MOVE 1 TO PL-HAS-SKY
      MOVE 0 TO PL-CARDINAL
