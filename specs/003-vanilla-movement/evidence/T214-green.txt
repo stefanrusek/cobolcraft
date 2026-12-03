@@ -1,0 +1,7 @@
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# No changed production line of slice 7 is listed. client/tests/test_f3_slice7_cover.cob and core/tests/test_f3_slice7_cover.cob hold the cases (PLAYER-ATTR-FILL's modifier paragraph became a program, 6dc1d4b0); no content line of slice 7 needed a cover test, so content/tests/test_f3_slice7_cover.cob is not written.

@@ -13,3 +13,11 @@ Notes: this is the subset of client programs run by implementer 12 (movement pro
 these programs asserted a superseded slime or bed bounce or a block's old movement, so no case was rewritten. The seven
 "acceptance US3-2" failures are acc_us3_real_inputs run without the jar and the Faithful zip in tmp/ (the pattern acc_us3* took
 it in); the knockback case of test_motion_local is the known failure of slice 8.
+
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# The whole client suite at the end of the feature, with the jar and the Faithful zip linked in tmp/: no failing case.
