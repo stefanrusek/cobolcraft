@@ -9,6 +9,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CMENU.
  COPY COREAPI.
  COPY CONTENT.
@@ -94,7 +95,7 @@
 *>   A critical hit (falling, charged): Animate with Bobby's id 2 and action 1; a critical hit does not sweep. 6 x 1.5 = 9 lost: count 4.
      PERFORM PREP-HIT
      MOVE 0 TO PL-ON-GROUND(WS-ROWNO-A)
-     COMPUTE PL-FALL-START(WS-ROWNO-A) = PL-Y(WS-ROWNO-A) + 1
+     MOVE 1 TO PM-FALL-DISTANCE(WS-ROWNO-A)
      CALL "TEST-ATTACK" USING WS-ALICE WS-BOB-ID
      MOVE "test attack fx: a critical hit sends Animate entity 2 action 1 to Alice, damage_indicator count 4 and no sweep_attack" TO TL-CASE
      CALL "TEST-DRAIN-FX" USING WS-ALICE WS-TEXT
@@ -120,7 +121,7 @@
 *>   A critical Sharpness hit: both, the critical hit first. 9 + 2 = 11 lost: count 5.
      PERFORM PREP-HIT
      MOVE 0 TO PL-ON-GROUND(WS-ROWNO-A)
-     COMPUTE PL-FALL-START(WS-ROWNO-A) = PL-Y(WS-ROWNO-A) + 1
+     MOVE 1 TO PM-FALL-DISTANCE(WS-ROWNO-A)
      CALL "TEST-ATTACK" USING WS-ALICE WS-BOB-ID
      MOVE "test attack fx: a critical Sharpness 3 hit sends Animate action 1 then action 2" TO TL-CASE
      CALL "TEST-DRAIN-FX" USING WS-BOB WS-TEXT

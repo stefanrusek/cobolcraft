@@ -292,6 +292,9 @@
  01 WS-N                   BINARY-LONG.
  01 WS-K                   BINARY-LONG.
  01 WS-V                   BINARY-LONG.
+ 01 WS-OFF-X               FLOAT-LONG.
+ 01 WS-OFF-Y               FLOAT-LONG.
+ 01 WS-OFF-Z               FLOAT-LONG.
  01 WS-OFFS.
     05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
  LINKAGE SECTION.
@@ -342,7 +345,10 @@
                          IF WS-MARGINS = 0 OR WS-LARGE = 1
                              MOVE 0 TO WS-OFF(1) WS-OFF(2) WS-OFF(3)
                              IF WS-SHAPE > 1
-                                 CALL "BSH-OFFSET" USING WS-STATE WS-X WS-Y WS-Z WS-OFF(1) WS-OFF(2) WS-OFF(3)
+                                 CALL "BSH-OFFSET" USING WS-STATE WS-X WS-Y WS-Z WS-OFF-X WS-OFF-Y WS-OFF-Z
+                                 MOVE WS-OFF-X TO WS-OFF(1)
+                                 MOVE WS-OFF-Y TO WS-OFF(2)
+                                 MOVE WS-OFF-Z TO WS-OFF(3)
                              END-IF
                              PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
                                      OR WS-K >= PCL-MAX-COLLIDERS

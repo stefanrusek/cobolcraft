@@ -48,6 +48,8 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
+| [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -177,6 +179,8 @@ project: CobolCraft
 | [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
 | [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
+| [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

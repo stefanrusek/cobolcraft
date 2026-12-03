@@ -286,8 +286,11 @@
  78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
- 78 CL-UPLOAD-RESERVE       VALUE 7.
- 78 CL-DRAW-RESERVE         VALUE 7.
+*> The uploads after the section meshes are 21 at most (CC-0125): the entity mesh, the UI mesh and the 19 meshes of RENDER-MESH-ADD.
+ 78 CL-UPLOAD-RESERVE       VALUE 21.
+*> The draws after the section meshes are 22 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 19 meshes of
+*> RENDER-MESH-ADD.
+ 78 CL-DRAW-RESERVE         VALUE 22.
  78 CL-MAX-DIM-TYPES        VALUE 8.
  78 CL-MAX-LEVELS           VALUE 8.
  78 CL-MAX-NODES            VALUE 4096.   *> the tree of a dedicated server's operator has 2396 nodes (57-client-closures-4 section 5.1)
