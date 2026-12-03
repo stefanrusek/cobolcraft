@@ -528,6 +528,8 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+*>   The entity colliders of this world access (59 section 8.5; motion-entities.cob).
+     CALL "MOTION-ENTITY-CLIP" USING MW-WORLD WS-BOX L-AXIS WS-DIST
      IF FUNCTION ABS(WS-DIST - L-DISTANCE) > 0.000000001
          MOVE 1 TO L-BLOCKED
      END-IF
@@ -613,6 +615,8 @@
  01 WS-P1                  FLOAT-LONG OCCURS 3 TIMES.
  01 WS-PLAIN               FLOAT-LONG.
  01 WS-STEP                FLOAT-LONG.
+ 01 WS-REGION-TABLE.
+    05 WS-REGION           FLOAT-LONG OCCURS 4 TIMES.
  LINKAGE SECTION.
  COPY CTMOTION.
  COPY CTMWORLD.
@@ -655,6 +659,12 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+*>   The bottom and the top of the entity colliders in the region of the move are heights too (59 section 8.5.6).
+     COMPUTE WS-REGION(1) = L-SX - WS-HALF + FUNCTION MIN(0, L-DX)
+     COMPUTE WS-REGION(2) = L-SX + WS-HALF + FUNCTION MAX(0, L-DX)
+     COMPUTE WS-REGION(3) = L-SZ - WS-HALF + FUNCTION MIN(0, L-DZ)
+     COMPUTE WS-REGION(4) = L-SZ + WS-HALF + FUNCTION MAX(0, L-DZ)
+     CALL "MOTION-ENTITY-HEIGHTS" USING MW-WORLD WS-REGION-TABLE L-SY WS-LIMIT WS-CAND-TABLE WS-N
 *>   Ascending order.
      PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-N
          MOVE WS-CAND(WS-I) TO WS-HOLD
@@ -769,6 +779,8 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+*>   The entity colliders of this world access (59 section 8.5.3: a box is not free when a solid entity overlaps it).
+     CALL "MOTION-ENTITY-OVERLAPS" USING MW-WORLD WS-BOX L-HIT
      GOBACK.
  END PROGRAM MOTION-COLLIDES-BOX.
 

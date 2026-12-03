@@ -671,6 +671,8 @@
      MOVE PL-Z TO PL-TICK-Z
      MOVE PL-EYES-WATER TO PL-UNDER-WATER
      CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+*>   The entity colliders of this tick's fit tests: the other boats, not the one ridden (59 section 8.5.2).
+     CALL "PHYS-ENTITY-COLLIDERS" USING CLIENT-STATE
 *>   The boat's tick comes first (16.2): the steered boat is simulated here; the other is where its interpolation step of this tick put it.
      IF PL-RIDE-MODE = 1
          CALL "RIDE-STATUS" USING CLIENT-STATE MW-WORLD WS-ROW WS-STATUS

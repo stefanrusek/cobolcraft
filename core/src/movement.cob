@@ -612,7 +612,10 @@
          CALL "MOTION-JUMP" USING PM-ENTRY(L-ROW) MW-WORLD
          MOVE 0 TO PM-JUMPING(L-ROW) PM-JUMP-DELAY(L-ROW)
      END-IF
+*>   The boats are colliders of the replayed move (59 section 8.5.5; boat-dismount.cob).
+     CALL "BOAT-COLLIDERS" USING L-ROW
      CALL "MOTION-MOVE" USING PM-ENTRY(L-ROW) MW-WORLD WS-D WS-KIND
+     CALL "MOTION-ENTITIES-CLEAR" USING PL-DIM(L-ROW)
      MOVE L-X TO PM-X(L-ROW)
      MOVE L-Y TO PM-Y(L-ROW)
      MOVE L-Z TO PM-Z(L-ROW)

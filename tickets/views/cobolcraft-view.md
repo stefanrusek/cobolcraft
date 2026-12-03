@@ -51,6 +51,7 @@ project: CobolCraft
 | [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
 | [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -184,6 +185,7 @@ project: CobolCraft
 | [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
 | [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

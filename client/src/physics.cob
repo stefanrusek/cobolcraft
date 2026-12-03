@@ -78,6 +78,8 @@
      MOVE PL-EYES-WATER TO PL-UNDER-WATER
 *>   The fluid update (steps 5 and 7): heights, eyes, the fall distance, the currents into the velocity.
      CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+*>   The solid entities of this tick's moves (59 section 8.5: the boats the player does not ride).
+     CALL "PHYS-ENTITY-COLLIDERS" USING CLIENT-STATE
      CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
      CALL "PHYS-KEYS" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
 *>   The swimming flag (53 section 4): kept while sprinting in water, set when sprinting with the eyes under water; never while flying.
