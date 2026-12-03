@@ -116,9 +116,15 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY GENQUEUE.
+ COPY COREAPI.
  01 WS-NAME                PIC X(64).
  01 WS-NAME-LENGTH         BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
+ 01 WS-OPTION              PIC X(40) VALUE "renderDistance".
+ 01 WS-VALUE               PIC X(4096).
+ 01 WS-VALUE-LENGTH        BINARY-LONG.
+ 01 WS-EDIT                PIC Z9.
+ 01 WS-OK                  BINARY-LONG.
  LINKAGE SECTION.
  COPY CONVH.
  COPY CLSTATE.
@@ -136,6 +142,14 @@
      IF GQ-SP-PIN = 0
          MOVE 1 TO GQ-SP-PIN
      END-IF
+*>   SP-OPEN takes the world's view distance from the render distance setting (CC-0170): the setting of this client is the view distance its
+*>   single-player settings hold (2 from CV-CLIENT-ADD, or what the test moved there), so the world opens with the view distance the test gave.
+     MOVE SP-SETTINGS TO CORE-SETTINGS
+     MOVE CS-VIEW-DISTANCE TO WS-EDIT
+     MOVE SPACES TO WS-VALUE
+     MOVE FUNCTION TRIM(WS-EDIT) TO WS-VALUE
+     MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-EDIT)) TO WS-VALUE-LENGTH
+     CALL "OPTIONS-SET" USING CLIENT-STATE WS-OPTION WS-VALUE WS-VALUE-LENGTH WS-OK
      CALL "SP-OPEN" USING CLIENT-STATE L-FOLDER L-LENGTH WS-NAME WS-NAME-LENGTH L-MODE
      MOVE WS-INDEX TO CV-HOST
      GOBACK.
