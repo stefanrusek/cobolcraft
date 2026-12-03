@@ -42,6 +42,10 @@
  01 WS-VALID               BINARY-LONG.
  01 WS-INPUT-ID            BINARY-LONG VALUE 43.
  01 WS-SHIFT               BINARY-LONG VALUE 32.
+ 01 WS-MOVE-ID             BINARY-LONG VALUE 30.
+ 01 WS-GROUND              BINARY-LONG VALUE 1.
+ 01 WS-NO-YAW              FLOAT-SHORT VALUE 0.
+ 01 WS-NO-PITCH            FLOAT-SHORT VALUE 0.
  01 WS-TEXT                PIC X(1024).
  01 WS-CASE                PIC X(240).
  01 WS-EX                  PIC -(5)9.9(4).
@@ -195,10 +199,58 @@
      MOVE "test boat dismount 16.4 the player is at the dismount location: 1.2723 the way it looks (yaw 0), on the floor" TO WS-CASE
      MOVE "0.0000 0.0000 1.2723" TO TL-EXPECTED
      PERFORM SHOW-POINT
+*>   A player who stands on a boat is a collider of the boat's move (59 section 8.5.2, the vehicle rule: a pushable entity that is not its
+*>   passenger): the boat does not rise into the player; beside the boat the player does not hold it.
+     MOVE EN-X(WS-ROW) TO PL-X(WS-P1)
+     COMPUTE PL-Y(WS-P1) = EN-Y(WS-ROW) + 0.5625
+     MOVE EN-Z(WS-ROW) TO PL-Z(WS-P1)
+     MOVE EN-Y(WS-ROW) TO WS-Y
+     MOVE 0 TO EN-VX(WS-ROW) EN-VZ(WS-ROW)
+     MOVE 0.05 TO EN-VY(WS-ROW)
+     CALL "BOAT-MOVE" USING WS-ROW
+     MOVE "test boat dismount 59 8.5.2 a boat with a player standing on it does not rise (the rise in 1.0E-7 plus the speed left in 1.0E-4)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (EN-Y(WS-ROW) - WS-Y) * 10000000 + EN-VY(WS-ROW) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 3
+     MOVE EN-Y(WS-ROW) TO WS-Y
+     MOVE 0.05 TO EN-VY(WS-ROW)
+     CALL "BOAT-MOVE" USING WS-ROW
+     MOVE "test boat dismount 59 8.5.2 the same boat with the player 3 blocks beside it rises by its speed (the rise in 1.0E-7 plus the speed left in 1.0E-4)" TO TL-CASE
+     MOVE "N" TO TL-MODE
+     MOVE 500500 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (EN-Y(WS-ROW) - WS-Y) * 10000000 + EN-VY(WS-ROW) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "N" TO TL-MODE
      MOVE "test boat dismount 16.4 the ride is over and the teleport is awaited" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      COMPUTE TL-OBSERVED-N = EN-RIDER(WS-ROW) * 100 + EN-VEHICLE(PL-ENTITY-ROW(WS-P1)) * 10 + CN-TELEPORT-ACKED(WS-CONN)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A position whose box enters a boat that the last accepted box did not meet is "something new" (59 section 8.5.3,
+*>   isEntityCollidingWithAnythingNew): the core answers with a teleport and keeps the old position. A player already in the boat's box moves within it.
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 1.0375
+     COMPUTE PL-Y(WS-P1) = WS-FY + 1
+     MOVE EN-Z(WS-ROW) TO PL-Z(WS-P1)
+     MOVE 1 TO PL-ON-GROUND(WS-P1)
+     COMPUTE WS-X = EN-X(WS-ROW) + 0.9
+     COMPUTE WS-Y = WS-FY + 1
+     MOVE EN-Z(WS-ROW) TO WS-Z
+     CALL "TEST-MOVE" USING WS-CONN WS-MOVE-ID WS-X WS-Y WS-Z WS-NO-YAW WS-NO-PITCH WS-GROUND
+     MOVE "test boat dismount 59 8.5.3 a position inside a boat's box from outside it is refused (x from the boat in 1.0E-4, times 10, plus the teleport confirmed flag)" TO TL-CASE
+     MOVE 103750 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-X(WS-P1) - EN-X(WS-ROW)) * 100000 + CN-TELEPORT-ACKED(WS-CONN)
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     IF CN-TELEPORT-ACKED(WS-CONN) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-CONN
+     END-IF
+     COMPUTE PL-X(WS-P1) = EN-X(WS-ROW) + 0.9
+     COMPUTE WS-X = EN-X(WS-ROW) + 0.85
+     CALL "TEST-MOVE" USING WS-CONN WS-MOVE-ID WS-X WS-Y WS-Z WS-NO-YAW WS-NO-PITCH WS-GROUND
+     MOVE "test boat dismount 59 8.5.3 a player whose box is in the boat's box already moves within it (the same number)" TO TL-CASE
+     MOVE 85001 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-X(WS-P1) - EN-X(WS-ROW)) * 100000 + CN-TELEPORT-ACKED(WS-CONN)
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 

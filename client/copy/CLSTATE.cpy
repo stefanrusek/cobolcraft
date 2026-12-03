@@ -739,6 +739,9 @@
        10 PL-RIDE-DOWN       BINARY-LONG.
        10 PL-RIDE-PADDLE-L   BINARY-LONG.
        10 PL-RIDE-PADDLE-R   BINARY-LONG.
+*>     The yaw the last ride tick added to the player's with the boat's deltaRotation: a frame's view is that much short of PL-YAW at the start of the tick
+*>     and reaches it at its end (CAMERA-PLACE; CC-0132).
+       10 PL-RIDE-DYAW       FLOAT-LONG.
        10 PL-MOUNT-HEARTS    BINARY-LONG.
        10 PL-MOUNT-HEALTH    BINARY-LONG.
        10 LL-REASON          BINARY-LONG.    *> level-loading reason of the last Respawn: 0 none, 1 Nether portal, 2 End portal, 3 other (39 section 8.4)

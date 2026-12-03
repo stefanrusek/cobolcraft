@@ -4,7 +4,7 @@
 *> and RIDE-SEND in place of the Move Player selection (16.3). The first passenger steers (PL-RIDE-MODE 1): the boat is simulated here in the order of 3.2 step 6
 *> (status, floatBoat, controlBoat, move) from the inputs the rider's tick before handed over, and reported with Move Vehicle; any other passenger (mode 2) sits
 *> on the boat the server moves (the Linear handler, 15.4).
-*> Not built: the yaw of the previous tick on boarding (16.1 step 5), the overlay text of a cushion (mount.sit), the hands-busy flag, the clamp at each mouse turn
+*> Not built: the yaw of the previous tick on boarding (16.1 step 5), the overlay text of a cushion (mount.sit), the hands-busy flag,
 *> (onPassengerTurned: the clamp runs once a tick), bubble columns (3.7), the lily pad of the ground friction scan and its margin cells (3.3), the pushing of
 *> other entities (3.2 step 10), a vehicle that is no boat (it keeps the behaviour of before: its packets move it, the player is not seated).
 *>   RIDE-BOAT-ROW USING CLIENT-STATE, row out, raft out      the replica row of PL-VEHICLE when it is a boat or raft (0 when it is none), 1 for a raft
@@ -20,6 +20,7 @@
 *>   RIDE-MOVE USING CLIENT-STATE, world, row                 the move of the boat's box against the blocks, axis by axis
 *>   RIDE-SEAT USING CLIENT-STATE, row, raft                  16.2: the rider's position and yaw
 *>   RIDE-TICK USING CLIENT-STATE                             one client tick of the ride
+*>   RIDE-TURNED USING CLIENT-STATE                           a frame's turn of the head: the clamp of 3.6 at once (onPassengerTurned)
 *>   RIDE-SEND USING CLIENT-STATE, connection                 16.3: Paddle Boat, Move Player Rot, Move Vehicle, the sprint command
 *>   RIDE-VEHICLE-READ USING CLIENT-STATE, packet             16.5: clientbound Move Vehicle
 
@@ -90,7 +91,7 @@
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
      MOVE 0 TO PL-RIDE-VX PL-RIDE-VY PL-RIDE-VZ PL-RIDE-DROT PL-RIDE-LASTYD PL-RIDE-FRICTION PL-RIDE-GROUND
-     MOVE 0 TO PL-RIDE-LEFT PL-RIDE-RIGHT PL-RIDE-UP PL-RIDE-DOWN PL-RIDE-PADDLE-L PL-RIDE-PADDLE-R
+     MOVE 0 TO PL-RIDE-LEFT PL-RIDE-RIGHT PL-RIDE-UP PL-RIDE-DOWN PL-RIDE-PADDLE-L PL-RIDE-PADDLE-R PL-RIDE-DYAW
      MOVE -1 TO PL-RIDE-STATUS
      CALL "RIDE-BOAT-ROW" USING CLIENT-STATE WS-ROW WS-RAFT
      IF WS-ROW > 0
@@ -148,7 +149,7 @@
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
      MOVE -1 TO PL-VEHICLE
-     MOVE 0 TO PL-RIDE-MODE PL-RIDE-SEAT PL-RIDE-COUNT
+     MOVE 0 TO PL-RIDE-MODE PL-RIDE-SEAT PL-RIDE-COUNT PL-RIDE-DYAW
      GOBACK.
  END PROGRAM RIDE-STOP.
 
@@ -568,8 +569,6 @@
  01 WS-HEIGHT              FLOAT-LONG.
  01 WS-OFFSET              FLOAT-LONG.
  01 WS-ANGLE               FLOAT-LONG.
- 01 WS-DELTA               FLOAT-LONG.
- 01 WS-CLAMPED             FLOAT-LONG.
  01 WS-CHEST               BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
@@ -595,9 +594,26 @@
      COMPUTE PL-X = EN-X(L-ROW) - WS-OFFSET * FUNCTION SIN(WS-ANGLE)
      COMPUTE PL-Y = EN-Y(L-ROW) + WS-HEIGHT - 0.6
      COMPUTE PL-Z = EN-Z(L-ROW) + WS-OFFSET * FUNCTION COS(WS-ANGLE)
+     MOVE 0 TO PL-RIDE-DYAW
      IF PL-RIDE-MODE = 1
          COMPUTE PL-YAW = PL-YAW + PL-RIDE-DROT
+         MOVE PL-RIDE-DROT TO PL-RIDE-DYAW
      END-IF
+     CALL "RIDE-CLAMP-YAW" USING CLIENT-STATE L-ROW
+     GOBACK.
+ END PROGRAM RIDE-SEAT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. RIDE-CLAMP-YAW.
+*> USING CLIENT-STATE, boat row: clampRotation of a player (3.6 step 3): the player's yaw is held within 105 degrees of the boat's.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-DELTA               FLOAT-LONG.
+ 01 WS-CLAMPED             FLOAT-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-ROW.
      COMPUTE WS-DELTA = PL-YAW - EN-YAW(L-ROW)
      COMPUTE WS-DELTA = WS-DELTA - 360 * FUNCTION INTEGER((WS-DELTA + 180) / 360)
      MOVE WS-DELTA TO WS-CLAMPED
@@ -609,7 +625,27 @@
      END-IF
      COMPUTE PL-YAW = PL-YAW + WS-CLAMPED - WS-DELTA
      GOBACK.
- END PROGRAM RIDE-SEAT.
+ END PROGRAM RIDE-CLAMP-YAW.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. RIDE-TURNED.
+*> USING CLIENT-STATE: a frame in which the player may have turned (the mouse; 16.2, onPassengerTurned): the rider of a boat is clamped at once.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-RAFT                BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     IF PL-RIDE-MODE = 0
+         GOBACK
+     END-IF
+     CALL "RIDE-BOAT-ROW" USING CLIENT-STATE WS-ROW WS-RAFT
+     IF WS-ROW > 0
+         CALL "RIDE-CLAMP-YAW" USING CLIENT-STATE WS-ROW
+     END-IF
+     GOBACK.
+ END PROGRAM RIDE-TURNED.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RIDE-TICK.
@@ -635,6 +671,8 @@
      MOVE PL-Z TO PL-TICK-Z
      MOVE PL-EYES-WATER TO PL-UNDER-WATER
      CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+*>   The entity colliders of this tick's fit tests: the other boats, not the one ridden (59 section 8.5.2).
+     CALL "PHYS-ENTITY-COLLIDERS" USING CLIENT-STATE
 *>   The boat's tick comes first (16.2): the steered boat is simulated here; the other is where its interpolation step of this tick put it.
      IF PL-RIDE-MODE = 1
          CALL "RIDE-STATUS" USING CLIENT-STATE MW-WORLD WS-ROW WS-STATUS
@@ -651,6 +689,8 @@
      MOVE 0 TO PL-VX PL-VY PL-VZ PL-ON-GROUND PL-HCOLL PL-FALL-DISTANCE PL-SPRINTING PL-SWIMMING PL-JUMP
      CALL "RIDE-SEAT" USING CLIENT-STATE WS-ROW WS-RAFT
      CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
+*>   The water vision counter follows the eye flag of this tick's fluid update, as in PHYS-TICK (12 section 3.3b).
+     CALL "WATER-VISION-TICK" USING CLIENT-STATE
      MOVE 0 TO PL-VX PL-VY PL-VZ
      MOVE 0 TO PL-RIDE-LEFT PL-RIDE-RIGHT PL-RIDE-UP PL-RIDE-DOWN WS-SHIFT
      IF SM-SCREEN = SCR-WORLD

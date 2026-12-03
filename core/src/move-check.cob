@@ -28,6 +28,10 @@
      COMPUTE WS-LOW = L-Y - 0.01
      CALL "MOVE-COLLIDES" USING L-DIM L-X WS-LOW L-Z WS-HIT
      MOVE WS-HIT TO L-RESULT
+*>   A boat under the feet is ground too (59 section 8.5.4: a move stopped from below by an entity collider sets the ground flag; CC-0134).
+     IF L-RESULT = 0
+         CALL "BOAT-UNDER-FEET" USING L-DIM L-X L-Y L-Z L-RESULT
+     END-IF
      GOBACK.
  END PROGRAM MOVE-SUPPORTED.
 

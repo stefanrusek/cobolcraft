@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Covers | The movement of the local player, tick by tick: the order of everything that changes its input, flags and velocity; the input vector; walking, air, climbing, water, lava, ledge assist and flight; the collision follow-up (bounce, block speed factor); the block effect pass and its cell order; every block behaviour that changes a player's movement; the movement behaviour of Speed, Slowness, Jump Boost, Levitation, Slow Falling, Dolphin's Grace, Blindness, Soul Speed, Depth Strider and Swift Sneak with the attribute and effect updates the server sends; fall distance and fall damage; pushes (Set Entity Motion, Explode, entity pushing) and the velocity the server puts in them; teleports (Player Position) on the client and on the server with their confirmation; the lift of a player by a growing block |
+| Covers | The movement of the local player, tick by tick: the order of everything that changes its input, flags and velocity; the input vector; walking, air, climbing, water, lava, ledge assist and flight; the collision follow-up (bounce, block speed factor); entity colliders (which entities are solid for a mover, the state of a player standing on a boat, the step-up onto one); the block effect pass and its cell order; every block behaviour that changes a player's movement; the movement behaviour of Speed, Slowness, Jump Boost, Levitation, Slow Falling, Dolphin's Grace, Blindness, Soul Speed, Depth Strider and Swift Sneak with the attribute and effect updates the server sends; fall distance and fall damage; pushes (Set Entity Motion, Explode, entity pushing) and the velocity the server puts in them; teleports (Player Position) on the client and on the server with their confirmation; the lift of a player by a growing block |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d` (version 26.3), the artifact recorded in [README.md](README.md) |
 | Method | Static reading of the shipped bytecode (`javap`), with no execution; the data files named in a row were read from the same jar. Classes read include `LocalPlayer`, `KeyboardInput`, `ClientInput`, `Minecraft` (tick order), `ClientPacketListener`, `Entity`, `LivingEntity`, `Player`, `ServerPlayer`, `ServerEntity`, `ServerGamePacketListenerImpl`, `ServerLevel`, `ServerExplosion`, `EntityFluidInteraction`, `BlockGetter`, `BlockPos`, `CollisionGetter`, `Blocks` and the block classes named in section 10, `MobEffect`, `MobEffects`, `MobEffectInstance`, `AttributeInstance`, `EnchantmentHelper`, `Enchantment`; for 13.2 and 13.6 also `Block` (`pushEntitiesUp`), `Relative`, `PositionMoveRotation`, `ClientboundPlayerPositionPacket`, `Shapes`, `VoxelShape`, `AABB`, `EntityGetter`, `Level`, `MultiPlayerGameMode`, `BlockStatePredictionHandler` |
 | Extends | 13 section 1 points here. 53 (poses, sneak edge, sneak speed, swimming steering, server validation), 51 section 6.1 (collision and step-up), 29a (fluids), 30 part 8 section 14.1 (the `move` pipeline and the supporting block), 39 section 2.2a (the block effect pass), 17 (damage, knockback), 28 (enchantment engine) |
@@ -749,6 +749,335 @@ Worked (edge back-off keeps velocity): sneaking toward a ledge, stored `vx` 0.03
 requested move 0.0647577 is cut by the edge rule to 0.0147577 (one 0.05 step of 53 section 5.3, for a box in the
 position of 53 section 5.4 with `minX` 0.94); the move reports no horizontal collision, so the stored velocity stays
 0.0647577 and ends the tick at 0.0353577.
+
+### 8.5 Entity colliders
+
+Read (ticket CC-0134) from the artifact of the header row, `minecraft-26.3-client.jar`, SHA-256
+`4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3, protocol 777, the artifact recorded
+in [README.md](README.md); static reading with `javap`, nothing was run. Classes read: `EntityGetter`,
+`CommonLevelAccessor`, `PathNavigationRegion`, `CollisionGetter`, `EntitySelector`, `Level` (`getEntities`),
+`EntitySection`, `EntitySectionStorage`, `AABB`, `Shapes` (`create`, `findBits`), `Entity` (`canCollideWith`, `canBeCollidedWith`,
+`isPassengerOfSameVehicle`, `getRootVehicle`, `collide`, `collideBoundingBox`, `collectAllColliders`, `move`,
+`checkSupportingBlock`, `getOnPos`, `checkFallDamage`, `isFree`, `getAvailableSpaceBelow`), `LivingEntity`
+(`isPushable`, `checkFallDamage`), `Player` (`canPlayerFitWithinBlocksAndEntitiesWhen`, `canFallAtLeast`),
+`LocalPlayer` (`suffocatesAt`, `resetPos`), `ServerPlayer` (`pushEntities`), `ClientLevel` (`getPushableEntities`,
+`tickNonPassenger`), `LinearInterpolationHandler`, `AbstractInterpolationHandler`, `DismountHelper`, `ServerGamePacketListenerImpl`, `AbstractBoat`,
+`AbstractMinecart`, `Shulker`, `HappyGhast`, `AbstractWindCharge`, and the `isPushable` of `Bat`, `Parrot`,
+`ArmorStand`, `AbstractHorse`, `Creaking`, `Warden`. This section defines the set `E` of 51 section 6.1 step 1 and
+everything that follows from standing on an entity. It closes Open question 3 (second half) of this document and the
+"`Level.getEntityCollisions` internals" note of 51.
+
+#### 8.5.1 The collider query (`EntityGetter.getEntityCollisions(mover, box)`)
+
+There is one implementation, a default method of `EntityGetter`; the client level and the server level both use it
+unchanged (`Level` reaches it through `CommonLevelAccessor`, and neither `ClientLevel` nor `ServerLevel` declares its
+own). The only other implementation in the artifact is `PathNavigationRegion` (the block snapshot used by mob path
+finding), which always answers with the empty list.
+
+Result: a list of boxes, in the order the level's entity search yields them. The rules, in order:
+
+1. **Small box.** The size of `box` is the mean of its three edge lengths, (x size + y size + z size) / 3. When the
+   size is below 1.0E-7 the result is empty and nothing is searched.
+2. **Search box.** `box` grown by 1.0E-7 on all six sides (`AABB.inflate(1.0E-7)`). This is the only inflation constant
+   of the query.
+3. **Candidates** (`Level.getEntities(mover, searchBox, predicate)`): every entity of the level whose current bounding
+   box intersects the search box, where two boxes intersect only when they overlap by a positive amount on all three
+   axes (each comparison is strict, so boxes that only touch do not intersect), and which passes rule 4. The parts of
+   an ender dragon are candidates under the same tests (a part is skipped when it is the mover or its dragon is the
+   mover). The level keeps entities in 16-block sections and visits the sections that cover the search box widened by
+   2.0 on x and z and by 4.0 downward and 0 upward on y, so an entity stored in a section outside that range is not
+   found even if its box reaches in (inferred: an entity is stored in the section of its position, which was not
+   read); this can matter only for entities wider than 4 blocks or taller than 4.
+4. **Predicate**, all terms required, evaluated in this order for a candidate `other`:
+   - identity: `other` is not the mover (same object);
+   - spectator: `other.isSpectator()` is false (`EntitySelector.NO_SPECTATORS`);
+   - the mover's test: `mover.canCollideWith(other)` is true (8.5.2).
+   There is no other term: nothing about being alive, nothing about passengers or vehicles (those are inside
+   `canCollideWith`), no team rule, no game mode test of the mover.
+5. **Null mover.** When `mover` is null the predicate is instead: `other` is not a spectator and
+   `other.canBeCollidedWith(null)` is true (`EntitySelector.CAN_BE_COLLIDED_WITH`); the identity term never excludes
+   anything.
+6. **Shape.** Each accepted entity contributes one shape made from its current bounding box (`getBoundingBox`,
+   `Shapes.create`): the box itself with its exact coordinates, not grown and not shrunk. Two edge cases of the
+   shape maker: a box with any edge shorter than 1.0E-7 gives an empty shape (it stops nothing), and a box that lies
+   wholly inside the unit cube at the world origin (all coordinates between -1.0E-7 and 1.0000001) goes through the
+   grid snapping used for block shapes (Open question 18). An empty candidate list gives the empty list.
+
+The box is the entity's box at the moment of the query. On the client that is the box at the entity's client-side
+position. For a boat the client does not simulate (no local controlling passenger, which includes a boat with a
+player merely standing on it) this was read in this round: every client tick of the boat (`ClientLevel.tickNonPassenger`)
+first runs `Entity.commonTick`, which on the client advances the boat's interpolation handler; a boat's handler is
+the linear one created with 3 steps (`AbstractBoat.createInterpolationHandler`), and while it has steps left each
+advance moves the boat's position part of the way to the last received target and sets it with `Entity.setPos`,
+which also rebuilds the bounding box. So the collider box of such a boat follows its interpolated position tick by
+tick, not the raw packet position. The step arithmetic is 44-8 section 15.4 (not re-read). Whether the boat's tick
+runs before or after the local player's in a client tick is Open question 4.
+
+#### 8.5.2 Who collides with whom (`canCollideWith`, `canBeCollidedWith`)
+
+Two methods decide, both asked on the pair (mover, other):
+
+- `other.canBeCollidedWith(mover)`: "is `other` solid for `mover`". Default (`Entity`): **false**.
+- `mover.canCollideWith(other)`: the term of the predicate. Default (`Entity`): `other.canBeCollidedWith(mover)` is
+  true **and** the two are not passengers of the same vehicle.
+- "Passengers of the same vehicle" (`isPassengerOfSameVehicle`): the root vehicles are the same object, where the
+  root vehicle of an entity is found by following its vehicle link until an entity that rides nothing; an entity that
+  rides nothing is its own root. So the relation holds between a rider and its vehicle, between two riders of one
+  vehicle, and between any two entities of one riding stack.
+
+The whole artifact was searched for declarations of the two methods. Exactly these classes replace one of them:
+
+| Class | Method | Rule |
+|---|---|---|
+| `AbstractBoat` (all boats, rafts, chest boats, chest rafts) | `canBeCollidedWith(e)` | always true |
+| `AbstractBoat` | `canCollideWith(other)` | the vehicle rule below |
+| `AbstractMinecart` (all minecarts) | `canCollideWith(other)` | the vehicle rule below (it calls the boat's static `canVehicleCollide`) |
+| `Shulker` | `canBeCollidedWith(e)` | true while the shulker is alive (`isAlive`) |
+| `HappyGhast` | `canBeCollidedWith(e)` | the happy ghast rule below |
+| `AbstractWindCharge` | `canCollideWith(other)` | false when `other` is a wind charge; otherwise the `Entity` default |
+
+No other class declares either method. A minecart keeps the default `canBeCollidedWith` (false): a minecart is **not**
+solid for a player. Players, mobs, items, armour stands and all remaining entities are never solid for a mover.
+
+**Vehicle rule** (`AbstractBoat.canVehicleCollide(vehicle, other)`), used when a boat or a minecart is the mover:
+(`other.canBeCollidedWith(vehicle)` is true **or** `other.isPushable()` is true) **and** the two are not passengers of
+the same vehicle. So a moving boat or minecart is stopped not only by solid entities but by every pushable entity.
+`isPushable`: `Entity` default false; boats and minecarts true; a living entity (`LivingEntity`) true when it is
+alive, not a spectator and not on a climbable, with one extra condition on the server only: an entity that is not
+always ticking (a player is always ticking) must stand at a position whose chunk ticks entities
+(`ServerLevel.isPositionEntityTicking`), else false. Replacements among living entities: `Bat` and `ArmorStand`
+false; `Parrot` true; `AbstractHorse` true only while it has no passenger; `Creaking` the living rule and able to
+move (`canMove`); `Warden` the living rule and not digging or emerging.
+
+**Happy ghast rule** (`HappyGhast.canBeCollidedWith(e)`), tested in this order: false when the ghast is a baby or not
+alive; true when the level is the client's, `e` is a player and the player's y is at or above the top of the ghast's
+box; true when the ghast has a passenger and `e` is a happy ghast; otherwise true exactly when the ghast is on its
+still timeout (`isOnStillTimeout`: its synchronised stays-still flag is set, or its server-side still counter is
+above 0; when the counter is set was not read, Open question 15).
+
+What follows for a player and a boat (each line is the predicate of 8.5.1 with the rules above):
+
+| Mover | Other | Collider? |
+|---|---|---|
+| player, not riding | boat (empty or ridden by others) | yes |
+| player riding a boat | that boat | no (same vehicle) |
+| player riding a boat | the other passenger of that boat | no (a player is never solid; also same vehicle) |
+| player riding a boat | another boat | yes for the predicate (what remains of a rider's own move is 44-8 section 16) |
+| boat | a player standing on it, not riding it | yes (the player is pushable and is not its passenger) |
+| boat | its own passenger | no (same vehicle) |
+| boat | another boat or a minecart | yes (the other is pushable; a boat is also solid) |
+| player | a living shulker; a happy ghast when its rule says true | yes |
+| any mover | a spectator | no |
+| player | minecart, mob, another player, item | no |
+
+So: a rider never collides with its own vehicle; two passengers of one vehicle never collide; a boat that moves
+**does** treat a player standing on it as a collider, which stops the boat's movement into that player. What
+follows for the boat is inferred from the predicate and the clipping rule, not read as a rule of its own: a boat
+rising under a standing player is held down by the player's box; moving sideways or down it is not hindered, because
+the player's box only touches its top (inferred).
+
+#### 8.5.3 Where entity colliders are used
+
+In the move (`Entity.collide`, 51 section 6.1): `E` is the query of 8.5.1 with the mover and the box "`B` expanded
+toward `m`, then expanded upward by `H`", taken **once** per move, also when `m` is the zero vector. The same list
+`E` is part of the colliders of the first resolution and of the step-up colliders `C`. In the axis clipping an entity
+box behaves exactly as one box of a block shape (same tolerance, same order: the entity boxes come first in the
+collider list, then the border shape, then the blocks; the order does not change the result of the clipping).
+
+The "box is free" tests of `CollisionGetter`:
+
+| Test | Blocks | Entity colliders | World border |
+|---|---|---|---|
+| `noCollision(entity, box)`, `noCollision(entity)` (the entity's own box) | yes (collision shapes; fluids not counted) | yes: false when the query of 8.5.1 for (entity, box) is not empty | yes |
+| `noCollision(box)` (the same test with a null entity) | yes (shapes taken with the empty collision context) | yes, by the null-mover predicate of 8.5.1 rule 5 | no: the border test is skipped for a null entity and counts as free |
+| `noCollision(entity, box, true)` | yes, fluids counted as solid | yes | yes |
+| `noBlockCollision(entity, box)` | yes | no | no |
+| `getBlockCollisions`, `collidesWithSuffocatingBlock`, `findSupportingBlock` | yes | no | no |
+| `getCollisions(entity, box)` (a list, not a test) | yes | yes, the query of 8.5.1 | no |
+| `Entity.collectAllColliders(entity, level, box)` | yes | yes | yes, when close to it |
+
+Because the query grows its box by 1.0E-7 and needs a positive overlap, the entity part of `noCollision` is false as
+soon as a collider comes closer than 1.0E-7 to the box: an entity collider that exactly touches the box (the boat a
+player stands on) makes `noCollision` false, where a block that exactly touches does not (inferred from the two
+constants; the block side is 53 section 2.4).
+
+The users named in the scope:
+
+| User | Test | Entity colliders count? |
+|---|---|---|
+| Pose fit (`Player.canPlayerFitWithinBlocksAndEntitiesWhen`, 53 section 2.4) | `noCollision(player, pose box shrunk by 1.0E-7)` | yes. The shrink and the growth cancel (inferred; to the last bit of the double arithmetic, since the two steps are a subtraction and an addition of 1.0E-7 on each bound and need not restore the exact value), so the pose box itself must overlap the collider: a boat touching the feet or the head does not prevent a pose, a boat overlapping the pose box does (inferred) |
+| Sneak edge probe (`Player.canFallAtLeast`, 53 section 5.2) | `noCollision(player, probe)` | yes: an entity collider inside the probe counts as ground exactly as a block does, so a sneaking player is not held back from an edge that has a boat below it within the probed drop (inferred from the test; the entity part of it was read, the consequence was not observed) |
+| Push out of blocks (`LocalPlayer.moveTowardsClosestSpace`, `suffocatesAt`, 4.4) | `collidesWithSuffocatingBlock` | no, blocks only: a player is never pushed out of a boat |
+| `LivingEntity.wouldNotSuffocateAtTargetPose` | `noBlockCollision` | no |
+| `DismountHelper.canDismountTo` (44-8 section 4.6) | `getBlockCollisions` empty and the box inside the world border | no, blocks and border only (confirmed) |
+| Server Move Player validation, "old box has no collision" (53 section 10.3 rule 7) | `noCollision(player, old box)`, the box not shrunk | yes: for a player that stood on a boat the old box touches the boat, the test is false, and the "moved wrongly" flag alone does not reject the packet (inferred from the constants above) |
+| Server Move Player validation, "collides with something new" (`isEntityCollidingWithAnythingNew`, 53 section 10.3 rule 7; also used for Move Vehicle) | see below | yes |
+| The server's replay of the packet (53 section 10.3 rule 6) | `Entity.move` | yes, 51 section 6.1 with `E` |
+| The boat's own move (`AbstractBoat.tick`: `move` with its velocity, on the side that simulates the boat, 44-8) | `Entity.move` | yes, with the boat's predicate (vehicle rule) |
+| The boat's snap to the water surface (`AbstractBoat.floatBoat`) | `noCollision(boat, box moved to the target height)` | yes, with the boat's predicate |
+| `Entity.isFree` | `noCollision(entity, box)` and no liquid in the box | yes |
+| `Entity.getAvailableSpaceBelow` | `collectAllColliders` | yes |
+| Client respawn placement (`LocalPlayer.resetPos`) | `noCollision(player)` | yes |
+
+`isEntityCollidingWithAnythingNew(level, entity, oldBox, x, y, z)`: the new box is the entity's box moved to the
+claimed position. The colliders are (`getPreMoveCollisions`) the query of 8.5.1 for the entity and the new box shrunk
+by 9.999999747378752E-6 on every side, followed by the block collision shapes in that shrunk box taken with a
+collision context positioned at the bottom centre of the old box. The answer is true when any collider has no common
+volume with the old box shrunk by 9.999999747378752E-6. So an entity collider that the claimed box overlaps (by more
+than about 1.0E-5) and the old box did not is "something new", and the server teleports the player back: a client
+that lets its player sink into a boat has its positions rejected as soon as the box enters the boat. The teleport
+that follows, and what the client does with it, is 13.2.
+
+#### 8.5.4 Standing on an entity: the mover's state
+
+`Entity.move` does not know what kind of collider stopped it. Steps 8 to 13 of 8.1 are computed from the requested and
+the collided movement only, so after a move stopped from below by an entity box:
+
+- `verticalCollision` true, `verticalCollisionBelow` true, `onGround` true, exactly as on a block; a sideways stop by
+  an entity box sets `horizontalCollision` (and 5.4 for its minor test) as a wall does.
+- Restitution (8.2) runs as on a block; the block it reads is the legacy cell below.
+- The **supporting block** (`mainSupportingBlockPos`) is found among blocks only (`findSupportingBlock` reads block
+  collision shapes; rule in 30 part 8 section 14.1.3). With only an entity under the feet the first search finds
+  nothing. On the first such move (`onGroundNoBlocks` still false) the search is repeated with the strip moved back
+  by the horizontal part of the collided movement, at the new height; its result is stored, normally empty, though a
+  block whose top is level with the entity's top and which was under the previous footprint is found. From then on,
+  while `onGround` stays true, `onGroundNoBlocks` is true and the empty result of the first search is stored at once.
+  So a mover standing on an entity only has `onGround` true and an **empty** supporting block.
+
+With an empty supporting block every rule that reads "the block below" falls back to a cell computed from the feet
+position (`Entity.getOnPos(offset)`: the cell containing (x, y - offset, z)); none of them reads the entity:
+
+| Rule | Cell read when the supporting block is empty |
+|---|---|
+| Ground friction `F` (4.2), the below-affecting cell | the cell containing (x, y - 0.500001, z), the offset being the float 0.500001 |
+| Block speed factor (8.3) | the feet cell first, as always; when its factor is exactly 1.0, the below-affecting cell of the row above (the water and bubble column exception of 8.3 unchanged) |
+| Block jump factor (8.4) | the feet cell; when exactly 1.0, the same below-affecting cell |
+| Soul Speed condition (11.4) | the same below-affecting cell |
+| Step-on hook (9, 10.3), restitution's bounce and `suppresses_bounce` test (8.2), fall-on hook (12.1), step sounds | the legacy cell: the cell containing (x, y - 0.2, z), the offset being the float 0.2 |
+| `getOnPos()` (movement events of 30 part 8 section 14.1) | the cell containing (x, y - 1.0E-5, z), the offset being the float 1.0E-5 |
+| Game event "hit ground" block context (`Entity.checkFallDamage`) | the state of the legacy cell (with a supporting block: the supporting block's state) |
+
+For a player on a boat that floats (feet at the boat's top, 0.5625 above the boat's y) the below-affecting cell and
+the legacy cell are both the cell that holds the lower part of the boat, usually the water cell: the friction, the
+speed factor, the jump factor and the step-on hook are that block's, by the rules of 4.2, 8.3, 8.4 and 10 (the values
+of water and air were not re-read in this round). For a boat resting on top of an ice block the cell 0.500001 below
+the player's feet is the cell that holds the boat (0.5625 - 0.500001 is above the ice's top), not the ice cell: the
+player on the boat does not get the ice's friction.
+
+Fall distance and landing (12.1): unchanged. The distance accumulates during the fall, the landing is the tick
+`onGround` becomes true, the fall-on hook that runs is that of the block in the legacy cell (12.4 says what the
+hooks do), and the distance returns to 0. Nothing in the boat takes part: no boat method is called by the landing, so
+a landing on a boat is treated as a landing on whatever block the legacy cell holds (inferred from the call sequence
+of `Entity.move` and `checkFallDamage`). On the server the landing of a player is driven by the position packets
+(12.1), with the packet's ground flag.
+
+#### 8.5.5 Client and server
+
+- **Client.** The local player's move runs `Entity.collide` in the client level, so `E` is taken from the client's
+  entities with the same query and the same predicate. Whether a boat is solid for the local player is decided on
+  the client, from the boat's client-side box (for a boat the client does not simulate: the interpolated box of
+  8.5.1, last paragraph); the server does not send collisions.
+- **Server.** Every entity the server moves itself (mobs, items, an unridden boat, falling blocks) goes through the
+  same move and the same query with its own `canCollideWith`. For a player the server runs it in the replay of each
+  position packet (53 section 10.3 rule 6) and in the two tests of 8.5.3.
+- Both sides must agree on the boat's box to within the tolerances of 53 section 10.3 for the player's positions to
+  be accepted: the client collides against where it shows the boat, the server tests against where the boat is.
+
+#### 8.5.6 Step-up onto an entity
+
+Confirmed: the step-up colliders `C` of 51 section 6.1 step 5 start with the list `E` of step 1 (the same list, not a
+new query), so the bottom and top planes of every entity collider are candidate heights of step 6. `E` was searched
+in the box expanded upward by `H`, which covers the step search space vertically; horizontally it covers `B`
+expanded toward `m`, the same extent as `S`. A player on the ground that walks into the side of a boat whose top is
+at most 0.6 above its feet steps onto the boat in that tick. One line: feet at y 63, boat box y 63.0 to 63.5625, the
+candidate set is {0.5625}, the player ends the tick at y 63.5625 with the full horizontal movement. A boat floating
+with its top more than 0.6 above the feet of a player walking on the bottom of shallow water is a wall instead
+(inferred from step 6 of 51 section 6.1: no candidate at or below `H`).
+
+#### 8.5.7 Nothing carries a standing entity
+
+`Entity.move` moves only the mover, and `AbstractBoat.tick` changes other entities in one place only: after its move
+it looks for pushable entities in its box grown by 0.20000000298023224 on x and z and **shrunk** by
+0.009999999776482582 at the top and at the bottom, and either takes them as passengers or pushes them apart (44-8
+section 3). A player standing on the boat has its feet at the boat's top, outside that shrunk box, so it is neither
+picked up nor pushed (inferred from the constants).
+
+The standing player's own push pass does not reach the boat either (`LivingEntity.pushEntities`, called from the
+living entity's tick; `ServerPlayer` runs it only while the tick rate runs normally). Its search box is the
+player's bounding box exactly, with no growth constant, and a candidate must overlap it by a positive amount on all
+three axes (the strict test of 8.5.1 rule 3), so a boat whose top only touches the player's feet is **not** in it.
+For completeness, the rest of that pass as read: on the server the candidates are the entities passing
+`EntitySelector.pushableBy(player)` (never any when the player's team has collision rule "never"; otherwise not a
+spectator, `isPushable` true, and the team rules of that predicate); on the client the level's search
+(`ClientLevel.getPushableEntities`) can only ever yield the local player, and never for the local player's own pass,
+so the local player pushes nothing on the client; each found entity is pushed apart from the player horizontally
+only (`Entity.push(Entity)`: nothing for two passengers of one vehicle or when either has no physics; no vertical
+part). A player that walks on a boat is therefore not shoved by it and does not shove it while its feet rest on the
+top (inferred from the search box). Pushes between a player and a boat whose boxes do overlap are 13.4 and 44-8
+section 3, not restated here.
+
+Nothing read in the artifact moves an entity because the collider it stands on moved. The consequences in the rest
+of this paragraph are inferred from that absence and from the move rule, not read as rules: a boat that drifts or is
+driven leaves a standing player behind (the player keeps its own velocity, with ground friction as in 8.5.4, and
+walks or falls off the edge) (inferred); a boat that sinks or falls drops away and the player follows by its own
+gravity on the next ticks (inferred), `onGround` turning false in the first move of the player that is no longer
+stopped from below (inferred from 8.1 step 8). Only passengers are moved with a vehicle (44-8 section 16). The
+search for such a rule covered `Entity.move`, `Entity.collide`, `AbstractBoat.tick` and `LivingEntity.pushEntities`
+with `Entity.push`; the shulker's and the happy ghast's own ticks were not read for it (Open question 16).
+
+#### Worked (computed): falling onto a boat
+
+Player 0.6 wide and 1.8 high at (10.5, 63.2, 10.5), not on the ground, requested movement `m` = (0, -0.5, 0). Box `B`:
+x 10.2 to 10.8, y 63.2 to 65.0, z 10.2 to 10.8. A boat, not ridden by the player, with box x 9.8125 to 11.1875,
+y 62.523 to 63.0855, z 9.8125 to 11.1875. No block shape above y 62.523 near the player.
+
+1. Query box: `B` expanded toward `m` (y from 62.7) and upward by 0.6 (y to 65.6), grown by 1.0E-7. The boat's box
+   overlaps it on all three axes; the boat is not a spectator; the player's `canCollideWith` is the default: the boat
+   is solid and the two share no vehicle. `E` = {the boat's box}.
+2. Y is the only axis with movement. The gap between the feet and the boat's top is 63.2 - 63.0855 = 0.1145, so the
+   collided movement is `r` = (0, -0.1145, 0) (the last bits follow the clipping arithmetic of 42 part 1; in doubles
+   the gap is 0.1144999999999996).
+3. `yC` true, `down` true, `xC` and `zC` false: no step is tried.
+4. New position (10.5, 63.0855, 10.5): the feet are on the boat's top.
+5. Flags: `horizontalCollision` false, `verticalCollision` true, `verticalCollisionBelow` true, `onGround` true.
+6. Supporting block: the strip under the feet touches no block shape; `onGroundNoBlocks` was false, so the search is
+   repeated with the strip moved by (0, 0, 0), again nothing: the supporting block is **empty** and
+   `onGroundNoBlocks` becomes true.
+7. Fall handling: the fall distance grows by 0.1145000 (the float of the collided y), the fall-on hook of the block
+   in the legacy cell (10, 62, 10) runs (63.0855 - 0.2 = 62.8855), and the distance is set to 0.
+8. Restitution: the stored `vy` becomes 0 (8.2, no bounce). Next tick the ground friction is read from the cell
+   (10, 62, 10) (63.0855 - 0.500001 = 62.585499).
+
+An implementation without entity colliders gives `r` = (0, -0.5, 0) here and the player ends at y 62.7, inside the
+boat: the fault of CC-0134.
+
+#### Worked (computed): walking onto a boat on the ground
+
+The same player on the ground at (9.4, 63, 10.5), `onGround`, standing on full blocks whose tops are at y 63. Box `B`:
+x 9.1 to 9.7, y 63 to 64.8. A boat rests on the same floor: box x 9.8125 to 11.1875, y 63.0 to 63.5625, z 9.8125 to
+11.1875. Requested movement `m` = (0.2, -0.0784, 0) (a horizontal velocity of 0.2 with the usual ground value of
+`vy`; with `m` = (0.2, 0, 0) the collided movement is the same and only the flags of step 8 differ).
+
+1. `E` = {the boat's box} (the query box reaches x 9.9, past the boat's side at 9.8125).
+2. First resolution, Y then X: y is stopped at once by the floor, `ry` = 0; x is stopped by the boat's side after
+   9.8125 - 9.7 = 0.1125 (rounded; in doubles the gap is 0.11250000000000071, and the last bits follow the clipping
+   arithmetic of 42 part 1). `r` = (0.1125, 0, 0); `xC` true, `yC` true, `down` true.
+3. A step is tried (`H` = 0.6 > 0, `down`, `xC`). `B0` = `B` (lowered by 0). `C` = the boat's box and the floor
+   blocks.
+4. Candidate heights relative to y 63: the floor gives -1 and 0, the boat gives 0 and 0.5625. Values below 0 are
+   dropped, 0 is dropped because it equals the float of `ry`, 0.5625 is at most 0.6 and is kept. Candidates: {0.5625}.
+5. `v` = the resolution of (0.2, 0.5625, 0) from `B0`: up 0.5625 is free; then x: the feet are level with the boat's
+   top, so the full 0.2 is free. `v` = (0.2, 0.5625, 0).
+6. 0.04 is greater than 0.01265625 (rounded; 0.01265625000000016 for the double gap of step 2, the outcome is the
+   same), so the candidate wins. The collided movement is (0.2, 0.5625, 0).
+7. New position (9.6, 63.5625, 10.5): the player stands on the boat's edge (box x 9.3 to 9.9, over the boat from
+   9.8125).
+8. Flags: `horizontalCollision` false (0.2 was moved in full); `verticalCollision` true (-0.0784 against 0.5625),
+   `verticalCollisionBelow` true (the requested y is negative), `onGround` true. With `m`.y = 0 the vertical flags
+   are true and false and `onGround` is **false** for this tick; the next tick's downward movement lands on the boat
+   and sets it.
+9. Supporting block: no block shape touches the strip at y 63.5625, neither at the new footprint nor at the one moved
+   back by 0.2: empty, `onGroundNoBlocks` true.
 
 ---
 
@@ -1672,8 +2001,8 @@ is when the tracker next processes the player, so it can contain this downward v
    `friction_modifier`, `air_drag_modifier`, `bounciness`, `movement_efficiency`, `water_movement_efficiency`,
    `knockback_resistance`, `explosion_knockback_resistance`, `attack_knockback`, `safe_fall_distance` and
    `fall_damage_multiplier`, whose formulas appear above but whose sources (items, mobs, commands) are not listed.
-3. **Pushes by non-living entities** (boats, minecarts) and entity collision shapes (boats, shulkers) that stop a
-   player were not read.
+3. **Pushes by non-living entities** (boats, minecarts) were not read. The entity collision shapes that stop a
+   player are **answered** by 8.5 (CC-0134).
 4. **Entity tick order on the client** relative to the local player: only that the list is insertion ordered was read.
 5. **Modifier order** within one operation is the iteration order of a hash map and was not reproduced; the effect is at
    most the last bit of a double before it is narrowed to float.
@@ -1702,3 +2031,16 @@ is when the tracker next processes the player, so it can contain this downward v
 14. **The server-side ground jump of walking case B** (13.6): it needs the server's `onGround` to be true when the answer
     arrives. That it still is, after the player's last movement packet and the server's own movement tick, is inferred;
     the packet and tick timing was not traced or observed.
+15. **Happy ghast still timeout** (8.5.2): `HappyGhast.canBeCollidedWith` reads the synchronised stays-still flag and
+    the server-side still counter; when the flag and the counter are set and cleared was not read, so the times at
+    which a happy ghast is solid are not specified.
+16. **Carrying by other solid entities** (8.5.7): that nothing moves an entity standing on a collider was read for
+    `Entity.move`, `Entity.collide`, `AbstractBoat.tick` and the living entity's push pass (`LivingEntity.pushEntities`,
+    `Entity.push`) only. The ticks of `Shulker` and `HappyGhast` were not read
+    for a rule that moves entities standing on them.
+17. **Entity sections** (8.5.1 rule 3): which section an entity is stored in (taken as the section of its position)
+    and the y and z loops of the section walk were not read; only the six range constants were.
+18. **Entity box inside the origin unit cube** (8.5.1 rule 6): for a box with all coordinates between -1.0E-7 and
+    1.0000001 `Shapes.create` tries to express each axis on a grid of 1, 2, 4 or 8 parts (`findBits`) and builds a
+    grid shape when all three axes fit; the rounding it applies was not traced. Every other entity box keeps its exact
+    coordinates. The last bits of a collided movement follow the clipping arithmetic of 42 part 1.

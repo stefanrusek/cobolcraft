@@ -7,6 +7,9 @@
 *>     escape vector), on the floor of the cell at the top of the boat's box or of the cell below it, where the standing, crouching or swimming box of a player
 *>     meets no block; over water, or when nothing fits, the top of the boat's box at the boat's place
 *>   BOAT-LEAVE USING boat row, player row    the Player Position of 16.4 step 6: the position absolute, every other relative flag set
+*>   BOAT-COLLIDERS USING player row          the boats as entity colliders of the player's moves in the motion engine (59 section 8.5; CC-0134)
+*>   BOAT-UNDER-FEET USING dim, x, y, z, result out    a boat under a player's feet counts as support
+*>   BOAT-COLLIDES-NEW USING player row, new box, old box, hit out    a claimed box enters a boat that the last accepted box did not meet (59 section 8.5.3)
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. BOAT-FLOOR-HEIGHT.
@@ -183,3 +186,113 @@
      CALL "PLAYER-TELEPORT" USING L-PLAYER WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ WS-YAW WS-PITCH WS-FLAGS
      GOBACK.
  END PROGRAM BOAT-LEAVE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. BOAT-COLLIDERS.
+*> USING player row: the entity colliders of the motion engine for that player's dimension (docs/protocol/59 section 8.5; CC-0134; content
+*> motion-entities.cob): the box of every boat of the dimension that the player does not ride. The caller empties the list when its moves are done
+*> (MOTION-ENTITIES-CLEAR): the handle is the dimension's, which other callers of the engine use too.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ LINKAGE SECTION.
+ 01 L-PLAYER               BINARY-LONG.
+ PROCEDURE DIVISION USING L-PLAYER.
+     CALL "MOTION-ENTITIES-CLEAR" USING PL-DIM(L-PLAYER)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
+         IF EN-USED(WS-I) = 1 AND EN-BT-KIND(WS-I) > 0 AND EN-DIM(WS-I) = PL-DIM(L-PLAYER)
+                 AND EN-VEHICLE(PL-ENTITY-ROW(L-PLAYER)) NOT = WS-I
+             COMPUTE WS-B(1) = EN-X(WS-I) - 0.6875
+             MOVE EN-Y(WS-I) TO WS-B(2)
+             COMPUTE WS-B(3) = EN-Z(WS-I) - 0.6875
+             COMPUTE WS-B(4) = EN-X(WS-I) + 0.6875
+             COMPUTE WS-B(5) = EN-Y(WS-I) + 0.5625
+             COMPUTE WS-B(6) = EN-Z(WS-I) + 0.6875
+             CALL "MOTION-ENTITIES-ADD" USING PL-DIM(L-PLAYER) WS-BOX
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM BOAT-COLLIDERS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. BOAT-UNDER-FEET.
+*> USING dimension row, feet x, y, z (FLOAT-LONG), result out: 1 when the box of a boat of the dimension is under the standing box of a player at
+*> that place lowered by 0.01 (the support test of a claimed ground flag, move-check.cob: a boat is ground as a block is, 59 section 8.5.4).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-RESULT               BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-RESULT.
+     MOVE 0 TO L-RESULT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
+         IF EN-USED(WS-I) = 1 AND EN-BT-KIND(WS-I) > 0 AND EN-DIM(WS-I) = L-DIM
+                 AND FUNCTION ABS(L-X - EN-X(WS-I)) < 0.9875 AND FUNCTION ABS(L-Z - EN-Z(WS-I)) < 0.9875
+                 AND L-Y - 0.01 < EN-Y(WS-I) + 0.5625 AND L-Y + 1.79 > EN-Y(WS-I)
+             MOVE 1 TO L-RESULT
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM BOAT-UNDER-FEET.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. BOAT-COLLIDES-NEW.
+*> USING player row, the box of a claimed position, the box of the last accepted position (6 FLOAT-LONG each: min x, y, z, max x, y, z), hit in and out:
+*> hit becomes 1 when a boat of the player's dimension that the player does not ride is "something new" (docs/protocol/59 section 8.5.3,
+*> isEntityCollidingWithAnythingNew): its box overlaps the claimed box shrunk by 9.999999747378752E-6 (the query of 8.5.1 grows that by 1.0E-7 and needs a
+*> positive overlap on every axis) and has no common volume with the old box shrunk by the same amount. A spectator meets nothing.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-A                   BINARY-LONG.
+ 01 WS-SHRINK              FLOAT-LONG VALUE 0.000009999999747378752.
+ 01 WS-GROW                FLOAT-LONG VALUE 0.0000001.
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ 01 WS-IN-NEW              BINARY-LONG.
+ 01 WS-IN-OLD              BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-PLAYER               BINARY-LONG.
+ 01 L-NEW.
+    05 L-N                 FLOAT-LONG OCCURS 6 TIMES.
+ 01 L-OLD.
+    05 L-O                 FLOAT-LONG OCCURS 6 TIMES.
+ 01 L-HIT                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-PLAYER L-NEW L-OLD L-HIT.
+     IF PL-MODE(L-PLAYER) = 3
+         GOBACK
+     END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT OR L-HIT = 1
+         IF EN-USED(WS-I) = 1 AND EN-BT-KIND(WS-I) > 0 AND EN-DIM(WS-I) = PL-DIM(L-PLAYER)
+                 AND EN-VEHICLE(PL-ENTITY-ROW(L-PLAYER)) NOT = WS-I
+             COMPUTE WS-B(1) = EN-X(WS-I) - 0.6875
+             MOVE EN-Y(WS-I) TO WS-B(2)
+             COMPUTE WS-B(3) = EN-Z(WS-I) - 0.6875
+             COMPUTE WS-B(4) = EN-X(WS-I) + 0.6875
+             COMPUTE WS-B(5) = EN-Y(WS-I) + 0.5625
+             COMPUTE WS-B(6) = EN-Z(WS-I) + 0.6875
+             MOVE 1 TO WS-IN-NEW WS-IN-OLD
+             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                 IF L-N(WS-A) + WS-SHRINK - WS-GROW - WS-B(WS-A + 3) >= 0 OR WS-B(WS-A) - L-N(WS-A + 3) + WS-SHRINK - WS-GROW >= 0
+                     MOVE 0 TO WS-IN-NEW
+                 END-IF
+                 IF L-O(WS-A) + WS-SHRINK - WS-B(WS-A + 3) >= 0 OR WS-B(WS-A) - L-O(WS-A + 3) + WS-SHRINK >= 0
+                     MOVE 0 TO WS-IN-OLD
+                 END-IF
+             END-PERFORM
+             IF WS-IN-NEW = 1 AND WS-IN-OLD = 0
+                 MOVE 1 TO L-HIT
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM BOAT-COLLIDES-NEW.

@@ -108,7 +108,7 @@ or chest raft item); plain, spawner and (for `MinecartSpawner`) minecart kinds d
 |---|---|
 | Classes | `Boat` and `ChestBoat` (wooden), `Raft` and `ChestRaft` (bamboo); the 22 entity types of 21 Appendix A. Chest variants extend `AbstractChestBoat` |
 | Size | 1.375 x 0.5625, tracking range 10, update interval 3 (18 section 1.1) |
-| Collision | `canBeCollidedWith` true, `isPushable` true; `canCollideWith(other)` (`canVehicleCollide`): true when the other entity is collidable or pushable and is not a passenger of the same vehicle |
+| Collision | `canBeCollidedWith` true, `isPushable` true; `canCollideWith(other)` (`canVehicleCollide`): true when the other entity is collidable or pushable and is not a passenger of the same vehicle. What this makes of a boat as a solid entity that players stand on (the collider query, every class that replaces the two methods, the state of a mover standing on a boat) is 59 section 8.5 |
 | `blocksBuilding` | true |
 | Passenger limit | `getMaxPassengers`: 2 for boats and rafts, 1 for chest boats and chest rafts |
 | `canAddPassenger(e)` | passengers < max passengers **and** the boat's own eye position is not inside water (`isEyeInFluid(water)` false, tested on the boat) |

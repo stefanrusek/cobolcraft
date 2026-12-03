@@ -78,6 +78,8 @@
      MOVE PL-EYES-WATER TO PL-UNDER-WATER
 *>   The fluid update (steps 5 and 7): heights, eyes, the fall distance, the currents into the velocity.
      CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
+*>   The solid entities of this tick's moves (59 section 8.5: the boats the player does not ride).
+     CALL "PHYS-ENTITY-COLLIDERS" USING CLIENT-STATE
      CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
 *>   The water vision counter follows the eye flag of this tick's fluid update, before the tick's movement (12 section 3.3b).
      CALL "WATER-VISION-TICK" USING CLIENT-STATE

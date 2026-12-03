@@ -52,6 +52,8 @@ project: CobolCraft
 | [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
 | [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
+| [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
 | [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
@@ -128,6 +130,8 @@ project: CobolCraft
 | [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
 | [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
 | [CC-0133](../CC-0133-the-local-player-rides-minecarts-and-mounts.md) | The local player rides minecarts and mounts | feature | stefanrusek |  | --- |
+| [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
+| [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -190,6 +194,8 @@ project: CobolCraft
 | [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
 | [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
+| [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
 | [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |

@@ -39,7 +39,10 @@
      SET PW-CLIENT TO ADDRESS OF CLIENT-STATE
      SET MW-CELL-PROGRAM TO WS-CELL
      SET MW-MOVING-PROGRAM TO WS-MOVING
-     MOVE 0 TO MW-HANDLE MW-FAST-LAVA
+     MOVE 0 TO MW-FAST-LAVA
+*>   The handle -1 is the client's: the entity colliders listed for it (PHYS-ENTITY-COLLIDERS) are no other world access's (a core in this process has its
+*>   dimension rows and 0).
+     MOVE -1 TO MW-HANDLE
      MOVE PL-MIN-Y TO MW-MIN-Y
      MOVE PL-HEIGHT TO MW-HEIGHT
      IF PL-DIM-NAME = "minecraft:the_nether"
@@ -325,3 +328,42 @@
      CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
      GOBACK.
  END PROGRAM PHYS-FLUID.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PHYS-ENTITY-COLLIDERS.
+*> USING CLIENT-STATE: the entity colliders of the local player's moves and fit tests of this tick (docs/protocol/59 section 8.5; CC-0134;
+*> content motion-entities.cob): the box of every boat and raft of the standard set within 8 blocks of the player (1.375 wide, 0.5625 high, 44-8 section 3.1)
+*> that the player does not ride (8.5.2: a rider and its vehicle do not collide). Not built: the shulker and the happy ghast as colliders.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-HANDLE              BINARY-LONG VALUE -1.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-N                   BINARY-LONG.
+ 01 WS-TAIL5               PIC X(5).
+ 01 WS-BOX.
+    05 WS-B                FLOAT-LONG OCCURS 6 TIMES.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     CALL "MOTION-ENTITIES-CLEAR" USING WS-HANDLE
+     PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > EN-COUNT
+         MOVE SPACES TO WS-TAIL5
+         IF EN-USED(WS-R) = 1 AND EN-VANILLA(WS-R) = 1 AND EN-ID(WS-R) NOT = PL-VEHICLE
+                 AND FUNCTION ABS(EN-X(WS-R) - PL-X) < 8 AND FUNCTION ABS(EN-Y(WS-R) - PL-Y) < 8 AND FUNCTION ABS(EN-Z(WS-R) - PL-Z) < 8
+             COMPUTE WS-N = FUNCTION LENGTH(FUNCTION TRIM(EN-KEY(WS-R)))
+             IF WS-N >= 5
+                 MOVE EN-KEY(WS-R)(WS-N - 4:5) TO WS-TAIL5
+             END-IF
+         END-IF
+         IF WS-TAIL5 = "_boat" OR WS-TAIL5 = "_raft"
+             COMPUTE WS-B(1) = EN-X(WS-R) - 0.6875
+             MOVE EN-Y(WS-R) TO WS-B(2)
+             COMPUTE WS-B(3) = EN-Z(WS-R) - 0.6875
+             COMPUTE WS-B(4) = EN-X(WS-R) + 0.6875
+             COMPUTE WS-B(5) = EN-Y(WS-R) + 0.5625
+             COMPUTE WS-B(6) = EN-Z(WS-R) + 0.6875
+             CALL "MOTION-ENTITIES-ADD" USING WS-HANDLE WS-BOX
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PHYS-ENTITY-COLLIDERS.

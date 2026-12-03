@@ -26,6 +26,8 @@
  01 WS-DEN                 FLOAT-LONG.
  01 WS-COUNT               BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
+*> The kind of an explosion that destroys blocks (EXPLODE-BUILD).
+ 01 WS-KIND                BINARY-LONG VALUE 0.
  01 WS-PACKET-ID           BINARY-LONG.
  01 WS-OUTCOME             BINARY-LONG.
  PROCEDURE DIVISION.
@@ -79,7 +81,7 @@
      COMPUTE WS-VY = WS-NUM / WS-DEN
      MOVE 0 TO WS-VZ
      CALL "PB-RESET" USING PB-BUFFER
-     CALL "EXPLODE-BUILD" USING WS-X WS-Y WS-Z WS-POWER WS-COUNT WS-ONE WS-VX WS-VY WS-VZ PB-BUFFER
+     CALL "EXPLODE-BUILD" USING WS-X WS-Y WS-Z WS-POWER WS-COUNT WS-ONE WS-VX WS-VY WS-VZ WS-KIND PB-BUFFER
      MOVE "contract motion wire: Explode with a knockback equals its fixture" TO TL-CASE
      MOVE "contract/fixtures/wire/play-s2c-24-explode-knockback.hex" TO WS-PATH
      CALL "TEST-SAME-AS-FIXTURE" USING PB-BUFFER WS-PATH TESTLIB-ASSERT
