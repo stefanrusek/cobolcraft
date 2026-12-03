@@ -50,6 +50,7 @@ project: CobolCraft
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 | [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
 | [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
+| [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 
 ## Board
@@ -182,6 +183,7 @@ project: CobolCraft
 | [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
 | [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
 | [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
+| [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 
 ## Recently Closed
