@@ -292,6 +292,9 @@
     05 WS-SB               FLOAT-LONG OCCURS 6 TIMES.
  01 WS-OFFS.
     05 WS-OFF              FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-OFF-X               FLOAT-LONG.
+ 01 WS-OFF-Y               FLOAT-LONG.
+ 01 WS-OFF-Z               FLOAT-LONG.
  01 WS-A                   BINARY-LONG.
  01 WS-HIT-NEW             BINARY-LONG.
  01 WS-HIT-OLD             BINARY-LONG.
@@ -352,7 +355,10 @@
                      END-IF
                  END-IF
                  IF WS-SHAPE NOT = 0
-                     CALL "BSH-OFFSET" USING WS-STATE WS-BX WS-BY WS-BZ WS-OFF(1) WS-OFF(2) WS-OFF(3)
+                     CALL "BSH-OFFSET" USING WS-STATE WS-BX WS-BY WS-BZ WS-OFF-X WS-OFF-Y WS-OFF-Z
+                     MOVE WS-OFF-X TO WS-OFF(1)
+                     MOVE WS-OFF-Y TO WS-OFF(2)
+                     MOVE WS-OFF-Z TO WS-OFF(3)
                      PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
                          COMPUTE WS-SB(WS-A) = WS-N(WS-A) - WS-OFF(WS-A)
                          COMPUTE WS-SB(WS-A + 3) = WS-N(WS-A + 3) - WS-OFF(WS-A)
