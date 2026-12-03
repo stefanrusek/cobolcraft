@@ -138,6 +138,8 @@ project: CobolCraft
 | [CC-0151](../CC-0151-a-moving-piston-entry-with-an-invalid-property-carries-the-default-state.md) | A moving piston entry of a chunk with an invalid property carries the block's default state | bug | stefanrusek |  | --- |
 | [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
+| [CC-0154](../CC-0154-water-is-drawn-without-lines-at-chunk-corners.md) | Water is drawn without lines at chunk corners | bug | stefanrusek |  | --- |
+| [CC-0156](../CC-0156-elytra-flight-rocket-wall-collision-and-landing.md) | Elytra flight: rocket use, wall collision and landing | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -155,6 +157,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
 
 ### unverified
 
