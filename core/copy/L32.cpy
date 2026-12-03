@@ -34,6 +34,31 @@
     05 EN-M-OZ                 BINARY-LONG.
     05 EN-M-COL                BINARY-LONG.
     05 EN-M-BASE               BINARY-LONG.
+*>  The tables of the propagation loops (L32-PROP-INC, L32-PROP-DEC, L32-RUN-UPDATES; filled by L32-INIT), so that a neighbour inside the cell's own section and a level need no call:
+*>  EN-NB per nibble index 0 to 4095 (entry index + 1): the byte of the layer (1 up), 1 for the high nibble, EN-NB-INNER 1 for a cell on no face of its section, EN-NB-IN(d) 1
+*>  when the neighbour in direction d (ordinal + 1) lies in the same section; EN-NV per byte value: its two nibbles, the value with one nibble cleared, and the byte itself;
+*>  EN-DR per direction: dx, dy, dz, the step of the nibble index and the queue bit (16 << ordinal) of the opposite direction; EN-COLBASE the section id of a column's lowest
+*>  light section less 1; EN-T4096 the cell number less the nibble index of a block section's first cell (block section 1 up).
+    05 EN-NB                   OCCURS 4096 TIMES.
+       10 EN-NB-BYTE           BINARY-LONG.
+       10 EN-NB-ODD            BINARY-LONG.
+       10 EN-NB-INNER          BINARY-LONG.
+       10 EN-NB-IN             BINARY-LONG OCCURS 6 TIMES.
+    05 EN-NV                   OCCURS 256 TIMES.
+       10 EN-NV-LOW            BINARY-LONG.
+       10 EN-NV-HIGH           BINARY-LONG.
+       10 EN-NV-KEEPL          BINARY-LONG.
+       10 EN-NV-KEEPH          BINARY-LONG.
+       10 EN-NV-CHAR           PIC X.
+       10 FILLER               PIC X(3).
+    05 EN-DR                   OCCURS 6 TIMES.
+       10 EN-DR-DX             BINARY-LONG.
+       10 EN-DR-DY             BINARY-LONG.
+       10 EN-DR-DZ             BINARY-LONG.
+       10 EN-DR-STEP           BINARY-LONG.
+       10 EN-DR-OPPBIT         BINARY-LONG.
+    05 EN-COLBASE              BINARY-LONG OCCURS 4096 TIMES.
+    05 EN-T4096                BINARY-LONG OCCURS 24 TIMES.
     05 EN-OWN-U                BINARY-LONG OCCURS 4096 TIMES.
     05 EN-OWN-D                BINARY-LONG OCCURS 4096 TIMES.
     05 EN-OWN-X                BINARY-LONG OCCURS 4096 TIMES.
@@ -77,6 +102,12 @@
        10 EN-SP-C              BINARY-CHAR UNSIGNED OCCURS 4096 TIMES.
        10 EN-SP                OCCURS 2 TIMES.
           15 EN-SP-S           BINARY-CHAR UNSIGNED OCCURS 106496 TIMES.
+*> The columns a storage's next L32-STORAGE-FINISH has to look at (each once, EN-TC-F 1): a column is noted (L32-TOUCH) whenever one of its sections is marked changed (LY-CH),
+*> affected (LY-AF) or pending removal (LY-PR), gets queued data (LY-QP) or gets a working layer (LY-WP), so the end of a run follows the sections touched, not the chunks loaded.
+    05 EN-TC                   OCCURS 2 TIMES.
+       10 EN-TC-N              BINARY-LONG.
+       10 EN-TC-COL            BINARY-LONG OCCURS 4096 TIMES.
+       10 EN-TC-F              BINARY-LONG OCCURS 4096 TIMES.
     05 EN-LY                   OCCURS 2 TIMES.
        10 LY-STATE             BINARY-LONG OCCURS 106496 TIMES.
        10 LY-WP                BINARY-LONG OCCURS 106496 TIMES.
@@ -124,6 +155,8 @@
     05 LW-D                    PIC X(2048).
     05 LW-BYTES REDEFINES LW-D.
        10 LW-B                 BINARY-CHAR UNSIGNED OCCURS 2048 TIMES.
+    05 LW-CHARS REDEFINES LW-D.
+       10 LW-C                 PIC X OCCURS 2048 TIMES.
  01 LV-LAYER BASED.
     05 LV-D                    PIC X(2048).
  01 LQ-LAYER BASED.
