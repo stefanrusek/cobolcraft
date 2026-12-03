@@ -11,7 +11,8 @@
 *> screens, and the pause menu's quit-world control (sp-host.cob). Opening to others (US17): the
 *> pause menu's open-to-others screen (open-to-others.cob). Packs (US18): the title screen's
 *> Resource Packs opens the pack selection screen (pack-select.cob) and its confirmation screen
-*> (pack-confirm.cob); a server's pack offer opens the pack prompt (pack-prompt.cob).
+*> (pack-confirm.cob); a server's pack offer opens the pack prompt (pack-prompt.cob). The end poem
+*> (poem.cob) opens on Game Event 4, closes by itself or on Escape, and sends Client Command.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SCREEN-OPEN.
@@ -19,7 +20,7 @@
 *> status again; chat opens with an empty line, scrolled to the newest message; the world list is
 *> read from saves/ again, nothing selected; the create-world screen starts with the default name
 *> survival and the standard type; the open-to-others screen starts with survival guests and no guest operators; the
-*> pack screen lists resourcepacks/ again (LOCAL-PACKS-SCAN), nothing selected. Leaving the
+*> pack screen lists resourcepacks/ again (LOCAL-PACKS-SCAN), nothing selected; the end poem starts its scroll. Leaving the
 *> inventory screen in play closes it (INVENTORY-CLOSE: the carried stack back, Container Close).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -93,6 +94,10 @@
      IF L-SCREEN = SCR-PACKS
          CALL "LOCAL-PACKS-SCAN" USING CLIENT-STATE
          MOVE 0 TO SM-SELECTED
+     END-IF
+*>   The end poem scrolls from the moment it opens (builtin-ui-art 6.3).
+     IF L-SCREEN = SCR-POEM
+         MOVE CL-NOW-MS TO SM-POEM-START
      END-IF
      GOBACK.
  END PROGRAM SCREEN-OPEN.
@@ -217,6 +222,8 @@
              CALL "CMDBLOCK-BUILD" USING CLIENT-STATE WS-GW WS-GH
          WHEN SCR-FORM
              CALL "FORM-BUILD" USING CLIENT-STATE WS-GW WS-GH
+         WHEN SCR-POEM
+             CALL "POEM-BUILD" USING CLIENT-STATE WS-GW WS-GH
      END-EVALUATE
      IF CN-PHASE(CONN-GAME) = PH-PLAY
          CALL "RECIPE-TOAST-BUILD" USING CLIENT-STATE WS-GW
@@ -348,6 +355,9 @@
                  MOVE SCR-CREATE-WORLD TO WS-SCREEN
              WHEN SCR-FLAT-PRESETS
                  MOVE SCR-FLAT-EDIT TO WS-SCREEN
+             WHEN SCR-POEM
+*>               The end poem closes at once: Client Command PERFORM_RESPAWN and the world screen (builtin-ui-art 6.3).
+                 CALL "POEM-CLOSE" USING CLIENT-STATE
              WHEN SCR-INVENTORY
              WHEN SCR-BENCH
              WHEN SCR-CONTAINER

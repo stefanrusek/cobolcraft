@@ -187,6 +187,7 @@
        10 SM-MESSAGE-LENGTH  BINARY-LONG.
        10 SM-DEATH-CAUSE     PIC X(512).     *> death screen: the Player Combat Kill message, rendered
        10 SM-DEATH-CAUSE-LENGTH BINARY-LONG.
+       10 SM-POEM-START      BINARY-DOUBLE.  *> end poem screen: CL-NOW-MS when it opened (the scroll counts from here, builtin-ui-art 6.3)
        10 SM-CX-TITLE        PIC X(64).      *> container screen: the Open Screen title, rendered
        10 SM-CX-TITLE-LENGTH BINARY-LONG.
 *>  ---- server list (client-surface §2 servers.dat; US2-1, US2-2) ----
