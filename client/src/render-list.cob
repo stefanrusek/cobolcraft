@@ -154,6 +154,9 @@
  01 WS-HAND-PROJ-TABLE.
     05 WS-HAND-PROJ        FLOAT-LONG OCCURS 16 TIMES.
  01 WS-VIEW-YAW            FLOAT-LONG.
+ 01 WS-VISION              FLOAT-LONG.
+ 01 WS-FOG-TOP             FLOAT-LONG.
+ 01 WS-FOG-C               FLOAT-LONG.
  01 WS-VM.
     05 WS-VMV              FLOAT-LONG OCCURS 12 TIMES.
  01 WS-NV-TABLE.
@@ -174,7 +177,7 @@
      MOVE SK-B TO RL-CLEAR(3)
      MOVE 1 TO RL-CLEAR(4)
 *>   An eye in a fluid clears to its fog colour (12 section 3.3): lava #991900, water the water fog colour (#050533 unless a
-*>   biome overrides it).
+*>   biome overrides it) lifted by the local player's water vision (section 3.3d step 4).
      EVALUATE TRUE
          WHEN PL-EYES-LAVA = 1
              COMPUTE RL-CLEAR(1) = 153 / 255
@@ -204,6 +207,17 @@
              DIVIDE WS-FOG BY 256 GIVING WS-FOG-Q
              COMPUTE RL-CLEAR(2) = FUNCTION MOD(WS-FOG-Q, 256) / 255
              COMPUTE RL-CLEAR(3) = FUNCTION MOD(WS-FOG, 256) / 255
+*>           The lift: with no channel at 0, each channel c becomes c + w x (c / max(r, g, b) - c), w the water vision (0 to 1).
+             CALL "WATER-VISION" USING CLIENT-STATE WS-VISION
+             IF RL-CLEAR(1) NOT = 0 AND RL-CLEAR(2) NOT = 0 AND RL-CLEAR(3) NOT = 0
+                 COMPUTE WS-FOG-TOP = FUNCTION MAX(RL-CLEAR(1), RL-CLEAR(2), RL-CLEAR(3))
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
+                     MOVE RL-CLEAR(WS-I) TO WS-FOG-C
+                     COMPUTE RL-CLEAR(WS-I) = WS-FOG-C + WS-VISION * (WS-FOG-C / WS-FOG-TOP - WS-FOG-C)
+                 END-PERFORM
+             END-IF
+*>           The end distance is the attribute times max(0.25, water vision) (section 3.3c).
+             COMPUTE WS-FOG-MUL = WS-FOG-MUL * FUNCTION MAX(0.25, WS-VISION)
      END-EVALUATE
 *>   A dimension with its own atmospheric fog (DIMFX-ENV: the Nether, the End) clears to its fog colour when the eye is in no fluid.
      IF DX-FOG-SET = 1 AND PL-EYES-LAVA = 0 AND PL-EYES-WATER = 0
@@ -235,7 +249,8 @@
      MOVE -1 TO RL-PROJ(12)
      COMPUTE RL-PROJ(15) = WS-NEAR * WS-FAR / (WS-NEAR - WS-FAR)
 *>   The fog of an eye in a fluid (12 section 3.3 environments; cc_vk_fog): the fog colour is the clear colour set above, strength 1, lava
-*>   from 0.25 to 1.0 blocks (no Fire Resistance), water from -8 to 96 (water vision 1); the focal terms of the projection.
+*>   from 0.25 to 1.0 blocks (no Fire Resistance), water from -8 to 96 x the biome's multiplier x max(0.25, water vision) (section 3.3c);
+*>   the focal terms of the projection.
      MOVE 0 TO RL-FOG(1) RL-FOG(2) RL-FOG(3) RL-FOG(4)
      MOVE 1000000000 TO RL-FOG(5)
      MOVE 2000000000 TO RL-FOG(6)
@@ -728,6 +743,8 @@
      CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
 *>   The first-person fire overlay of a burning local player (57-1 section 1): in the same pass, after the hand and the arm.
      CALL "FIRE-OVERLAY-MESH" USING CLIENT-STATE
+*>   The first-person water overlay with the eyes in water (57-1 section 1.6a).
+     CALL "WATER-OVERLAY-MESH" USING CLIENT-STATE WS-WORLD
      IF RL-HAND-COUNT > 0 OR RL-HA-COUNT > 0 OR RL-HF-COUNT > 0
          ADD 1 TO RL-DRAW-COUNT
          MOVE -1 TO RL-D-SLOT(RL-DRAW-COUNT)
@@ -760,12 +777,29 @@
      MOVE CC-TEX-ENTITIES TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HA-VERTEX(1) RL-HA-COUNT RL-HA-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+*>   The water overlay (57-1 sections 1.5 and 1.6a): one quad of texture 7 over the world and the hand, the same projection, the UI pipeline (texel x colour,
+*>   alpha blended, no depth test, no fog). The beta and the vanilla mode draw it here, under the flames. The vibrant mode draws it after the flames, as the
+*>   first draw of its final pass (SUBMIT-FRAME): over the tone-mapped picture, where the colours are those the screen shows.
+     IF CL-LIGHT-MODE NOT = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
 *>   The flames of a burning local player (57-1 section 1.3): two translucent quads of fire_1 of the block atlas, over the hand and the arm, the same projection.
      MOVE MESH-SLOT-HAND-FIRE TO WS-SLOT
      MOVE CC-PIPE-TRANSLUCENT TO WS-PIPE
      MOVE CC-TEX-BLOCKS TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HF-VERTEX(1) RL-HF-COUNT RL-HF-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
      ADD 1 TO RL-UPLOAD-COUNT
      MOVE MESH-SLOT-UI TO RL-U-SLOT(RL-UPLOAD-COUNT)
      SET RL-U-ADDR(RL-UPLOAD-COUNT) TO ADDRESS OF RL-UI-VERTEX(1)

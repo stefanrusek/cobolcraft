@@ -154,7 +154,7 @@ struct cc_vk_state {
     VkSampler repeat_sampler; /* repeat (cc_vk_texture_wrap) */
     VkSampler mip_sampler;        /* linear through the mip chain, clamp-to-edge */
     VkSampler mip_repeat_sampler; /* the same with repeat */
-    int32_t wrap[7];          /* per texture id: CC_WRAP_CLAMP or CC_WRAP_REPEAT */
+    int32_t wrap[8];          /* per texture id: CC_WRAP_CLAMP or CC_WRAP_REPEAT */
     VkCommandPool commands;
     VkCommandBuffer cmd[CC_VK_FRAMES]; /* frame n records into slot n % in_flight */
     VkSemaphore acquired[CC_VK_FRAMES];
@@ -167,7 +167,7 @@ struct cc_vk_state {
     float timestamp_period;            /* nanoseconds per timestamp tick */
     uint32_t image_index;
     int stale;
-    texture_t textures[7];
+    texture_t textures[8];
     /* The shared light pipeline (CC-0066): set 1 of the pipeline layout, one per frame slot, holds the light map, the parameter block and (CC-0070) the slot's shadow target. */
     VkDescriptorSetLayout frame_layout;
     VkDescriptorSet frame_set[CC_VK_FRAMES];

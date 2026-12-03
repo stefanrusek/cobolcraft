@@ -239,6 +239,8 @@
  78 MESH-SLOT-HAND-ARM      VALUE 65019.
 *> The first-person fire overlay (one mesh, view space, texture 0, translucent; fire-overlay.cob). 65020 is MESH-SLOT-SIGNS (CLSIGN.cpy).
  78 MESH-SLOT-HAND-FIRE     VALUE 65021.
+*> The first-person water overlay (one mesh, view space, texture 7, the UI pipeline; water-overlay.cob).
+ 78 MESH-SLOT-HAND-WATER    VALUE 65026.    *> 65025 is the water mask of the boats (MESH-SLOT-WATER-MASK)
 *> The glint of the items that mobs hold (one mesh, eye-relative, texture 5, glint pipeline; item-held.cob).
  78 MESH-SLOT-GLINT-HELD    VALUE 65022.
 *> The player-model preview of the inventory screens (one mesh, screen space like the UI, texture 1, UI pipeline; preview.cob; 49 section 4).
@@ -288,12 +290,13 @@
  78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
-*> The uploads after the section meshes are 22 at most (CC-0125): the entity mesh, the UI mesh and the 20 meshes of RENDER-MESH-ADD
-*> (the water mask of the boats, CC-0130, is the twentieth).
- 78 CL-UPLOAD-RESERVE       VALUE 22.
-*> The draws after the section meshes are 23 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 20 meshes of
+*> The uploads after the section meshes are 23 at most (CC-0125): the entity mesh, the UI mesh and the 21 meshes of RENDER-MESH-ADD
+*> (the water mask of the boats, CC-0130, is the twentieth; the water overlay, CC-0146, the twenty-first: RENDER-LIST-BUILD has two
+*> calls for it, one a frame by the lighting mode).
+ 78 CL-UPLOAD-RESERVE       VALUE 23.
+*> The draws after the section meshes are 24 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 21 meshes of
 *> RENDER-MESH-ADD.
- 78 CL-DRAW-RESERVE         VALUE 23.
+ 78 CL-DRAW-RESERVE         VALUE 24.
  78 CL-MAX-DIM-TYPES        VALUE 8.
  78 CL-MAX-LEVELS           VALUE 8.
  78 CL-MAX-NODES            VALUE 4096.   *> the tree of a dedicated server's operator has 2396 nodes (57-client-closures-4 section 5.1)

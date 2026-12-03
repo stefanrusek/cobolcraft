@@ -562,6 +562,7 @@
        10 PL-HEIGHT          BINARY-LONG.
        10 PL-HAS-SKY         PIC 9.
        10 PL-CARDINAL        PIC 9.          *> the dimension type's cardinal_light (DIMENSION-ENTER; 12 section 1.1): 0 default, 1 nether (the face table of the vanilla and vibrant modes)
+       10 PL-AMBIENT         FLOAT-SHORT.    *> the dimension type's ambient_light (DIMENSION-ENTER): the water overlay's brightness (57-1 section 1.6a)
        10 PL-FLAT            PIC 9.          *> the spawn info's Is flat flag (05b; 56 5.3): 1 on a superflat world
        10 PL-TIME            BINARY-DOUBLE.  *> time of day 0 to 29999 (standin-content §4.8)
        10 PL-GAME-TIME       BINARY-DOUBLE.  *> the world's game time: the first field of Set Time, plus 1 each client tick (the clock of entity timers such as the wolf's anger end time)
@@ -665,6 +666,7 @@
           15 RG-DIM-HEIGHT   BINARY-LONG.
           15 RG-DIM-HAS-SKY  PIC 9.
           15 RG-DIM-CARDINAL PIC 9.          *> cardinal_light (04 section dimension_type): 0 default, 1 nether
+          15 RG-DIM-AMBIENT  FLOAT-SHORT.    *> ambient_light (04 section dimension_type; 12 section 3.1: overworld 0.0, nether 0.1, end 0.25)
        10 RG-REGISTRIES      BINARY-LONG.    *> Registry Data packets received
        10 RG-BIOMES          BINARY-LONG.    *> worldgen/biome registry entries
        10 RG-BIOME-PRECIP    PIC 9 OCCURS 255 TIMES.   *> biome id + 1: has_precipitation
@@ -712,6 +714,7 @@
        10 PL-ON-FIRE         PIC 9.          *> the on-fire bit (entry 0 bit 0 of Set Entity Data for the local player's entity id, 18 section 1.4): flames in the third-person view
        10 PL-MAX-AIR         BINARY-LONG.
        10 PL-TICKS-FROZEN    BINARY-LONG.
+       10 PL-WATER-VISION-TIME BINARY-LONG.   *> the water vision counter, 0 to 600 client ticks with the eyes in water (12 section 3.3b; water-vision.cob)
        10 PL-HARDCORE        PIC 9.
        10 PL-VEHICLE         BINARY-LONG.    *> entity id of the vehicle ridden, -1 none
 *>     The ride in a boat or raft (riding.cob; 44-8 section 16; CC-0131). PL-RIDE-MODE 0 no boat ride (also the ride of another vehicle), 1 the local player is the
@@ -1406,7 +1409,7 @@
           15 GS-BT           BINARY-LONG.
           15 GS-BR           BINARY-LONG.
           15 GS-BB           BINARY-LONG.
-       10 AT-UPLOAD          PIC 9 OCCURS 7 TIMES.   *> texture id + 1 to be uploaded
+       10 AT-UPLOAD          PIC 9 OCCURS 8 TIMES.   *> texture id + 1 to be uploaded
 *>     The enchantment glint textures (textures 5 and 6, repeat wrapping; glint.cob GLINT-TEXTURES-BUILD; 54 section 19.3): the item glint and the armour glint,
 *>     RGBA, width and height 0 and the address NULL when the stack has no such image (nothing is drawn with the glint then).
        10 GT-ITEM-W          BINARY-LONG.
@@ -1415,6 +1418,11 @@
        10 GT-ARMOR-W         BINARY-LONG.
        10 GT-ARMOR-H         BINARY-LONG.
        10 GT-ARMOR-ADDR      USAGE POINTER.
+*>     The water overlay's texture (texture 7, CC-TEX-SCREEN, repeat wrapping; water-overlay.cob WATER-OVERLAY-TEXTURE-BUILD; 57-1 section 1.6a):
+*>     textures/misc/underwater.png of the pack stack, RGBA; width and height 0 and the address NULL when the stack has no such image (no overlay then).
+       10 UW-W               BINARY-LONG.
+       10 UW-H               BINARY-LONG.
+       10 UW-ADDR            USAGE POINTER.
 *>     Entity atlas (texture 1; 08 §10.11): the entity images stacked from the top, left-aligned;
 *>     for entity type t row t + 1 its image's rectangle (loose_item, row 2, has none).
        10 EA-W               BINARY-LONG.
@@ -2016,6 +2024,21 @@
           15 RL-HF-R         FLOAT-SHORT.
           15 RL-HF-G         FLOAT-SHORT.
           15 RL-HF-BLUE      FLOAT-SHORT.
+*>     The first-person water overlay (view space, texture 7, the hand's projection, the UI pipeline; water-overlay.cob; 57-1 section 1.6a): one quad.
+       10 RL-HW-COUNT        BINARY-LONG.
+       10 RL-HW-UPLOADED     BINARY-LONG.
+       10 RL-HW-VERTEX OCCURS 6 TIMES.
+          15 RL-HW-X         FLOAT-SHORT.
+          15 RL-HW-Y         FLOAT-SHORT.
+          15 RL-HW-Z         FLOAT-SHORT.
+          15 RL-HW-U         FLOAT-SHORT.
+          15 RL-HW-V         FLOAT-SHORT.
+          15 RL-HW-B         FLOAT-SHORT.
+          15 RL-HW-A         FLOAT-SHORT.
+          15 RL-HW-SKY       FLOAT-SHORT.
+          15 RL-HW-R         FLOAT-SHORT.
+          15 RL-HW-G         FLOAT-SHORT.
+          15 RL-HW-BLUE      FLOAT-SHORT.
 *>     The weather quads (eye-relative, texture 3; weather-render.cob).
        10 RL-WX-COUNT        BINARY-LONG.
        10 RL-WX-UPLOADED     BINARY-LONG.

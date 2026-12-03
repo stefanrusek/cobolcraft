@@ -79,6 +79,8 @@
 *>   The fluid update (steps 5 and 7): heights, eyes, the fall distance, the currents into the velocity.
      CALL "PHYS-WORLD-FILL" USING CLIENT-STATE MW-WORLD
      CALL "MOTION-FLUIDS" USING PL-MOTION MW-WORLD
+*>   The water vision counter follows the eye flag of this tick's fluid update, before the tick's movement (12 section 3.3b).
+     CALL "WATER-VISION-TICK" USING CLIENT-STATE
      CALL "PHYS-KEYS" USING CLIENT-STATE WS-MX WS-MZ WS-JUMP WS-SNEAK
 *>   The swimming flag (53 section 4): kept while sprinting in water, set when sprinting with the eyes under water; never while flying.
      IF PL-SWIMMING = 1

@@ -120,6 +120,15 @@
              BY VALUE GT-ARMOR-ADDR BY VALUE WS-MIPS RETURNING WS-RC
          MOVE 0 TO AT-UPLOAD(7)
      END-IF
+*>   The water overlay's texture (57-1 section 1.6a): its own texture, repeat wrapping, nearest (no mip chain).
+     IF AT-UPLOAD(8) = 1
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         MOVE CC-WRAP-REPEAT TO WS-WRAP
+         CALL STATIC "cc_vk_texture_wrap" USING BY VALUE WS-TEX BY VALUE WS-WRAP RETURNING WS-RC
+         CALL STATIC "cc_vk_texture" USING BY VALUE WS-TEX BY VALUE UW-W BY VALUE UW-H
+             BY VALUE UW-ADDR RETURNING WS-RC
+         MOVE 0 TO AT-UPLOAD(8)
+     END-IF
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-UPLOAD-COUNT
          CALL STATIC "cc_vk_mesh" USING BY VALUE RL-U-SLOT(WS-I) BY VALUE RL-U-ADDR(WS-I)
              BY VALUE RL-U-COUNT(WS-I) RETURNING WS-RC
@@ -200,7 +209,8 @@
                  MOVE 0 TO WS-SCENE
              END-IF
          END-IF
-*>       The UI of the vibrant mode (from the UI mesh's draw to the end of the list) is drawn in the final pass, over the tone-mapped
+*>       The UI of the vibrant mode (from the UI mesh's draw, or from the water overlay's draw before it (CC-0146: the overlay is laid over
+*>       the finished picture), to the end of the list) is drawn in the final pass, over the tone-mapped
 *>       picture: before it (or at the end of a list without a UI draw: the comparison pictures) come the bloom chain (when the frame has
 *>       a bloom strength), then the final pass and the HDR target into it.
          COMPUTE WS-LAST = RL-DRAW-COUNT + 1
@@ -209,7 +219,7 @@
              IF WS-I <= RL-DRAW-COUNT
                  MOVE RL-D-SLOT(WS-I) TO WS-SLOT
              END-IF
-             IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT AND WS-UI = 0 AND WS-SLOT = MESH-SLOT-UI
+             IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT AND WS-UI = 0 AND (WS-SLOT = MESH-SLOT-UI OR WS-SLOT = MESH-SLOT-HAND-WATER)
                  MOVE 1 TO WS-UI
                  IF WS-AIR = 0
                      MOVE 1 TO WS-AIR

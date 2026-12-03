@@ -115,6 +115,21 @@
      FREE GT-ITEM-ADDR GT-ARMOR-ADDR
      MOVE 0 TO GT-ITEM-W GT-ARMOR-W
 
+*>   The water overlay's texture (57-1 section 1.6a): texture 7 goes up when marked (16 x 16, repeat wrapping, no mip chain) and the mark clears.
+     ALLOCATE 1024 CHARACTERS INITIALIZED RETURNING UW-ADDR
+     MOVE 16 TO UW-W UW-H
+     MOVE 1 TO AT-UPLOAD(8)
+     MOVE 0 TO WS-PRESENTED
+     CALL "SUBMIT-FRAME" USING CLIENT-STATE WS-PRESENTED
+     MOVE "submit the marked water overlay texture is uploaded (mark cleared) and the frame is presented" TO TL-CASE
+     MOVE "1 0" TO TL-EXPECTED
+     MOVE SPACES TO TL-OBSERVED
+     MOVE WS-PRESENTED TO WS-MARK1
+     STRING WS-MARK1 " " AT-UPLOAD(8) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     FREE UW-ADDR
+     MOVE 0 TO UW-W UW-H
+
 *>   The sky of a dimension with sky light at midnight (bug lane bugsky): the sun, the moon, the stars and the clouds (between two fog records, draw slot -2) go through the real
 *>   pipelines: the meshes are uploaded, the fog records set cc_vk_fog, and the frame is presented.
      MOVE 1 TO PL-HAS-SKY

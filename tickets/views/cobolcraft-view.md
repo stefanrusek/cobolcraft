@@ -54,6 +54,8 @@ project: CobolCraft
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
 | [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
+| [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -190,6 +192,8 @@ project: CobolCraft
 | [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
 | [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
+| [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

@@ -474,6 +474,8 @@ static void vulkan(void) {
         tl_int("contract shim cc_vk_glint_offset takes a pointer to 2 floats and returns", 1, 1);
         tl_int("contract shim cc_vk_texture of the glint texture id returns 0", 0, cc_vk_texture(CC_TEX_GLINT, 4, 4, rgba));
         tl_int("contract shim cc_vk_texture of the armour glint texture id returns 0", 0, cc_vk_texture(CC_TEX_GLINT_ARMOR, 4, 4, rgba));
+        tl_int("contract shim cc_vk_texture_wrap repeat of the screen overlay texture id returns 0", 0, cc_vk_texture_wrap(CC_TEX_SCREEN, CC_WRAP_REPEAT));
+        tl_int("contract shim cc_vk_texture of the screen overlay texture id returns 0", 0, cc_vk_texture(CC_TEX_SCREEN, 4, 4, rgba));
     }
     static const char *pipes[] = {"opaque", "translucent", "ui", "crumbling", "glint", "translucent-cull", "opaque-cull"};
     const float clear[4] = {0, 0, 0, 1};

@@ -340,9 +340,9 @@
      STRING WS-E " " WS-E2 " " WS-E3 DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      PERFORM FOG-TEXT
-     MOVE "render list the eye under water has fog: the water fog colour, strength 1, start -8, end 96, the projection's focal terms"
+     MOVE "render list the eye under water has fog: the water fog colour, strength 1, start -8, end 96 x max(0.25, water vision 0) = 24 (12 section 3.3c), the projection's focal terms"
          TO TL-CASE
-     MOVE "0.0196  0.0196  0.2000 1.00 -8.00 96.00 1" TO TL-EXPECTED
+     MOVE "0.0196  0.0196  0.2000 1.00 -8.00 24.00 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   The biome's attributes override it: the biome under the eye (here the unloaded plains) with fog colour #112244 and an end multiplier 0.85.
      MOVE 0 TO TT-PLAINS
@@ -350,9 +350,9 @@
      MOVE 0.85 TO TB-FOG-END(1)
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      PERFORM FOG-TEXT
-     MOVE "render list the eye under water in a biome with water_fog_color #112244 and end multiplier 0.85: that colour, end 81.60"
+     MOVE "render list the eye under water in a biome with water_fog_color #112244 and end multiplier 0.85: that colour, end 81.6 x 0.25 = 20.40 (12 section 3.3g example 5)"
          TO TL-CASE
-     MOVE "0.0666  0.1333  0.2666 1.00 -8.00 81.60 1" TO TL-EXPECTED
+     MOVE "0.0666  0.1333  0.2666 1.00 -8.00 20.40 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO TB-FOG(1) TB-FOG-END(1)
      MOVE 0 TO PL-EYES-WATER
