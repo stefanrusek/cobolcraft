@@ -247,6 +247,8 @@
      CALL "CAMERA-INPUT" USING CLIENT-STATE
      IF SM-SCREEN = SCR-WORLD AND PL-SLEEP = 0
          CALL "PHYS-INPUT" USING CLIENT-STATE
+*>       The rider of a boat cannot turn more than 105 degrees from its bow (riding.cob).
+         CALL "RIDE-TURNED" USING CLIENT-STATE
      END-IF
 *>   A hosted world (US16): its due core ticks, unless paused; its console lines.
      IF SP-ACTIVE = 1
