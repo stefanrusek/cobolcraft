@@ -58,6 +58,7 @@ project: CobolCraft
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -140,6 +141,7 @@ project: CobolCraft
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 | [CC-0154](../CC-0154-water-is-drawn-without-lines-at-chunk-corners.md) | Water is drawn without lines at chunk corners | bug | stefanrusek |  | --- |
 | [CC-0156](../CC-0156-elytra-flight-rocket-wall-collision-and-landing.md) | Elytra flight: rocket use, wall collision and landing | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-a-vehicle-with-a-long-save-goes-into-its-riders-file.md) | A vehicle with a long save goes into its rider's file | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -157,7 +159,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -209,6 +210,7 @@ project: CobolCraft
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

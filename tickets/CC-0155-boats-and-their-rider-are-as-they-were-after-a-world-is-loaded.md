@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0155
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -46,3 +46,14 @@ A boat that was in a world when it was saved is a boat again when the world is o
 ## Notes
 > [!NOTE]
 > Reported by the operator on 2026-12-03 from a play-test (singleplayer): "boats are ghosty when you load a world with boats. If I'm in the boat I am under the boat when I return. These boats can't be mounted, and when you left click on them they disappear."
+
+> [!NOTE]
+> Build record (branch 020-lane-boatload, 2026-12-03).
+>
+> Cause found in the code and shown by the test before the change: (1) a saved boat was recreated on load as a mob (core/src/entity-data.cob ENTITY-NBT-ONE called MOB-SPAWN for every type from the first mob type on), so it had no boat state: Interact did not board it and an attack took the mob damage path and removed it with one hit; (2) the rider link was not saved or restored: no `RootVehicle` was written, a leaving rider stayed linked on the vehicle row, and the player was saved at the seat position (0.4125 below the boat's y) and came back there without riding.
+>
+> Change: a loaded boat, raft or chest variant is made as a placed one is (BOAT-LOAD); the vehicle of a lone rider is written as the rider's `RootVehicle` in both player-file layouts and left out of its chunk; a leaving rider stops riding and a lone rider's vehicle leaves with the player; on join the `RootVehicle` is loaded and ridden and Set Passengers is sent (core/src/rider-keep.cob, entity-data.cob, players.cob, play.cob, persist-world.cob, player-data.cob, player-keep.cob).
+>
+> Test: core/tests/acc_cc0155_boat_reload.cob, superflat and standard world: 28 of 38 cases failed before the change, 38 of 38 pass after it. It covers a boat and a tamed, saddled horse. core/tests/test_entity_nbt_3b.cob: its player now is out of the world while the first file is read and saved (setup only; expected values unchanged).
+>
+> Not built or not checked: the contents of a chest boat across a load; minecarts and other vehicles that are not mobs; a `RootVehicle` longer than 1024 bytes (CC-0157); two or more players on a server; the client window after a reload (operator play-test).

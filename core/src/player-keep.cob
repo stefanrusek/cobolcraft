@@ -4,8 +4,9 @@
 *>   PLAYER-KEEP-WRITE USING known row, PB-BUFFER   writes them (warden_spawn_tracker always; the others only when set) after the standard keys
 *>   PLAYER-DEATH-SPOT USING player row   LastDeathLocation: the dimension and block of a player that has died (HEALTH-DIE)
 *>   PLAYER-PREVIOUS-MODE USING player row, old mode   previousPlayerGameType: the mode a game mode change leaves
-*> The tag payloads of respawn, RootVehicle, ender_pearls and the shoulder entities are kept as the file has them (the core has no bed spawn, no mount that outlives
-*> its rider's session, no pearl in flight and no shoulder parrot to hold them): a load keeps them for the next save. A raw payload that does not fit its area is not kept.
+*> The tag payloads of respawn, ender_pearls and the shoulder entities are kept as the file has them (the core has no bed spawn, no pearl in flight and no
+*> shoulder parrot to hold them): a load keeps them for the next save. A raw payload that does not fit its area is not kept. RootVehicle is kept the same way
+*> until its player joins (RIDER-RESTORE loads it) or is saved in play (RIDER-KEEP writes the vehicle the player rides alone, or none): core/src/rider-keep.cob.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PLAYER-KEEP-KEY.
@@ -218,11 +219,7 @@
          CALL "NBT-WRITE-DOUBLE" USING PB-BUFFER WN WS-ELEMENT KK-IMPACT-Y(L-KNOWN)
          CALL "NBT-WRITE-DOUBLE" USING PB-BUFFER WN WS-ELEMENT KK-IMPACT-Z(L-KNOWN)
      END-IF
-     IF KK-ROOT-LEN(L-KNOWN) > 0
-         MOVE "RootVehicle" TO WN MOVE 11 TO WL
-         CALL "NBT-WRITE-HEADER" USING PB-BUFFER WS-T-COMPOUND WN WL
-         CALL "PB-APPEND-BYTES" USING PB-BUFFER KK-ROOT-RAW(L-KNOWN) KK-ROOT-LEN(L-KNOWN)
-     END-IF
+     CALL "RIDER-ROOT-WRITE" USING L-KNOWN PB-BUFFER
      IF KK-RESPAWN-LEN(L-KNOWN) > 0
          MOVE "respawn" TO WN MOVE 7 TO WL
          CALL "NBT-WRITE-HEADER" USING PB-BUFFER WS-T-COMPOUND WN WL

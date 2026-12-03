@@ -111,6 +111,8 @@
      CALL "PB-FREE" USING PB-BUFFER
      CALL "PLAY-ARRIVE" USING L-ID
      CALL "OTHERS-JOIN" USING L-ID
+*>   45-3 section 7 step 8: the vehicle the player left in (RootVehicle) is loaded and ridden again, once the player is in the world.
+     CALL "RIDER-RESTORE" USING WS-ROW
      IF PL-DEATH-CAUSE(WS-ROW) > 0
          CALL "HEALTH-DEATH-SCREEN" USING WS-ROW
      END-IF
