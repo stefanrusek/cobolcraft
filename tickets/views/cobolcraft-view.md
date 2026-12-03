@@ -58,6 +58,7 @@ project: CobolCraft
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -157,7 +158,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -209,6 +209,7 @@ project: CobolCraft
 | [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
