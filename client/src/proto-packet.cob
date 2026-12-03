@@ -158,7 +158,7 @@
          WHEN WS-PHASE = PH-PLAY AND L-ID = 50
              CALL "PLAY-LOGIN-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 39
-*>           Game Event: 3 is a game mode change; 2, 7 and 8 the weather (standin §14.4: 2 stops
+*>           Game Event: 3 is a game mode change; 4 opens the end poem; 2, 7 and 8 the weather (standin §14.4: 2 stops
 *>           the rain, 7 and 8 carry the rain and thunder levels; 1 changes nothing by itself).
              CALL "PB-GET-UBYTE" USING L-PACKET WS-VALUE
              CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT
@@ -170,6 +170,10 @@
                          MOVE SCR-CONNECTING TO WS-VALUE
                          CALL "SCREEN-OPEN" USING CLIENT-STATE WS-VALUE
                      END-IF
+                 WHEN 4
+*>                   WIN_GAME: the end poem screen (39 section 7.5; docs/design/builtin-ui-art.md section 6.3)
+                     MOVE SCR-POEM TO WS-VALUE
+                     CALL "SCREEN-OPEN" USING CLIENT-STATE WS-VALUE
                  WHEN 3
                      MOVE WS-FLOAT TO PL-MODE
                      IF PL-MODE = 1

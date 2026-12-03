@@ -30,6 +30,7 @@
  78 SCR-PACK-PROMPT         VALUE 17.  *> a server's pack offer (US18-6; screens/pack-prompt.cob)
  78 SCR-FLAT-EDIT           VALUE 26.  *> the superflat customization screen (56 6.2, minimal: layers, Presets, Done, Cancel; screens/flat-world.cob)
  78 SCR-FLAT-PRESETS        VALUE 27.  *> its preset screen (56 6.3; screens/flat-world.cob)
+ 78 SCR-POEM                VALUE 28.  *> the end poem (Game Event 4 WIN_GAME; docs/design/builtin-ui-art.md section 6.3; screens/poem.cob)
 
 *> The create-world screen's world type besides the CT-TYPE-* words of CONTENT.cpy: superflat is a standard-content world
 *> of its own type (world-types.md 12); SP-CREATE-TYPE only, never a content-set type.

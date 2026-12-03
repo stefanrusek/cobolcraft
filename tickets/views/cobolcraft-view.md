@@ -139,6 +139,7 @@ project: CobolCraft
 | [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 | [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
+| [CC-0159](../CC-0159-a-player-reading-the-end-poem-is-out-of-the-end.md) | A player reading the end poem is out of the End | bug | stefanrusek |  | --- |
 
 ### ready
 

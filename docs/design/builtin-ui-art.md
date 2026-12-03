@@ -1902,6 +1902,10 @@ layout, the scroll and the way the screen ends are chosen here; they are the scr
 Reason: a scrolling column of centred lines needs no art and no new widget kind, the pitch leaves the 8-pixel font 4 pixels of air,
 and at 20 pixels a second a 320-pixel-high GUI shows the whole text in 26.2 seconds ((320 + 204) / 20).
 
+Line widths with the built-in font (measured with the client's text measure, GUI pixels, lines 1 to 13): 309, 221, 282, 262, 246, 327,
+298, 184, 210, 216, 215, 208, 88. Line 6 is wider than the smallest GUI (`W` = 320): in a GUI narrower than 327 pixels its first and
+last pixels are outside the window (at `W` = 320, `x` = -3). The lines are not wrapped.
+
 ## 7. World type selection
 
 ### 7.1 Model
