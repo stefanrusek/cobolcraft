@@ -1,6 +1,6 @@
 *> The End's travel rules wired to the players (docs/protocol/38-end.md section 9, 39-portals.md section 7; T1757, T1758, T1737 to T1740): entering the End through an
 *> end_portal block (the obsidian platform rebuilt with the items of the blocks it replaces dropped, arrival at (100.5, 49, 0.5) looking west, the portal sound), the
-*> credits and the way out (a player who has not seen the credits gets Game Event 4 once and stays; PERFORM_RESPAWN then sends her to her respawn point or the world spawn;
+*> credits and the way out (a player who has not seen the credits gets Game Event 4 once and stays, no end portal acting on her, until PERFORM_RESPAWN sends her to her respawn point or the world spawn;
 *> afterwards the portal sends her there at once), the eye of ender used on an end_portal_frame (one eye used up, Level Event 1503, and with the ring complete nine
 *> end_portal blocks and the global Level Event 1038) and falling out of the world in the End (4 damage a tick below y -64). The pure rules are in portal-39b.cob and
 *> end-38d.cob. Not done (open items): end gateways are in end-gateway.cob, mobs and items do not use end portals (players only), the
@@ -221,8 +221,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. END-CREDITS-RESPAWN.
-*> USING connection id, done out (BINARY-LONG): Client Command PERFORM_RESPAWN of a living player who has won (wonGame, 7.5): wonGame is cleared and she goes to her
-*> respawn point (END-RETURN); done 1. Anything else is not handled (done 0: a dead player's respawn is HEALTH-RESPAWN's).
+*> USING connection id, done out (BINARY-LONG): Client Command PERFORM_RESPAWN of a player who has won (wonGame, 7.5): wonGame is cleared, and a living player goes
+*> to her respawn point (END-RETURN); done 1. Anything else is not handled (done 0: a dead player's respawn is HEALTH-RESPAWN's, also when she died after WIN_GAME).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -237,8 +237,10 @@
      MOVE 0 TO L-DONE
      MOVE CN-PLAYER(L-ID) TO WS-ROW
      CALL "PORTAL-RESPAWN-ACTION" USING ET-WON(WS-ROW) WS-HEALTH WS-RESULT
-     IF WS-RESULT = 1 AND PL-STATE(WS-ROW) = PS-ALIVE
+     IF WS-RESULT = 1
          MOVE 0 TO ET-WON(WS-ROW)
+     END-IF
+     IF WS-RESULT = 1 AND PL-STATE(WS-ROW) = PS-ALIVE
          CALL "END-RETURN" USING WS-ROW
          MOVE 1 TO L-DONE
      END-IF
@@ -353,7 +355,9 @@
      IF WS-IN-END = 1
          CALL "END-GATEWAY-PLAYER" USING L-ROW
      END-IF
-     IF ET-S-PORTAL < 0 OR PL-MODE(L-ROW) = 3
+*>   39 section 7.5: showEndCredits takes her out of the level until the respawn of PERFORM_RESPAWN, so between WIN_GAME (wonGame) and that Client Command no
+*>   end portal acts on her (CC-0158).
+     IF ET-S-PORTAL < 0 OR PL-MODE(L-ROW) = 3 OR ET-WON(L-ROW) = 1
          GOBACK
      END-IF
 *>   The cells the box touches, tested against the slab of each end_portal block.
