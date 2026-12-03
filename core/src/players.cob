@@ -238,6 +238,8 @@
      CALL "SLEEP-FORGET" USING WS-ROW
      CALL "MENU-RELEASE" USING WS-ROW WS-BACK
      CALL "PLAYER-REMEMBER" USING WS-ROW
+*>   A rider stops riding; the vehicle of a lone rider leaves with it (45-3 section 3.3; CC-0155).
+     CALL "RIDER-LEAVE" USING WS-ROW
      CALL "OTHERS-LEAVE" USING WS-ROW
      IF PL-CONN(WS-ROW) > 0
          MOVE 0 TO CN-PLAYER(PL-CONN(WS-ROW))
@@ -273,7 +275,7 @@
 *> USING player row: its known-player row keeps the player's state (FR-014; data-model §6 "state
 *> stored"): whether it is dead, with the death cause and killer (standin §10.6); the dimension,
 *> position and facing (KN-PLACED, US12-3); name, game mode, health, food, held slot and inventory
-*> (KN-STORED); and it is marked to be written by the next world save (KN-DIRTY).
+*> (KN-STORED); the vehicle of a lone rider as its RootVehicle (RIDER-KEEP); and it is marked to be written by the next world save (KN-DIRTY).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -303,6 +305,7 @@
              MOVE PL-HELD(WS-ROW) TO KN-HELD(WS-I)
              MOVE PL-INVENTORY(WS-ROW) TO KN-INVENTORY(WS-I)
              CALL "KX-STORE" USING WS-ROW WS-I
+             CALL "RIDER-KEEP" USING WS-ROW WS-I
          END-IF
      END-PERFORM
      GOBACK.
