@@ -57,6 +57,10 @@
  01 WS-ATTACK              BINARY-LONG.
  01 WS-BOX-HALF            FLOAT-LONG.
  01 WS-BOX-HEIGHT          FLOAT-LONG.
+ 01 WS-HANG                FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-HANG-W              FLOAT-LONG.
+ 01 WS-HANG-H              FLOAT-LONG.
+ 01 WS-HANG-V              BINARY-LONG.
  01 WS-HT                  FLOAT-LONG.
  01 WS-HAX                 BINARY-LONG.
  01 WS-RT                  FLOAT-LONG.
@@ -217,6 +221,57 @@
                  COMPUTE WS-HI(2) = EN-Y(WS-R) + WS-BOX-HEIGHT
                  COMPUTE WS-LO(3) = EN-Z(WS-R) - WS-BOX-HALF
                  COMPUTE WS-HI(3) = EN-Z(WS-R) + WS-BOX-HALF
+                 IF EN-VANILLA(WS-R) = 1
+                     EVALUATE EN-KEY(WS-R)
+                         WHEN "item_frame"
+                         WHEN "glow_item_frame"
+                         WHEN "painting"
+*>                           A hanging entity (61 section 5; 44 part 9 sections 5.2 to 5.4): the box lies around the entity's position, 0.0625 deep on the axis of its facing
+*>                           (EN-FDIR: 0 down, 1 up, 2 north, 3 south, 4 west, 5 east); a frame is 0.75 by 0.75 in its plane, a painting its variant's width by height.
+                             MOVE 0.375 TO WS-HANG-W WS-HANG-H
+                             IF EN-KEY(WS-R) = "painting"
+                                 MOVE 0.5 TO WS-HANG-W WS-HANG-H
+                                 COMPUTE WS-HANG-V = EN-X1(WS-R) + 1
+                                 IF WS-HANG-V >= 1 AND WS-HANG-V <= RG-PAINT-COUNT AND WS-HANG-V <= 64
+                                     IF RG-PAINT-W(WS-HANG-V) > 0 AND RG-PAINT-H(WS-HANG-V) > 0
+                                         COMPUTE WS-HANG-W = RG-PAINT-W(WS-HANG-V) / 2
+                                         COMPUTE WS-HANG-H = RG-PAINT-H(WS-HANG-V) / 2
+                                     END-IF
+                                 END-IF
+                             END-IF
+                             EVALUATE EN-FDIR(WS-R)
+                                 WHEN 0
+                                 WHEN 1
+                                     MOVE WS-HANG-W TO WS-HANG(1)
+                                     MOVE 0.03125 TO WS-HANG(2)
+                                     MOVE WS-HANG-H TO WS-HANG(3)
+                                 WHEN 4
+                                 WHEN 5
+                                     MOVE 0.03125 TO WS-HANG(1)
+                                     MOVE WS-HANG-H TO WS-HANG(2)
+                                     MOVE WS-HANG-W TO WS-HANG(3)
+                                 WHEN OTHER
+                                     MOVE WS-HANG-W TO WS-HANG(1)
+                                     MOVE WS-HANG-H TO WS-HANG(2)
+                                     MOVE 0.03125 TO WS-HANG(3)
+                             END-EVALUATE
+                             COMPUTE WS-LO(1) = EN-X(WS-R) - WS-HANG(1)
+                             COMPUTE WS-HI(1) = EN-X(WS-R) + WS-HANG(1)
+                             COMPUTE WS-LO(2) = EN-Y(WS-R) - WS-HANG(2)
+                             COMPUTE WS-HI(2) = EN-Y(WS-R) + WS-HANG(2)
+                             COMPUTE WS-LO(3) = EN-Z(WS-R) - WS-HANG(3)
+                             COMPUTE WS-HI(3) = EN-Z(WS-R) + WS-HANG(3)
+                         WHEN "fireball"
+                         WHEN "wind_charge"
+                         WHEN "breeze_wind_charge"
+                         WHEN "shulker_bullet"
+*>                           The pick radius 1.0 (61 section 4.2): the box grown by it on all six sides.
+                             PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3
+                                 COMPUTE WS-LO(WS-A) = WS-LO(WS-A) - 1
+                                 COMPUTE WS-HI(WS-A) = WS-HI(WS-A) + 1
+                             END-PERFORM
+                     END-EVALUATE
+                 END-IF
                  MOVE 0 TO WS-NEAR
                  MOVE WS-BEST TO WS-FAR
                  PERFORM VARYING WS-A FROM 1 BY 1 UNTIL WS-A > 3

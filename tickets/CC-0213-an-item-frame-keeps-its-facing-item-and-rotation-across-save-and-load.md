@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0213
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -49,3 +49,13 @@ after the reload.
 > frame, and the reader ignores `ItemRotation`, `Fixed` and `Invisible`, so a frame that is saved and loaded again
 > comes back empty and facing south. The operator's report that led to the reading: "item frame doesn't render, and I
 > can't pop the eltyra out of it , and the item frame doesn't break when the block its attached to breaks."
+
+- Confirmed by a run of core/tests/acc_cc0213_frame_save.cob before the change: every reloaded frame faced south,
+  was empty, had rotation 0 and neither flag.
+- Paintings, seen in the same run: a saved painting came back as an entity of type painting at its position with no
+  facing, size or variant. The save keys of 45-9 section 8 (`facing`, `block_pos`, `variant`) are written and read
+  with this ticket.
+- The components of the framed item are kept across save and load. Putting an item into a frame and taking it out
+  do not carry components, and entity data entry 9 is sent without them.
+- Not changed: a saved frame with `Facing` 0 or 1 (down, up) is not made on load (core/tests/test_gen_frame.cob
+  expects that; 45-9 section 7.2 allows all six), and a frame compound without `Facing` faces south.
