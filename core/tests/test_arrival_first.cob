@@ -64,6 +64,7 @@
  01 WS-JOB-CX               BINARY-LONG.
  01 WS-JOB-CZ               BINARY-LONG.
  01 WS-FAR                  BINARY-LONG VALUE 9000.
+ 01 WS-FAR-Z                BINARY-LONG VALUE 9000.
  01 WS-FOUND                BINARY-LONG.
  COPY PROTO.
  01 WS-COMMAND              PIC X(120) VALUE "mkdir -p build/core-test-world/dimensions/minecraft/overworld/region".
@@ -227,7 +228,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   while a spawn area is being made nothing is dropped
-     CALL "GEN-QUEUE-WANT" USING WS-DIM3 WS-FAR WS-FAR
+     CALL "GEN-QUEUE-WANT" USING WS-DIM3 WS-FAR WS-FAR-Z
      MOVE 1 TO GQ-SP-STATE
      CALL "GEN-QUEUE-PURGE"
      PERFORM FIND-FAR
@@ -357,7 +358,13 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
-     CALL "TEST-TICKS-ANSWERED" USING WS-TWO
+*>   the second worker ends the request it was given while the arrival was served; only an idle worker above the pool is stopped
+     MOVE 0 TO WS-TICKS
+     PERFORM UNTIL GW-BUSY(2) = 0 OR WS-TICKS > 6000
+         CALL "TEST-TICKS-ANSWERED" USING WS-ONE
+         ADD 1 TO WS-TICKS
+         CALL "C$SLEEP" USING WS-SLEEP
+     END-PERFORM
      CALL "TEST-TICKS-ANSWERED" USING WS-TWO
      MOVE "arrival first: once the arrival chunk and its ring are loaded the pool is its usual size again (the second worker is stopped)" TO TL-CASE
      MOVE 0 TO TL-OBSERVED-N
