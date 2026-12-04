@@ -565,6 +565,8 @@
      MOVE 0 TO RL-EP-COUNT
      IF WS-WORLD = 1
          CALL "PORTAL-MESH" USING CLIENT-STATE WS-EYE-TABLE WS-PV-TABLE
+*>       The rays of a dying ender dragon (34-7 8.6; entities-dragon.cob) go to the mesh of the coloured beams.
+         CALL "ENTITY-DRAGON-RAYS" USING CLIENT-STATE WS-EYE-TABLE
      END-IF
      MOVE MESH-SLOT-PORTAL TO WS-SLOT
      MOVE CC-PIPE-OPAQUE TO WS-PIPE

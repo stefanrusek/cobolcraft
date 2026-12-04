@@ -499,6 +499,10 @@
      IF WS-NEW = 1
          CALL "STDMOB-HP-PAIR" USING L-ROW
      END-IF
+*>   The ender dragon's phase (21 section 6.4: metadata 16).
+     IF WS-NEW = 1
+         CALL "DRAGON-PHASE-PAIR" USING L-PLAYER L-ROW
+     END-IF
      IF WS-NEW = 1 AND (EN-LEASH(L-ROW) > 0 OR EN-LEASH-KNOT(L-ROW) > 0)
          CALL "MOB-LEASH-PAIR" USING L-PLAYER L-ROW
      END-IF

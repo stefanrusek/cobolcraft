@@ -59,6 +59,7 @@ project: CobolCraft
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 | [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
@@ -150,7 +151,6 @@ project: CobolCraft
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 | [CC-0154](../CC-0154-water-is-drawn-without-lines-at-chunk-corners.md) | Water is drawn without lines at chunk corners | bug | stefanrusek |  | --- |
 | [CC-0156](../CC-0156-elytra-flight-rocket-wall-collision-and-landing.md) | Elytra flight: rocket use, wall collision and landing | bug | stefanrusek |  | --- |
-| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0159](../CC-0159-a-vehicle-with-a-long-save-goes-into-its-riders-file.md) | A vehicle with a long save goes into its rider's file | bug | stefanrusek |  | --- |
 | [CC-0161](../CC-0161-a-press-on-a-boat-with-a-throwable-item-in-hand-follows-the-documented-rule.md) | A press of the use button on a boat with a throwable item in hand follows the documented rule | bug | stefanrusek |  | --- |
 | [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
@@ -162,6 +162,10 @@ project: CobolCraft
 | [CC-0176](../CC-0176-locate-structure-in-the-nether-searches-the-nethers-structures.md) | `/locate structure` in the Nether searches the Nether's structures | bug | stefanrusek |  | --- |
 | [CC-0181](../CC-0181-a-living-ender-dragon-is-the-fights-dragon-again-after-the-world-is-opened-again.md) | A living ender dragon is the fight's dragon again after the world is opened again | bug | stefanrusek |  | --- |
 | [CC-0182](../CC-0182-opening-another-world-starts-every-features-running-state-again.md) | Opening another world starts every feature's running state again | bug | stefanrusek |  | --- |
+| [CC-0185](../CC-0185-the-ender-dragon-deals-and-takes-the-damage-of-26-3.md) | The ender dragon deals and takes the damage of 26.3 | bug | stefanrusek |  | --- |
+| [CC-0186](../CC-0186-the-dragons-death-rays-are-blended-additively.md) | The dragon's death rays are blended additively | feature | stefanrusek |  | --- |
+| [CC-0187](../CC-0187-the-dying-dragon-dissolves.md) | The dying dragon dissolves | feature | stefanrusek |  | --- |
+| [CC-0188](../CC-0188-the-client-ticks-a-dragons-death-only-within-the-simulation-distance.md) | The client ticks a dragon's death only within the simulation distance | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -231,6 +235,7 @@ project: CobolCraft
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 | [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
