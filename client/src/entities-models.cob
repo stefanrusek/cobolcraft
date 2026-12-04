@@ -489,6 +489,7 @@
  01 WS-BLOCKING            BINARY-LONG.
  01 WS-ANIM                PIC X.
  01 WS-POSE-KEY            PIC X(20).
+ 01 WS-FCI                 BINARY-LONG.
  01 WS-FK                  PIC X(24).
  01 WS-FM                  BINARY-LONG.
  01 WS-HK                  BINARY-LONG.
@@ -639,6 +640,10 @@
      MOVE 0 TO WS-KN(33)
      IF EN-KEY(WS-ROW) = "ender_dragon"
          MOVE EN-DR-HEAD TO WS-KN(33)
+     END-IF
+*>   An end crystal's show-bottom flag decides whether the mesh holds the base slab (34-7 7.2, CC-0196).
+     IF EN-KEY(WS-ROW) = "end_crystal"
+         MOVE EN-SB(WS-ROW) TO WS-KN(33)
      END-IF
 *>   A minecart's shift (34-9 3.2) is a function of its entity id.
      IF WS-ANIM = "M"
@@ -892,6 +897,10 @@
              MOVE 1 TO WS-I(8)
          END-IF
      END-IF
+*>   An end crystal's input of ENTITY-POSE-MORE: 5 the show-bottom flag (34-7 7.2 step 1).
+     IF EN-KEY(WS-ROW) = "end_crystal"
+         MOVE EN-SB(WS-ROW) TO WS-I(5)
+     END-IF
 *>   An axolotl's animator factors at the partial tick 1 (34-8 4.5): 8 playing dead, 9 in water, 10 on the ground, 11 moving.
      IF EN-KEY(WS-ROW) = "axolotl"
          MOVE EN-AX-BS(WS-ROW) TO WS-I(5)
@@ -1035,6 +1044,9 @@
              CALL "ENTITY-NONLIVING-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "ender_dragon"
              CALL "ENTITY-DRAGON-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
+*>       The end crystal's own pose (34-7 7.3: scale 2, translate (0, -0.5, 0); not the living-entity sequence, CC-0195).
+         WHEN EN-KEY(WS-ROW) = "end_crystal"
+             CALL "ENTITY-CRYSTAL-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "evoker_fangs"
              CALL "ENTITY-FANGS-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "squid" OR "glow_squid"
@@ -1285,7 +1297,12 @@
                          COMPUTE WS-PICK = WS-A + WS-PICK
                          COMPUTE WS-QV(WS-K) = (EA-MT-Y(WS-SLOT) + WS-RO(WS-PICK) * EA-MT-H(WS-SLOT)) / EA-H
                      END-PERFORM
-                     COMPUTE WS-BRIGHT = FUNCTION MAX(WS-FACTOR(WS-F + 1) * WS-LIGHT, 0.1)
+*>                   The end crystal's model is not flipped (34-7 7.3 and 11.6): its up face is the visible top and its down face the bottom, so the two factors change places.
+                     COMPUTE WS-FCI = WS-F + 1
+                     IF EN-KEY(WS-ROW) = "end_crystal" AND WS-F < 2
+                         COMPUTE WS-FCI = 2 - WS-F
+                     END-IF
+                     COMPUTE WS-BRIGHT = FUNCTION MAX(WS-FACTOR(WS-FCI) * WS-LIGHT, 0.1)
                      IF CL-MD-ANIM(EN-MODEL(WS-ROW)) = "Y" OR "E"
                          MOVE 1 TO WS-BRIGHT
                      END-IF

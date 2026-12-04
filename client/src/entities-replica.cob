@@ -276,6 +276,7 @@
                  END-PERFORM
                  MOVE 0 TO EN-AX-BS(WS-ROW) EN-AX-BT(WS-ROW)
                  MOVE 1 TO EN-HP(WS-ROW)
+                 MOVE 1 TO EN-SB(WS-ROW)
                  MOVE 2 TO EN-FDIR(WS-ROW)
                  MOVE WS-DATA TO EN-BSTATE(WS-ROW)
                  MOVE 0 TO EN-FROT(WS-ROW)
@@ -349,6 +350,9 @@
                  END-IF
                  IF PB-ERROR = 0 AND MD-MD-INDEX NOT = PB-MD-END AND WS-ROW > 0
                      CALL "ENTITY-ARMADILLO-SET" USING CLIENT-STATE WS-ROW MD-MD-INDEX MD-MD-SERIALIZER MD-MD-INT
+                 END-IF
+                 IF PB-ERROR = 0 AND MD-MD-INDEX NOT = PB-MD-END AND WS-ROW > 0
+                     CALL "ENTITY-CRYSTAL-SET" USING CLIENT-STATE WS-ROW MD-MD-INDEX MD-MD-SERIALIZER MD-MD-INT
                  END-IF
                  IF PB-ERROR = 0 AND MD-MD-INDEX NOT = PB-MD-END
                      CALL "ENTITY-DRAGON-SET" USING CLIENT-STATE WS-ID MD-MD-INDEX MD-MD-SERIALIZER MD-MD-FLOAT
