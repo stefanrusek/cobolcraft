@@ -3,6 +3,8 @@
 *> C. The swamp hut the real `locate structure minecraft:swamp_hut` names: the player is put there, the hut's chunk is generated, and the witch the hut asks for (36-4 section 5.4:
 *>    persistent) is there, is still there 60 ticks after it was first seen (a mob with health 0 is removed after 20) and has its maximum health 26 (20 section 11; 45-2 section 2.1: a
 *>    compound without a Health key gives the maximum health).
+*> R, M. The same for the persistent drowned of the ocean ruin `locate structure minecraft:ocean_ruin_cold` names (44-2 section 10.9) and for an elder guardian of the monument
+*>    `locate structure minecraft:monument` names (44-2 section 10.8); the health expected is the health a mob of the type is summoned with.
 *> A. The end city the real `locate structure minecraft:end_city` names from (0, 80, 0) of the End: the player is put at its first chunk, the city's chunks are generated, and a shulker
 *>    of a `Sentry` marker (36-8 section 9.4) is there, is still there 60 ticks after it was first seen and has 30 (21 section 6.2).
 *> With CC_STRUCT_MOB_MEASURE=1 in the environment the distance despawn of 18 section 6.11 as 36-8 section 9.4 states it for these shulkers is then measured, not changed (MEASURED
@@ -88,6 +90,15 @@
  01 WS-STEP                BINARY-LONG.
  01 WS-BX                  BINARY-LONG.
  01 WS-BZ                  BINARY-LONG.
+ 01 WS-M-STRUCT            PIC X(60).
+ 01 WS-M-KEY               PIC X(40).
+ 01 WS-M-TYPE              BINARY-LONG.
+ 01 WS-M-PERSIST           BINARY-LONG.
+ 01 WS-MOB                 BINARY-LONG.
+ 01 WS-MOB-ID              BINARY-LONG.
+ 01 WS-MOB-FIRST           BINARY-DOUBLE.
+ 01 WS-REF                 BINARY-LONG.
+ 01 WS-REF-HEALTH          BINARY-LONG.
  01 WS-SHOW-A              PIC -(9)9.
  01 WS-SHOW-B              PIC -(9)9.
  01 WS-SHOW-C              PIC -(9)9.
@@ -225,6 +236,17 @@
          MOVE EN-HEALTH(WS-WITCH) TO TL-OBSERVED-N
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   R. the drowned of an ocean ruin (36-6; 44-2 section 10.9: persistent) and M. an elder guardian of an ocean monument (44-2 section 10.8: no persistence call; no
+*>   elder guardian spawns naturally): each is there once its chunk is generated, is the same entity 60 ticks later and has the health a mob of its type is summoned with.
+     MOVE "minecraft:ocean_ruin_cold" TO WS-M-STRUCT
+     MOVE "drowned" TO WS-M-KEY
+     MOVE 1 TO WS-M-PERSIST
+     PERFORM STRUCT-MOB-CASE
+     MOVE "minecraft:monument" TO WS-M-STRUCT
+     MOVE "elder_guardian" TO WS-M-KEY
+     MOVE 0 TO WS-M-PERSIST
+     PERFORM STRUCT-MOB-CASE
 
 *>   A. a shulker of an end city: the player enters the End at view distance 5 (the feed takes the view distance when a dimension is entered) and stands at the city's first chunk
      MOVE 5 TO WS-VIEW
@@ -518,6 +540,104 @@
          END-IF
      END-IF
      STOP RUN.
+
+*> The mob WS-M-KEY of the nearest structure WS-M-STRUCT of the overworld (WS-M-PERSIST 1: only a persistent one counts, a natural one is not): four cases.
+ STRUCT-MOB-CASE.
+     MOVE SPACES TO WS-KEY
+     STRING "minecraft:" FUNCTION TRIM(WS-M-KEY) DELIMITED BY SIZE INTO WS-KEY
+     CALL "CONTENT-ENTITY-BY-KEY" USING WS-KEY WS-M-TYPE WS-ENTITY-ROW WS-STATUS
+     MOVE SPACES TO WS-LINE
+     STRING "locate structure " FUNCTION TRIM(WS-M-STRUCT) DELIMITED BY SIZE INTO WS-LINE
+     CALL "TEST-RUN" USING WS-CONN WS-LINE WS-TEXT
+     DISPLAY "MEASURED the overworld: " FUNCTION TRIM(WS-TEXT)
+     PERFORM PARSE-ANSWER
+     MOVE SPACES TO TL-CASE
+     STRING "test struct mob alive: locate structure " FUNCTION TRIM(WS-M-STRUCT) " names a place" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE WS-FOUND TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO WS-MOB WS-MOB-ID
+     IF WS-FOUND = 1
+         COMPUTE WS-TX = WS-AX + 8.5
+         MOVE 100 TO WS-TY
+         COMPUTE WS-TZ = WS-AZ + 8.5
+         CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-OVER WS-TX WS-TY WS-TZ
+         MOVE 0 TO WS-TICKS
+         PERFORM UNTIL WS-MOB > 0 OR WS-TICKS > 12000
+             PERFORM TICK-ONCE
+             CALL "C$SLEEP" USING WS-SLEEP
+             ADD 1 TO WS-TICKS
+             PERFORM FIND-MOB
+         END-PERFORM
+     END-IF
+     MOVE SPACES TO TL-CASE
+     STRING "test struct mob alive: the " FUNCTION TRIM(WS-M-KEY) " of " FUNCTION TRIM(WS-M-STRUCT) " is there once its chunk is generated" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-MOB > 0
+         MOVE 1 TO TL-OBSERVED-N
+         MOVE EN-ID(WS-MOB) TO WS-MOB-ID
+         MOVE CW-TICKS TO WS-MOB-FIRST
+         MOVE EN-X(WS-MOB) TO WS-SHOW-A
+         MOVE EN-Y(WS-MOB) TO WS-SHOW-B
+         MOVE EN-Z(WS-MOB) TO WS-SHOW-C
+         MOVE EN-HEALTH(WS-MOB) TO WS-SHOW-D
+         MOVE WS-TICKS TO WS-SHOW-E
+         DISPLAY "MEASURED the " FUNCTION TRIM(WS-M-KEY) " first seen at " FUNCTION TRIM(WS-SHOW-A) " " FUNCTION TRIM(WS-SHOW-B) " " FUNCTION TRIM(WS-SHOW-C)
+             " with health " FUNCTION TRIM(WS-SHOW-D) " after " FUNCTION TRIM(WS-SHOW-E) " waiting ticks"
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     IF WS-MOB > 0
+         COMPUTE WS-UNTIL = WS-MOB-FIRST + 60
+         PERFORM UNTIL CW-TICKS >= WS-UNTIL
+             PERFORM TICK-ONCE
+         END-PERFORM
+         PERFORM FIND-MOB
+     END-IF
+     MOVE SPACES TO TL-CASE
+     STRING "test struct mob alive: 60 ticks after it was first seen the " FUNCTION TRIM(WS-M-KEY) " of " FUNCTION TRIM(WS-M-STRUCT) " is still there (the same entity)"
+         DELIMITED BY SIZE INTO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-MOB > 0 AND WS-MOB-ID > 0
+         IF EN-ID(WS-MOB) = WS-MOB-ID
+             MOVE 1 TO TL-OBSERVED-N
+         END-IF
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   the health a mob of the type has when it is summoned without NBT: its maximum health
+     MOVE CW-NEXT-ENTITY-ID TO WS-REF
+     MOVE SPACES TO WS-LINE
+     STRING "summon minecraft:" FUNCTION TRIM(WS-M-KEY) " ~ ~40 ~" DELIMITED BY SIZE INTO WS-LINE
+     CALL "TEST-RUN" USING WS-CONN WS-LINE WS-TEXT
+     MOVE -2 TO WS-REF-HEALTH
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
+         IF EN-USED(WS-I) = 1 AND EN-ID(WS-I) = WS-REF AND EN-TYPE(WS-I) = WS-M-TYPE
+             MOVE EN-HEALTH(WS-I) TO WS-REF-HEALTH
+             CALL "ENTITY-REMOVE" USING WS-I
+         END-IF
+     END-PERFORM
+     MOVE WS-REF-HEALTH TO WS-SHOW-A
+     DISPLAY "MEASURED a summoned " FUNCTION TRIM(WS-M-KEY) " has health " FUNCTION TRIM(WS-SHOW-A)
+     MOVE SPACES TO TL-CASE
+     STRING "test struct mob alive: the " FUNCTION TRIM(WS-M-KEY) " of " FUNCTION TRIM(WS-M-STRUCT) " has the health a summoned one has (its maximum health, 45-2 2.1)"
+         DELIMITED BY SIZE INTO TL-CASE
+     MOVE WS-REF-HEALTH TO TL-EXPECTED-N
+     MOVE -1 TO TL-OBSERVED-N
+     IF WS-MOB > 0
+         MOVE EN-HEALTH(WS-MOB) TO TL-OBSERVED-N
+     END-IF
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+
+*> WS-MOB: the row of a mob of type WS-M-TYPE of the overworld with the id WS-MOB-ID when that is set (persistent when WS-M-PERSIST is 1), 0 when there is none.
+ FIND-MOB.
+     MOVE 0 TO WS-MOB
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
+         IF EN-USED(WS-I) = 1 AND EN-PLAYER(WS-I) = 0 AND EN-TYPE(WS-I) = WS-M-TYPE AND EN-DIM(WS-I) = WS-OVER
+             AND (WS-M-PERSIST = 0 OR EN-PERSISTENT(WS-I) = 1) AND (WS-MOB-ID = 0 OR EN-ID(WS-I) = WS-MOB-ID)
+             MOVE WS-I TO WS-MOB
+         END-IF
+     END-PERFORM.
 
 *> One tick; what the connection was sent is dropped.
  TICK-ONCE.

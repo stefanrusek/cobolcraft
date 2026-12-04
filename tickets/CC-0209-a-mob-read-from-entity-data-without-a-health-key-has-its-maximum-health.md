@@ -101,6 +101,10 @@ guardians of an ocean monument, the drowned of an ocean ruin) are alive in the w
   - The city at [1312, ~, 672] walked to at view distance 8, from 9 chunks west of its first chunk, a chunk at a
     time: its 3 shulkers were made while the player stood 9 chunks west, 140 to 145 blocks from them, and were
     removed one tick later; the city had 0 when the player stood at its first chunk.
+- Run on 2026-12-04 at the fix (core/tests/test_struct_mob_alive.cob, seed 424242, real generation): the persistent
+  drowned of the ocean ruin at [4192, ~, 3968] was first seen with health 20 and an elder guardian of the monument at
+  [3712, ~, 4912] with health 80, each the same entity 60 ticks later with the health a summoned mob of its type
+  has. Not run: the mobs of a woodland mansion.
 - The second finding of CC-0207, the distance despawn of a shulker made by a `Sentry` marker
   (docs/protocol/36-structures-8-nether-and-end.md section 9.4; `MS6-DESPAWN-TICK`), is not part of this ticket and
   is not changed by it.
