@@ -65,3 +65,18 @@ the view to fill faster, and first for a measurement of what bounds the rate in 
   the last chunk arrived 614 to 660 s after the join; with 8 it arrived 125 to 133 s after the join. The release build
   and the child-process host were not measured.
 - Which of the three steps bounds the rate is not known.
+- Measured for the teleport story on 2026-12-04 (CC-0205, "Measured": release build, default host, render distance 12,
+  one run of each case, load average 9 to 28):
+  - Before CC-0205, a teleport into never generated Overworld chunks drew the arrival chunk 2.272 s after the command
+    and had the 3 x 3 meshed by 4.345 s; the same teleport on a second visit 2.096 s and 4.250 s. After CC-0205:
+    1.643 s and 2.490 s; second visit 1.754 s and 1.886 s.
+  - The generation of one Overworld chunk by a worker took 1.3 to 1.6 s (from the worker being given the chunk to the
+    chunk loaded in the server), before and after CC-0205. After CC-0205 it is the larger part of the wait for the
+    arrival chunk: given to a worker at 0.012 s, loaded at 1.564 s, drawn at 1.643 s. World generation was not changed.
+  - Only chunks that were changed are written to the save; an unchanged chunk is generated again on the next visit.
+    Of the 9 chunks of the arrival's 3 x 3, 2 were in the save on the second visit. A chunk read from the save was
+    loaded 0.028 s after the command and meshed at 0.559 s (CC-0205); before, a worker generated it first (2.577 s).
+  - The feed (`CF-SENDS`, `CF-BUDGET-US`, `CF-LOOKS`) and the client's meshing did not hold the arrival chunk back:
+    the Overworld arrival chunk was sent 0.014 s after it was loaded and held by the client 0.025 s later; a held
+    chunk was first meshed 3 to 43 ms after that, and a frame followed within 35 ms. The general budgets were not changed.
+  - The rate at which the whole view fills (the first story) was not measured.

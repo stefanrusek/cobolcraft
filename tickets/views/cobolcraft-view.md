@@ -154,6 +154,7 @@ project: CobolCraft
 | [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
 | [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
 | [CC-0174](../CC-0174-a-chorus-plant-breaks-when-its-support-is-broken.md) | A chorus plant breaks when its support is broken | bug | stefanrusek |  | --- |
+| [CC-0206](../CC-0206-the-view-left-by-a-teleport-is-written-after-the-arrival-is-served.md) | The view left by a teleport is written after the arrival is served | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -171,6 +172,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
 
 ### unverified
 
