@@ -196,6 +196,33 @@
      MOVE "T" TO TL-MODE
      MOVE "0000011" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   isSolid (24 part 1 section 5.2; CC-0091: the fluid mesher leaves a solid neighbour out of its corner heights): a wall is forced on, an azalea forced off, the
+*>   moving piston has a dynamic shape, air has no collision shape, stone, ice, glass are full cubes, a bottom slab has a mean edge of 0.83, a carpet of 0.69 and is
+*>   lower than a block, water has no collision shape, a fence post has a mean edge of 0.67 and is 1.5 high.
+     MOVE SPACES TO TL-OBSERVED
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 11
+         EVALUATE WS-I
+             WHEN 1 MOVE "mossy_cobblestone_wall" TO WS-KEY
+             WHEN 2 MOVE "azalea" TO WS-KEY
+             WHEN 3 MOVE "moving_piston" TO WS-KEY
+             WHEN 4 MOVE "air" TO WS-KEY
+             WHEN 5 MOVE "stone" TO WS-KEY
+             WHEN 6 MOVE "ice" TO WS-KEY
+             WHEN 7 MOVE "oak_slab" TO WS-KEY
+             WHEN 8 MOVE "white_carpet" TO WS-KEY
+             WHEN 9 MOVE "water" TO WS-KEY
+             WHEN 10 MOVE "glass" TO WS-KEY
+             WHEN OTHER MOVE "oak_fence" TO WS-KEY
+         END-EVALUATE
+         CALL "CONTENT-BLOCK-BY-KEY" USING WS-KEY WS-ID WS-ROW WS-STATUS
+         CALL "CONTENT-STATE-DEFAULT" USING WS-ID WS-STATE WS-STATUS
+         STRING FUNCTION TRIM(TL-OBSERVED) ST-SOLID(WS-STATE + 1) DELIMITED BY SIZE INTO TL-OBSERVED
+     END-PERFORM
+     MOVE "state tables solid: a wall, stone, ice, a slab, glass and a fence; not an azalea, the moving piston, air, a carpet or water"
+         TO TL-CASE
+     MOVE "T" TO TL-MODE
+     MOVE "10001110011" TO TL-EXPECTED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO CT-OPEN
      STOP RUN.
  END PROGRAM TEST-STATE-TABLES.

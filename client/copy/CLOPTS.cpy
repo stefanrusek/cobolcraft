@@ -2,6 +2,8 @@
 *> every line after the pack lists in the order the file is written. Row: name, kind (B boolean, I integer, F float, J quoted name, S raw text,
 *> K key name), minimum and maximum (I and F), default text (the stored form), the allowed quoted names of J separated by |.
  78 OT-COUNT               VALUE 161.
+*> The row the options screen shows first, before the others in the table's order: lightingMode, the last row (screens/options.cob).
+ 78 OT-SCREEN-FIRST        VALUE 161.
  01 OT-DATA.
     05 FILLER PIC X(40) VALUE "graphicsPreset".
     05 FILLER PIC X(1) VALUE "J".

@@ -73,10 +73,13 @@
              DIVIDE WS-I BY 16 GIVING WS-HIGH(WS-I + 1) REMAINDER WS-LOW(WS-I + 1)
          END-PERFORM
      END-IF
-     IF WS-ODD(L-INDEX + 1) = 0
-         MOVE WS-LOW(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
+     MOVE L-INDEX TO WS-I
+     ADD 1 TO WS-I
+     MOVE WS-BYTE(WS-I) TO WS-Q
+     IF WS-ODD(WS-I) = 0
+         MOVE WS-LOW(L-B(WS-Q) + 1) TO L-LEVEL
      ELSE
-         MOVE WS-HIGH(L-B(WS-BYTE(L-INDEX + 1)) + 1) TO L-LEVEL
+         MOVE WS-HIGH(L-B(WS-Q) + 1) TO L-LEVEL
      END-IF
      GOBACK.
  END PROGRAM L32-NIBBLE-GET.
@@ -131,13 +134,17 @@
              COMPUTE WS-SHIFT(WS-I + 1) = WS-I * 16
          END-PERFORM
      END-IF
-     MOVE WS-BYTE(L-INDEX + 1) TO WS-Q
-     IF WS-ODD(L-INDEX + 1) = 0
+     MOVE L-INDEX TO WS-I
+     ADD 1 TO WS-I
+     MOVE WS-BYTE(WS-I) TO WS-Q
+     IF WS-ODD(WS-I) = 0
          MOVE WS-KEEP-HIGH(L-B(WS-Q) + 1) TO WS-V
          ADD L-LEVEL TO WS-V
      ELSE
          MOVE WS-KEEP-LOW(L-B(WS-Q) + 1) TO WS-V
-         ADD WS-SHIFT(L-LEVEL + 1) TO WS-V
+         MOVE L-LEVEL TO WS-R
+         MOVE WS-SHIFT(WS-R + 1) TO WS-R
+         ADD WS-R TO WS-V
      END-IF
      MOVE WS-CHAR(WS-V + 1) TO L-C(WS-Q)
      GOBACK.
@@ -626,8 +633,94 @@
      PERFORM VARYING WS-F FROM 1 BY 1 UNTIL WS-F > 6
          MOVE 15 TO EN-FACE(2, WS-F)
      END-PERFORM
+     CALL "L32-INIT-TABLES"
      GOBACK.
  END PROGRAM L32-INIT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. L32-INIT-TABLES.
+*> Fills the tables of the propagation loops (core/copy/L32.cpy EN-NB, EN-NV, EN-DR, EN-COLBASE, EN-T4096): the nibble index is (y << 8) | (z << 4) | x (1), the
+*> directions are DOWN, UP, NORTH, SOUTH, WEST, EAST (1).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY L32.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-D                   BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-R                   BINARY-LONG.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LY                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-BIT                 BINARY-LONG.
+ 01 WS-ONE.
+    05 WS-ONE-B            BINARY-CHAR UNSIGNED.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 4095
+         DIVIDE WS-I BY 2 GIVING WS-Q REMAINDER WS-R
+         COMPUTE EN-NB-BYTE(WS-I + 1) = WS-Q + 1
+         MOVE WS-R TO EN-NB-ODD(WS-I + 1)
+         DIVIDE WS-I BY 256 GIVING WS-LY REMAINDER WS-R
+         DIVIDE WS-R BY 16 GIVING WS-LZ REMAINDER WS-LX
+         PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
+             MOVE 1 TO EN-NB-IN(WS-I + 1, WS-D)
+         END-PERFORM
+         IF WS-LY = 0
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 1)
+         END-IF
+         IF WS-LY = 15
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 2)
+         END-IF
+         IF WS-LZ = 0
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 3)
+         END-IF
+         IF WS-LZ = 15
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 4)
+         END-IF
+         IF WS-LX = 0
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 5)
+         END-IF
+         IF WS-LX = 15
+             MOVE 0 TO EN-NB-IN(WS-I + 1, 6)
+         END-IF
+         MOVE 1 TO EN-NB-INNER(WS-I + 1)
+         PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
+             IF EN-NB-IN(WS-I + 1, WS-D) = 0
+                 MOVE 0 TO EN-NB-INNER(WS-I + 1)
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 0 BY 1 UNTIL WS-I > 255
+         DIVIDE WS-I BY 16 GIVING WS-Q REMAINDER WS-R
+         MOVE WS-R TO EN-NV-LOW(WS-I + 1) EN-NV-KEEPL(WS-I + 1)
+         MOVE WS-Q TO EN-NV-HIGH(WS-I + 1)
+         COMPUTE EN-NV-KEEPH(WS-I + 1) = WS-Q * 16
+         MOVE WS-I TO WS-ONE-B
+         MOVE WS-ONE TO EN-NV-CHAR(WS-I + 1)
+     END-PERFORM
+     MOVE 16 TO WS-BIT
+     PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
+         MOVE 0 TO EN-DR-DX(WS-D) EN-DR-DY(WS-D) EN-DR-DZ(WS-D)
+         MOVE WS-BIT TO WS-R
+         IF FUNCTION MOD(WS-D, 2) = 1
+             COMPUTE EN-DR-OPPBIT(WS-D) = WS-R * 2
+         ELSE
+             COMPUTE EN-DR-OPPBIT(WS-D) = WS-R / 2
+         END-IF
+         COMPUTE WS-BIT = WS-BIT * 2
+     END-PERFORM
+     MOVE -1 TO EN-DR-DY(1) EN-DR-DZ(3) EN-DR-DX(5)
+     MOVE 1 TO EN-DR-DY(2) EN-DR-DZ(4) EN-DR-DX(6)
+     PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > 6
+         COMPUTE EN-DR-STEP(WS-D) = EN-DR-DY(WS-D) * 256 + EN-DR-DZ(WS-D) * 16 + EN-DR-DX(WS-D)
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4096
+         COMPUTE EN-COLBASE(WS-I) = (WS-I - 1) * 26
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 24
+         COMPUTE EN-T4096(WS-I) = (WS-I - 1) * 4096 + 1
+     END-PERFORM
+     GOBACK.
+ END PROGRAM L32-INIT-TABLES.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. L32-SET-DIMENSION.
@@ -1050,11 +1143,14 @@
          SUBTRACT EN-LOWY FROM WS-K
          ADD 1 TO WS-K
          IF WS-K >= 1 AND WS-K <= EN-NLY
-             MOVE EN-M-BASE TO L-SID
-             ADD EN-SYTAB(WS-K) TO L-SID
-             MOVE EN-T256(WS-LY + 1) TO L-INDEX
-             ADD EN-T16(WS-LZ + 1) TO L-INDEX
-             ADD WS-LX TO L-INDEX
+             MOVE EN-SYTAB(WS-K) TO WS-K
+             ADD EN-M-BASE TO WS-K
+             MOVE WS-K TO L-SID
+             MOVE EN-T256(WS-LY + 1) TO WS-K
+             MOVE EN-T16(WS-LZ + 1) TO WS-LZ
+             ADD WS-LZ TO WS-K
+             ADD WS-LX TO WS-K
+             MOVE WS-K TO L-INDEX
          END-IF
      END-IF
      GOBACK.
@@ -1139,7 +1235,11 @@
  01 WS-SID                 BINARY-LONG.
  01 WS-INDEX               BINARY-LONG.
  01 WS-REL                 BINARY-LONG.
- 01 WS-S                   BINARY-LONG.
+*> WS-S-LOW takes a cell's 16-bit state without a conversion (the low half of the binary integer WS-S).
+ 01 WS-S-PARTS.
+    05 WS-S-LOW            BINARY-SHORT UNSIGNED VALUE 0.
+    05 FILLER              BINARY-SHORT UNSIGNED VALUE 0.
+ 01 WS-S REDEFINES WS-S-PARTS BINARY-LONG.
  COPY CELLS.
 *> Constants as items: a MOVE of a literal to a binary item goes through the run time's general move, a MOVE of an item is a copy.
  01 WS-C0                  BINARY-LONG VALUE 0.
@@ -1160,7 +1260,9 @@
              SUBTRACT EN-M-BASE FROM WS-REL
              IF WS-SID > 0 AND WS-REL >= 1 AND WS-REL <= EN-NS
                  SET ADDRESS OF CE-CHUNK TO EN-CADDR(WS-COL)
-                 MOVE CE-STATE((WS-REL - 1) * 4096 + WS-INDEX + 1) TO WS-S
+                 MOVE EN-T4096(WS-REL) TO WS-REL
+                 ADD WS-INDEX TO WS-REL
+                 MOVE CE-STATE(WS-REL) TO WS-S-LOW
                  IF EN-ISAIR(WS-S + 1) = 0
                      MOVE WS-S TO L-STATE
                      ADD EN-STBASE TO L-STATE

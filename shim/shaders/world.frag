@@ -1,4 +1,8 @@
 #version 450
+// CC-0071: this is the fragment shader of the main pass (the beta and vanilla modes) and of the final pass's glint draws; it is kept as
+// it was before the vibrant mode, so that those modes' pictures stay the same bit for bit (the same statements inside a shader that
+// also holds the vibrant shading are compiled to code that rounds a few pixels differently by 1 of 255). The HDR pass (the vibrant
+// mode) has world_hdr.frag. The vertex shader's outputs 5 to 7 are not read here.
 // World fragment shader (shim-abi §9): the atlas sampled with the nearest-with-edge-blend of 12 §2.4
 // (sampleNearest) through the bound sampler: crisp texels when a texel covers several screen pixels,
 // the box-filtered mip sample when it is smaller than a pixel;
@@ -6,6 +10,12 @@
 // value(d, s, e) = 0 up to s, 1 from e, (d - s) / (e - s) between; colour = lerp(colour, fog rgb, value x fog strength).
 layout(push_constant) uniform Push { mat4 matrix; float daylight; float fog_r; float fog_g; float fog_b; float fog_a; float fog_start; float fog_end; float p00; float p11; float up_x; float up_y; float up_z; float rd_start; float rd_end; } push;
 layout(set = 0, binding = 0) uniform sampler2D atlas;
+// CC-0070: the parameter block and the shadow target of the frame (set 1). The second float of the parameter block chooses a diagnostic
+// view: 0 none (the colour above); 1 the face normal in view space (x right, y down, z into the picture; the unit normal towards the viewer,
+// from the screen-space derivatives of the view position) as rgb = normal / 2 + 0.5; 2 the depth of the shadow target at the vertex's
+// texture coordinate as a grey. Both diagnostic views write alpha 1 and no fog.
+layout(set = 1, binding = 1) uniform Params { vec4 p[16]; } params;
+layout(set = 1, binding = 2) uniform sampler2D shadow_map;
 layout(location = 0) in vec2 in_uv;
 layout(location = 1) in vec3 in_light;
 layout(location = 2) in float in_alpha;
@@ -40,4 +50,9 @@ void main() {
     vec3 colour = texel.rgb * in_tint * in_light;
     colour = mix(colour, vec3(push.fog_r, push.fog_g, push.fog_b), max(v1, v2) * push.fog_a);
     out_colour = vec4(colour, texel.a * in_alpha);
+    if (params.p[0].y > 1.5) {
+        out_colour = vec4(vec3(texture(shadow_map, in_uv).r), 1.0);
+    } else if (params.p[0].y > 0.5) {
+        out_colour = vec4(-normalize(cross(dFdx(in_view), dFdy(in_view))) * 0.5 + 0.5, 1.0);
+    }
 }

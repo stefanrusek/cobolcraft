@@ -32,9 +32,13 @@ project: CobolCraft
 | [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
+| [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
+| [CC-0071](../CC-0071-vibrant-lighting-mode.md) | Vibrant lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0079](../CC-0079-the-client-decodes-and-plays-sound-and-music.md) | The client decodes and plays the game's sounds and music | feature | stefanrusek | blocked: [CC-0078] | --- |
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
+| [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -73,8 +77,6 @@ project: CobolCraft
 | [CC-0054](../CC-0054-steady-client-frame-rate.md) | The client holds a steady frame rate at the agreed target in a standard world | bug | stefanrusek |  |  |
 | [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
-| [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
-| [CC-0071](../CC-0071-vibrant-lighting-mode.md) | Vibrant lighting mode | feature | stefanrusek |  | --- |
 | [CC-0072](../CC-0072-readme-screenshots-and-own-title-panorama.md) | README screenshots and an own title-screen panorama | feature | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
 | [CC-0075](../CC-0075-mobs-stay-inside-a-fence-pen.md) | Mobs stay inside a pen of fences | bug | stefanrusek |  | --- |
@@ -86,17 +88,11 @@ project: CobolCraft
 | [CC-0086](../CC-0086-world-generation-is-its-own-package.md) | World generation is its own package | feature | stefanrusek |  | --- |
 | [CC-0087](../CC-0087-convergence-tests-pin-their-seed-and-do-not-sleep.md) | Convergence tests pin their world seed and do not wait in sleeps | feature | stefanrusek |  | --- |
 | [CC-0088](../CC-0088-the-remaining-test-subcommands.md) | The remaining /test subcommands | feature | stefanrusek |  | --- |
-
-### ready
-
-| ID | Title | Type | Owner | Blocked | PR |
-|---|---|---|---|---|---|
-| [CC-0081](../CC-0081-the-gate-runs-tests-in-tiers.md) | The gate runs tests in four tiers and only the cheap tiers count for coverage | feature | stefanrusek |  | --- |
-| [CC-0082](../CC-0082-redundant-expensive-tests-are-purged.md) | Redundant expensive tests are purged by fixed rules and unit tests carry the coverage | feature | stefanrusek |  | --- |
-| [CC-0083](../CC-0083-an-intermediate-gate-runs-only-reachable-tests.md) | An intermediate gate runs only the tests a change can reach | feature | stefanrusek |  | --- |
-| [CC-0084](../CC-0084-in-game-tests-run-from-test-blocks-on-one-server.md) | In-game tests run from test blocks on one server and one superflat world | feature | stefanrusek |  | --- |
 | [CC-0090](../CC-0090-water-beside-ice-is-a-source-block.md) | Generated water beside ice sheets is a source block | bug | stefanrusek |  | --- |
-| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
+| [CC-0094](../CC-0094-vibrant-water-beside-ice-reflects-like-the-water-around-it.md) | Vibrant water beside ice, glass, leaves and open edges reflects like the water around it | bug | stefanrusek |  | --- |
+| [CC-0095](../CC-0095-render-distance-fog-measures-height-along-world-up.md) | The render-distance fog measures height along the world's up direction | bug | stefanrusek |  | --- |
+| [CC-0096](../CC-0096-vibrant-no-lit-line-where-shadow-edge-meets-wall-front-edge.md) | Vibrant shows no lit line on a wall where a shadow edge meets the wall's front edge | bug | stefanrusek |  | --- |
+| [CC-0097](../CC-0097-vibrant-water-mirrors-every-level-surface-from-the-first-frame.md) | Vibrant water shows the mirrored world on every level water surface in view, from the first frame | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -140,8 +136,12 @@ project: CobolCraft
 | [CC-0066](../CC-0066-lighting-mode-setting-and-shared-light-pipeline.md) | Lighting mode setting and shared light pipeline | feature | stefanrusek |  | --- |
 | [CC-0068](../CC-0068-light-engine-of-doc-32-serves-the-world.md) | The light engine of doc 32 serves the world | feature | stefanrusek |  | --- |
 | [CC-0069](../CC-0069-beta-lighting-mode.md) | Beta lighting mode | feature | stefanrusek |  | --- |
+| [CC-0070](../CC-0070-renderer-with-several-passes.md) | Renderer with several passes | feature | stefanrusek |  | --- |
+| [CC-0071](../CC-0071-vibrant-lighting-mode.md) | Vibrant lighting mode | feature | stefanrusek |  | --- |
 | [CC-0074](../CC-0074-integer-expressions-in-the-arithmetic-overlay.md) | Integer expressions in the arithmetic overlay | feature | stefanrusek |  | --- |
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
+| [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
+| [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

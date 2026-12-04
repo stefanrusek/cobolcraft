@@ -494,6 +494,7 @@
              IF WS-APPLY = 1
                  MOVE 1 TO LY-QP(WS-K, WS-SID)
                  MOVE 1 TO LY-INCONS(WS-K)
+                 CALL "L32-TOUCH" USING WS-K WS-SID
                  IF L-DIRTY = 1
                      CALL "L32-MARK-DIRTY" USING L-CX WS-SY L-CZ
                  END-IF

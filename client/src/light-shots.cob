@@ -15,6 +15,8 @@
 *>     screen part are not in the picture.
 *>     With --light-shots-entities (CL-CMP-ENTITIES 1; CC-0067) the entity mesh and the ground item mesh stay in the picture: such a
 *>     picture shows how they are lit, and two runs of it are equal only as far as the entities stand still.
+*>     With --light-shots-particles (CL-CMP-PARTICLES 1; CC-0089) the particle mesh stays in the picture; particles move and are made
+*>     at random, so two runs of such a picture differ in them.
 *> A screenshot the shim could not write is one ERROR line; the next mode follows.
 
  IDENTIFICATION DIVISION.
@@ -29,6 +31,7 @@
  01 WS-S                   BINARY-LONG.
  01 WS-SECTIONS            BINARY-LONG.
  01 WS-DIRTY               BINARY-LONG.
+ 01 WS-PARTICLES           PIC Z(4)9.
  01 WS-DIR                 PIC X(257).
  01 WS-PATH                PIC X(300).
  01 WS-MODE-NAMES.
@@ -68,6 +71,9 @@
          MOVE 0 TO CL-CMP-PENDING
          IF WS-RC = 0
              DISPLAY "light-shots: saved " FUNCTION TRIM(WS-PATH)
+*>           The particles of the frame before (six vertices each); they are in the picture only with --light-shots-particles.
+             COMPUTE WS-PARTICLES = RL-PT-COUNT / 6
+             DISPLAY "light-shots: particles alive " WS-PARTICLES
          ELSE
              DISPLAY "ERROR light-shots: could not write " FUNCTION TRIM(WS-PATH)
          END-IF
@@ -112,8 +118,9 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
-*> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies, the clouds
-*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh.
+*> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies (with the vibrant mode's glow), the clouds
+*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh, with CL-CMP-PARTICLES 1
+*> also the particle mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLCONST.
@@ -130,12 +137,30 @@
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-DRAW-COUNT
          MOVE RL-D-SLOT(WS-I) TO WS-SLOT
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
-                 OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS)
+                 OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS) OR WS-SLOT = MESH-SLOT-GLOW
                  OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
+                 OR (CL-CMP-PARTICLES = 1 AND WS-SLOT = MESH-SLOT-PARTICLES)
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)
          END-IF
      END-PERFORM
      MOVE WS-KEPT TO RL-DRAW-COUNT
+*>   The shadow pass of the vibrant mode (CC-0071) likewise: without CL-CMP-ENTITIES the figures cast no shadow in the pictures.
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-COUNT
+         IF CL-CMP-ENTITIES = 1 OR RL-SH-SLOT(WS-I) NOT = MESH-SLOT-ENTITIES
+             ADD 1 TO WS-KEPT
+             MOVE RL-SH-DRAW(WS-I) TO RL-SH-DRAW(WS-KEPT)
+         END-IF
+     END-PERFORM
+     MOVE WS-KEPT TO RL-SH-COUNT
+     MOVE 0 TO WS-KEPT
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > RL-SH-FAR-COUNT
+         IF CL-CMP-ENTITIES = 1 OR RL-SH-FAR-SLOT(WS-I) NOT = MESH-SLOT-ENTITIES
+             ADD 1 TO WS-KEPT
+             MOVE RL-SH-FAR-DRAW(WS-I) TO RL-SH-FAR-DRAW(WS-KEPT)
+         END-IF
+     END-PERFORM
+     MOVE WS-KEPT TO RL-SH-FAR-COUNT
      GOBACK.
  END PROGRAM LIGHT-SHOTS-STILL.

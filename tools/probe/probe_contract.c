@@ -80,6 +80,12 @@ int main(void) {
     tl_int("contract ccshim CC_PIPE_CRUMBLING", 3, CC_PIPE_CRUMBLING);
     tl_int("contract ccshim CC_PIPE_TRANSLUCENT_CULL", 5, CC_PIPE_TRANSLUCENT_CULL);
     tl_int("contract ccshim CC_PIPE_OPAQUE_CULL", 6, CC_PIPE_OPAQUE_CULL);
+    tl_int("contract ccshim CC_PIPE_DEPTH", 7, CC_PIPE_DEPTH);
+    tl_int("contract ccshim passes", 13, CC_PASS_SHADOW * 100 + CC_PASS_MAIN * 10 + CC_PASS_FINAL);
+    tl_int("contract ccshim CC_PASS_HDR", 2, CC_PASS_HDR);
+    tl_int("contract ccshim fullscreen sources", 12, CC_SOURCE_COLOUR * 100 + CC_SOURCE_DEPTH * 10 + CC_SOURCE_SHADOW);
+    tl_int("contract ccshim diagnostic views", 12, CC_VIEW_NONE * 100 + CC_VIEW_NORMAL * 10 + CC_VIEW_SHADOW);
+    tl_int("contract ccshim CC_VK_SHADOW_SIZE", 2048, CC_VK_SHADOW_SIZE);
     tl_int("contract ccshim CC_TEX_BLOCKS", 0, CC_TEX_BLOCKS);
     tl_int("contract ccshim CC_TEX_ENTITIES", 1, CC_TEX_ENTITIES);
     tl_int("contract ccshim CC_TEX_UI", 2, CC_TEX_UI);

@@ -1,7 +1,7 @@
 *> Implementation test (lane genlimits; docs/protocol/32-light-engine.md section 5.2, 29b-2 sections 6.2 and 7.1, 18 section 6.5, 20 sections 3.3, 4.1 and 10): the readers of the
-*> stored sky light other than the monster spawn rule (lane bugvillage) see the sky light the sky engine has: the stored light (light.cob stand-in) is 15 above a column's topmost block and
-*> 0 at and below it with no sideways spreading, so under the eaves of a house (a 5 x 5 roof 3 above the floor: the cell below its centre is 3 steps from open sky, light 12) it read 0.
-*> LIGHT-SKY-SPREAD (core/src/light-spread.cob) gives the spread value. Per reader, under the 5 x 5 roof (light 12) and under a 25 x 25 roof (13 steps from open sky: dark, the stored 0):
+*> stored sky light other than the monster spawn rule (lane bugvillage) see the sky light the sky engine has (core/src/light-32*.cob stores it with its sideways spread):
+*> under the eaves of a house (a 5 x 5 roof 3 above the floor) the cell below the roof's centre is 3 steps from open sky, light 12.
+*> Per reader, under the 5 x 5 roof (light 12) and under a 25 x 25 roof (13 steps from open sky: dark, the stored 0):
 *>   - GB-CROP-RT (crop growth needs raw brightness 9): wheat on farmland grows (500 ticks) under the small roof, never under the large one;
 *>   - GB-SAPLING-RT (the cell above the sapling needs 9): the sapling advances to stage 1 (200 ticks) under the small roof, never under the large one;
 *>   - STDMOB-SPOT-OK mode 1 (an animal needs brightness above 8 over grass): passes under the small roof, fails under the large one;

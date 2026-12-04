@@ -10,7 +10,7 @@
 *> Each section mesh is drawn with projection x view x
 *> its offset from the eye (camera-relative, so float positions stay small): every opaque mesh,
 *> then the entity figures (texture 1, built eye-relative by ENTITIES-MESH), then the translucent
-*> meshes back to front by section centre, then the ground items (item-icon billboards built
+*> meshes back to front by section centre (and the quads inside each back to front by their centres: CC-0091, translucent-sort.cob), then the ground items (item-icon billboards built
 *> eye-relative by GROUND-ITEMS-MESH, translucent on texture 0), then the weather quads (built
 *> eye-relative by WEATHER-MESH, translucent on texture 3), then the particle quads (built eye-relative by
 *> PARTICLES-MESH, translucent on texture 4), then the target highlight (an
@@ -127,6 +127,20 @@
  01 WS-TROW                BINARY-LONG OCCURS 4096 TIMES.
  01 WS-TSEC                BINARY-LONG OCCURS 4096 TIMES.
  01 WS-TDIST               FLOAT-LONG OCCURS 4096 TIMES.
+*> 1 = this frame's uploads already hold the section's translucent mesh (its address: a sort in place after that needs no second upload).
+ 01 WS-TUP                 BINARY-LONG OCCURS 4096 TIMES.
+ 01 WS-UP-NOW              BINARY-LONG.
+ 01 WS-SWAP-UP             BINARY-LONG.
+*> The order inside a section (CC-0091): the eye relative to its lowest corner, how far that eye is from the one of its last sort (squared), whether the sort changed the order.
+ 01 WS-TS-EX               FLOAT-LONG.
+ 01 WS-TS-EY               FLOAT-LONG.
+ 01 WS-TS-EZ               FLOAT-LONG.
+ 01 WS-TS-DX               FLOAT-LONG.
+ 01 WS-TS-DY               FLOAT-LONG.
+ 01 WS-TS-DZ               FLOAT-LONG.
+ 01 WS-TS-MOVE             FLOAT-LONG.
+ 01 WS-TS-STALE            BINARY-LONG.
+ 01 WS-TS-CHANGED          BINARY-LONG.
  01 WS-HAND-PROJ-TABLE.
     05 WS-HAND-PROJ        FLOAT-LONG OCCURS 16 TIMES.
  01 WS-VIEW-YAW            FLOAT-LONG.
@@ -311,6 +325,8 @@
      IF WS-WORLD = 1
          CALL "SKY-RENDER-BEHIND" USING CLIENT-STATE WS-PV-TABLE
      END-IF
+*>   The vibrant mode (CC-0071; shadow.cob): the direct light of the frame, its shadow pass (emptied here) and its parameters.
+     CALL "VIBRANT-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
 *>   The four side planes of the view frustum as unit normals in the world (inside: the normal dotted with the offset from the
 *>   eye is not negative): left and right from the horizontal tangent, bottom and top from the vertical one. A chunk column
 *>   wholly outside one is not drawn (its sections are still uploaded); this keeps the draws, the matrices and the sort to
@@ -336,6 +352,8 @@
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 12
          MOVE WS-PLANE(WS-P) TO RL-CULL-PLANE(WS-P)
      END-PERFORM
+*>   The planar water mirror of the vibrant mode (CC-0071; mirror.cob): the frame's plane and the start of its section list.
+     CALL "MIRROR-FRAME" USING CLIENT-STATE WS-WORLD WS-PV-TABLE WS-EYE-TABLE
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 4
          COMPUTE WS-P1 = WS-P * 3 - 2
          MOVE WS-PLANE(WS-P1) TO WS-PCX(WS-P)
@@ -394,7 +412,8 @@
                      MOVE 0 TO WS-VIS
                  END-IF
              END-PERFORM
-             IF WS-VIS = 1
+*>           The shadow pass draws the sections around the eye whether they are in view or not (their shadows may be).
+             IF WS-VIS = 1 OR RL-SH-ON = 1 OR RL-MR-ON = 1
                  COMPUTE WS-RW-OFF-X(WS-R) = WS-RW-CORNER-X(WS-R) - WS-EYE(1)
                  COMPUTE WS-RW-OFF-Z(WS-R) = WS-RW-CORNER-Z(WS-R) - WS-EYE(3)
              END-IF
@@ -403,8 +422,10 @@
 *>           Most sections of a column (the air above the ground) have no mesh and nothing to upload: they are passed over at once.
            IF WR-UPLOAD(WS-R, WS-S) = 1 OR WR-OP-COUNT(WS-R, WS-S) > 0 OR WR-TR-COUNT(WS-R, WS-S) > 0
              COMPUTE WS-SLOT = MESH-SLOT-BASE + ((WS-R - 1) * CL-MAX-SECTIONS + WS-S - 1) * 2
+             MOVE 0 TO WS-UP-NOW
              IF WR-UPLOAD(WS-R, WS-S) = 1
                      AND RL-UPLOAD-COUNT <= CL-MAX-UPLOADS - CL-UPLOAD-RESERVE - 2
+                 MOVE 1 TO WS-UP-NOW
                  ADD 1 TO RL-UPLOAD-COUNT
                  MOVE WS-SLOT TO RL-U-SLOT(RL-UPLOAD-COUNT)
                  SET RL-U-ADDR(RL-UPLOAD-COUNT) TO WR-OP-ADDR(WS-R, WS-S)
@@ -414,6 +435,14 @@
                  SET RL-U-ADDR(RL-UPLOAD-COUNT) TO WR-TR-ADDR(WS-R, WS-S)
                  MOVE WR-TR-COUNT(WS-R, WS-S) TO RL-U-COUNT(RL-UPLOAD-COUNT)
                  MOVE 0 TO WR-UPLOAD(WS-R, WS-S)
+             END-IF
+             IF RL-SH-ON = 1 AND WR-USED(WS-R) = 1 AND WR-OP-COUNT(WS-R, WS-S) > 0
+                 CALL "SHADOW-SECTION" USING CLIENT-STATE WS-SLOT WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
+             END-IF
+*>           The mirror pass draws the sections whose mirror image is in view.
+             IF RL-MR-ON = 1 AND WR-USED(WS-R) = 1
+                 CALL "MIRROR-SECTION" USING CLIENT-STATE WS-SLOT WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
+                     WR-OP-COUNT(WS-R, WS-S) WR-TR-COUNT(WS-R, WS-S)
              END-IF
              IF WS-WORLD = 1 AND WR-USED(WS-R) = 1 AND WS-VIS = 1
                  IF WR-OP-COUNT(WS-R, WS-S) > 0
@@ -431,8 +460,14 @@
                      COMPUTE WS-TSLOT(WS-TCOUNT) = WS-SLOT + 1
                      MOVE WS-R TO WS-TROW(WS-TCOUNT)
                      MOVE WS-S TO WS-TSEC(WS-TCOUNT)
+                     MOVE WS-UP-NOW TO WS-TUP(WS-TCOUNT)
                      COMPUTE WS-DY = (WS-S - 1) * 16 + 8 + PL-MIN-Y - WS-EYE(2)
                      COMPUTE WS-TDIST(WS-TCOUNT) = WS-ROW-DX * WS-ROW-DX + WS-DY * WS-DY + WS-ROW-DZ * WS-ROW-DZ
+*>                   A section in view with level water votes for the height of the next frame's mirror plane.
+                     IF RL-MR-VOTING = 1 AND WR-WATER-N(WS-R, WS-S) > 0
+                         CALL "MIRROR-VOTE" USING CLIENT-STATE WS-S WR-WATER-Y(WS-R, WS-S) WR-WATER-N(WS-R, WS-S)
+                             WS-RW-OFF-X(WS-R) WS-SECTION-OFF(WS-S) WS-RW-OFF-Z(WS-R)
+                     END-IF
                  END-IF
              END-IF
            END-IF
@@ -465,6 +500,10 @@
          PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
              MOVE WS-PV(WS-I) TO RL-D-MATRIX(RL-DRAW-COUNT, WS-I)
          END-PERFORM
+*>       The figures cast shadows too (the shadow pass of the vibrant mode).
+         MOVE MESH-SLOT-ENTITIES TO WS-SLOT
+         MOVE CC-TEX-ENTITIES TO WS-TEX
+         CALL "SHADOW-EYE-DRAW" USING CLIENT-STATE WS-SLOT WS-TEX
      END-IF
 *>   The text of the signs (52 part 2; sign-mesh.cob): the glyph quads of the UI atlas, eye-relative, opaque (the font's transparent texels are dropped).
      MOVE 0 TO WS-SG-COUNT
@@ -502,6 +541,7 @@
          MOVE WS-TROW(WS-I) TO WS-SWAP-ROW
          MOVE WS-TSEC(WS-I) TO WS-SWAP-SEC
          MOVE WS-TDIST(WS-I) TO WS-SWAP-DIST
+         MOVE WS-TUP(WS-I) TO WS-SWAP-UP
          COMPUTE WS-J = WS-I - 1
          PERFORM UNTIL WS-J < 1
              IF WS-TDIST(WS-J) >= WS-SWAP-DIST
@@ -511,12 +551,53 @@
              MOVE WS-TROW(WS-J) TO WS-TROW(WS-J + 1)
              MOVE WS-TSEC(WS-J) TO WS-TSEC(WS-J + 1)
              MOVE WS-TDIST(WS-J) TO WS-TDIST(WS-J + 1)
+             MOVE WS-TUP(WS-J) TO WS-TUP(WS-J + 1)
              SUBTRACT 1 FROM WS-J
          END-PERFORM
          MOVE WS-SWAP-SLOT TO WS-TSLOT(WS-J + 1)
          MOVE WS-SWAP-ROW TO WS-TROW(WS-J + 1)
          MOVE WS-SWAP-SEC TO WS-TSEC(WS-J + 1)
          MOVE WS-SWAP-DIST TO WS-TDIST(WS-J + 1)
+         MOVE WS-SWAP-UP TO WS-TUP(WS-J + 1)
+     END-PERFORM
+*>   The order of the quads inside those sections (CC-0091; translucent-sort.cob): back to front for this eye. A section is sorted when its mesh is new
+*>   (WR-TR-SORTED 0) or the eye has moved since its last sort by CL-TSORT-MOVE-SQ (a block) and by its distance / CL-TSORT-FAR (a far section's order
+*>   changes less for the same move); the nearest first, until the frame has sorted TS-BUDGET quads or TS-SECTION-BUDGET sections: the others keep the order they have and are done in a
+*>   later frame. The mesh is sorted where it lies, so it is uploaded again only when its order changed and neither this frame's list nor a later one
+*>   (WR-UPLOAD) carries it anyway.
+     MOVE 0 TO TS-SECTIONS TS-QUADS TS-MOVED
+     PERFORM VARYING WS-I FROM WS-TCOUNT BY -1 UNTIL WS-I < 1 OR TS-QUADS >= TS-BUDGET OR TS-SECTIONS >= TS-SECTION-BUDGET
+         MOVE WS-TROW(WS-I) TO WS-R
+         MOVE WS-TSEC(WS-I) TO WS-S
+         COMPUTE WS-TS-EX = 0 - WS-RW-OFF-X(WS-R)
+         COMPUTE WS-TS-EY = 0 - WS-SECTION-OFF(WS-S)
+         COMPUTE WS-TS-EZ = 0 - WS-RW-OFF-Z(WS-R)
+         MOVE 1 TO WS-TS-STALE
+         IF WR-TR-SORTED(WS-R, WS-S) = 1
+             COMPUTE WS-TS-DX = WS-TS-EX - WR-TR-EX(WS-R, WS-S)
+             COMPUTE WS-TS-DY = WS-TS-EY - WR-TR-EY(WS-R, WS-S)
+             COMPUTE WS-TS-DZ = WS-TS-EZ - WR-TR-EZ(WS-R, WS-S)
+             COMPUTE WS-TS-MOVE = WS-TS-DX * WS-TS-DX + WS-TS-DY * WS-TS-DY + WS-TS-DZ * WS-TS-DZ
+             IF WS-TS-MOVE < CL-TSORT-MOVE-SQ OR WS-TS-MOVE * CL-TSORT-FAR * CL-TSORT-FAR < WS-TDIST(WS-I)
+                 MOVE 0 TO WS-TS-STALE
+             END-IF
+         END-IF
+         IF WS-TS-STALE = 1 AND RL-UPLOAD-COUNT < CL-MAX-UPLOADS - CL-UPLOAD-RESERVE
+             CALL "TRANSLUCENT-SORT" USING CLIENT-STATE WS-R WS-S WS-TS-EX WS-TS-EY WS-TS-EZ WS-TS-CHANGED
+             MOVE 1 TO WR-TR-SORTED(WS-R, WS-S)
+             MOVE WS-TS-EX TO WR-TR-EX(WS-R, WS-S)
+             MOVE WS-TS-EY TO WR-TR-EY(WS-R, WS-S)
+             MOVE WS-TS-EZ TO WR-TR-EZ(WS-R, WS-S)
+             ADD 1 TO TS-SECTIONS
+             COMPUTE TS-QUADS = TS-QUADS + WR-TR-COUNT(WS-R, WS-S) / 6
+             ADD WS-TS-CHANGED TO TS-MOVED
+             IF WS-TS-CHANGED = 1 AND WS-TUP(WS-I) = 0 AND WR-UPLOAD(WS-R, WS-S) = 0
+                 ADD 1 TO RL-UPLOAD-COUNT
+                 MOVE WS-TSLOT(WS-I) TO RL-U-SLOT(RL-UPLOAD-COUNT)
+                 SET RL-U-ADDR(RL-UPLOAD-COUNT) TO WR-TR-ADDR(WS-R, WS-S)
+                 MOVE WR-TR-COUNT(WS-R, WS-S) TO RL-U-COUNT(RL-UPLOAD-COUNT)
+             END-IF
+         END-IF
      END-PERFORM
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-TCOUNT
              OR RL-DRAW-COUNT >= CL-MAX-DRAWS - CL-DRAW-RESERVE
