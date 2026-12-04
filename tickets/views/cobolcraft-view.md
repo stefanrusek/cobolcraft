@@ -152,6 +152,7 @@ project: CobolCraft
 | [CC-0165](../CC-0165-a-player-reading-the-end-poem-is-out-of-the-end.md) | A player reading the end poem is out of the End | bug | stefanrusek |  | --- |
 | [CC-0171](../CC-0171-a-render-distance-above-16-chunks-up-to-the-settings-32.md) | A render distance above 16 chunks, up to the setting's 32 | feature | stefanrusek |  | --- |
 | [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
+| [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
 
 ### ready
 
