@@ -8,6 +8,7 @@
 *> Entry points:
 *>   END-STATE-ID USING key (PIC X(48), no namespace), pairs (PIC X(160), "name=value" list or spaces), state out: BLOCKS-STATE-OF.
 *>   END-PUT USING mode, dim, x, y, z, state / END-GET USING mode, dim, x, y, z, state out.
+*>   END-SPIKE-PUT USING mode, dim, x, y, z, state: END-PUT for the cells of a pillar, mode 0 straight to the level (see the program).
 *>   END-SPIKE-KEY USING world seed (BINARY-DOUBLE), key out: nextLong() and 65535 of the plain Java LCG seeded with the world seed (8.1 item 1).
 *>   END-SPIKES USING world seed, SPIKE-LIST (ENDSPIKE.cpy): the ten pillars (8.1 items 2 to 4).
 *>   END-SPIKE-PLACE USING mode, dim, origin x, origin z, world seed, random (XORO.cpy), CRYSTAL-LIST: the pillars whose centre is in the chunk of the origin
@@ -189,6 +190,30 @@
  END PROGRAM END-SPIKES.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. END-SPIKE-PUT.
+*> USING mode, dim, x, y, z, state: a cell of a pillar. Mode 0 writes to the level of the chunk being generated without END-PUT: a chunk is also generated while END-PUT
+*> is active (a block written into the world by the podium or a regenerated pillar loads a chunk that was not made yet), and END-PUT is not recursive.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-FLAGS               BINARY-LONG VALUE 3.
+ 01 WS-OK                  BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-MODE                 BINARY-LONG.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-X                    BINARY-LONG.
+ 01 L-Y                    BINARY-LONG.
+ 01 L-Z                    BINARY-LONG.
+ 01 L-STATE                BINARY-LONG.
+ PROCEDURE DIVISION USING L-MODE L-DIM L-X L-Y L-Z L-STATE.
+     IF L-MODE = 0
+         CALL "FL-SET-STATE" USING L-X L-Y L-Z L-STATE WS-FLAGS WS-OK
+     ELSE
+         CALL "END-PUT" USING L-MODE L-DIM L-X L-Y L-Z L-STATE
+     END-IF
+     GOBACK.
+ END PROGRAM END-SPIKE-PUT.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. END-SPIKE-PLACE.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -297,10 +322,10 @@
                          COMPUTE WS-Z = SP-CZ(WS-I) + WS-DZ
                          COMPUTE WS-DD = WS-DX * WS-DX + WS-DZ * WS-DZ
                          IF WS-DD <= WS-RR AND WS-Y < SP-H(WS-I)
-                             CALL "END-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-OBSIDIAN
+                             CALL "END-SPIKE-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-OBSIDIAN
                          ELSE
                              IF WS-Y > 65
-                                 CALL "END-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-AIR
+                                 CALL "END-SPIKE-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-AIR
                              END-IF
                          END-IF
                      END-PERFORM
@@ -347,7 +372,7 @@
                                  COMPUTE WS-X = SP-CX(WS-I) + WS-DX
                                  COMPUTE WS-Y = SP-H(WS-I) + WS-DY
                                  COMPUTE WS-Z = SP-CZ(WS-I) + WS-DZ
-                                 CALL "END-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-BARS
+                                 CALL "END-SPIKE-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-BARS
                              END-IF
                          END-PERFORM
                      END-PERFORM
@@ -365,9 +390,9 @@
              MOVE SP-CX(WS-I) TO WS-X
              MOVE SP-H(WS-I) TO WS-Y
              MOVE SP-CZ(WS-I) TO WS-Z
-             CALL "END-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-BEDROCK
+             CALL "END-SPIKE-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-BEDROCK
              COMPUTE WS-Y = SP-H(WS-I) + 1
-             CALL "END-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-FIRE
+             CALL "END-SPIKE-PUT" USING L-MODE L-DIM WS-X WS-Y WS-Z WS-ST-FIRE
          END-IF
      END-PERFORM
      GOBACK.
