@@ -16,3 +16,8 @@ $ git status --short contract/fixtures/wire
 # Bytes: worked out with stdlib arithmetic from 00 sections 2, 4.1 and 4.6 (no proto program was used); each file's header states inputs and sections.
 # Not written: a Respawn with and one without the keep bits. Existing fixtures cover both: play-s2c-54-respawn-main-standard.hex
 # (Data to keep 0x00), play-s2c-54-respawn-the-end-standard.hex (0x03) and play-s2c-54-respawn-the-nether-standard.hex (0x01).
+
+# 2026-12-03, branch 019-integration: play-s2c-24-explode-knockback.hex as written by this task had no block particles (header: "no block
+# particles ... particle, sound and counts are the fixture's choice"). Commit 0e3da208 gave it the default block particle list of
+# 42-particles-7 section 3.3 (poof, smoke), which the core's Explode writes since the particles lane; contract_motion_wire_core and
+# contract_motion_wire_client pass with it. The operator accepted that change of the fixture on 2026-12-03 (decision relayed by the coordinator).
