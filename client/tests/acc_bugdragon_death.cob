@@ -26,6 +26,7 @@
  01 WS-YAW                 FLOAT-SHORT VALUE 0.
  01 WS-ID                  BINARY-LONG VALUE 5.
  01 WS-COW                 BINARY-LONG VALUE 6.
+ 01 WS-CONN                BINARY-LONG VALUE 1.
  01 WS-EYE-TABLE.
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  01 WS-INDEX               BINARY-LONG.
@@ -58,6 +59,15 @@
      CALL "CL-INIT" USING CLIENT-STATE
      MOVE 0 TO PK-COUNT OF PK-STATE
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
+*>   The world screen of a game in play, for the whole frame at the end.
+     CALL "NET-BUFFERS-INIT" USING CLIENT-STATE WS-CONN
+     MOVE PH-PLAY TO CN-PHASE(WS-CONN)
+     MOVE SCR-WORLD TO SM-SCREEN
+     MOVE 1 TO PL-HAS-SKY
+     MOVE 10.5 TO PL-X PL-Z
+     MOVE 64 TO PL-Y
+     MOVE 6000 TO PL-TIME
+     CALL "SKY-UPDATE" USING CLIENT-STATE
      MOVE 256 TO PL-HEIGHT
      MOVE 0 TO SK-U
      MOVE 10 TO WS-EYE(1) WS-EYE(3)
@@ -310,6 +320,23 @@
      MOVE "acceptance CC-0157 story 2: a dying dragon 4990 blocks away has no rays" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE RL-EB-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A whole frame (RENDER-LIST-BUILD) of the world with the dying dragon 20 blocks in front of the player: the figure and the rays are both in the frame's meshes.
+     MOVE 10.5 TO EN-X(1) EN-OX(1)
+     MOVE 30.5 TO EN-Z(1) EN-OZ(1)
+     MOVE 100 TO EN-DD(1)
+     MOVE 1 TO RL-CULL-DISABLE
+     CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
+     MOVE "acceptance CC-0157 story 2: Given a dying dragon in the world, When a frame is built, Then the beam mesh holds its rays (22 rays at death time 100 + partial)" TO TL-CASE
+     MOVE 198 TO TL-EXPECTED-N
+     MOVE RL-EB-COUNT TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "acceptance CC-0157 story 2: and the figure mesh holds the dragon's 65 boxes twice (the model and the eyes)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE 0 TO TL-OBSERVED-N
+     IF RL-EN-COUNT >= 4680
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 *> The particles of the store: WS-N29 explosion_emitter, WS-N30 explosion, WS-OTHER the rest; WS-OUT those outside (x +- 4, y + 2 +- 2, z +- 4) of the
