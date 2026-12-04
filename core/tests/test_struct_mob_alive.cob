@@ -23,7 +23,6 @@
  COPY CONTENT.
  COPY DIMENSIONS.
  COPY CHUNKFEED.
- COPY BRWORLD.
  COPY PROTO.
  01 WS-CAPACITY            BINARY-LONG VALUE 65536.
  01 WS-ENV                 PIC X(1024).
@@ -162,8 +161,7 @@
      MOVE "minecraft:shulker" TO WS-KEY
      CALL "CONTENT-ENTITY-BY-KEY" USING WS-KEY WS-SHULKER-TYPE WS-ENTITY-ROW WS-STATUS
      MOVE PL-MODE(WS-ROW) TO WS-SHOW-A
-     MOVE BW-DIFFICULTY TO WS-SHOW-B
-     DISPLAY "MEASURED player game mode " FUNCTION TRIM(WS-SHOW-A) ", difficulty " FUNCTION TRIM(WS-SHOW-B)
+     DISPLAY "MEASURED player game mode " FUNCTION TRIM(WS-SHOW-A)
 
 *>   C. the witch of a swamp hut
      MOVE "locate structure minecraft:swamp_hut" TO WS-LINE
