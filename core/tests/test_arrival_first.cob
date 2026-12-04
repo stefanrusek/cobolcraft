@@ -373,6 +373,20 @@
      END-IF
      MOVE 1 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   a chunk that is loaded already: the read from the save answers its row
+     MOVE 900 TO WS-DX
+     MOVE 0 TO WS-DZ
+     CALL "WORLD-FIND" USING WS-DIM3 WS-DX WS-DZ WS-ROW
+     MOVE WS-ROW TO WS-KEEP
+     MOVE 0 TO WS-ROW
+     CALL "WORLD-CHUNK-LOAD-SAVED" USING WS-DIM3 WS-DX WS-DZ WS-ROW
+     MOVE "arrival first: the read from the save of a chunk that is loaded already answers that chunk's row" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-KEEP > 0 AND WS-ROW = WS-KEEP
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO WS-WORKERS
      CALL "GEN-WORKERS-CONFIG" USING WS-WORKERS
      GOBACK.
