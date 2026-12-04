@@ -1,7 +1,7 @@
 *> Acceptance test (US12-3, docs/protocol/38-end.md section 8, 39-portals.md section 7.6, 31-block-entities-5 section 4): a player whose box touches an end_gateway block of the
 *> End moves to its exit (an exact exit: its bottom centre, else one above the tallest non-bedrock solid block within 5 of the exit raised by 2, the column of the exit itself
 *> skipped; nothing there: three above the exit), the gateway's own cooldown of 40 ticks keeps the next touch from moving her, her own cooldown of 10 ticks stops the move,
-*> a spectator is not moved, an entity without an exit moves nobody, and the gateway's age and its attention interval of 2400 ticks start the cooldown. Needs the generated packs.
+*> a spectator is not moved, and the gateway's age and its attention interval of 2400 ticks start the cooldown. Needs the generated packs.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ACC-F2US12-END-GATEWAY.
  DATA DIVISION.
@@ -127,13 +127,9 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO PL-MODE(WS-ROW)
 
-*>   A gateway without an exit: nobody moves, the cooldown starts.
-     MOVE 0 TO EG-HAS-EXIT(1)
-     CALL "TEST-TICKS" USING WS-ONE
-     MOVE "acceptance US12-3 end gateway: an entity without an exit moves nobody" TO TL-CASE
-     MOVE 10 TO TL-EXPECTED-N
-     COMPUTE TL-OBSERVED-N = PL-X(WS-ROW)
-     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   A gateway of the End without an exit searches one on its use (31-5 section 4.4 step 1: acc_cc0200_gateway); the case that stood here, "an entity without an
+*>   exit moves nobody", is the rule of a gateway outside the End (step 3), where the core's gateways do not act on players: it is the case "a gateway of the
+*>   overworld without an exit has no destination and no gateway is made" of test_gateway_search.
 
 *>   A non-exact exit: one above the tallest solid block within 5 of (8, 52, 8) (the stone at (10, 100, 8); the bedrock at (6, 120, 8) is passed over).
      MOVE 10 TO WS-X MOVE 100 TO WS-Y MOVE 8 TO WS-Z

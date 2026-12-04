@@ -20,6 +20,8 @@
          END-IF
      END-PERFORM
      CALL "BE-RESET"
+*>   the end gateway entities are the open world's (CC-0200)
+     CALL "END-GATEWAY-RESET"
      CALL "GEN-QUEUE-RESET"
      GOBACK.
  END PROGRAM WORLD-RESET.
