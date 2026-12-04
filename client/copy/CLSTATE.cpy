@@ -1009,6 +1009,8 @@
           15 EN-BX           BINARY-LONG.
           15 EN-BY           BINARY-LONG.
           15 EN-BZ           BINARY-LONG.
+*>        An end crystal's show-bottom flag (entry 9, BOOLEAN; 34-7 section 7.2: true until told): 1 the base slab is drawn (ENTITY-CRYSTAL-SET, entities-crystal.cob).
+          15 EN-SB           BINARY-LONG.
 *>        An item frame (34-9 section 10): the direction (entry 8, DIRECTION: 0 down, 1 up, 2 north, 3 south, 4 west, 5 east; north until told) and the rotation of the item (entry 10, 0 to 7).
 *>        The block state id of the data field of Add Entity (a falling block, 34-9 13.1; entry 9 of a tnt is not kept).
           15 EN-BSTATE       BINARY-LONG.
