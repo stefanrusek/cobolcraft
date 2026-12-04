@@ -290,6 +290,10 @@
          IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "end_crystal" AND EN-BP(WS-R) = 1
              MOVE 1 TO WS-SEEN
          END-IF
+*>       The ender dragon is not culled by the view (34-7 8.5, 34-1 7.5.2.1 item 2: affectedByCulling is false): its wings, neck and tail reach far from its position.
+         IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "ender_dragon"
+             MOVE 1 TO WS-SEEN
+         END-IF
          MOVE EN-MODEL(WS-R) TO WS-ADULT-MODEL
          MOVE 0 TO EN-HAND-OK(WS-R, 1) EN-HAND-OK(WS-R, 2) EN-HAND-FOK(WS-R, 1) EN-HAND-FOK(WS-R, 2)
          IF EN-USED(WS-R) = 1 AND EN-MODEL(WS-R) > 0

@@ -317,6 +317,8 @@
  78 CL-MAX-PLAYER-INFO      VALUE 64.
  78 MB-MAX                  VALUE 256.    *> records of the moving-block overlay (MB-BLOCK of CLSTATE.cpy)
  78 CL-MAX-ENTITY-VERTICES  VALUE 49152.
+ 78 CL-BAKE-CUBOIDS         VALUE 65.     *> boxes of one baked model mesh (ENTITY-MODEL-EMIT): the most of the model table, the ender dragon's (34-7 8.3; CC-0157)
+ 78 CL-BAKE-VERTICES        VALUE 2340.   *> CL-BAKE-CUBOIDS x 36
  78 CL-MAX-GI-VERTICES      VALUE 6144.
  78 CL-MAX-BIOMES           VALUE 255.  *> biome ids are one byte; 255 is none known
  78 CL-MAX-PAINTINGS       VALUE 64.   *> painting_variant registry entries kept (51 in the standard set)

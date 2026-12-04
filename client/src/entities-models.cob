@@ -417,18 +417,18 @@
        10 WS-BK-OFX           FLOAT-LONG VALUE 0.
        10 WS-BK-OFY           FLOAT-LONG VALUE 0.
        10 WS-BK-OFZ           FLOAT-LONG VALUE 0.
-       10 WS-BK-EC OCCURS 40 TIMES.
+       10 WS-BK-EC OCCURS CL-BAKE-CUBOIDS TIMES.
           15 WS-BK-ECP OCCURS 8 TIMES.
              20 WS-BK-ECX     FLOAT-SHORT.
              20 WS-BK-ECY     FLOAT-SHORT.
              20 WS-BK-ECZ     FLOAT-SHORT.
-       10 WS-BK-CORNER OCCURS 40 TIMES.
+       10 WS-BK-CORNER OCCURS CL-BAKE-CUBOIDS TIMES.
           15 WS-BK-CP OCCURS 8 TIMES.
              20 WS-BK-CX      FLOAT-SHORT.
              20 WS-BK-CY      FLOAT-SHORT.
              20 WS-BK-CZ      FLOAT-SHORT.
-       10 WS-BK-VK            BINARY-LONG OCCURS 1440 TIMES.
-       10 WS-BK-V OCCURS 1440 TIMES.
+       10 WS-BK-VK            BINARY-LONG OCCURS CL-BAKE-VERTICES TIMES.
+       10 WS-BK-V OCCURS CL-BAKE-VERTICES TIMES.
           15 WS-BK-X          FLOAT-SHORT.
           15 WS-BK-Y          FLOAT-SHORT.
           15 WS-BK-Z          FLOAT-SHORT.
@@ -534,8 +534,16 @@
          GOBACK
      END-IF
 *>   Entities beyond 64 blocks (horizontally) are not drawn: a cap standing in for the entity distance rule (13 section 9.2 Entity Distance option, 34-1 7.1 shadow fade 16 blocks), which the docs do not give as a number (open).
+*>   The ender dragon follows the rule of the documents instead (ENTITY-DRAGON-SHOWN; CC-0157): it is drawn hundreds of blocks away.
      COMPUTE WS-D = (EN-X(WS-ROW) - L-EYE(1)) * (EN-X(WS-ROW) - L-EYE(1))
          + (EN-Z(WS-ROW) - L-EYE(3)) * (EN-Z(WS-ROW) - L-EYE(3))
+     IF EN-KEY(WS-ROW) = "ender_dragon"
+         CALL "ENTITY-DRAGON-SHOWN" USING CLIENT-STATE WS-ROW L-EYE-TABLE WS-OK
+         IF WS-OK = 0
+             GOBACK
+         END-IF
+         MOVE 0 TO WS-D
+     END-IF
      IF WS-D > WS-FAR-SQUARED
          GOBACK
      END-IF
@@ -1151,7 +1159,7 @@
      MOVE MM-TEXH TO WS-RI(7)
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > MM-COUNT
          PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > MM-NCUBES(WS-P) OR WS-VIS(WS-P + 1) = 0
-             IF WS-BN + 36 <= 1440
+             IF WS-BN + 36 <= CL-BAKE-VERTICES
                  MOVE MC-OX(WS-P, WS-C) TO WS-BI(1)
                  MOVE MC-OY(WS-P, WS-C) TO WS-BI(2)
                  MOVE MC-OZ(WS-P, WS-C) TO WS-BI(3)
