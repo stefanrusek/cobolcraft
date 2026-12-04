@@ -27,7 +27,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-QUEUE-WANT.
 *> USING dim (DIMENSIONS.cpy row), chunk x, chunk z (BINARY-LONG): queues the chunk unless it is loaded,
-*> already queued, or the queue is full (it is wanted again the next time a view asks).
+*> already queued, or the queue is full (it is wanted again the next time a view asks). The entry records whether the save holds the chunk (GQ-SAVED).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY GENQUEUE.
@@ -62,14 +62,17 @@
      MOVE L-DIM TO GQ-DIM(GQ-COUNT)
      MOVE L-CX TO GQ-X(GQ-COUNT)
      MOVE L-CZ TO GQ-Z(GQ-COUNT)
+     CALL "PERSIST-CHUNK-SAVED" USING L-DIM L-CX L-CZ GQ-SAVED(GQ-COUNT)
      GOBACK.
  END PROGRAM GEN-QUEUE-WANT.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-QUEUE-PICK-MODE.
 *> USING mode (BINARY-LONG), index out (BINARY-LONG): mode 0 considers every entry, mode 1 only the chunks of the standard pipeline and of the Nether (the generation
-*> workers' share), mode 2 only the others (the in-tick path while the workers serve the standard ones). The queue entry nearest to a player (squared distance in chunks to the nearest alive player
-*> of its dimension; with no such player every chunk is equally far and the oldest goes first); 0 for an empty queue.
+*> workers' share), mode 2 only the others (the in-tick path while the workers serve the standard ones), mode 4 both of those; modes 1, 2 and 4 pass over the chunks the save holds
+*> (GQ-SAVED), which are mode 3's (GEN-QUEUE-SAVED). The queue entry nearest to a player (squared distance in chunks to the nearest player of its dimension who is alive or
+*> arriving there, PS-TRAVELLING: the change of dimension queues the arrival chunks before the player is alive again, CC-0205; with no such player every chunk is equally far
+*> and the oldest goes first); 0 when no entry of the mode is queued.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -100,7 +103,7 @@
          END-IF
          MOVE 999999999999 TO WS-D
          PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > CORE-MAX-PLAYERS
-             IF PL-USED(WS-P) = 1 AND PL-STATE(WS-P) = PS-ALIVE AND PL-DIM(WS-P) = GQ-DIM(WS-I)
+             IF PL-USED(WS-P) = 1 AND (PL-STATE(WS-P) = PS-ALIVE OR PL-STATE(WS-P) = PS-TRAVELLING) AND PL-DIM(WS-P) = GQ-DIM(WS-I)
                  COMPUTE WS-PX = FUNCTION INTEGER(PL-X(WS-P) / 16)
                  COMPUTE WS-PZ = FUNCTION INTEGER(PL-Z(WS-P) / 16)
                  COMPUTE WS-DX = GQ-X(WS-I) - WS-PX
@@ -110,7 +113,8 @@
                  END-IF
              END-IF
          END-PERFORM
-         IF (L-MODE = 0 OR (L-MODE = 1 AND WS-STANDARD = 1) OR (L-MODE = 2 AND WS-STANDARD = 0))
+         IF (L-MODE = 0 OR (L-MODE = 1 AND WS-STANDARD = 1 AND GQ-SAVED(WS-I) = 0) OR (L-MODE = 2 AND WS-STANDARD = 0 AND GQ-SAVED(WS-I) = 0)
+                 OR (L-MODE = 3 AND GQ-SAVED(WS-I) = 1) OR (L-MODE = 4 AND GQ-SAVED(WS-I) = 0))
                  AND (L-BEST = 0 OR WS-D < WS-BEST-D)
              MOVE WS-D TO WS-BEST-D
              MOVE WS-I TO L-BEST
@@ -254,8 +258,8 @@
                      END-IF
                  END-IF
              WHEN OTHER
-*>               while the workers serve the standard chunks only the other generators' chunks are the tick's
-                 MOVE 0 TO WS-PICK-MODE
+*>               while the workers serve the standard chunks only the other generators' chunks are the tick's; the chunks the save holds are GEN-QUEUE-SAVED's
+                 MOVE 4 TO WS-PICK-MODE
                  IF GQ-WORKERS > 0 AND GW-ACTIVE = 1
                      MOVE 2 TO WS-PICK-MODE
                  END-IF
@@ -304,6 +308,92 @@
  END PROGRAM GEN-QUEUE-STEPS.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. GEN-QUEUE-SAVED.
+*> USING budget (BINARY-LONG), loaded out (BINARY-LONG): the queued chunks that the save holds (GQ-SAVED) are read from it, nearest to a player first, at most budget of
+*> them (CC-0205: a generation worker made such a chunk for seconds and the save's copy then replaced its answer). An entry whose chunk does not read after all (07 section 6.3:
+*> it reads as absent) stays queued as a chunk to generate. Returns the number of chunks taken from the queue.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY GENQUEUE.
+ 01 WS-MODE                BINARY-LONG VALUE 3.
+ 01 WS-BEST                BINARY-LONG.
+ 01 WS-DIM                 BINARY-LONG.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-ROW                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-BUDGET               BINARY-LONG.
+ 01 L-DONE                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-BUDGET L-DONE.
+     MOVE 0 TO L-DONE
+     PERFORM UNTIL L-DONE >= L-BUDGET
+         CALL "GEN-QUEUE-PICK-MODE" USING WS-MODE WS-BEST
+         IF WS-BEST = 0
+             EXIT PERFORM
+         END-IF
+         MOVE GQ-DIM(WS-BEST) TO WS-DIM
+         MOVE GQ-X(WS-BEST) TO WS-CX
+         MOVE GQ-Z(WS-BEST) TO WS-CZ
+         MOVE GQ-ENTRY(GQ-COUNT) TO GQ-ENTRY(WS-BEST)
+         SUBTRACT 1 FROM GQ-COUNT
+         CALL "WORLD-CHUNK-LOAD-SAVED" USING WS-DIM WS-CX WS-CZ WS-ROW
+         IF WS-ROW = 0
+             ADD 1 TO GQ-COUNT
+             MOVE WS-DIM TO GQ-DIM(GQ-COUNT)
+             MOVE WS-CX TO GQ-X(GQ-COUNT)
+             MOVE WS-CZ TO GQ-Z(GQ-COUNT)
+             MOVE 0 TO GQ-SAVED(GQ-COUNT)
+         END-IF
+         ADD 1 TO L-DONE
+     END-PERFORM
+     GOBACK.
+ END PROGRAM GEN-QUEUE-SAVED.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. GEN-QUEUE-PURGE.
+*> No parameters (CC-0205; called when a player's view jumps: a teleport, a change of dimension, a respawn): the requests that no player's view holds any more are dropped, so
+*> the arrival chunk does not wait behind them: the queue's entries, the job in progress (GQ-JOB) and the request a generation worker is busy with (the worker is stopped; the
+*> pool starts a new one with its next request). A view is the feed square of a player and the ring round it (CHUNK-FEED-SEES). Nothing is dropped while a world's spawn search
+*> or spawn area is being made (GQ-SP-STATE above 0: those chunks belong to no view yet). A dropped chunk is wanted again when a view or a block read asks for it.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY GENQUEUE.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-SEEN                BINARY-LONG.
+ PROCEDURE DIVISION.
+     IF GQ-SP-STATE > 0
+         GOBACK
+     END-IF
+     MOVE 1 TO WS-I
+     PERFORM UNTIL WS-I > GQ-COUNT
+         CALL "CHUNK-FEED-SEES" USING GQ-DIM(WS-I) GQ-X(WS-I) GQ-Z(WS-I) WS-SEEN
+         IF WS-SEEN = 0
+             MOVE GQ-ENTRY(GQ-COUNT) TO GQ-ENTRY(WS-I)
+             SUBTRACT 1 FROM GQ-COUNT
+         ELSE
+             ADD 1 TO WS-I
+         END-IF
+     END-PERFORM
+     IF GJ-ACTIVE NOT = 0
+         CALL "CHUNK-FEED-SEES" USING GJ-DIM GJ-CX GJ-CZ WS-SEEN
+         IF WS-SEEN = 0
+             CALL "GEN-JOB-FREE" USING GQ-JOB
+         END-IF
+     END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GW-MAX
+         IF GW-BUSY(WS-I) NOT = 0
+             CALL "CHUNK-FEED-SEES" USING GW-DIM(WS-I) GW-CX(WS-I) GW-CZ(WS-I) WS-SEEN
+             IF WS-SEEN = 0
+*>               the worker is stopped and its slot freed; its chunk is not queued again (GEN-WORKER-DROP queues the chunk of a busy worker only)
+                 MOVE 0 TO GW-BUSY(WS-I)
+                 CALL "GEN-WORKER-DROP" USING WS-I
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM GEN-QUEUE-PURGE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-STANDARD-INSTALL.
 *> USING dimension row, chunk x, chunk z, chunk memory, marker-y out: the chunk of the standard pipeline: a generation worker's finished
 *> answer when it is this chunk's (GEN-STANDARD-TAKE), else the queue's finished job when it is this chunk's (installed and freed), else
@@ -334,7 +424,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-QUEUE-TICK.
-*> No parameters: the queue's share of one game tick (CORE-TICK): up to GQ-BUDGET chunks of a cheap generator and up to
+*> No parameters: the queue's share of one game tick (CORE-TICK; also run once by a teleport, CHUNK-FEED-ARRIVE): up to GQ-SAVED-BUDGET chunks read from the save
+*> (GEN-QUEUE-SAVED), up to GQ-BUDGET chunks of a cheap generator less the ones read from the save, and up to
 *> GQ-STEP-BUDGET steps (within GQ-MS-HUNDREDTHS of wall time) of the chunk of the standard pipeline.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -344,11 +435,16 @@
  01 WS-LIMIT               BINARY-LONG VALUE GQ-MS-HUNDREDTHS.
  01 WS-RUN                 BINARY-LONG.
  01 WS-DONE                BINARY-LONG.
+ 01 WS-SAVED-BUDGET        BINARY-LONG VALUE GQ-SAVED-BUDGET.
+ 01 WS-SAVED               BINARY-LONG.
+ 01 WS-LEFT                BINARY-LONG.
  PROCEDURE DIVISION.
+     CALL "GEN-QUEUE-SAVED" USING WS-SAVED-BUDGET WS-SAVED
+     COMPUTE WS-LEFT = WS-CHUNKS - WS-SAVED
      IF GQ-WORKERS > 0
          CALL "GEN-WORKERS-TICK"
      END-IF
-     CALL "GEN-QUEUE-STEPS" USING WS-STEPS WS-CHUNKS WS-LIMIT WS-RUN WS-DONE
+     CALL "GEN-QUEUE-STEPS" USING WS-STEPS WS-LEFT WS-LIMIT WS-RUN WS-DONE
      CALL "OV-FLUSH"
      GOBACK.
  END PROGRAM GEN-QUEUE-TICK.

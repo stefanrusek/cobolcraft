@@ -328,3 +328,66 @@
      MOVE 0 TO RETURN-CODE
      GOBACK.
  END PROGRAM REGION-READ.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. REGION-HAS.
+*> USING folder (any area), folder length (BINARY-LONG), chunk x, chunk z (BINARY-LONG), flag out (BINARY-LONG): 1 when the folder's region file has a location entry for
+*> the chunk that REGION-READ would follow (07 section 6.2: the file is at least its 8192-byte header, the entry's sector is past the header and inside the file, its sector
+*> count is not 0), else 0. Only the header is read: whether the payload inflates and decodes is known when the chunk is read.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-DIR                 PIC X(1024).
+ 01 WS-NAME                PIC X(1100).
+ 01 WS-INDEX               BINARY-LONG.
+ 01 WS-ACCESS              PIC X COMP-X VALUE 1.
+ 01 WS-DENY                PIC X COMP-X VALUE 0.
+ 01 WS-DEVICE              PIC X COMP-X VALUE 0.
+ 01 WS-HANDLE              PIC X(4).
+ 01 WS-OFFSET              PIC X(8) COMP-X.
+ 01 WS-COUNT               PIC X(4) COMP-X.
+ 01 WS-FLAGS               BINARY-CHAR UNSIGNED.
+ 01 WS-DUMMY               PIC X.
+ 01 WS-HEADER              PIC X(8192).
+ 01 WS-FOUR                PIC X(4).
+ 01 WS-SIZE                BINARY-DOUBLE.
+ 01 WS-ENTRY               BINARY-DOUBLE.
+ 01 WS-SECTOR              BINARY-LONG.
+ 01 WS-SECTORS             BINARY-LONG.
+ 01 WS-RC                  BINARY-LONG.
+ 01 B-DIR                  PIC X(1024) BASED.
+ LINKAGE SECTION.
+ 01 L-DIR                  PIC X.
+ 01 L-DIR-LENGTH           BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIR L-DIR-LENGTH L-CX L-CZ L-FLAG.
+     SET ADDRESS OF B-DIR TO ADDRESS OF L-DIR
+     MOVE SPACES TO WS-DIR
+     MOVE B-DIR(1:L-DIR-LENGTH) TO WS-DIR
+     CALL "REGION-FILE-NAME" USING WS-DIR L-DIR-LENGTH L-CX L-CZ WS-NAME WS-INDEX
+     MOVE 0 TO L-FLAG
+     CALL "CBL_OPEN_FILE" USING WS-NAME WS-ACCESS WS-DENY WS-DEVICE WS-HANDLE RETURNING WS-RC
+     IF WS-RC NOT = 0
+         MOVE 0 TO RETURN-CODE
+         GOBACK
+     END-IF
+     MOVE 0 TO WS-OFFSET WS-COUNT
+     MOVE 128 TO WS-FLAGS
+     CALL "CBL_READ_FILE" USING WS-HANDLE WS-OFFSET WS-COUNT WS-FLAGS WS-DUMMY
+     MOVE WS-OFFSET TO WS-SIZE
+     MOVE 0 TO WS-OFFSET WS-FLAGS
+     MOVE LOW-VALUES TO WS-HEADER
+     MOVE FUNCTION MIN(WS-SIZE, 8192) TO WS-COUNT
+     CALL "CBL_READ_FILE" USING WS-HANDLE WS-OFFSET WS-COUNT WS-FLAGS WS-HEADER
+     CALL "CBL_CLOSE_FILE" USING WS-HANDLE
+     MOVE WS-HEADER(WS-INDEX * 4 + 1:4) TO WS-FOUR
+     CALL "REGION-BE-GET" USING WS-FOUR WS-ENTRY
+     COMPUTE WS-SECTOR = WS-ENTRY / 256
+     COMPUTE WS-SECTORS = WS-ENTRY - WS-SECTOR * 256
+     IF WS-SIZE >= 8192 AND WS-SECTOR >= 2 AND WS-SECTORS > 0 AND WS-SECTOR * 4096 < WS-SIZE
+         MOVE 1 TO L-FLAG
+     END-IF
+     MOVE 0 TO RETURN-CODE
+     GOBACK.
+ END PROGRAM REGION-HAS.

@@ -304,6 +304,8 @@
          CALL "CHUNK-FEED-RESET" USING WS-PLAYER WS-CX WS-CZ
          MOVE WS-CX TO PL-CENTER-X(WS-PLAYER)
          MOVE WS-CZ TO PL-CENTER-Z(WS-PLAYER)
+*>       the arrival chunk and its ring first (CC-0205)
+         CALL "CHUNK-FEED-ARRIVE" USING WS-PLAYER
          GOBACK
      END-IF
      CALL "PB-RESET" USING PB-BUFFER
@@ -423,6 +425,10 @@
          CALL "CHUNK-FEED-MOVE" USING WS-PLAYER WS-CX WS-CZ
          MOVE WS-CX TO PL-CENTER-X(WS-PLAYER)
          MOVE WS-CZ TO PL-CENTER-Z(WS-PLAYER)
+*>       a jump of more than one chunk is a teleport: the arrival chunk and its ring first (CC-0205), before the old view is written and released below
+         IF FUNCTION ABS(WS-CX - WS-OX) > 1 OR FUNCTION ABS(WS-CZ - WS-OZ) > 1
+             CALL "CHUNK-FEED-ARRIVE" USING WS-PLAYER
+         END-IF
          CALL "ENTITY-VIEWER-REFRESH" USING WS-PLAYER
          CALL "CHUNKS-UNLOAD"
          GOBACK
