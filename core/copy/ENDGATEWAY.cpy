@@ -1,5 +1,5 @@
 *> State of the End gateway block entities (docs/protocol/31-block-entities-5-beacon-conduit-end-piston-creaking.md section 4.2 to 4.4; core/src/end-gateway.cob).
-*> EXTERNAL (zero at start), not saved with the chunk (open item). EG-EPOCH: the CB-EPOCH the ids were resolved for; EG-S-GATEWAY the state of end_gateway
+*> EXTERNAL (zero at start), the exit and ExactTeleport are kept in the chunk's block entity too (END-GATEWAY-STORE), emptied when another world is opened. EG-EPOCH: the CB-EPOCH the ids were resolved for; EG-S-GATEWAY the state of end_gateway
 *> and EG-S-BEDROCK of bedrock (-1 when the set has none). EG-ROW: the entity of one gateway block: dimension row, position, age in ticks, the teleport cooldown,
 *> the exit position (EG-HAS-EXIT 1 when set) and ExactTeleport.
  78 EG-MAX                  VALUE 64.

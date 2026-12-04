@@ -67,6 +67,7 @@ project: CobolCraft
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
 | [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
+| [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -238,6 +239,7 @@ project: CobolCraft
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
 | [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
+| [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
