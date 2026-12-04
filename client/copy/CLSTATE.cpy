@@ -1005,6 +1005,9 @@
           15 EN-HP           FLOAT-LONG.
           15 EN-DD           BINARY-LONG.
           15 EN-NCI          BINARY-LONG.
+*>        The ender dragon's phase (21 section 6.4: entry 16, VarInt; 9 is dying; 0 until told) and the client ticks spent in it (EN-DPT; ENTITY-DRAGON-PHASE-SET, CC-0157).
+          15 EN-DPH          BINARY-LONG.
+          15 EN-DPT          BINARY-LONG.
           15 EN-BP           BINARY-LONG.
           15 EN-BX           BINARY-LONG.
           15 EN-BY           BINARY-LONG.

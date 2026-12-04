@@ -1,5 +1,5 @@
 *> Particles part 7 (docs/protocol/42-particles-7-emitters-entities-events-commands.md), section 6: the per-entity emissions that have a closed formula (partial: rows 6.2, 6.4, 6.5, 6.8,
-*> 6.13 (EM3-SPELL-PARTICLES), 6.15 (P7-BASE villager), 6.18 to 6.20, 6.23, 6.26 to 6.31, 6.35 (a), 6.36 to 6.39, 6.42 (P7-BASE poof), 6.45, 6.50 to 6.52 are not here). Conventions of
+*> 6.13 (EM3-SPELL-PARTICLES), 6.15 (P7-BASE villager), 6.18 to 6.20, 6.23, 6.26 to 6.28, 6.31, 6.35 (a), 6.36 to 6.39, 6.42 (P7-BASE poof), 6.45, 6.50 to 6.52 are not here). Conventions of
 *> particles-42-7.cob (draws in EM-DRAW, particles and sounds out in the rows of client/copy/CLP6EM.cpy).
 *> Entry point for the integrator (inputs): P7-MOB site(X(24)) IN(16 floats) P6-EMITS. IN by site:
 *>   arrow IN(in ground, in ground time, colour (-1 none), x y z, width, height) 6.1;   arrow_trail IN(in water, crit, x y z, vx vy vz) 6.1b and 6.3;   egg IN(x y z, item not empty) 6.6;
@@ -8,7 +8,7 @@
 *>   ender IN(x y z, width, height, enderman) 6.24;   blaze IN(x y z, width, height) 6.25;   minecart_furnace IN(x y z) 6.32;   tnt IN(x y z) 6.33;
 *>   slime_land IN(x y z, width, kind 0 none 1 item_slime 2 flame 3 sulfur_cube_goo) 6.34 (the squish sound plays);   eating IN(x y z, width, height) 6.40;
 *>   ominous_spawner IN(game time, x y z) 6.43;   wolf_shake IN(shake, x y z, width, delta movement x y z) 6.44;   spawner IN(near player and display entity, x y z) 6.46;
-*>   allay_hearts IN(x y z, width, height) 6.47;   bee IN(x y z, height... see the row: IN(1 has nectar flag, x y z, width, height) 6.48;   boat_bubble IN(x y z) 6.49;   ravager_roar IN(box centre x y z) 6.35 (b).
+*>   dragon_death IN(x y z, kind 0 explosion 1 explosion_emitter) 6.29, 6.30 and 6.29a;   allay_hearts IN(x y z, width, height) 6.47;   bee IN(x y z, height... see the row: IN(1 has nectar flag, x y z, width, height) 6.48;   boat_bubble IN(x y z) 6.49;   ravager_roar IN(box centre x y z) 6.35 (b).
 *>   For arrow the EM-COLOR of the rows is the colour; for the bee IN is (flag, x y z, height).
 
  IDENTIFICATION DIVISION.
@@ -61,6 +61,7 @@
          WHEN "bee" PERFORM BEE
          WHEN "boat_bubble" PERFORM BOAT-BUBBLE
          WHEN "ravager_roar" PERFORM RAVAGER-ROAR
+         WHEN "dragon_death" PERFORM DRAGON-DEATH
      END-EVALUATE
      GO TO PROGRAM-DONE.
 
@@ -466,6 +467,21 @@
          MOVE L-I(3) TO WS-V(3)
          CALL "P6-EMIT" USING P6-EMITS WS-N WS-PV
      END-PERFORM.
+
+*> Rows 6.29 and 6.30 with 6.29a: one particle at (x + (r1 - 0.5) x 8, y + 2 + (r2 - 0.5) x 4, z + (r3 - 0.5) x 8), velocity 0; the draws in the order x, y, z.
+ DRAGON-DEATH.
+     MOVE "explosion" TO WS-N
+     IF L-I(4) = 1
+         MOVE "explosion_emitter" TO WS-N
+     END-IF
+     CALL "P6-DRAW" USING P6-EMITS WS-A
+     CALL "P6-DRAW" USING P6-EMITS WS-B
+     CALL "P6-DRAW" USING P6-EMITS WS-C
+     COMPUTE WS-V(1) = L-I(1) + (WS-A - 0.5) * 8
+     COMPUTE WS-V(2) = L-I(2) + 2 + (WS-B - 0.5) * 4
+     COMPUTE WS-V(3) = L-I(3) + (WS-C - 0.5) * 8
+     MOVE 0 TO WS-V(4) WS-V(5) WS-V(6)
+     CALL "P6-EMIT" USING P6-EMITS WS-N WS-PV.
 
  PROGRAM-DONE.
      GOBACK.
