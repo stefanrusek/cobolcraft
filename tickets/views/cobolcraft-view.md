@@ -145,7 +145,6 @@ project: CobolCraft
 | [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
 | [CC-0154](../CC-0154-water-is-drawn-without-lines-at-chunk-corners.md) | Water is drawn without lines at chunk corners | bug | stefanrusek |  | --- |
 | [CC-0156](../CC-0156-elytra-flight-rocket-wall-collision-and-landing.md) | Elytra flight: rocket use, wall collision and landing | bug | stefanrusek |  | --- |
-| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0159](../CC-0159-a-vehicle-with-a-long-save-goes-into-its-riders-file.md) | A vehicle with a long save goes into its rider's file | bug | stefanrusek |  | --- |
 | [CC-0161](../CC-0161-a-press-on-a-boat-with-a-throwable-item-in-hand-follows-the-documented-rule.md) | A press of the use button on a boat with a throwable item in hand follows the documented rule | bug | stefanrusek |  | --- |
 | [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
@@ -154,6 +153,7 @@ project: CobolCraft
 | [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
 | [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
 | [CC-0174](../CC-0174-a-chorus-plant-breaks-when-its-support-is-broken.md) | A chorus plant breaks when its support is broken | bug | stefanrusek |  | --- |
+| [CC-0185](../CC-0185-the-ender-dragon-deals-and-takes-the-damage-of-26-3.md) | The ender dragon deals and takes the damage of 26.3 | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -171,6 +171,7 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 
 ### unverified
 
