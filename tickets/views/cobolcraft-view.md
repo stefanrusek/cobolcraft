@@ -63,6 +63,7 @@ project: CobolCraft
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
+| [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -153,6 +154,7 @@ project: CobolCraft
 | [CC-0171](../CC-0171-a-render-distance-above-16-chunks-up-to-the-settings-32.md) | A render distance above 16 chunks, up to the setting's 32 | feature | stefanrusek |  | --- |
 | [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
 | [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
+| [CC-0176](../CC-0176-locate-structure-in-the-nether-searches-the-nethers-structures.md) | `/locate structure` in the Nether searches the Nether's structures | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -170,7 +172,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -227,6 +228,7 @@ project: CobolCraft
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
+| [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

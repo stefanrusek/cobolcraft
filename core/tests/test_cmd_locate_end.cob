@@ -6,7 +6,8 @@
 *> against the docs without the production placement code: its chunk is the potential chunk of its spacing cell (36-1 section 4.3, computed here with the Java LCG of 10 section 2.6), the
 *> position is that chunk's minimum block corner (36-1 section 4.8, no locate offset in the set), the cell is within 100 cells of the source's (16 section 7.7), the distance is the floor of
 *> the horizontal distance, and the End chunk of the real world at the answer holds purpur blocks (36-8 section 8.2: the first piece of the city begins at the chunk's block (7, y, 7)).
-*> A structure of the overworld is not in the End's state: `locate structure minecraft:village` in the End is commands.locate.structure.not_found.
+*> A structure of the overworld is not in the End's state: `locate structure minecraft:village_plains` and `locate structure minecraft:stronghold` in the End are
+*> commands.locate.structure.not_found.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-CMD-LOCATE-END.
  DATA DIVISION.
@@ -143,6 +144,14 @@
      MOVE "T" TO TL-MODE
      MOVE "test locate in the End: a structure of the overworld is not found from the End" TO TL-CASE
      MOVE "commands.locate.structure.not_found(minecraft:village_plains)" TO TL-EXPECTED
+     MOVE FUNCTION TRIM(WS-TEXT) TO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   nor a concentric_rings placement of the overworld (36-1 section 11 step 3 walks the placements of the state only)
+     MOVE "locate structure minecraft:stronghold" TO WS-LINE
+     CALL "TEST-RUN" USING WS-ID-OPAL WS-LINE WS-TEXT
+     DISPLAY "MEASURED the End, stronghold: " FUNCTION TRIM(WS-TEXT)
+     MOVE "test locate in the End: the stronghold of the overworld is not found from the End" TO TL-CASE
+     MOVE "commands.locate.structure.not_found(minecraft:stronghold)" TO TL-EXPECTED
      MOVE FUNCTION TRIM(WS-TEXT) TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "N" TO TL-MODE
