@@ -5,12 +5,13 @@
 *>    compound without a Health key gives the maximum health).
 *> A. The end city the real `locate structure minecraft:end_city` names from (0, 80, 0) of the End: the player is put at its first chunk, the city's chunks are generated, and a shulker
 *>    of a `Sentry` marker (36-8 section 9.4) is there, is still there 60 ticks after it was first seen and has 30 (21 section 6.2).
-*> Then the distance despawn of 18 section 6.11 as 36-8 section 9.4 states it for these shulkers is measured, not changed (MEASURED lines; one assertion, the part that holds under
+*> With CC_STRUCT_MOB_MEASURE=1 in the environment the distance despawn of 18 section 6.11 as 36-8 section 9.4 states it for these shulkers is then measured, not changed (MEASURED
+*> lines, shown when the program is run by hand from the repository root; one assertion, the part that holds under
 *> every reading of the rule: a shulker within 32 blocks of the player is not removed for distance): the shulker when the player stands at it, when the player stands 60 blocks
 *> from it, the city's shulkers when the player goes 1000 blocks away and comes back, and the shulkers of a second city that the player walks to chunk by chunk at view
 *> distance 8 (the client's default, client/src/sp-host.cob).
-*> A chunk's structure mobs are made once (36-8 section 9.4: the marker makes the shulker when the piece is placed): the player leaves the city by 112 blocks (its chunks are
-*> released, the shulkers stay within 128 blocks) and comes back, and the city has as many shulkers as before.
+*> A chunk's structure mobs are made once (36-8 section 9.4: the marker makes the shulker when the piece is placed): the player leaves the city by 104 blocks (its chunks are
+*> released, the shulkers stay within 128 blocks) and comes back, and no further shulker is made.
 *> Every wait is on a condition (a mob seen, the feed of the view complete, a tick count from an observed tick), never on a number of ticks from the start.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-STRUCT-MOB-ALIVE.
@@ -322,39 +323,49 @@
          MOVE 1 TO WS-MEASURE
      END-IF
 
-*>   a short leave and return: the player goes 112 blocks away (7 chunks: the city's chunks are released, the shulkers are within 128 blocks), waits 100 ticks, then comes back
+*>   a short leave and return: the player goes 104 blocks away (the city's chunks are released, the shulkers are within 128 blocks) for 20 ticks, then comes back
      IF WS-S1 > 0
          MOVE 6 TO WS-PHASE
          PERFORM COUNT-THERE
          MOVE WS-ALIVE TO WS-SHOW-A
-         COMPUTE WS-TX = WS-AX + 8.5 + 112
+         COMPUTE WS-TX = WS-AX + 8.5 + 104
          MOVE 100 TO WS-TY
          COMPUTE WS-TZ = WS-AZ + 8.5
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
-         PERFORM WAIT-FEED
-         MOVE 100 TO WS-CAP
+         MOVE 20 TO WS-CAP
          PERFORM RUN-TICKS
          COMPUTE WS-CX = FUNCTION INTEGER(WS-S1-X / 16)
          COMPUTE WS-CZ = FUNCTION INTEGER(WS-S1-Z / 16)
          CALL "WORLD-FIND" USING WS-END WS-CX WS-CZ WS-CHUNK
-         MOVE 0 TO WS-SHOW-D
-         IF WS-CHUNK > 0
-             MOVE 1 TO WS-SHOW-D
-         END-IF
+         MOVE "test struct mob alive: with the player 104 blocks away the chunk of the city's shulker is released" TO TL-CASE
+         MOVE 0 TO TL-EXPECTED-N
+         MOVE WS-CHUNK TO TL-OBSERVED-N
+         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          PERFORM COUNT-THERE
          MOVE WS-ALIVE TO WS-SHOW-B
          MOVE 7 TO WS-PHASE
          COMPUTE WS-TX = WS-AX + 8.5
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
          PERFORM WAIT-FEED
+         MOVE 20 TO WS-CAP
+         PERFORM RUN-TICKS
          PERFORM COUNT-THERE
          MOVE WS-ALIVE TO WS-SHOW-C
-         DISPLAY "MEASURED short leave: shulkers in the entity table before " FUNCTION TRIM(WS-SHOW-A) ", with the player 112 blocks away for 100 ticks "
-             FUNCTION TRIM(WS-SHOW-B) " (the nearest shulker's chunk loaded then " FUNCTION TRIM(WS-SHOW-D) ", 0 no), after the return " FUNCTION TRIM(WS-SHOW-C)
-         MOVE "test struct mob alive: leaving the city by 112 blocks and coming back makes no further shulker (a chunk's structure mobs are made once)" TO TL-CASE
-         MOVE WS-SHOW-A TO TL-EXPECTED-N
-         MOVE WS-SHOW-C TO TL-OBSERVED-N
+         PERFORM COUNT-PHASE
+         MOVE WS-MADE TO WS-SHOW-D
+         DISPLAY "MEASURED short leave: shulkers in the entity table before " FUNCTION TRIM(WS-SHOW-A) ", with the player 104 blocks away for 20 ticks "
+             FUNCTION TRIM(WS-SHOW-B) ", 20 ticks after the return and the complete view " FUNCTION TRIM(WS-SHOW-C) ", made after the return " FUNCTION TRIM(WS-SHOW-D)
+         MOVE "test struct mob alive: leaving the city by 104 blocks and coming back makes no further shulker (a chunk's structure mobs are made once)" TO TL-CASE
+         MOVE 0 TO TL-EXPECTED-N
+         MOVE WS-MADE TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     END-IF
+
+*>   The measurements below run only when the environment has CC_STRUCT_MOB_MEASURE=1 (they take several thousand ticks at view distances 5 and 8).
+     MOVE SPACES TO WS-ENV
+     ACCEPT WS-ENV FROM ENVIRONMENT "CC_STRUCT_MOB_MEASURE"
+     IF WS-ENV NOT = "1"
+         STOP RUN
      END-IF
 
 *>   the player at the shulker (2 blocks above where it is now) for 1500 ticks: the shulker, and the other shulkers of the view

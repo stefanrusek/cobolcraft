@@ -36,6 +36,12 @@ guardians of an ocean monument, the drowned of an ocean ruin) are alive in the w
 - When its chunk is generated and more than 20 ticks pass
 - Then the hut's witch is still there with health 26
 
+### As a Player, I want the mobs of a structure to be made once, so that a structure does not fill up with copies
+
+- Given an end city whose shulkers were made
+- When I go far enough for its chunks to be released, the shulkers still being there, and come back
+- Then no further shulker is made
+
 ### As a Player, I want a mob loaded with a Health value to keep it, so that a hurt mob is not healed by loading
 
 - Given an entity compound of a mob with a `Health` key
@@ -53,6 +59,10 @@ guardians of an ocean monument, the drowned of an ocean ruin) are alive in the w
 - The rule holds for every reader of an entity compound: the worldgen entity channel (`GENT-ADD-MOB`, `GENT-APPLY`),
   the entity storage of a chunk, and `/summon` with an NBT argument, the passengers of its `Passengers` list
   included (docs/protocol/45-entity-nbt-1 section 7.3).
+- The mobs a structure asks for are made once for a chunk (docs/protocol/36-structures-8-nether-and-end.md section
+  9.4: the marker makes the shulker when the piece is placed). A chunk whose requests made an entity is stored when
+  it is released and read back from its region file, not generated again (`GENT-APPLY` sets `CK-CHANGED`;
+  `CHUNKS-UNLOAD` stores a changed chunk and generates an unchanged one again).
 
 ## Notes
 > [!NOTE]
@@ -68,6 +78,29 @@ guardians of an ocean monument, the drowned of an ocean ruin) are alive in the w
 > The operator's report is in CC-0207: at an end city they found in play, "no shulkers". On the finding of CC-0207
 > the operator said: "yes fix the health bug".
 
+> [!NOTE]
+> Observed with the health corrected and before a chunk's structure mobs were made once (31b783a2, seed 424242, the
+> end city at [384, ~, 1056], view distance 5): the city's 10 shulkers were 18 after the player went 112 blocks
+> away and came back. The chunks of the city were released and generated again, and `GENT-APPLY` made a shulker
+> for every request with no entity within 0.25 blocks across and 1 block up or down of its place; 8 of the 10
+> shulkers had moved down from the place they were made at (made at y 94, 98, 102 and 106, found at y 89).
+
+- The registry of structure spawn overrides (core/copy/STRUCTOVR.cpy, docs/protocol/44-residual-mob-questions-2
+  section 8) is memory of the game process and gets a chunk's boxes when the chunk is generated. A chunk read back
+  from its region file in a later session registers no box. This held for a chunk a player had changed; it now
+  holds for a chunk whose requests made an entity as well.
+- Measured on 2026-12-04 with the fix (core/tests/test_struct_mob_alive.cob run by hand with
+  `CC_STRUCT_MOB_MEASURE=1`, seed 424242; `MS6-DESPAWN-TICK` is unchanged):
+  - The player arrives at the first chunk of the city at [384, ~, 1056] (view distance 5): 10 shulkers made, 3 to 39
+    blocks from the player, all 10 there with health 30 sixty ticks after the nearest was first seen.
+  - The player 2 blocks from a shulker for 1500 ticks: that shulker is there, health 30; 10 shulkers before, 10 after.
+  - The player 60 blocks from that shulker, its chunk loaded: the shulker was removed after 802 ticks; 4 of the
+    other 9 were removed in the same wait.
+  - The player 1000 blocks away: the 6 shulkers left were removed in the next tick; 20 ticks after the player came
+    back the city had 0.
+  - The city at [1312, ~, 672] walked to at view distance 8, from 9 chunks west of its first chunk, a chunk at a
+    time: its 3 shulkers were made while the player stood 9 chunks west, 140 to 145 blocks from them, and were
+    removed one tick later; the city had 0 when the player stood at its first chunk.
 - The second finding of CC-0207, the distance despawn of a shulker made by a `Sentry` marker
   (docs/protocol/36-structures-8-nether-and-end.md section 9.4; `MS6-DESPAWN-TICK`), is not part of this ticket and
   is not changed by it.
