@@ -2384,7 +2384,7 @@
 *> distance is the horizontal one): the nearest sample that has the biome (or a #tag member) is the answer (the rings are searched until the nearest point of the next
 *> ring, 32 blocks times its number, is farther than the best sample), shown as [x, y, z] with the floor of the
 *> distance (commands.locate.biome.success [biome, coordinates, distance], quiet; the result is the distance); a dimension that cannot produce the biome (its single biome,
-*> else lowland and upland, WORLDGEN-BIOMES) or none within the radius is commands.locate.biome.not_found [biome]. structure searches the structure sets of the loaded data (cmd-locate.cob, radius 100 cells; Y shown as ~);
+*> else lowland and upland, WORLDGEN-BIOMES) or none within the radius is commands.locate.biome.not_found [biome]. structure searches the structure sets of the loaded data that the source's dimension can hold (cmd-locate.cob, radius 100 cells; Y shown as ~);
 *> poi finds nothing: the world has no point-of-interest store, so it is commands.locate.poi.not_found [identifier] (an unknown point of interest is refused by the argument
 *> parser, argument.resource.not_found; an identifier that names no structure is commands.locate.structure.invalid [identifier] raised here, since the structure argument is a
 *> resource_or_tag_key that the parser does not look up: lane buglocate3). Not done: the clickable
@@ -2396,6 +2396,7 @@
  COPY BRRUN.
  COPY PROTO.
  COPY LOCATEQ.
+ COPY STRUCTDIM.
  COPY CONTENT.
  01 WS-QUEUED              BINARY-LONG.
  01 WS-WANT-ID             PIC X(80).
@@ -2546,6 +2547,8 @@
              COMPUTE WS-SX = FUNCTION INTEGER(BS-X)
              COMPUTE WS-SZ = FUNCTION INTEGER(BS-Z)
 *>           a player's own line is carried on from tick to tick (cmd-locate-async.cob) and answered when the search is over; any other line answers at once
+*>           the structure state searched is that of the source's dimension (36-1 section 4.1): its biome source is named for the search, queued or made at once
+             CALL "CXC-LOCATE-DIM-KIND" USING BS-DIM SDM-KIND
              MOVE 0 TO WS-QUEUED
              IF LQ-DIRECT = 1 AND BS-OUT > 0 AND BS-ROW = BS-OUT
                  CALL "CXC-LOCATE-QUEUE" USING BS-OUT WS-KIND WS-WANT-ID WS-TEXT WS-TEXT-LENGTH WS-SX WS-SZ CW-SEED WS-QUEUED
@@ -2554,6 +2557,7 @@
                  CALL "CXC-STRUCT-NEAREST" USING WS-KIND WS-WANT-ID WS-SX WS-SZ CW-SEED WS-FOUND WS-BEST-X WS-BEST-Z WS-BEST-D2
                  CALL "CXC-LOCATE-REPLY" USING WS-FOUND WS-BEST-X WS-BEST-Z WS-BEST-D2 WS-TEXT WS-TEXT-LENGTH
              END-IF
+             MOVE 0 TO SDM-KIND
          WHEN WS-POI-LIT > 0
              CALL "BX-FIND" USING WS-NAME-POI WS-ARG
              CALL "CXC-ID-TEXT" USING WS-ARG WS-TEXT WS-TEXT-LENGTH
