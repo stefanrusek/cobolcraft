@@ -94,7 +94,7 @@ guardians of an ocean monument, the drowned of an ocean ruin) are alive in the w
   - The player arrives at the first chunk of the city at [384, ~, 1056] (view distance 5): 10 shulkers made, 3 to 39
     blocks from the player, all 10 there with health 30 sixty ticks after the nearest was first seen.
   - The player 2 blocks from a shulker for 1500 ticks: that shulker is there, health 30; 10 shulkers before, 10 after.
-  - The player 60 blocks from that shulker, its chunk loaded: the shulker was removed after 802 ticks; 4 of the
+  - The player 60 blocks from that shulker, its chunk loaded: the shulker was removed after 802 ticks; 3 of the
     other 9 were removed in the same wait.
   - The player 1000 blocks away: the 6 shulkers left were removed in the next tick; 20 ticks after the player came
     back the city had 0.
