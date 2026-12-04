@@ -62,3 +62,18 @@ exit status: 2
 # not run by the client package's own tests). gate: exit 2 (one failing case, tests/convergence/acc_f2us1_real_data: build/extract-real/generated
 # does not exist in this worktree). No acc_f3us1_*, test_motion_examples_* or contract_m* case fails in any of the runs.
 # The task is not marked done.
+
+# 2026-12-03, operator's decision (relayed by the coordinator): this task counts as passed with tests/convergence/acc_f2us1_real_data
+# (environment: build/extract-real/generated absent) as the only remaining failing case. The task is marked done by that decision.
+# Gate numbers on branch 019-integration (the integration branch that holds this feature; logs /Users/stefanrusek/Code/gatefast-logs/integ019/):
+# At 4b758fe5 (closing pass r2/close2), before the digest literal of test_render_list_digest was updated by the operator's decision:
+#   make build 0; make lint 0 (0 failed); gen_contract --check 0; gen_tables --check 0; contract_check 0; probe passed 155 failed 0
+#   make cover-changed SINCE=origin/main JOBS=3: exit 2, passed 145715 failed 1 (test_render_list_digest, stale literal), 0 uncovered changed lines
+#   server tests: passed 167 failed 0; convergence: passed 567 failed 1 (acc_f2us1_real_data); make -C tools tests: 0
+#   make gate: exit 2, passed 149301 failed 2 (test_render_list_digest, acc_f2us1_real_data)
+#   python3 tools/coverage.py --build build/coverage shim formats proto content extract core server client (by hand): 1151 objects, 0 uncovered lines
+#   make gate-contract 0; make gate-content 0 (passed 7494 failed 0, 0 uncovered lines); make gate-core 0 (passed 41990 failed 0, 0 uncovered lines)
+# At 27ece141 (the literal updated; only client/tests/test_render_list_digest.cob differs from 4b758fe5; log r3/client):
+#   make gate-client: exit 2, passed 94214 failed 0; coverage 313 objects, 121 uncovered lines (sp-proc.cob 108, sp-host.cob 10,
+#   screens/connecting.cob 2, screenshot.cob 1: the same counts make gate-client gives on origin/main 72ccdb8e, handoff integ019-1.md)
+# make gate, cover-changed and convergence were not run again at 27ece141.
