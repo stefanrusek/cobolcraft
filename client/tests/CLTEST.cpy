@@ -1,5 +1,7 @@
-*> Test helpers of the client package (test infrastructure, excluded from coverage). COPY this after
-*> the END PROGRAM of a test program; it adds these programs to the test executable:
+*> Test helpers of the client package (test infrastructure, excluded from coverage). A test program COPYs this after its
+*> END PROGRAM. The programs below are compiled once per build tree, by client/tests/cltest.cob (CC-0092 pattern), into
+*> build/client/tests/cltest.o, which tools/package.mk links into every client test program: only that file defines
+*> CLTEST-OBJECT, so a test program's own COPY adds nothing (>>IF below). These programs are then in the test executable:
 *>   TEST-LOAD-HEX USING path (PIC X(256)), PB-BUFFER: replaces the buffer content with the bytes
 *>     of a hex fixture (contracts/proto-api.md §3: whitespace-separated hex, "#" comments).
 *>   TEST-HEX-OF USING area, count (at most 512), hex out (PIC X(1024)): lowercase hex.
@@ -127,6 +129,7 @@
 *>   TEST-TESTSRV-STOP: stops the server of TEST-TESTSRV-START (SIGTERM, waits until it has gone);
 *>     nothing when none runs. Call it before the test program ends.
 
+ >>IF CLTEST-OBJECT IS DEFINED
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LOAD-HEX.
  ENVIRONMENT DIVISION.
@@ -2361,3 +2364,4 @@
      CALL "PROTO-PACKET" USING CLIENT-STATE L-CONN PB-BUFFER WS-PACKET
      GOBACK.
  END PROGRAM TEST-MOTION.
+ >>END-IF

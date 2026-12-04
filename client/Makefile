@@ -10,6 +10,8 @@ PKG      := client
 LIBNAME  := libclient.a
 SRC      := $(shell find src -name '*.cob' 2>/dev/null | sort)
 TESTS    := $(wildcard tests/acc_*.cob tests/contract_*.cob tests/test_*.cob)
+# The CLTEST.cpy helpers, compiled once into build/client/tests/cltest.o and linked into every test program.
+TEST_HELPERS := tests/cltest.cob
 INCLUDES := -I copy -I tests -I ../proto/copy
 DEPLIBS   = $(BUILD)/core/libcore.a $(BUILD)/content/libcontent.a $(BUILD)/formats/libformats.a $(BUILD)/proto/libproto.a $(BUILD)/shim/libccshim.a
 LDLIBS    = $(shell $(PKG_CONFIG) --libs glfw3 vulkan libssl libcrypto) -lz
