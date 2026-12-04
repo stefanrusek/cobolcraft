@@ -304,6 +304,8 @@
          CALL "CHUNK-FEED-RESET" USING WS-PLAYER WS-CX WS-CZ
          MOVE WS-CX TO PL-CENTER-X(WS-PLAYER)
          MOVE WS-CZ TO PL-CENTER-Z(WS-PLAYER)
+*>       the arrival chunk and its ring first (CC-0205)
+         CALL "CHUNK-FEED-ARRIVE" USING WS-PLAYER
          GOBACK
      END-IF
      CALL "PB-RESET" USING PB-BUFFER
@@ -423,6 +425,10 @@
          CALL "CHUNK-FEED-MOVE" USING WS-PLAYER WS-CX WS-CZ
          MOVE WS-CX TO PL-CENTER-X(WS-PLAYER)
          MOVE WS-CZ TO PL-CENTER-Z(WS-PLAYER)
+*>       a jump of more than one chunk is a teleport: the arrival chunk and its ring first (CC-0205), before the old view is written and released below
+         IF FUNCTION ABS(WS-CX - WS-OX) > 1 OR FUNCTION ABS(WS-CZ - WS-OZ) > 1
+             CALL "CHUNK-FEED-ARRIVE" USING WS-PLAYER
+         END-IF
          CALL "ENTITY-VIEWER-REFRESH" USING WS-PLAYER
          CALL "CHUNKS-UNLOAD"
          GOBACK
@@ -476,9 +482,9 @@
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CK-COUNT
          IF CK-USED(WS-ROW) = 1
              MOVE 0 TO WS-SEEN
-*>           a sent Nether chunk's light needed the ring round the view loaded (WORLD-LIGHT-READY): it stays one chunk further out (T6301)
+*>           a sent chunk's light in the Nether and in the End needed the ring round the view loaded (WORLD-LIGHT-READY): it stays one chunk further out (T6301, CC-0205)
              MOVE CS-VIEW-DISTANCE TO WS-REACH
-             IF DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-NETHER
+             IF DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-NETHER OR DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-END
                  ADD 1 TO WS-REACH
              END-IF
              PERFORM VARYING WS-PLAYER FROM 1 BY 1 UNTIL WS-PLAYER > CORE-MAX-PLAYERS

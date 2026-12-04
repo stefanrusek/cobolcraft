@@ -109,10 +109,9 @@
  END PROGRAM WORLD-CACHE-ROW-NEW.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. WORLD-CHUNK-LOAD.
-*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
-*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
-*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ PROGRAM-ID. WORLD-CHUNK-LOAD-MODE.
+*> USING dim, chunk x, chunk z (a chunk that is not cached), mode (BINARY-LONG), row out (BINARY-LONG): the work of WORLD-CHUNK-LOAD (mode 0) and of
+*> WORLD-CHUNK-LOAD-SAVED (mode 1: a chunk that the region file does not hold, or that does not read, is not generated: its row is released and the row out is 0).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -133,17 +132,19 @@
  01 L-DIM                  BINARY-LONG.
  01 L-CX                   BINARY-LONG.
  01 L-CZ                   BINARY-LONG.
+ 01 L-MODE                 BINARY-LONG.
  01 L-ROW                  BINARY-LONG.
- PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
-     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
-     IF L-ROW > 0
-         GOBACK
-     END-IF
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-MODE L-ROW.
      CALL "WORLD-CACHE-ROW-NEW" USING L-DIM L-CX L-CZ L-ROW
      SET ADDRESS OF CE-CHUNK TO CK-ADDR(L-ROW)
      MOVE DM-KEY-LENGTH(L-DIM) TO WS-KEY-LENGTH
      MOVE 0 TO GO-COUNT GO-LOST GB-COUNT GB-LOST GE-COUNT GE-LOST GE-BOX-COUNT GE-BOX-LOST
      CALL "PERSIST-CHUNK-LOAD" USING L-ROW WS-FOUND
+     IF L-MODE = 1 AND WS-FOUND = 0
+         CALL "WORLD-CHUNK-RELEASE" USING L-ROW
+         MOVE 0 TO L-ROW
+         GOBACK
+     END-IF
      IF WS-FOUND = 2
          MOVE L-CX TO WS-EDIT-X
          MOVE L-CZ TO WS-EDIT-Z
@@ -179,7 +180,50 @@
          CALL "CHUNK-FLUID-POST" USING L-ROW WS-TICKS
      END-IF
      GOBACK.
+ END PROGRAM WORLD-CHUNK-LOAD-MODE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. WORLD-CHUNK-LOAD.
+*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk, read from the
+*> dimension's region file when it is there (PERSIST-CHUNK-LOAD), else generated; not lit. A new row is the one above the high-water mark CK-COUNT, else the
+*> first unused row; a full cache (CORE-MAX-CHUNKS chunks loaded) is fatal.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-MODE                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
+     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
+     IF L-ROW > 0
+         GOBACK
+     END-IF
+     CALL "WORLD-CHUNK-LOAD-MODE" USING L-DIM L-CX L-CZ WS-MODE L-ROW
+     GOBACK.
  END PROGRAM WORLD-CHUNK-LOAD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. WORLD-CHUNK-LOAD-SAVED.
+*> USING dim, chunk x, chunk z, row out (BINARY-LONG): the cache row of that chunk when it is loaded already or the dimension's region file holds it and it reads
+*> (everything WORLD-CHUNK-LOAD does with a chunk read from the save); 0 when the save does not hold it: nothing is generated (GEN-QUEUE-SAVED, CC-0205).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-MODE                BINARY-LONG VALUE 1.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-ROW.
+     CALL "WORLD-FIND" USING L-DIM L-CX L-CZ L-ROW
+     IF L-ROW > 0
+         GOBACK
+     END-IF
+     CALL "WORLD-CHUNK-LOAD-MODE" USING L-DIM L-CX L-CZ WS-MODE L-ROW
+     GOBACK.
+ END PROGRAM WORLD-CHUNK-LOAD-SAVED.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-FILL-BIOMES.

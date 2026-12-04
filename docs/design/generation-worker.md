@@ -44,6 +44,32 @@ thread would need a second copy of the COBOL runtime state, which a process give
   the renderer and the rest of the machine keep the other half. The client uses it; the server takes it from the
   `generation-workers` key (`auto` by default, 0 to 4 explicitly; a world that is not of the standard type never starts a worker).
 
+## Arrival first (CC-0205)
+
+A teleport, a change of dimension or a respawn sets a player's view at a new place. In a dimension whose chunks come
+through the chunk feed (the standard overworld, the Nether, the End, a superflat overworld) the arrival is served before
+anything else (CHUNK-FEED-ARRIVE, called by CHUNKS-INITIAL-BATCH and by CHUNKS-FOLLOW when the chunk cache center jumps by
+more than one chunk):
+
+- Requests that no view holds any more are dropped (GEN-QUEUE-PURGE): queue entries, the in-tick job, and the request a
+  worker is busy with (the worker is stopped; the pool forks a new one with its next request). A view is a fed player's
+  square and the ring round it. Nothing is dropped while a spawn search or spawn area is being made.
+- The unloaded chunks of the new view are queued nearest first, the arrival chunk before its ring (the first CF-LOOKS
+  chunks, as a tick of the feed looks), and the queue has its share at once, inside the teleport, before the old view is
+  written and released.
+- A queued chunk that the save holds (GQ-SAVED, set when it is queued from the region file's header, REGION-HAS) is read
+  from the save by the tick (GEN-QUEUE-SAVED, GQ-SAVED-BUDGET a tick, nearest first) and is never given to a worker or
+  started as a job. Only changed chunks are in the save (CHUNKS-UNLOAD, CORE-SAVE); an unchanged chunk is generated again.
+- While a chunk of an arrival (a fed player's chunk and the eight round it) is queued or with a worker, the pool is the
+  loading pool (GQ-ARRIVAL, GQ-LOAD-WORKERS when it is the larger), so the arrival chunk and its ring are made side by
+  side; the workers above the pool are stopped afterwards.
+- The End's chunks come through the feed, made whole by the queue (GQ-BUDGET a tick), not all inside the change of dimension.
+  A chunk of the End is sent when its eight neighbours are loaded, as in the Nether (WORLD-LIGHT-READY), so its light
+  generates no chunk inside the sending.
+
+The client's mesh queue (MESH-DIRTY) already takes the never meshed sections nearest the player first, so the arrival chunk
+is meshed first whatever the order the chunks arrive in.
+
 ## Reads of unloaded chunks
 
 Profiling showed the random-tick precipitation reading blocks across a chunk border into an unloaded chunk, which generated it inside
