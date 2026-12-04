@@ -11,7 +11,10 @@
 *>   END-SPIKE-KEY USING world seed (BINARY-DOUBLE), key out: nextLong() and 65535 of the plain Java LCG seeded with the world seed (8.1 item 1).
 *>   END-SPIKES USING world seed, SPIKE-LIST (ENDSPIKE.cpy): the ten pillars (8.1 items 2 to 4).
 *>   END-SPIKE-PLACE USING mode, dim, origin x, origin z, world seed, random (XORO.cpy), CRYSTAL-LIST: the pillars whose centre is in the chunk of the origin
-*>     (8.2); the caller creates the end crystals of the list (entities are not made here).
+*>     (8.2); the caller creates the end crystals of the list (entities are not made here). In mode 0 the level holds one chunk and not the 3 x 3 write window
+*>     of 8.2, so the chunk of the origin also gets its own cells of every pillar whose box (centre +- radius) reaches into it, and no cell outside that chunk is
+*>     written: each chunk of a pillar builds its part whenever it is generated, and the blocks are those of 8.2 in any order of generation (CC-0190). The float
+*>     draw, the crystal, the bedrock and the fire stay with the chunk of the centre.
 *>   END-PLATFORM-PLACE USING mode, dim, centre x, y, z, drop (0 or 1), dropped out: createEndPlatform (10.2); with drop 1 DROPPED counts the blocks that were
 *>     replaced and were not air (the caller drops their items).
 *>   END-ISLAND-LAYER USING mode, dim, x, y, z, radius (FLOAT-LONG), count out: one disc of end_stone (mode -1 only counts); END-ISLAND-DISC USING radius, count out.
@@ -220,8 +223,17 @@
  01 WS-F                   FLOAT-LONG.
  01 WS-DEG                 FLOAT-LONG VALUE 360.
  01 WS-OP-MUL              BINARY-LONG VALUE 3.
- 01 WS-NEGR                BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
+ 01 WS-OWN                 BINARY-LONG.
+ 01 WS-TOUCH               BINARY-LONG.
+ 01 WS-X-LO                BINARY-LONG.
+ 01 WS-X-HI                BINARY-LONG.
+ 01 WS-Z-LO                BINARY-LONG.
+ 01 WS-Z-HI                BINARY-LONG.
+ 01 WS-DX-LO               BINARY-LONG.
+ 01 WS-DX-HI               BINARY-LONG.
+ 01 WS-DZ-LO               BINARY-LONG.
+ 01 WS-DZ-HI               BINARY-LONG.
  LINKAGE SECTION.
  01 L-MODE                 BINARY-LONG.
  01 L-DIM                  BINARY-LONG.
@@ -250,15 +262,37 @@
      CALL "END-SPIKES" USING L-SEED SPIKE-LIST
      COMPUTE WS-OCX = FUNCTION INTEGER(L-OX / 16)
      COMPUTE WS-OCZ = FUNCTION INTEGER(L-OZ / 16)
+     COMPUTE WS-X-LO = WS-OCX * 16
+     COMPUTE WS-X-HI = WS-X-LO + 15
+     COMPUTE WS-Z-LO = WS-OCZ * 16
+     COMPUTE WS-Z-HI = WS-Z-LO + 15
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 10
+         MOVE 0 TO WS-OWN
          IF FUNCTION INTEGER(SP-CX(WS-I) / 16) = WS-OCX AND FUNCTION INTEGER(SP-CZ(WS-I) / 16) = WS-OCZ
+             MOVE 1 TO WS-OWN
+         END-IF
+*>       the cells of the pillar's box to visit: the whole box, in mode 0 its part in the chunk of the origin
+         COMPUTE WS-DX-LO = 0 - SP-R(WS-I)
+         MOVE SP-R(WS-I) TO WS-DX-HI
+         MOVE WS-DX-LO TO WS-DZ-LO
+         MOVE WS-DX-HI TO WS-DZ-HI
+         MOVE WS-OWN TO WS-TOUCH
+         IF L-MODE = 0
+             COMPUTE WS-DX-LO = FUNCTION MAX(WS-DX-LO, WS-X-LO - SP-CX(WS-I))
+             COMPUTE WS-DX-HI = FUNCTION MIN(WS-DX-HI, WS-X-HI - SP-CX(WS-I))
+             COMPUTE WS-DZ-LO = FUNCTION MAX(WS-DZ-LO, WS-Z-LO - SP-CZ(WS-I))
+             COMPUTE WS-DZ-HI = FUNCTION MIN(WS-DZ-HI, WS-Z-HI - SP-CZ(WS-I))
+             IF WS-DX-LO <= WS-DX-HI AND WS-DZ-LO <= WS-DZ-HI
+                 MOVE 1 TO WS-TOUCH
+             END-IF
+         END-IF
+         IF WS-TOUCH = 1
              COMPUTE WS-RR = SP-R(WS-I) * SP-R(WS-I) + 1
-             COMPUTE WS-NEGR = 0 - SP-R(WS-I)
              COMPUTE WS-TOP = SP-H(WS-I) + 10
 *>           the pillar and the cleared air above y 65
              PERFORM VARYING WS-Y FROM 0 BY 1 UNTIL WS-Y > WS-TOP
-                 PERFORM VARYING WS-DX FROM WS-NEGR BY 1 UNTIL WS-DX > SP-R(WS-I)
-                     PERFORM VARYING WS-DZ FROM WS-NEGR BY 1 UNTIL WS-DZ > SP-R(WS-I)
+                 PERFORM VARYING WS-DX FROM WS-DX-LO BY 1 UNTIL WS-DX > WS-DX-HI
+                     PERFORM VARYING WS-DZ FROM WS-DZ-LO BY 1 UNTIL WS-DZ > WS-DZ-HI
                          COMPUTE WS-X = SP-CX(WS-I) + WS-DX
                          COMPUTE WS-Z = SP-CZ(WS-I) + WS-DZ
                          COMPUTE WS-DD = WS-DX * WS-DX + WS-DZ * WS-DZ
@@ -281,6 +315,9 @@
                              MOVE 0 TO WS-EDGE
                              IF WS-DX = -2 OR WS-DX = 2 OR WS-DZ = -2 OR WS-DZ = 2 OR WS-DY = 3
                                  MOVE 1 TO WS-EDGE
+                             END-IF
+                             IF WS-DX < WS-DX-LO OR WS-DX > WS-DX-HI OR WS-DZ < WS-DZ-LO OR WS-DZ > WS-DZ-HI
+                                 MOVE 0 TO WS-EDGE
                              END-IF
                              IF WS-EDGE = 1
                                  MOVE 0 TO WS-A WS-B
@@ -316,6 +353,8 @@
                      END-PERFORM
                  END-PERFORM
              END-IF
+         END-IF
+         IF WS-OWN = 1
 *>           the crystal: one float draw, a bedrock cap and the fire on it
              CALL "WGR-NEXT-FLOAT" USING L-STATE WS-F
              ADD 1 TO L-EC-COUNT
