@@ -2,7 +2,7 @@
 *> Health is the entity's maximum health at the moment of loading). ENTITY-NBT-ONE (core/src/entity-data.cob) reads a compound {id, Pos} with and without a Health key: a shulker
 *> without one has 30 (21 section 6.2: MAX_HEALTH 30), a zombie 20 (20 section 1: the attribute default), a witch 26 (20 section 11); a Health key keeps its value, 0 included. The
 *> same through the worldgen entity channel (GENT-ADD-MOB, GENT-APPLY: the compound holds id and PersistenceRequired only): the shulker has 30 and is still there, with the same
-*> entity id and health, after 60 ticks (a mob with health 0 is removed after 20, core/src/stdmobs.cob). The same through /summon with an NBT argument that has no Health (the summoned mob and a passenger of its Passengers list), and through
+*> entity id and health, after 60 ticks (a mob with health 0 is removed after 20, core/src/stdmobs.cob), and the chunk whose requests made it is marked changed. The same through /summon with an NBT argument that has no Health (the summoned mob and a passenger of its Passengers list), and through
 *> the entity storage (ENTITY-NBT-WRITE writes Health always, 45-2 section 2.1, so a saved value is read back).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-ENTITY-NBT-HEALTH.
@@ -21,7 +21,8 @@
  01 WS-CONN                BINARY-LONG.
  01 WS-PLAYER              BINARY-LONG.
  01 WS-DIM                 BINARY-LONG.
- 01 WS-CHUNK-ROW           BINARY-LONG VALUE 7.
+ 01 WS-CHUNK-ROW           BINARY-LONG.
+ 01 WS-KEPT                PIC X(32768).
  01 WS-X                   FLOAT-LONG.
  01 WS-Y                   FLOAT-LONG.
  01 WS-Z                   FLOAT-LONG.
@@ -117,7 +118,24 @@
      MOVE GEN-ENT-LEVEL TO GEN-ENT
      MOVE 0 TO GEL-COUNT
      MOVE CW-NEXT-ENTITY-ID TO WS-FIRST-ID
+     COMPUTE WS-CX = FUNCTION INTEGER(WS-X / 16)
+     COMPUTE WS-CZ = FUNCTION INTEGER(WS-Z / 16)
+     CALL "WORLD-FIND" USING WS-DIM WS-CX WS-CZ WS-CHUNK-ROW
+     MOVE 0 TO CK-CHANGED(WS-CHUNK-ROW)
+     MOVE GEN-ENT TO WS-KEPT
      CALL "GENT-APPLY" USING WS-DIM WS-CHUNK-ROW
+     MOVE "test entity nbt health: the chunk whose requests made a mob is marked changed (it is stored when released, not generated again)" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE CK-CHANGED(WS-CHUNK-ROW) TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   the same requests again make nothing (a mob stands there) and mark nothing
+     MOVE 0 TO CK-CHANGED(WS-CHUNK-ROW)
+     MOVE WS-KEPT TO GEN-ENT
+     CALL "GENT-APPLY" USING WS-DIM WS-CHUNK-ROW
+     MOVE "test entity nbt health: requests that make no entity leave the chunk unmarked" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE CK-CHANGED(WS-CHUNK-ROW) TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO WS-ROW
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
          IF EN-USED(WS-I) = 1 AND EN-PLAYER(WS-I) = 0 AND EN-ID(WS-I) >= WS-FIRST-ID

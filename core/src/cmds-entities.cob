@@ -362,7 +362,6 @@
  COPY COREAPI.
  COPY CONTENT.
  COPY CITEMS.
- COPY STDMOBS.
  COPY MOBS.
  COPY BRWORLD.
  COPY BRRUN.
@@ -411,8 +410,6 @@
  01 WS-RC                  BINARY-LONG VALUE -1.
  01 WS-HAS-NBT             BINARY-LONG.
  01 WS-NODE                BINARY-LONG.
- 01 WS-HEALTH-NODE         BINARY-LONG.
- 01 WS-K-HEALTH            PIC X(16) VALUE "Health".
  01 WS-FIND-KEY            PIC X(64).
  01 WS-FIND-LENGTH         BINARY-LONG.
  01 WS-POS-LENGTH          BINARY-LONG VALUE 3.
@@ -421,7 +418,6 @@
  01 WS-T-DOUBLE            BINARY-LONG VALUE 6.
  01 WS-THREE               BINARY-LONG VALUE 3.
  01 WS-BEFORE              BINARY-LONG.
- 01 WS-STD-ROW             BINARY-LONG.
  PROCEDURE DIVISION.
      GO TO MAIN-LINE.
 
@@ -534,16 +530,7 @@
                  CALL "SUMMON-SPAWN" USING BS-DIM WS-TYPE WS-X WS-Y WS-Z WS-ROOT WS-NEW
              WHEN WS-ROOT > 0
                  CALL "SUMMON-LOAD" USING BS-DIM WS-TYPE WS-X WS-Y WS-Z WS-ROOT WS-NEW
-*>               A mob loaded from an NBT without Health has its full health (16 section 5.8): the loader's default for a saved entity is none.
-                 IF WS-NEW > 0 AND WS-STD > 0
-                     CALL "NBX-FIND-N" USING WS-ROOT WS-K-HEALTH WS-HEALTH-NODE
-                     IF WS-HEALTH-NODE = 0
-                         CALL "STDMOB-INDEX" USING EN-TYPE(WS-NEW) WS-STD-ROW
-                         IF WS-STD-ROW > 0
-                             MOVE SM-HEALTH(WS-STD-ROW) TO EN-HEALTH(WS-NEW)
-                         END-IF
-                     END-IF
-                 END-IF
+*>               A mob loaded from an NBT without Health has its full health (16 section 5.8): the loader gives it (ENTITY-NBT-ONE, 45-2 section 2.1).
              WHEN OTHER
 *>               The mob's head and body yaw are its entity yaw (44-8 section 15.11.8).
                  CALL "MOB-SPAWN-FACE-YAW"

@@ -6,8 +6,11 @@
 *> A. The end city the real `locate structure minecraft:end_city` names from (0, 80, 0) of the End: the player is put at its first chunk, the city's chunks are generated, and a shulker
 *>    of a `Sentry` marker (36-8 section 9.4) is there, is still there 60 ticks after it was first seen and has 30 (21 section 6.2).
 *> Then the distance despawn of 18 section 6.11 as 36-8 section 9.4 states it for these shulkers is measured, not changed (MEASURED lines; one assertion, the part that holds under
-*> every reading of the rule: a shulker within 32 blocks of the player is not removed for distance): the shulker when its chunk is left and loaded again, when the player stands at it,
-*> when the player stands 60 blocks from it, and the shulkers of a second city that the player walks to chunk by chunk at view distance 8.
+*> every reading of the rule: a shulker within 32 blocks of the player is not removed for distance): the shulker when the player stands at it, when the player stands 60 blocks
+*> from it, the city's shulkers when the player goes 1000 blocks away and comes back, and the shulkers of a second city that the player walks to chunk by chunk at view
+*> distance 8 (the client's default, client/src/sp-host.cob).
+*> A chunk's structure mobs are made once (36-8 section 9.4: the marker makes the shulker when the piece is placed): the player leaves the city by 112 blocks (its chunks are
+*> released, the shulkers stay within 128 blocks) and comes back, and the city has as many shulkers as before.
 *> Every wait is on a condition (a mob seen, the feed of the view complete, a tick count from an observed tick), never on a number of ticks from the start.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-STRUCT-MOB-ALIVE.
@@ -224,7 +227,9 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   A. a shulker of an end city: the player enters the End and stands at the city's first chunk, view distance 5
+*>   A. a shulker of an end city: the player enters the End at view distance 5 (the feed takes the view distance when a dimension is entered) and stands at the city's first chunk
+     MOVE 5 TO WS-VIEW
+     PERFORM SET-VIEW
      MOVE "execute in minecraft:the_end run tp @s 0 80 0" TO WS-LINE
      CALL "TEST-RUN" USING WS-CONN WS-LINE WS-TEXT
      MOVE "locate structure minecraft:end_city" TO WS-LINE
@@ -238,8 +243,6 @@
      MOVE 0 TO WS-S1
      IF WS-FOUND = 1
          MOVE 1 TO WS-PHASE
-         MOVE 5 TO WS-VIEW
-         PERFORM SET-VIEW
          COMPUTE WS-TX = WS-AX + 8.5
          MOVE 100 TO WS-TY
          COMPUTE WS-TZ = WS-AZ + 8.5
@@ -247,7 +250,9 @@
          PERFORM WAIT-FEED
          MOVE WS-TICKS TO WS-SHOW-A
          MOVE SH-COUNT TO WS-SHOW-B
-         DISPLAY "MEASURED city A: the view of distance 5 was complete after " FUNCTION TRIM(WS-SHOW-A) " ticks; shulkers seen so far: " FUNCTION TRIM(WS-SHOW-B)
+         MOVE CF-D(WS-ROW) TO WS-SHOW-C
+         DISPLAY "MEASURED city A: the view of distance " FUNCTION TRIM(WS-SHOW-C) " was complete after " FUNCTION TRIM(WS-SHOW-A) " ticks; shulkers seen so far: "
+             FUNCTION TRIM(WS-SHOW-B)
 *>       the shulker nearest to the player of those that were made
          MOVE 999999 TO WS-BEST
          PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
@@ -301,7 +306,7 @@
      PERFORM COUNT-PHASE
      MOVE WS-MADE TO WS-SHOW-A
      MOVE WS-ALIVE TO WS-SHOW-B
-     DISPLAY "MEASURED city A, arrival at the city (view distance 5): shulkers made " FUNCTION TRIM(WS-SHOW-A) ", there 60 ticks after the nearest was first seen "
+     DISPLAY "MEASURED city A, arrival at the city: shulkers made " FUNCTION TRIM(WS-SHOW-A) ", there 60 ticks after the nearest was first seen "
          FUNCTION TRIM(WS-SHOW-B)
      PERFORM SHOW-PHASE
 
@@ -317,57 +322,63 @@
          MOVE 1 TO WS-MEASURE
      END-IF
 
-*>   leave and return: the player goes 1000 blocks away at view distance 2 (the shulker's chunk is written and released), then comes back to it
+*>   a short leave and return: the player goes 112 blocks away (7 chunks: the city's chunks are released, the shulkers are within 128 blocks), waits 100 ticks, then comes back
      IF WS-S1 > 0
-         MOVE 2 TO WS-PHASE
-         MOVE 2 TO WS-VIEW
-         PERFORM SET-VIEW
-         COMPUTE WS-TX = WS-S1-X + 1000
-         MOVE WS-S1-Y TO WS-TY
-         MOVE WS-S1-Z TO WS-TZ
+         MOVE 6 TO WS-PHASE
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-A
+         COMPUTE WS-TX = WS-AX + 8.5 + 112
+         MOVE 100 TO WS-TY
+         COMPUTE WS-TZ = WS-AZ + 8.5
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
          PERFORM WAIT-FEED
-         MOVE 20 TO WS-CAP
+         MOVE 100 TO WS-CAP
          PERFORM RUN-TICKS
-         MOVE SH-GONE-LOADED(WS-S1) TO WS-SHOW-A
-         MOVE 0 TO WS-SHOW-B
-         IF SH-GONE(WS-S1) > 0
-             MOVE 1 TO WS-SHOW-B
+         COMPUTE WS-CX = FUNCTION INTEGER(WS-S1-X / 16)
+         COMPUTE WS-CZ = FUNCTION INTEGER(WS-S1-Z / 16)
+         CALL "WORLD-FIND" USING WS-END WS-CX WS-CZ WS-CHUNK
+         MOVE 0 TO WS-SHOW-D
+         IF WS-CHUNK > 0
+             MOVE 1 TO WS-SHOW-D
          END-IF
-         DISPLAY "MEASURED leave: with the player 1000 blocks away the shulker is out of the entity table " FUNCTION TRIM(WS-SHOW-B) " (1 yes), its chunk loaded then "
-             FUNCTION TRIM(WS-SHOW-A) " (0 no)"
-         MOVE 3 TO WS-PHASE
-         MOVE WS-S1-X TO WS-TX
-         COMPUTE WS-TY = WS-S1-Y + 2
-         MOVE WS-S1-Z TO WS-TZ
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-B
+         MOVE 7 TO WS-PHASE
+         COMPUTE WS-TX = WS-AX + 8.5
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
          PERFORM WAIT-FEED
-*>       the shulker at the place of the first one, whatever its entity id is now
-         MOVE 0 TO WS-S1
-         PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
-             IF SH-GONE(WS-S) = 0 AND FUNCTION ABS(SH-X(WS-S) - WS-S1-X) < 1.5 AND FUNCTION ABS(SH-Y(WS-S) - WS-S1-Y) < 1.5 AND FUNCTION ABS(SH-Z(WS-S) - WS-S1-Z) < 1.5
-                 MOVE WS-S TO WS-S1
-             END-IF
-         END-PERFORM
-         MOVE 0 TO WS-SHOW-A
-         MOVE -1 TO WS-SHOW-B
-         IF WS-S1 > 0
-             MOVE 1 TO WS-SHOW-A
-             MOVE SH-HEALTH(WS-S1) TO WS-SHOW-B
-         END-IF
-         DISPLAY "MEASURED return: a shulker is at the place again " FUNCTION TRIM(WS-SHOW-A) " (1 yes), health " FUNCTION TRIM(WS-SHOW-B)
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-C
+         DISPLAY "MEASURED short leave: shulkers in the entity table before " FUNCTION TRIM(WS-SHOW-A) ", with the player 112 blocks away for 100 ticks "
+             FUNCTION TRIM(WS-SHOW-B) " (the nearest shulker's chunk loaded then " FUNCTION TRIM(WS-SHOW-D) ", 0 no), after the return " FUNCTION TRIM(WS-SHOW-C)
+         MOVE "test struct mob alive: leaving the city by 112 blocks and coming back makes no further shulker (a chunk's structure mobs are made once)" TO TL-CASE
+         MOVE WS-SHOW-A TO TL-EXPECTED-N
+         MOVE WS-SHOW-C TO TL-OBSERVED-N
+         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      END-IF
 
-*>   the player at the shulker (2 blocks above its place), view distance 5, for 1500 ticks: the shulker, and the other shulkers of the view
+*>   the player at the shulker (2 blocks above where it is now) for 1500 ticks: the shulker, and the other shulkers of the view
+     IF WS-S1 > 0
+         IF SH-GONE(WS-S1) > 0
+             MOVE 0 TO WS-S1
+         END-IF
+     END-IF
      IF WS-S1 > 0
          MOVE 4 TO WS-PHASE
-         MOVE 5 TO WS-VIEW
-         PERFORM SET-VIEW
+         MOVE EN-X(SH-ENTITY(WS-S1)) TO WS-S1-X
+         MOVE EN-Y(SH-ENTITY(WS-S1)) TO WS-S1-Y
+         MOVE EN-Z(SH-ENTITY(WS-S1)) TO WS-S1-Z
          MOVE WS-S1-X TO WS-TX
          COMPUTE WS-TY = WS-S1-Y + 2
          MOVE WS-S1-Z TO WS-TZ
+         MOVE WS-S1-X TO WS-SHOW-A
+         MOVE WS-S1-Y TO WS-SHOW-B
+         MOVE WS-S1-Z TO WS-SHOW-C
+         DISPLAY "MEASURED at it: the shulker is now at " FUNCTION TRIM(WS-SHOW-A) " " FUNCTION TRIM(WS-SHOW-B) " " FUNCTION TRIM(WS-SHOW-C)
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
          PERFORM WAIT-FEED
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-C
          MOVE 1500 TO WS-CAP
          PERFORM RUN-TICKS
          MOVE "test struct mob alive: a shulker with the player 2 blocks from it for 1500 ticks is not removed for distance (18 6.11: within 32 blocks)" TO TL-CASE
@@ -379,12 +390,11 @@
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          MOVE SH-HEALTH(WS-S1) TO WS-SHOW-A
          MOVE TL-OBSERVED-N TO WS-SHOW-B
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-D
          DISPLAY "MEASURED at it: after 1500 ticks with the player 2 blocks from it the shulker is there " FUNCTION TRIM(WS-SHOW-B) " (1 yes), health " FUNCTION TRIM(WS-SHOW-A)
-         DISPLAY "MEASURED at it: the other shulkers of the view in those ticks (first seen in phase 3 or 4; phase 4 is the stay):"
-         MOVE 3 TO WS-PHASE
-         PERFORM SHOW-PHASE
-         MOVE 4 TO WS-PHASE
-         PERFORM SHOW-PHASE
+             "; shulkers in the entity table before " FUNCTION TRIM(WS-SHOW-C) ", after " FUNCTION TRIM(WS-SHOW-D)
+         PERFORM SHOW-GONE
          IF SH-GONE(WS-S1) > 0
              MOVE 0 TO WS-S1
          END-IF
@@ -412,26 +422,55 @@
          MOVE SH-GONE-LOADED(WS-S1) TO WS-SHOW-C
          MOVE SH-GONE-D(WS-S1) TO WS-SHOW-D
          DISPLAY "MEASURED away: with the player 60 blocks from it the shulker was removed " FUNCTION TRIM(WS-SHOW-A) " (1 yes) after " FUNCTION TRIM(WS-SHOW-B)
-             " ticks (6000 at most), its chunk loaded then " FUNCTION TRIM(WS-SHOW-C) " (1 yes), the player " FUNCTION TRIM(WS-SHOW-D) " blocks from it"
+             " ticks (6000 at most), its chunk loaded then " FUNCTION TRIM(WS-SHOW-C) " (1 yes), the player " FUNCTION TRIM(WS-SHOW-D) " blocks from where it was made"
+         PERFORM SHOW-GONE
      END-IF
 
-*>   a second city, walked to at view distance 8: the player starts 9 chunks west of the city's first chunk and goes east a chunk at a time, waiting for the view each time
+*>   a far leave and return: the player goes 1000 blocks away, waits 20 ticks, then comes back to the city's first chunk
      IF WS-MEASURE = 1
-         MOVE 2 TO WS-VIEW
-         PERFORM SET-VIEW
-         MOVE 9 TO WS-PHASE
-         MOVE 1000.5 TO WS-TX
+         MOVE 2 TO WS-PHASE
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-A
+         COMPUTE WS-TX = WS-AX + 8.5 + 1000
          MOVE 100 TO WS-TY
-         MOVE 0.5 TO WS-TZ
+         COMPUTE WS-TZ = WS-AZ + 8.5
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
          PERFORM WAIT-FEED
-         MOVE "locate structure minecraft:end_city" TO WS-LINE
+         MOVE 20 TO WS-CAP
+         PERFORM RUN-TICKS
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-B
+         PERFORM SHOW-GONE
+         MOVE 3 TO WS-PHASE
+         COMPUTE WS-TX = WS-AX + 8.5
+         CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-END WS-TX WS-TY WS-TZ
+         PERFORM WAIT-FEED
+         MOVE 20 TO WS-CAP
+         PERFORM RUN-TICKS
+         PERFORM COUNT-THERE
+         MOVE WS-ALIVE TO WS-SHOW-C
+         DISPLAY "MEASURED far leave: shulkers in the entity table before " FUNCTION TRIM(WS-SHOW-A) ", with the player 1000 blocks away " FUNCTION TRIM(WS-SHOW-B)
+             ", 20 ticks after the return " FUNCTION TRIM(WS-SHOW-C)
+     END-IF
+
+*>   a second city, walked to at view distance 8 (the client's default): the player leaves the End, enters it again at view distance 8 nine chunks west of the city's first
+*>   chunk and goes east a chunk at a time, waiting for the view each time
+     IF WS-MEASURE = 1
+         MOVE 9 TO WS-PHASE
+         MOVE "execute in minecraft:the_end positioned 1000 100 0 run locate structure minecraft:end_city" TO WS-LINE
          CALL "TEST-RUN" USING WS-CONN WS-LINE WS-TEXT
          DISPLAY "MEASURED the End from 1000 100 0: " FUNCTION TRIM(WS-TEXT)
          PERFORM PARSE-ANSWER
          IF WS-FOUND = 1
              MOVE WS-AX TO WS-BX
              MOVE WS-AZ TO WS-BZ
+             MOVE 2 TO WS-VIEW
+             PERFORM SET-VIEW
+             MOVE 8.5 TO WS-TX
+             MOVE 100 TO WS-TY
+             MOVE 8.5 TO WS-TZ
+             CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-OVER WS-TX WS-TY WS-TZ
+             PERFORM TICK-ONCE
              MOVE 8 TO WS-VIEW
              PERFORM SET-VIEW
              PERFORM VARYING WS-STEP FROM 9 BY -1 UNTIL WS-STEP < 0
@@ -447,8 +486,11 @@
                  PERFORM COUNT-PHASE
                  MOVE WS-MADE TO WS-SHOW-B
                  MOVE WS-ALIVE TO WS-SHOW-C
-                 DISPLAY "MEASURED city B, the player " FUNCTION TRIM(WS-SHOW-A) " chunks west of the city's first chunk: shulkers made in this step "
-                     FUNCTION TRIM(WS-SHOW-B) ", of them there after the view was complete and 5 ticks " FUNCTION TRIM(WS-SHOW-C)
+                 MOVE CF-D(WS-ROW) TO WS-SHOW-D
+                 MOVE WS-TICKS TO WS-SHOW-E
+                 DISPLAY "MEASURED city B, the player " FUNCTION TRIM(WS-SHOW-A) " chunks west of the city's first chunk (view distance " FUNCTION TRIM(WS-SHOW-D)
+                     ", complete after " FUNCTION TRIM(WS-SHOW-E) " ticks): shulkers first seen in this step " FUNCTION TRIM(WS-SHOW-B) ", of them there 5 ticks later "
+                     FUNCTION TRIM(WS-SHOW-C)
                  PERFORM SHOW-PHASE
              END-PERFORM
              MOVE 0 TO WS-MADE WS-ALIVE
@@ -499,7 +541,7 @@
          END-IF
      END-PERFORM.
 
-*> The view distance of the world becomes WS-VIEW (the next move of the player starts a feed of that distance).
+*> The view distance of the world becomes WS-VIEW (the feed of a player takes it when the player enters a dimension).
  SET-VIEW.
      MOVE CW-SETTINGS TO CORE-SETTINGS
      MOVE WS-VIEW TO CS-VIEW-DISTANCE
@@ -591,6 +633,28 @@
              IF SH-GONE(WS-S) = 0
                  ADD 1 TO WS-ALIVE
              END-IF
+         END-IF
+     END-PERFORM.
+
+*> One line for each shulker that went missing in phase WS-PHASE.
+ SHOW-GONE.
+     PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
+         IF SH-GONE(WS-S) > 0 AND SH-GONE-PHASE(WS-S) = WS-PHASE
+             COMPUTE WS-SHOW-C = SH-GONE(WS-S) - SH-FIRST(WS-S)
+             MOVE SH-GONE-D(WS-S) TO WS-SHOW-D
+             MOVE SH-GONE-LOADED(WS-S) TO WS-SHOW-E
+             MOVE WS-PHASE TO WS-SHOW-F
+             DISPLAY "MEASURED   a shulker went missing in phase " FUNCTION TRIM(WS-SHOW-F) ", " FUNCTION TRIM(WS-SHOW-C) " ticks after it was first seen, the player "
+                 FUNCTION TRIM(WS-SHOW-D) " blocks from where it was made, its chunk loaded " FUNCTION TRIM(WS-SHOW-E)
+         END-IF
+     END-PERFORM.
+
+*> WS-ALIVE: the shulkers that are in the entity table now.
+ COUNT-THERE.
+     MOVE 0 TO WS-ALIVE
+     PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
+         IF SH-GONE(WS-S) = 0
+             ADD 1 TO WS-ALIVE
          END-IF
      END-PERFORM.
 

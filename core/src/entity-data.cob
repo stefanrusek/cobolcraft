@@ -505,6 +505,7 @@
  01 WS-YAW                 FLOAT-SHORT.
  01 WS-PITCH               FLOAT-SHORT.
  01 WS-HEALTH              FLOAT-SHORT.
+ 01 WS-HEALTH-SET          BINARY-LONG.
  01 WS-HANDLED             BINARY-LONG.
  01 WS-FIRE                BINARY-LONG.
  01 WS-AIR                 BINARY-LONG.
@@ -558,7 +559,7 @@
      MOVE PB-POS TO WS-START
      MOVE SPACES TO WS-ENTITY-ID
      MOVE 0 TO WS-ITEM WS-ITEM-COUNT WS-AGE WS-DELAY WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ
-     MOVE 0 TO WS-YAW WS-PITCH WS-HEALTH WS-FIRE WS-GROUND-FLAG WS-UUID-SET WS-IS-FRAME
+     MOVE 0 TO WS-YAW WS-PITCH WS-HEALTH WS-HEALTH-SET WS-FIRE WS-GROUND-FLAG WS-UUID-SET WS-IS-FRAME
      MOVE 300 TO WS-AIR
      MOVE 3 TO WS-FACING
      INITIALIZE MQ-DATA
@@ -605,6 +606,7 @@
                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING
              WHEN WN = "Health" AND WS-TYPE = 5
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-HEALTH
+                 MOVE 1 TO WS-HEALTH-SET
              WHEN WN = "Fire" AND WS-TYPE = 2
                  CALL "PB-GET-SHORT" USING PB-BUFFER WS-FIRE
              WHEN WN = "Air" AND WS-TYPE = 2
@@ -742,7 +744,10 @@
 *>           The mob's head and body yaw are its entity yaw (44-8 section 15.11.8).
              CALL "MOB-SPAWN-FACE-YAW"
              CALL "MOB-SPAWN" USING L-DIM WS-ENTITY-TYPE WS-X WS-Y WS-Z WS-YAW WS-ROW
-             COMPUTE EN-HEALTH(WS-ROW) ROUNDED = WS-HEALTH
+*>           A compound without a Health key leaves the maximum health MOB-SPAWN gave the mob (45-2 section 2.1: the entity's maximum health at the moment of loading; CC-0209).
+             IF WS-HEALTH-SET = 1
+                 COMPUTE EN-HEALTH(WS-ROW) ROUNDED = WS-HEALTH
+             END-IF
              MOVE WS-PITCH TO EN-PITCH(WS-ROW)
              MOVE WS-VX TO EN-VX(WS-ROW)
              MOVE WS-VY TO EN-VY(WS-ROW)
