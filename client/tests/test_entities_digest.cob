@@ -1,3 +1,5 @@
+*> Taken again at the merge of the End lanes into 019-integration (3677be2c; CC-0195, the end crystal drawn with the pose of its renderer, and CC-0157, the whole ender dragon drawn):
+*>   compared with the code before the lanes (c11d1881), row by row (one row per batch, all four states, 131 models, 524 rows), 516 rows are equal byte for byte and only the end_crystal rows (144 vertices each as before, other bytes) and the ender_dragon rows (4680 vertices each where there were 2880: 65 boxes in place of 40) differ; the previous digest was 7113183111394237865.
 *> Taken again for CC-0069 (the beta mode lights entities through the light map as the vanilla mode does): the digest is the one the code before that change (origin/006-lighting 1c55e0d5) gives in the vanilla mode, 7113183111394237865 (measured there with this test set to the vanilla mode), so the beta mode makes the vertices the vanilla mode made, byte for byte.
 *> Taken again for CC-0015 (d271886c, the player model drawn at the 0.9375 scale of doc 12 section 7.3 step 4): compared with the code before that change, row by row (one row per batch, all four states), only the player rows differ, with the same 216 vertices each, every position at 0.9375 times its old offset from the entity (within 2e-6) and every texture coordinate unchanged; the code before the change still made the previous digest 1871543665946725500.
 *> Taken again at the merge of the p70 chain (batch16c2): the entity table grew by 14 models (item frames, minecarts, trident, wind charges, leash knot, cushion, spectral arrow) and the dragon draws more, so the entity atlas is taller (every later model's v is a different fraction); a comparison with the code before the merge of every model alone (same vertex counts except the dragon's extra 1440) and of the first vertices of the orb and the arrow showed only v moving.
@@ -181,7 +183,7 @@
      MOVE "test entities digest: the digest of the entity mesh of every model in four states is the one taken before the optimisations" TO TL-CASE
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
-     MOVE "7113183111394237865" TO TL-EXPECTED
+     MOVE "8133408167825225160" TO TL-EXPECTED
      MOVE WS-DIGEST TO WS-D20
      MOVE FUNCTION TRIM(WS-D20) TO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
