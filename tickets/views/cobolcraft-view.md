@@ -71,6 +71,7 @@ project: CobolCraft
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
+| [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -171,6 +172,7 @@ project: CobolCraft
 | [CC-0206](../CC-0206-the-view-left-by-a-teleport-is-written-after-the-arrival-is-served.md) | The view left by a teleport is written after the arrival is served | bug | stefanrusek |  | --- |
 | [CC-0207](../CC-0207-an-end-city-has-its-shulkers-and-the-end-ship-its-dragon-head.md) | An end city has its shulkers and the end ship its dragon head | bug | stefanrusek |  | --- |
 | [CC-0208](../CC-0208-an-item-frame-is-drawn-gives-up-its-item-and-breaks-with-its-support.md) | An item frame is drawn, gives up its item and breaks with its support | bug | stefanrusek |  | --- |
+| [CC-0210](../CC-0210-a-structures-spawn-override-holds-for-a-chunk-read-back-from-its-region-file.md) | A structure's spawn override holds for a chunk read back from its region file | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -252,6 +254,7 @@ project: CobolCraft
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
+| [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

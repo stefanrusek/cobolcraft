@@ -326,6 +326,11 @@
                      CALL "STRUCT-MOB-FINALIZE" USING XR-STATE WS-N
                  END-IF
              END-PERFORM
+*>           a chunk whose requests made an entity is stored when it is released (CK-CHANGED): generated again it would ask for them again, and a mob that has moved from its place
+*>           would get a second one beside it (CC-0209)
+             IF CW-NEXT-ENTITY-ID > WS-FIRST-NEW-ONE
+                 MOVE 1 TO CK-CHANGED(L-ROW)
+             END-IF
          END-IF
      END-PERFORM
      MOVE 0 TO GE-COUNT GE-LOST
