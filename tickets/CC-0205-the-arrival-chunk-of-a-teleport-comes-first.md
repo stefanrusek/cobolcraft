@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0205
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -133,3 +133,14 @@ with four, 18.2 with eight; frames 58.7 and 59.0.
 
 Not measured: more than one run of a case; an idle machine; a teleport by end gateway, nether portal or respawn in the
 release build (they go through the same two calls; the tests cover the command and the dimension switch).
+
+### Tests
+- `core/tests/test_arrival_first.cob`: 12 cases at first, on 019-integration at c11d1881 passed 4 failed 8; 21 cases
+  now, passed 21 failed 0.
+- `core/tests/test_arrival_end.cob`: 8 cases at first, on c11d1881 passed 1 failed 7; 10 cases now, passed 10
+  failed 0.
+- `client/tests/test_arrival_mesh.cob`: passed 3 failed 0 at its first run; the client's order was arrival-first
+  before this ticket.
+- Pictures of scripted runs of this branch: `/Users/stefanrusek/Code/gatefast-logs/arrival/shots/`
+  `fixed-end-entry-0.75s-after.png` (the End, 45 frames after the command) and `fixed-overworld-tp-4.0s-after.png`
+  (the Overworld teleport, 240 frames after the command).
