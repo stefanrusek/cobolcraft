@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0195
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -49,3 +49,9 @@ glass centre 0.90 block above the origin at age 0).
 > block high (the base slab, 1.25 to 1.5 blocks above the entity origin), and inside the fire a small set of glass
 > cubes half the documented size. The client drew the crystal through the living-entity sequence, which flips the
 > model and applies no scale.
+
+> [!NOTE]
+> Measured before the fix by client/tests/test_entity_crystal.cob: the base slab spanned y 1.251 to 1.501 above the
+> entity origin and 0.75 block in x and z (turned with the entity's yaw), and the outer glass spanned y 0.12 to 0.98.
+> After the fix the sidecar picture `fixed-scripted-run.png` (a scripted run in a superflat world: bedrock, fire and a
+> summoned crystal on obsidian at the right; a crystal with `ShowBottom:0b` at the left) shows the result.
