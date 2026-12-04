@@ -169,6 +169,8 @@ project: CobolCraft
 | [CC-0187](../CC-0187-the-dying-dragon-dissolves.md) | The dying dragon dissolves | feature | stefanrusek |  | --- |
 | [CC-0188](../CC-0188-the-client-ticks-a-dragons-death-only-within-the-simulation-distance.md) | The client ticks a dragon's death only within the simulation distance | feature | stefanrusek |  | --- |
 | [CC-0206](../CC-0206-the-view-left-by-a-teleport-is-written-after-the-arrival-is-served.md) | The view left by a teleport is written after the arrival is served | bug | stefanrusek |  | --- |
+| [CC-0207](../CC-0207-an-end-city-has-its-shulkers-and-the-end-ship-its-dragon-head.md) | An end city has its shulkers and the end ship its dragon head | bug | stefanrusek |  | --- |
+| [CC-0208](../CC-0208-an-item-frame-is-drawn-gives-up-its-item-and-breaks-with-its-support.md) | An item frame is drawn, gives up its item and breaks with its support | bug | stefanrusek |  | --- |
 
 ### ready
 
