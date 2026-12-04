@@ -1415,7 +1415,9 @@ Flying to a node (`navigateToNextPathNode`, shared by the flying phases): target
 | 10 | HOVERING | yes | 1.0 | hovers at its own position |
 
 (Sitting phases' `getFlyTargetLocation` is null except hover; the three sitting phases come from `AbstractDragonSittingPhase`.) The
-initial phase of a newly created dragon is HOLDING_PATTERN. `setPhase` ignores a request for the current phase; otherwise it
+phase manager of every dragon entity object starts in HOVERING (set in its constructor on both sides; it is also the default of metadata 16).
+A dragon the fight creates is then put into HOLDING_PATTERN by `EnderDragonFight.createNewDragon`, and a loaded dragon takes the phase of its
+saved `DragonPhase` id when that field is present; a dragon made any other way stays in HOVERING until something changes it. `setPhase` ignores a request for the current phase; otherwise it
 ends the old phase, begins the new one and stores the id into metadata 16 on the server.
 
 **Holding pattern** (`DragonHoldingPatternPhase`): `begin` clears the path and target. Each tick: if there is no target, or
@@ -1494,8 +1496,9 @@ Each server tick of a dying dragon: `dragonFight.updateDragon`, `dragonDeathTime
 fight has not yet recorded a previous kill (`hasPreviouslyKilledDragon` false). While `dragonDeathTime > 150` and
 `dragonDeathTime % 5 == 0` and the `mob_drops` game rule is on: award `floor(B * 0.08f)` XP as orbs (float multiplication; the periodic award runs before the final one in the same tick). At
 `dragonDeathTime == 1` and not silent: global world event 1028 (the dragon-death sound heard in the whole dimension).
-The dragon rises by 0.1 per tick (all parts move with it). While `180 <= dragonDeathTime <= 200`: explosion-emitter particles at random
-offsets each tick. At `dragonDeathTime >= 200`: award `floor(B * 0.2f)` XP (when `mob_drops` is on), `dragonFight.setDragonKilled`,
+The dragon rises by 0.1 per tick (all parts move with it). While `180 <= dragonDeathTime <= 200` (tested after the increment): three random
+offset draws each tick for an explosion-emitter particle; the particle call has no effect on the server and no particle packet is sent. `tickDeath` and
+its counter also run on the client, which makes the particle there (sides, counters and draw order: 42-7 section 6.29a). At `dragonDeathTime >= 200`: award `floor(B * 0.2f)` XP (when `mob_drops` is on), `dragonFight.setDragonKilled`,
 remove the entity with reason KILLED and the `ENTITY_DIE` game event. With `B = 12000` the orbs total
 `floor(12000 * 0.08) = 960` for each of the ticks 155, 160, ..., 200 (10 awards) = 9600, plus `floor(12000 * 0.2) = 2400`:
 12000 in total (orb splitting rules: §8.2).
