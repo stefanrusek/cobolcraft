@@ -39,7 +39,10 @@
      MOVE "N" TO TL-MODE
      MOVE PL-DIM(WS-PLAYER) TO WS-DIM
      MOVE WS-DIM TO FR-DIM
-     MOVE 1 TO FR-SCANNED
+*>   the state scan is not pending (needs_state_scanning false)
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     MOVE 0 TO EF-SCAN
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
      MOVE 1 TO FR-HAS-DRAGON
      MOVE 0 TO CW-SEED
      MOVE FUNCTION PI TO WS-PI

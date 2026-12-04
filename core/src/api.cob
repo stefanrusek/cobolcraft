@@ -49,6 +49,8 @@
      MOVE CORE-SETTINGS TO CW-SETTINGS
 *>   The command tree depends on the host kind (dedicated or hosted: 57-client-closures-4 section 3.4): built again for this world.
      CALL "BR-TREE-RESET"
+*>   The dragon fight's running state is the open world's (CC-0180).
+     CALL "FIGHT-RESET"
      MOVE CS-NEW-WORLD-NAME TO CW-NAME
      MOVE CS-DEFAULT-MODE TO CW-GAME-MODE
      SET ADDRESS OF B-PATH TO ADDRESS OF L-PATH
