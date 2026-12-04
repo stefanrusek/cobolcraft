@@ -59,6 +59,7 @@ project: CobolCraft
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 | [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
@@ -154,6 +155,9 @@ project: CobolCraft
 | [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
 | [CC-0174](../CC-0174-a-chorus-plant-breaks-when-its-support-is-broken.md) | A chorus plant breaks when its support is broken | bug | stefanrusek |  | --- |
 | [CC-0185](../CC-0185-the-ender-dragon-deals-and-takes-the-damage-of-26-3.md) | The ender dragon deals and takes the damage of 26.3 | bug | stefanrusek |  | --- |
+| [CC-0186](../CC-0186-the-dragons-death-rays-are-blended-additively.md) | The dragon's death rays are blended additively | feature | stefanrusek |  | --- |
+| [CC-0187](../CC-0187-the-dying-dragon-dissolves.md) | The dying dragon dissolves | feature | stefanrusek |  | --- |
+| [CC-0188](../CC-0188-the-client-ticks-a-dragons-death-only-within-the-simulation-distance.md) | The client ticks a dragon's death only within the simulation distance | feature | stefanrusek |  | --- |
 
 ### ready
 
@@ -171,7 +175,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -224,6 +227,7 @@ project: CobolCraft
 | [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
 | [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
 | [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
