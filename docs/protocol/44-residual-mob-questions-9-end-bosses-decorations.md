@@ -215,7 +215,7 @@ Physics and flags: `hasPhysics = !marker && !noGravity`; the stand only travels 
 
 ### 5.2 `HangingEntity`
 
-Metadata index 8 = direction (Direction; default SOUTH). `setDirection(d)` requires a horizontal axis (the base class), sets metadata and yaw `d.get2DDataValue() * 90`. `recalculateBoundingBox`: box = `calculateBoundingBox(pos, direction)`; the position is set to the box centre.
+Metadata index 8 = direction (Direction; default SOUTH). `setDirection(d)` requires a horizontal axis (the base class), sets metadata and yaw `d.get2DDataValue() * 90`. `recalculateBoundingBox`: box = `calculateBoundingBox(pos, direction)`; the position is set to the box centre. (Added by the round of document 61: the box rules of this section, 5.3 and 5.4 were re-read and are correct; 61 §5 tabulates the boxes per facing and states what the Add Entity packet carries, which is the block position `pos` and the facing's 3D id, and how the client derives the box.)
 
 **Survival (`survives`, base rule used by the painting):** all of
 1. `hasLevelCollision(popBox)` is false (`popBox` = the bounding box; true when `noBlockCollision` or `noBorderCollision` fails);
