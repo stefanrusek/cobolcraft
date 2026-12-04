@@ -66,6 +66,7 @@ project: CobolCraft
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
 | [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
+| [CC-0190](../CC-0190-the-ends-obsidian-towers-are-whole-across-chunk-borders.md) | The End's obsidian towers are whole across chunk borders | bug | stefanrusek |  | --- |
 | [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
@@ -242,6 +243,7 @@ project: CobolCraft
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
 | [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
+| [CC-0190](../CC-0190-the-ends-obsidian-towers-are-whole-across-chunk-borders.md) | The End's obsidian towers are whole across chunk borders | bug | stefanrusek |  | --- |
 | [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
 | [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
