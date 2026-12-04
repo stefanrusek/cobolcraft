@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0200
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -54,3 +54,11 @@ The gateway that appears near the End's main island when the ender dragon dies t
 ## Notes
 > [!NOTE]
 > Observed by the operator in a play-test on 2026-12-03 (release build of 019-integration, a standard single-player world, creative mode, after the world had been saved and opened again in that session): "End gateway teleported me to the entry platform rather than the other islands." The sidecar picture `operator-2026-12-03_21.47.54-entry-platform.png` (a small copy of the operator's screenshot of 21.47.54) shows the obsidian entry platform; `2026-12-03_21.47.38` shows the same place.
+>
+> Found on 2026-12-03 (branch 028-lane-gateway), reproduced by core/tests/acc_cc0200_gateway.cob through the real path (a standard world, the fight brought to the dragon's death, the gateway the fight places, a creative player stepping in): she arrived at (100.5, 50, 0.5), the entry platform. The core kept the gateways' exits only in a table in memory (core/src/end-gateway.cob); a gateway block it met without an entry there became a return gateway of the generator, exit (100, 50, 0), exact, and that is the entry platform's place. The fight placed its gateway's blocks and made no entry, so the fight's gateway was always such a block, before and after a reload. The search of 31-5 section 4.4 step 1 was not built. The table was not saved and was not emptied when another world was opened.
+>
+> Built on that branch: FR-001 to FR-007. The exit and the exact flag are kept in the chunk's block entity (which already wrote and read `exit_portal` and `ExactTeleport`); the entry of a gateway block is made from it. The docs gained 31-5 section 4.4a in a clean-room round (the island's position, seed and generator, the load predicate, the order inside `getPortalPosition`, the chunk reads; review round 1 changes needed, round 2 clean).
+>
+> A gateway block whose block entity holds no exit is a gateway of the fight when it stands at one of the fight's 20 positions (docs/protocol/21 section 6.4.5), and searches; anywhere else it is still taken as a return gateway with the exit (100, 50, 0), exact, as before. That keeps the return gateways of worlds saved before this change working (their block entities hold no exit); a gateway block a player places elsewhere in the End is taken the same way, where 31-5 section 4.4 step 1 would have it search. A world saved before this change whose fight gateway was already used keeps no wrong exit: nothing was stored, so the gateway searches on its next use.
+>
+> The core's gateways act on players in the End only (core/src/end-travel.cob), as before; other entities and thrown pearls do not use gateways (39 section 7.6).
