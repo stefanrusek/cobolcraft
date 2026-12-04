@@ -66,6 +66,31 @@
  END PROGRAM CHUNK-FEED-SEES.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. CHUNK-FEED-NEAR.
+*> USING dimension row, chunk x, chunk z, flag out (BINARY-LONG): 1 when the chunk is the chunk of a player who is fed in that dimension or one of the eight round it
+*> (the arrival chunk and its ring); else 0.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY CHUNKFEED.
+ 01 WS-P                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-FLAG.
+     MOVE 0 TO L-FLAG
+     PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > CORE-MAX-PLAYERS OR L-FLAG = 1
+         IF CF-ACTIVE(WS-P) = 1 AND PL-USED(WS-P) = 1 AND CF-DIM(WS-P) = L-DIM AND PL-DIM(WS-P) = L-DIM
+                 AND FUNCTION ABS(L-CX - CF-CX(WS-P)) <= 1 AND FUNCTION ABS(L-CZ - CF-CZ(WS-P)) <= 1
+             MOVE 1 TO L-FLAG
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM CHUNK-FEED-NEAR.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. CHUNK-FEED-RESET.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -140,7 +165,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-LIGHT-READY.
 *> USING dim, chunk x, chunk z, flag out (BINARY-LONG): 1 when a loaded chunk may be sent: its light needs the 3 x 3 chunks round it, and a Nether chunk's
-*> light generated the missing ones where it stood (about 75 ms each, T6301). For a Nether chunk the missing neighbours are queued (the queue and the workers
+*> light generated the missing ones where it stood (about 75 ms each, T6301), as an End chunk's did (CC-0205: up to eight chunks inside the sending of one, ticks of 330 to
+*> 830 ms measured while a view of the End filled). For a chunk of the Nether or of the End the missing neighbours are queued (the queue and the workers
 *> make them) and the flag is 0 until all eight are loaded; for any other dimension the flag is always 1.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -157,7 +183,7 @@
  01 L-FLAG                 BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-FLAG.
      MOVE 1 TO L-FLAG
-     IF DM-GENERATOR(L-DIM) NOT = DIM-GEN-NETHER
+     IF DM-GENERATOR(L-DIM) NOT = DIM-GEN-NETHER AND DM-GENERATOR(L-DIM) NOT = DIM-GEN-END
          GOBACK
      END-IF
      PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
@@ -279,10 +305,12 @@
 *> USING player row (BINARY-LONG) of a fed player whose view has just been set at a new place (CHUNK-FEED-RESET, or CHUNK-FEED-MOVE by more than one chunk): the requests that no
 *> view holds any more are dropped (GEN-QUEUE-PURGE), the chunks of the new view that are not loaded are queued nearest first, the arrival chunk before its ring (the first CF-LOOKS
 *> chunks of the square, as a tick of the feed looks), and the queue has its share at once (GEN-QUEUE-TICK: a chunk the save holds is read, idle generation workers get the
-*> arrival chunk and its ring), so the arrival does not wait for the next tick or behind the old view. Nothing is sent here: the feed sends from the next tick on.
+*> arrival chunk and its ring; GQ-ARRIVAL: the pool is the loading pool until they are made), so the arrival does not wait for the next tick or behind the old view.
+*> Nothing is sent here: the feed sends from the next tick on.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CHUNKFEED.
+ COPY GENQUEUE.
  01 WS-D                   BINARY-LONG.
  01 WS-W                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
@@ -323,6 +351,7 @@
              END-PERFORM
          END-PERFORM
      END-PERFORM
+     MOVE 1 TO GQ-ARRIVAL
      CALL "GEN-QUEUE-TICK"
      GOBACK.
  END PROGRAM CHUNK-FEED-ARRIVE.

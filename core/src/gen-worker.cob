@@ -151,7 +151,7 @@
          MOVE 0 TO GW-SLOT(WS-I) GW-BUSY(WS-I) GW-DIM(WS-I) GW-CX(WS-I) GW-CZ(WS-I) GW-GOT(WS-I)
          SET GW-ADDR(WS-I) TO NULL
      END-PERFORM
-     MOVE 0 TO GW-ACTIVE GQ-READY
+     MOVE 0 TO GW-ACTIVE GQ-READY GQ-ARRIVAL
      GOBACK.
  END PROGRAM GEN-WORKERS-STOP.
 
@@ -265,7 +265,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-WORKERS-TICK.
 *> No parameters: the pool's share of one tick: finished answers are collected (every worker, busy ones only), idle workers up to the pool size get the nearest chunks; the pool
-*> is GQ-LOAD-WORKERS while a spawn area is made (GQ-SP-STATE above 0), else GQ-WORKERS, and the idle workers above it are stopped.
+*> is GQ-LOAD-WORKERS while a spawn area is made (GQ-SP-STATE above 0) or an arrival is served (GQ-ARRIVAL, when that pool is the larger), else GQ-WORKERS, and the idle workers above it are stopped.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY GENQUEUE.
@@ -287,6 +287,13 @@
      END-IF
      MOVE GQ-WORKERS TO WS-LIMIT
      IF GQ-SP-STATE > 0
+         MOVE GQ-LOAD-WORKERS TO WS-LIMIT
+     END-IF
+*>   an arrival (CC-0205): the loading pool while a chunk of it is still to be made
+     IF GQ-ARRIVAL = 1
+         CALL "GEN-QUEUE-ARRIVAL" USING GQ-ARRIVAL
+     END-IF
+     IF GQ-ARRIVAL = 1 AND GQ-LOAD-WORKERS > WS-LIMIT
          MOVE GQ-LOAD-WORKERS TO WS-LIMIT
      END-IF
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GW-MAX

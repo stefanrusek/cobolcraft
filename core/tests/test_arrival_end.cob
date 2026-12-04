@@ -31,6 +31,10 @@
  01 WS-CHUNK-ROW           BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG VALUE 0.
+ 01 WS-GENERATED           BINARY-DOUBLE.
+ 01 WS-LOADED              BINARY-LONG.
+ 01 WS-SQUARE-0            BINARY-LONG.
+ 01 WS-SQUARE              BINARY-LONG.
  PROCEDURE DIVISION.
      MOVE "N" TO TL-MODE
      CALL "PT-OPEN" USING WS-SKIP
@@ -47,19 +51,23 @@
      MOVE CN-PLAYER(WS-ALICE) TO WS-ROW
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
 
-*>   the change of dimension into the End, at chunk (6, 0)
-     MOVE 100.5 TO WS-X
+*>   the change of dimension into the End, at chunk (20, 0): the view and its ring (chunks 17 to 23) lie clear of the chunks round the origin, which the dragon fight
+*>   loads itself in its first tick
+     MOVE 328.5 TO WS-X
      CALL "DIM-SWITCH" USING WS-ROW WS-END WS-X WS-Y WS-Z
+     MOVE GQ-GENERATED TO WS-GENERATED
+     PERFORM COUNT-LOADED
+     MOVE WS-SQUARE TO WS-SQUARE-0
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      MOVE "arrival end: the change of dimension into the End sends no chunk (id 46) in the switch itself" TO TL-CASE
      PERFORM COUNT-CHUNK-PACKETS
      MOVE 0 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "arrival end: the feed serves the player in the End (active 1, dimension row 5, chunk x 6)" TO TL-CASE
+     MOVE "arrival end: the feed serves the player in the End (active 1, dimension row 5, chunk x 20)" TO TL-CASE
      COMPUTE TL-OBSERVED-N = CF-ACTIVE(WS-ROW) * 100 + CF-DIM(WS-ROW) * 10 + CF-CX(WS-ROW)
-     MOVE 156 TO TL-EXPECTED-N
+     MOVE 170 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE 6 TO WS-CX
+     MOVE 20 TO WS-CX
      PERFORM FEED-UNTIL-FULL
      MOVE "arrival end: the first tick that sends a chunk of the End sends the arrival chunk" TO TL-CASE
      MOVE WS-FIRST TO TL-OBSERVED-N
@@ -68,6 +76,16 @@
      MOVE "arrival end: the 25 chunks of the view in the End follow over the ticks" TO TL-CASE
      MOVE WS-SUM TO TL-OBSERVED-N
      MOVE 25 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+     PERFORM COUNT-LOADED
+     MOVE "arrival end: every chunk of the view and its ring loaded since the switch was made by the queue (none inside the sending of a chunk)" TO TL-CASE
+     COMPUTE TL-OBSERVED-N = (WS-SQUARE - WS-SQUARE-0) - (GQ-GENERATED - WS-GENERATED)
+     MOVE 0 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "arrival end: the view and the ring of chunks round it are loaded (the light of a sent chunk had its eight neighbours: 49 chunks)" TO TL-CASE
+     MOVE WS-SQUARE TO TL-OBSERVED-N
+     MOVE 49 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   a teleport inside the End, to chunk (60, 0) (the outer islands)
@@ -97,6 +115,17 @@
      MOVE 25 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      GOBACK.
+
+ COUNT-LOADED.
+     MOVE 0 TO WS-LOADED WS-SQUARE
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CK-COUNT
+         IF CK-USED(WS-I) = 1 AND CK-DIM(WS-I) = DIM-STANDARD-END
+             ADD 1 TO WS-LOADED
+             IF CK-X(WS-I) >= 17 AND CK-X(WS-I) <= 23 AND FUNCTION ABS(CK-Z(WS-I)) <= 3
+                 ADD 1 TO WS-SQUARE
+             END-IF
+         END-IF
+     END-PERFORM.
 
  COUNT-CHUNK-PACKETS.
      MOVE 0 TO TL-OBSERVED-N

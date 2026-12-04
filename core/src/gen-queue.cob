@@ -394,6 +394,29 @@
  END PROGRAM GEN-QUEUE-PURGE.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. GEN-QUEUE-ARRIVAL.
+*> USING flag out (BINARY-LONG): 1 while a chunk of an arrival (the chunk of a fed player and the ring round it, CHUNK-FEED-NEAR) is queued or is the request of a busy
+*> generation worker, else 0 (GEN-WORKERS-TICK: the arrival's larger pool ends).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY GENQUEUE.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-FLAG.
+     MOVE 0 TO L-FLAG
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GQ-COUNT OR L-FLAG = 1
+         CALL "CHUNK-FEED-NEAR" USING GQ-DIM(WS-I) GQ-X(WS-I) GQ-Z(WS-I) L-FLAG
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GW-MAX OR L-FLAG = 1
+         IF GW-BUSY(WS-I) NOT = 0
+             CALL "CHUNK-FEED-NEAR" USING GW-DIM(WS-I) GW-CX(WS-I) GW-CZ(WS-I) L-FLAG
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM GEN-QUEUE-ARRIVAL.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. GEN-STANDARD-INSTALL.
 *> USING dimension row, chunk x, chunk z, chunk memory, marker-y out: the chunk of the standard pipeline: a generation worker's finished
 *> answer when it is this chunk's (GEN-STANDARD-TAKE), else the queue's finished job when it is this chunk's (installed and freed), else

@@ -482,9 +482,9 @@
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > CK-COUNT
          IF CK-USED(WS-ROW) = 1
              MOVE 0 TO WS-SEEN
-*>           a sent Nether chunk's light needed the ring round the view loaded (WORLD-LIGHT-READY): it stays one chunk further out (T6301)
+*>           a sent chunk's light in the Nether and in the End needed the ring round the view loaded (WORLD-LIGHT-READY): it stays one chunk further out (T6301, CC-0205)
              MOVE CS-VIEW-DISTANCE TO WS-REACH
-             IF DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-NETHER
+             IF DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-NETHER OR DM-GENERATOR(CK-DIM(WS-ROW)) = DIM-GEN-END
                  ADD 1 TO WS-REACH
              END-IF
              PERFORM VARYING WS-PLAYER FROM 1 BY 1 UNTIL WS-PLAYER > CORE-MAX-PLAYERS

@@ -53,6 +53,19 @@
  01 WS-NINE-INNER          BINARY-LONG.
  01 WS-GENERATED           BINARY-DOUBLE.
  01 WS-WORKERS             BINARY-LONG.
+ 01 WS-REGION               PIC X(8) VALUE "region".
+ 01 WS-REGION-DIR           PIC X(1024).
+ 01 WS-REGION-LENGTH        BINARY-LONG.
+ 01 WS-OUTCOME              BINARY-LONG.
+ 01 WS-CAPACITY             BINARY-LONG VALUE 64.
+ 01 WS-JUNK                 PIC X(16) VALUE "not a chunk".
+ 01 WS-JUNK-LENGTH          BINARY-LONG VALUE 16.
+ 01 WS-KEEP                 BINARY-LONG.
+ 01 WS-JOB-CX               BINARY-LONG.
+ 01 WS-JOB-CZ               BINARY-LONG.
+ 01 WS-FAR                  BINARY-LONG VALUE 9000.
+ 01 WS-FOUND                BINARY-LONG.
+ COPY PROTO.
  01 WS-COMMAND              PIC X(120) VALUE "mkdir -p build/core-test-world/dimensions/minecraft/overworld/region".
  01 WS-SLEEP               PIC 9V99 VALUE 0.05.
  PROCEDURE DIVISION.
@@ -178,6 +191,58 @@
      MOVE 99 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
+*>   a teleport of two chunks (to chunk (102, 0)): the requests the new view still holds are kept, the job too when its chunk is one of them
+     CALL "TEST-TICKS-ANSWERED" USING WS-TWO
+     MOVE GJ-CX TO WS-JOB-CX
+     MOVE GJ-CZ TO WS-JOB-CZ
+     MOVE 0 TO WS-KEEP
+     IF GJ-ACTIVE NOT = 0 AND WS-JOB-CX >= 99 AND WS-JOB-CX <= 105 AND FUNCTION ABS(WS-JOB-CZ) <= 3
+         MOVE 1 TO WS-KEEP
+     END-IF
+     MOVE 0 TO WS-FOUND
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GQ-COUNT
+         IF GQ-X(WS-I) >= 99
+             ADD 1 TO WS-FOUND
+         END-IF
+     END-PERFORM
+     MOVE 102 TO WS-CX
+     PERFORM DO-TELEPORT
+     PERFORM COUNT-QUEUE
+     MOVE "arrival first: a teleport of two chunks drops the requests outside the new view and keeps the ones inside it" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-STALE = 0 AND WS-FOUND > 0 AND GQ-COUNT >= WS-FOUND - 1
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "arrival first: the job in progress is kept when the new view holds its chunk, dropped for the arrival chunk when not" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-KEEP = 1 AND GJ-ACTIVE NOT = 0 AND GJ-CX = WS-JOB-CX AND GJ-CZ = WS-JOB-CZ
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     IF WS-KEEP = 0 AND GJ-ACTIVE NOT = 0 AND FUNCTION ABS(GJ-CX - 102) <= 3
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   while a spawn area is being made nothing is dropped
+     CALL "GEN-QUEUE-WANT" USING WS-DIM3 WS-FAR WS-FAR
+     MOVE 1 TO GQ-SP-STATE
+     CALL "GEN-QUEUE-PURGE"
+     PERFORM FIND-FAR
+     MOVE "arrival first: while a spawn area is being made a request outside every view stays queued" TO TL-CASE
+     MOVE WS-FOUND TO TL-OBSERVED-N
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO GQ-SP-STATE
+     CALL "GEN-QUEUE-PURGE"
+     PERFORM FIND-FAR
+     MOVE "arrival first: afterwards the request outside every view is dropped" TO TL-CASE
+     MOVE WS-FOUND TO TL-OBSERVED-N
+     MOVE 0 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
 *>   a teleport to the chunk the save holds: read from the save inside the teleport, never generated, sent by the next tick
      MOVE GQ-GENERATED TO WS-GENERATED
      MOVE 300 TO WS-CX
@@ -193,6 +258,23 @@
      CALL "TEST-TICKS-ANSWERED" USING WS-ONE
      MOVE "arrival first: the saved arrival chunk is sent by the first tick after the teleport" TO TL-CASE
      MOVE CF-SENT(WS-PLAYER, 13) TO TL-OBSERVED-N
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   a chunk whose entry in the save does not read (07 section 6.3: it reads as absent) is generated: the teleport starts its job
+     CALL "PERSIST-DIM-DIR" USING WS-DIM3 WS-REGION WS-REGION-DIR WS-REGION-LENGTH
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     CALL "PB-APPEND-BYTES" USING PB-BUFFER WS-JUNK WS-JUNK-LENGTH
+     MOVE 400 TO WS-CX
+     CALL "REGION-WRITE" USING WS-REGION-DIR WS-REGION-LENGTH WS-CX WS-CZ PB-BUFFER WS-OUTCOME
+     CALL "PB-FREE" USING PB-BUFFER
+     PERFORM DO-TELEPORT
+     CALL "WORLD-FIND" USING WS-DIM3 WS-CX WS-CZ WS-ROW
+     MOVE "arrival first: an arrival chunk whose entry in the save does not read is not loaded from it and its generation starts (job at the arrival chunk)" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-OUTCOME = 0 AND WS-ROW = 0 AND GJ-ACTIVE NOT = 0 AND GJ-CX = 400 AND GJ-CZ = 0
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
      MOVE 1 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
@@ -235,6 +317,55 @@
      END-IF
      MOVE 1 TO TL-EXPECTED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "TEST-TICKS-ANSWERED" USING WS-TWO
+     MOVE GW-CX(1) TO WS-OLD-CX
+     MOVE GW-CZ(1) TO WS-OLD-CZ
+     MOVE GW-SLOT(1) TO WS-KEEP
+     MOVE 702 TO WS-CX
+     PERFORM DO-TELEPORT
+     MOVE "arrival first: a teleport of two chunks leaves the worker with its request when the new view holds that chunk" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-OLD-CX >= 699 AND GW-BUSY(1) = 1 AND GW-CX(1) = WS-OLD-CX AND GW-CZ(1) = WS-OLD-CZ AND GW-SLOT(1) = WS-KEEP
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   the arrival's larger pool: while the arrival chunk or a chunk of its ring is still to be made the pool is the loading pool (here 2 workers for a pool of 1)
+     MOVE 2 TO GQ-LOAD-WORKERS
+     MOVE 900 TO WS-CX
+     PERFORM DO-TELEPORT
+     MOVE "arrival first: after a teleport the loading pool makes the arrival chunk and its ring (two workers busy, the first with the arrival chunk)" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF GW-BUSY(1) = 1 AND GW-CX(1) = 900 AND GW-CZ(1) = 0 AND GW-BUSY(2) = 1 AND FUNCTION ABS(GW-CX(2) - 900) <= 1 AND FUNCTION ABS(GW-CZ(2)) <= 1
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE 0 TO WS-TICKS WS-INNER
+     PERFORM UNTIL WS-INNER >= 9 OR WS-TICKS > 6000
+         CALL "TEST-TICKS-ANSWERED" USING WS-ONE
+         ADD 1 TO WS-TICKS
+         CALL "C$SLEEP" USING WS-SLEEP
+         MOVE 0 TO WS-INNER
+         PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > 1
+             PERFORM VARYING WS-DX FROM 899 BY 1 UNTIL WS-DX > 901
+                 CALL "WORLD-FIND" USING WS-DIM3 WS-DX WS-DZ WS-ROW
+                 IF WS-ROW > 0
+                     ADD 1 TO WS-INNER
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-PERFORM
+     CALL "TEST-TICKS-ANSWERED" USING WS-TWO
+     CALL "TEST-TICKS-ANSWERED" USING WS-TWO
+     MOVE "arrival first: once the arrival chunk and its ring are loaded the pool is its usual size again (the second worker is stopped)" TO TL-CASE
+     MOVE 0 TO TL-OBSERVED-N
+     IF WS-INNER = 9 AND GW-SLOT(2) = 0 AND GW-BUSY(2) = 0
+         MOVE 1 TO TL-OBSERVED-N
+     END-IF
+     MOVE 1 TO TL-EXPECTED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO WS-WORKERS
      CALL "GEN-WORKERS-CONFIG" USING WS-WORKERS
      GOBACK.
@@ -254,6 +385,14 @@
          END-IF
          IF FUNCTION MAX(WS-DX, WS-DZ) = 1
              ADD 1 TO WS-RING1
+         END-IF
+     END-PERFORM.
+
+ FIND-FAR.
+     MOVE 0 TO WS-FOUND
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GQ-COUNT
+         IF GQ-X(WS-I) = 9000 AND GQ-Z(WS-I) = 9000
+             MOVE 1 TO WS-FOUND
          END-IF
      END-PERFORM.
 
