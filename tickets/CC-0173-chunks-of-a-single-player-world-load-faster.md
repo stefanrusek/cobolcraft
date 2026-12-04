@@ -35,12 +35,13 @@ the view to fill faster, and first for a measurement of what bounds the rate in 
 ### As a Player, I want the place I teleport to to appear promptly, so that I can tell the teleport worked
 
 - Given a single-player world
-- When I teleport to a place whose chunks are not loaded
+- When I teleport to a place whose chunks were never generated (new chunks)
 - Then the chunks around the arrival point are generated, sent and drawn first, soon enough that the arrival is seen
 
 ## Functional Requirements
-- The time from a teleport into unloaded chunks until the chunk under the player and its neighbours are drawn is
-  measured in the release build with the default host, and recorded.
+- The time from a teleport into chunks that were never generated until the chunk under the player and its neighbours are drawn is
+  measured in the release build with the default host, and recorded. The same teleport into chunks that exist in the
+  save but are not loaded is measured beside it, so that the share of generation is known.
 - The rate at which the view fills is measured in the release build with the child-process host (the default host), at
   render distances 12 and 16, standing still after a join and while travelling: chunks generated, sent, held and with
   meshes over time.
