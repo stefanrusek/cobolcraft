@@ -417,18 +417,18 @@
        10 WS-BK-OFX           FLOAT-LONG VALUE 0.
        10 WS-BK-OFY           FLOAT-LONG VALUE 0.
        10 WS-BK-OFZ           FLOAT-LONG VALUE 0.
-       10 WS-BK-EC OCCURS 40 TIMES.
+       10 WS-BK-EC OCCURS CL-BAKE-CUBOIDS TIMES.
           15 WS-BK-ECP OCCURS 8 TIMES.
              20 WS-BK-ECX     FLOAT-SHORT.
              20 WS-BK-ECY     FLOAT-SHORT.
              20 WS-BK-ECZ     FLOAT-SHORT.
-       10 WS-BK-CORNER OCCURS 40 TIMES.
+       10 WS-BK-CORNER OCCURS CL-BAKE-CUBOIDS TIMES.
           15 WS-BK-CP OCCURS 8 TIMES.
              20 WS-BK-CX      FLOAT-SHORT.
              20 WS-BK-CY      FLOAT-SHORT.
              20 WS-BK-CZ      FLOAT-SHORT.
-       10 WS-BK-VK            BINARY-LONG OCCURS 1440 TIMES.
-       10 WS-BK-V OCCURS 1440 TIMES.
+       10 WS-BK-VK            BINARY-LONG OCCURS CL-BAKE-VERTICES TIMES.
+       10 WS-BK-V OCCURS CL-BAKE-VERTICES TIMES.
           15 WS-BK-X          FLOAT-SHORT.
           15 WS-BK-Y          FLOAT-SHORT.
           15 WS-BK-Z          FLOAT-SHORT.
@@ -480,6 +480,7 @@
  01 WS-SWT                 BINARY-LONG.
  01 WS-SWARM               BINARY-LONG.
  01 WS-AGG                 BINARY-LONG.
+ 01 WS-BOW                 BINARY-LONG.
  01 WS-PG-POSE             BINARY-LONG.
  01 WS-PG-MAX              FLOAT-LONG.
  01 WS-PG-TICKS            FLOAT-LONG.
@@ -488,6 +489,7 @@
  01 WS-BLOCKING            BINARY-LONG.
  01 WS-ANIM                PIC X.
  01 WS-POSE-KEY            PIC X(20).
+ 01 WS-FCI                 BINARY-LONG.
  01 WS-FK                  PIC X(24).
  01 WS-FM                  BINARY-LONG.
  01 WS-HK                  BINARY-LONG.
@@ -533,8 +535,16 @@
          GOBACK
      END-IF
 *>   Entities beyond 64 blocks (horizontally) are not drawn: a cap standing in for the entity distance rule (13 section 9.2 Entity Distance option, 34-1 7.1 shadow fade 16 blocks), which the docs do not give as a number (open).
+*>   The ender dragon follows the rule of the documents instead (ENTITY-DRAGON-SHOWN; CC-0157): it is drawn hundreds of blocks away.
      COMPUTE WS-D = (EN-X(WS-ROW) - L-EYE(1)) * (EN-X(WS-ROW) - L-EYE(1))
          + (EN-Z(WS-ROW) - L-EYE(3)) * (EN-Z(WS-ROW) - L-EYE(3))
+     IF EN-KEY(WS-ROW) = "ender_dragon"
+         CALL "ENTITY-DRAGON-SHOWN" USING CLIENT-STATE WS-ROW L-EYE-TABLE WS-OK
+         IF WS-OK = 0
+             GOBACK
+         END-IF
+         MOVE 0 TO WS-D
+     END-IF
      IF WS-D > WS-FAR-SQUARED
          GOBACK
      END-IF
@@ -639,6 +649,10 @@
      IF EN-KEY(WS-ROW) = "ender_dragon"
          MOVE EN-DR-HEAD TO WS-KN(33)
      END-IF
+*>   An end crystal's show-bottom flag decides whether the mesh holds the base slab (34-7 7.2, CC-0196).
+     IF EN-KEY(WS-ROW) = "end_crystal"
+         MOVE EN-SB(WS-ROW) TO WS-KN(33)
+     END-IF
 *>   A minecart's shift (34-9 3.2) is a function of its entity id.
      IF WS-ANIM = "M"
          MOVE EN-ID(WS-ROW) TO WS-KN(33)
@@ -691,6 +705,11 @@
              END-IF
          END-IF
      END-IF
+*>   A skeleton model (code K) reads whether the main-hand stack is a bow (34-2 section 5.4 isHoldingBow; ENTITY-HOLDS-BOW).
+     MOVE 0 TO WS-BOW
+     IF WS-ANIM = "K"
+         CALL "ENTITY-HOLDS-BOW" USING CLIENT-STATE EN-EQ(WS-ROW, 1) WS-BOW
+     END-IF
 *>   An armadillo that is not idle animates with its age (34-5 10.3: roll-up, roll-out and peek start ticks count from it).
      IF EN-KEY(WS-ROW) = "armadillo" AND EN-ARMA(WS-ROW) > 0
          MOVE EN-AGE(WS-ROW) TO WS-AGE
@@ -720,7 +739,7 @@
          MOVE 1 TO WS-KN(23)
      END-IF
      COMPUTE WS-KN(20) = WS-SWT * 10 + WS-SWARM
-     COMPUTE WS-KN(21) = WS-AGG * 10 + WS-MAINARM
+     COMPUTE WS-KN(21) = WS-BOW * 100 + WS-AGG * 10 + WS-MAINARM
 *>   What the hands hold decides the arm poses of a player and whether the arm frames are kept for the held items (a shield blocking is another pose): empty or not per hand, blocking per hand.
 *>   A copper golem's state and the tick it started at (EN-X1, EN-X3): the animation of the state is in the mesh.
      MOVE 0 TO WS-KN(38)
@@ -850,6 +869,11 @@
      MOVE WS-SWARM TO WS-ST(21)
      MOVE WS-AGG TO WS-ST(18)
      MOVE WS-MAINARM TO WS-ST(13)
+*>   The skeleton family (34-2 sections 4.2 and 5.4): holding a bow, and the arm pose BOW_AND_ARROW (3) of the main arm of an aggressive one that holds a bow.
+     MOVE WS-BOW TO WS-ST(19)
+     IF WS-BOW = 1 AND WS-AGG = 1
+         MOVE 3 TO WS-ST(13 + WS-MAINARM)
+     END-IF
 *>   Extra inputs of ENTITY-POSE-MORE: 16 the squid's tentacle angle, 15 the dry flag of an aquatic mob.
      MOVE EN-TA(WS-ROW) TO WS-I(16)
      MOVE EN-DRY(WS-ROW) TO WS-I(15)
@@ -880,6 +904,10 @@
          IF EN-EQ(WS-ROW, WS-HSL) > 0
              MOVE 1 TO WS-I(8)
          END-IF
+     END-IF
+*>   An end crystal's input of ENTITY-POSE-MORE: 5 the show-bottom flag (34-7 7.2 step 1).
+     IF EN-KEY(WS-ROW) = "end_crystal"
+         MOVE EN-SB(WS-ROW) TO WS-I(5)
      END-IF
 *>   An axolotl's animator factors at the partial tick 1 (34-8 4.5): 8 playing dead, 9 in water, 10 on the ground, 11 moving.
      IF EN-KEY(WS-ROW) = "axolotl"
@@ -1024,6 +1052,9 @@
              CALL "ENTITY-NONLIVING-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "ender_dragon"
              CALL "ENTITY-DRAGON-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
+*>       The end crystal's own pose (34-7 7.3: scale 2, translate (0, -0.5, 0); not the living-entity sequence, CC-0195).
+         WHEN EN-KEY(WS-ROW) = "end_crystal"
+             CALL "ENTITY-CRYSTAL-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "evoker_fangs"
              CALL "ENTITY-FANGS-SEQUENCE" USING CLIENT-STATE WS-ROW WS-SR-OUT
          WHEN EN-KEY(WS-ROW) = "squid" OR "glow_squid"
@@ -1140,7 +1171,7 @@
      MOVE MM-TEXH TO WS-RI(7)
      PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > MM-COUNT
          PERFORM VARYING WS-C FROM 1 BY 1 UNTIL WS-C > MM-NCUBES(WS-P) OR WS-VIS(WS-P + 1) = 0
-             IF WS-BN + 36 <= 1440
+             IF WS-BN + 36 <= CL-BAKE-VERTICES
                  MOVE MC-OX(WS-P, WS-C) TO WS-BI(1)
                  MOVE MC-OY(WS-P, WS-C) TO WS-BI(2)
                  MOVE MC-OZ(WS-P, WS-C) TO WS-BI(3)
@@ -1274,7 +1305,12 @@
                          COMPUTE WS-PICK = WS-A + WS-PICK
                          COMPUTE WS-QV(WS-K) = (EA-MT-Y(WS-SLOT) + WS-RO(WS-PICK) * EA-MT-H(WS-SLOT)) / EA-H
                      END-PERFORM
-                     COMPUTE WS-BRIGHT = FUNCTION MAX(WS-FACTOR(WS-F + 1) * WS-LIGHT, 0.1)
+*>                   The end crystal's model is not flipped (34-7 7.3 and 11.6): its up face is the visible top and its down face the bottom, so the two factors change places.
+                     COMPUTE WS-FCI = WS-F + 1
+                     IF EN-KEY(WS-ROW) = "end_crystal" AND WS-F < 2
+                         COMPUTE WS-FCI = 2 - WS-F
+                     END-IF
+                     COMPUTE WS-BRIGHT = FUNCTION MAX(WS-FACTOR(WS-FCI) * WS-LIGHT, 0.1)
                      IF CL-MD-ANIM(EN-MODEL(WS-ROW)) = "Y" OR "E"
                          MOVE 1 TO WS-BRIGHT
                      END-IF

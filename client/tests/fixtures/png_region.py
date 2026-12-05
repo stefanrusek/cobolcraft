@@ -28,6 +28,17 @@ Usage: png_region.py steps DIR PREFIX x y w h bound NAME NAME ...
 The mean colour of the rectangle in the pictures DIR/PREFIXNAME.png, in the order given; the step between two neighbouring pictures is
 the sum over red, green and blue of the difference of the means, in tenths of a level of 255. Exit status 0 when no step is above
 `bound`; the colours and the steps are printed.
+Usage: png_region.py fogshare A.png x y w h bx by bw bh R G B low high
+The share of the fog colour (R, G, B, levels of 255) in rectangle A measured against rectangle B of the same picture (a surface of
+the same material nearer to the eye): the projection of (mean A - mean B) on (fog - mean B), in thousandths of the length of
+(fog - mean B). For fog values a (rectangle A) and b (rectangle B) of one material it is (a - b) / (1 - b). Exit status 0 when
+low <= share <= high.
+Usage: png_region.py tint A.png B.png x y w h low high
+The blue tint an overlay of alpha 0.053 lays over rectangle (x, y, w, h): (blue - red of A) - 0.947 x (blue - red of B), in tenths
+of a level of 255 (A the picture with the overlay, B the same frame without it). Exit status 0 when low <= tint <= high.
+Usage: png_region.py differs A.png B.png x y w h low
+The difference of two pictures of one view over the rectangle: the sum over red, green and blue of the difference of the means, in
+tenths of a level of 255. Exit status 0 when low <= the difference.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -193,7 +204,40 @@ def area(argv):
     return 0 if low <= measure <= high else 1
 
 
+def fogshare(argv):
+    a = channels(argv[1], *map(int, argv[2:6]))
+    b = channels(argv[1], *map(int, argv[6:10]))
+    fog = list(map(int, argv[10:13]))
+    span = [f - q for f, q in zip(fog, b)]
+    measure = 1000 * sum((p - q) * d for p, q, d in zip(a, b, span)) / max(sum(d * d for d in span), 1e-9)
+    print("fogshare %s far %.1f %.1f %.1f near %.1f %.1f %.1f share %.0f (bounds %s to %s)" % (argv[1], a[0], a[1], a[2], b[0], b[1], b[2], measure, argv[13], argv[14]))
+    return 0 if int(argv[13]) <= measure <= int(argv[14]) else 1
+
+
+def tint(argv):
+    rect = list(map(int, argv[3:7]))
+    a = channels(argv[1], *rect)
+    b = channels(argv[2], *rect)
+    measure = 10 * ((a[2] - a[0]) - 0.947 * (b[2] - b[0]))
+    print("tint %s with %.1f %.1f %.1f without %.1f %.1f %.1f tint %.0f (bounds %s to %s)" % (argv[1], a[0], a[1], a[2], b[0], b[1], b[2], measure, argv[7], argv[8]))
+    return 0 if int(argv[7]) <= measure <= int(argv[8]) else 1
+
+
+def differs(argv):
+    rect = [int(v) for v in argv[4:8]]
+    a, b = channels(argv[2], *rect), channels(argv[3], *rect)
+    value = round(10 * sum(abs(p - q) for p, q in zip(a, b)))
+    print("differs %s %s %d" % (argv[2], argv[3], value))
+    return 0 if int(argv[8]) <= value else 1
+
+
 def main(argv):
+    if argv[1] == "differs":
+        return differs(argv)
+    if argv[1] == "tint":
+        return tint(argv[1:])
+    if argv[1] == "fogshare":
+        return fogshare(argv[1:])
     if argv[1] == "area":
         return area(argv[1:])
     if argv[1] == "mirror":

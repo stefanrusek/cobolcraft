@@ -62,6 +62,38 @@
  END PROGRAM MOB-TABLE-COUNT.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOB-SPAWN-FACING.
+*> USING action (BINARY-LONG), flag (BINARY-LONG): action 1 = the next MOB-SPAWN gives the mob its entity yaw as head and body yaw (a mob that is loaded,
+*> summoned or made by a spawn egg on a block, 44-8 section 15.11.8); action 2 = MOB-SPAWN takes the flag, which is then 0 again.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-NEXT                BINARY-LONG VALUE 0.
+ LINKAGE SECTION.
+ 01 L-ACTION               BINARY-LONG.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-ACTION L-FLAG.
+     IF L-ACTION = 1
+         MOVE 1 TO WS-NEXT
+     ELSE
+         MOVE WS-NEXT TO L-FLAG
+         MOVE 0 TO WS-NEXT
+     END-IF
+     GOBACK.
+ END PROGRAM MOB-SPAWN-FACING.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MOB-SPAWN-FACE-YAW.
+*> No parameters: the next MOB-SPAWN gives the mob its entity yaw as head and body yaw (MOB-SPAWN-FACING action 1).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ACTION              BINARY-LONG VALUE 1.
+ 01 WS-FLAG                BINARY-LONG.
+ PROCEDURE DIVISION.
+     CALL "MOB-SPAWN-FACING" USING WS-ACTION WS-FLAG
+     GOBACK.
+ END PROGRAM MOB-SPAWN-FACE-YAW.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. MOB-SPAWN.
 *> USING dimension row, entity type, x, y, z, yaw, row out: a new mob of that type at that position
 *> with that yaw, full health (§12.1), no motion, standing still until its first wander decision
@@ -70,6 +102,8 @@
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY MOBS.
+ 01 WS-FACE-ACTION         BINARY-LONG.
+ 01 WS-FACE                BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
  01 WS-M                   BINARY-LONG.
  LINKAGE SECTION.
@@ -93,12 +127,22 @@
      MOVE L-Y TO EN-Y(WS-ROW)
      MOVE L-Z TO EN-Z(WS-ROW)
      MOVE L-YAW TO EN-YAW(WS-ROW)
+*>   Head and body yaw of the new mob (44-8 section 15.11.8): 0 (INITIALIZE leaves the float fields of a reused row), or the entity yaw for a mob that
+*>   was loaded, summoned or made by a spawn egg on a block (MOB-SPAWN-FACING).
+     MOVE 0 TO EN-HEAD-YAW(WS-ROW) EN-BODY-YAW(WS-ROW) EN-HEAD-LAST(WS-ROW) EN-SENT-HEAD(WS-ROW)
+     MOVE 2 TO WS-FACE-ACTION
+     CALL "MOB-SPAWN-FACING" USING WS-FACE-ACTION WS-FACE
+     IF WS-FACE = 1
+         MOVE L-YAW TO EN-HEAD-YAW(WS-ROW) EN-BODY-YAW(WS-ROW) EN-HEAD-LAST(WS-ROW) EN-SENT-HEAD(WS-ROW)
+     END-IF
      CALL "MOB-INDEX" USING L-TYPE WS-M
      IF WS-M > 0
          MOVE MB-HEALTH(WS-M) TO EN-HEALTH(WS-ROW)
      ELSE
          CALL "STDMOB-HEALTH" USING L-TYPE EN-HEALTH(WS-ROW)
      END-IF
+*>   the persistence of the constructor (18 section 6.11.2: elder guardian, copper golem)
+     CALL "MS6-BORN-PERSIST" USING WS-ROW
      CALL "MOB-BORN" USING WS-ROW
      CALL "ENTITY-TRACK" USING WS-ROW
      MOVE WS-ROW TO L-ROW
@@ -812,6 +856,9 @@
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
  01 WS-CHUNK               BINARY-LONG.
+ 01 WS-OX                  FLOAT-LONG.
+ 01 WS-OZ                  FLOAT-LONG.
+ 01 WS-OID                 BINARY-LONG.
  01 WS-HX                  FLOAT-LONG.
  01 WS-HZ                  FLOAT-LONG.
  01 WS-YAW                 FLOAT-SHORT.
@@ -821,7 +868,14 @@
      MOVE L-ROW TO WS-ROW
      CALL "MOB-INDEX" USING EN-TYPE(WS-ROW) WS-M
      IF WS-M = 0
+*>       After the step of a standard mob that is still there: its look goals, look control and body rotation (mob-look.cob), with the position before the step.
+         MOVE EN-X(WS-ROW) TO WS-OX
+         MOVE EN-Z(WS-ROW) TO WS-OZ
+         MOVE EN-ID(WS-ROW) TO WS-OID
          CALL "STDMOB-STEP" USING WS-ROW
+         IF EN-USED(WS-ROW) = 1 AND EN-ID(WS-ROW) = WS-OID
+             CALL "MOB-HEAD-TICK" USING WS-ROW WS-OX WS-OZ
+         END-IF
          GOBACK
      END-IF
      COMPUTE WS-CX = FUNCTION INTEGER(EN-X(WS-ROW) / 16)

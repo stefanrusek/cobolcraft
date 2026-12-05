@@ -293,7 +293,54 @@
      MOVE 1 TO WS-E
      MOVE EN-USED(WS-ROW) TO WS-O
      PERFORM CHECK-N
+*>   18 section 6.11.2 (round CC-0207): the types the distance removals cannot remove. Each mob is made 200 blocks from the player and gets its despawn tick.
+     MOVE "minecraft:shulker" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 a shulker 200 blocks from the player stays (AbstractGolem: never removed by distance)" TO WS-CASE
+     MOVE 1 TO WS-E
+     MOVE EN-USED(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "minecraft:elder_guardian" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 an elder guardian 200 blocks from the player stays (persistent from its constructor)" TO WS-CASE
+     MOVE 1 TO WS-E
+     MOVE EN-USED(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "CC-0211 18§6.11.2 an elder guardian is made persistent" TO WS-CASE
+     MOVE 1 TO WS-E
+     MOVE EN-PERSISTENT(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "minecraft:copper_golem" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 a copper golem is made persistent" TO WS-CASE
+     MOVE 1 TO WS-E
+     MOVE EN-PERSISTENT(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "minecraft:iron_golem" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 an iron golem 200 blocks from the player stays" TO WS-CASE
+     MOVE 1 TO WS-E
+     MOVE EN-USED(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "minecraft:guardian" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 a guardian 200 blocks from the player is removed (Mob: removed by distance)" TO WS-CASE
+     MOVE 0 TO WS-E
+     MOVE EN-USED(WS-ROW) TO WS-O
+     PERFORM CHECK-N
+     MOVE "minecraft:drowned" TO WS-KEY
+     PERFORM FAR-MOB-TICK
+     MOVE "CC-0211 18§6.11.2 a drowned 200 blocks from the player that is not persistent is removed" TO WS-CASE
+     MOVE 0 TO WS-E
+     MOVE EN-USED(WS-ROW) TO WS-O
+     PERFORM CHECK-N
      STOP RUN.
+*> A mob of the type WS-KEY is made 200 blocks from the player and gets one despawn tick; WS-ROW is its row.
+ FAR-MOB-TICK.
+     CALL "CONTENT-ENTITY-BY-KEY" USING WS-KEY WS-TYPE WS-ENTITY-ROW WS-STATUS
+     COMPUTE WS-X = PL-X(WS-PLAYER) + 200
+     CALL "MOB-SPAWN" USING WS-DIM WS-TYPE WS-X WS-Y WS-Z WS-YAW WS-ROW
+     CALL "MS6-DESPAWN-TICK" USING WS-ROW.
  CHECK-N.
      MOVE "N" TO TL-MODE
      MOVE WS-CASE TO TL-CASE

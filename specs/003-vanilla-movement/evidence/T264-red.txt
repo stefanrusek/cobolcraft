@@ -1,0 +1,4 @@
+T264 red: python3 tools/runtests.py --build build core --only acc_f3us1_server_moving_blocks (fails to link: BE-SHULKER-RUN does not exist)
+  "_BE__SHULKER__RUN", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:

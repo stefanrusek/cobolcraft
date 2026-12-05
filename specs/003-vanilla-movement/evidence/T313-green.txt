@@ -1,0 +1,6 @@
+T313: python3 .claude/skills/spile/scripts/view.py tickets -> exit 0
+ M tickets/CC-0024-block-shapes-doc-51-round-4.md
+ M tickets/CC-0029-piston-sculk-crafter-leftovers.md
+ M tickets/CC-0044-client-small-leftovers.md
+Statuses unchanged (draft): CC-0044, CC-0024, CC-0029 each gained a section 'State after feature 003-vanilla-movement'.
+The view file came out unchanged (git status lists the three tickets only): it holds no text of the sections added.

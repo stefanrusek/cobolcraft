@@ -46,6 +46,9 @@
      MOVE WS-DIR TO CL-GAME-DIR
      MOVE WS-DIR-LENGTH TO CL-GAME-DIR-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+*>   The player's lighting mode is the vanilla mode (the default is vibrant, CC-0216; acc_cc0216_default_mode shows the button of a new
+*>   installation): the CC-0066 cases below read "vanilla" in the first button and go on to "vibrant".
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
      MOVE "N" TO TL-MODE
      CALL "SCREEN-BUILD" USING CLIENT-STATE
 

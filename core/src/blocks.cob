@@ -505,6 +505,9 @@
 *> Changed Ack, then (survival placement) the used-up held slot.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-NB-X                BINARY-LONG.
+ 01 WS-NB-Y                BINARY-LONG.
+ 01 WS-NB-Z                BINARY-LONG.
  COPY CORESTATE.
  COPY CBLOCKS.
  COPY CITEMS.
@@ -544,6 +547,31 @@
  COPY PLAYPKT.
  01 L-ID                   BINARY-LONG.
  PROCEDURE DIVISION USING L-ID PLAY-SERVERBOUND.
+*>   While the player's teleport is unconfirmed the packet uses neither the item nor the block (59 section 13.2; 05c): the
+*>   sequence is acknowledged and the clicked block and its neighbour on the face are told again (29 section 9.1 steps 2 and 11).
+     IF CN-TELEPORT-ACKED(L-ID) = 0
+         CALL "BLOCK-ACK-QUEUE" USING L-ID PSB-SEQUENCE
+         CALL "BLOCK-TELL" USING L-ID PSB-BX PSB-BY PSB-BZ
+         MOVE PSB-BX TO WS-NB-X
+         MOVE PSB-BY TO WS-NB-Y
+         MOVE PSB-BZ TO WS-NB-Z
+         EVALUATE PSB-FACE
+             WHEN 0
+                 SUBTRACT 1 FROM WS-NB-Y
+             WHEN 1
+                 ADD 1 TO WS-NB-Y
+             WHEN 2
+                 SUBTRACT 1 FROM WS-NB-Z
+             WHEN 3
+                 ADD 1 TO WS-NB-Z
+             WHEN 4
+                 SUBTRACT 1 FROM WS-NB-X
+             WHEN OTHER
+                 ADD 1 TO WS-NB-X
+         END-EVALUATE
+         CALL "BLOCK-TELL" USING L-ID WS-NB-X WS-NB-Y WS-NB-Z
+         GOBACK
+     END-IF
      MOVE CN-PLAYER(L-ID) TO WS-ROW
      MOVE PL-DIM(WS-ROW) TO WS-DIM
      MOVE 0 TO WS-PLACED WS-ROCKET WS-BRUSH

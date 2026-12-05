@@ -2,7 +2,7 @@
 *> of end-38.cob and end-38e.cob, seeded by the level seed) when the open world's block table holds the blocks it places and its biome table the End's, else the placeholder
 *> island (nether-gen-placeholder.cob WORLDGEN-END-CHUNK). The switch ND-PLACEHOLDER (NETHERDIM.cpy) of the Nether keeps the placeholder for both. WORLDGEN-DIM-CHUNK and
 *> WORLDGEN-DIM-BIOMES call these. The end crystals that the pillars ask for (CRYSTAL-LIST) are spawned as tracker rows of the entity type end_crystal in the dimension.
-*> Not done (open items): the crystal's beam target and bottom flag (entity data 8 and 9), the cage of a guarded spike is in the blocks only.
+*> Not done (open items): the crystal's beam target (entity data 8; the bottom flag, entry 9, is sent by crystal-44.cob and entity-extra.cob), the cage of a guarded spike is in the blocks only.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. END-DIM-READY.

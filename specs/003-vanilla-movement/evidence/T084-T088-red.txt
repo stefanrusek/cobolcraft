@@ -1,0 +1,17 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_jump --only test_motion_examples_air --only test_motion_examples_move content
+Undefined symbols for architecture arm64:
+  "_MOTION__JUMP", referenced from:
+  "_MOTION__TRAVEL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:
+  "_MOTION__JUMP", referenced from:
+  "_MOTION__TRAVEL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:
+  "_MOTION__JUMP", referenced from:
+  "_MOTION__ON__POS", referenced from:
+  "_MOTION__SPEED__FACTOR", referenced from:
+  "_MOTION__SUPPORT", referenced from:
+  "_MOTION__TRAVEL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+exit status 1

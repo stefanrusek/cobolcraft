@@ -398,7 +398,7 @@
          COMPUTE WS-VX = EN-VX(L-ARROW) / WS-H * WS-PUSH
          COMPUTE WS-VZ = EN-VZ(L-ARROW) / WS-H * WS-PUSH
          IF L-PLAYER > 0
-             CALL "COMBAT-MOTION-SEND" USING L-PLAYER WS-VX WS-VY WS-VZ
+             CALL "PLAYER-PUSH-SEND" USING L-PLAYER WS-VX WS-VY WS-VZ
          ELSE
              IF EN-USED(L-ENTITY) = 1
                  COMPUTE EN-VX(L-ENTITY) = EN-VX(L-ENTITY) + WS-VX / 1000
@@ -833,7 +833,8 @@
          IF WS-SEES = 0 AND EN-SWELL(L-ROW) < -60
              MOVE 0 TO EN-DRAW(L-ROW)
          END-IF
-         IF EN-DRAW(L-ROW) > 21 AND WS-SEES = 1
+*>       Used for 20 ticks or more (18 RangedBowAttackGoal; the count of the tick the draw started is 0, 58 section 2.1).
+         IF EN-DRAW(L-ROW) > 20 AND WS-SEES = 1
              MOVE EN-DIM(L-ROW) TO WS-DIM
              MOVE EN-ID(L-ROW) TO WS-OWNER
              COMPUTE WS-AX = EN-X(L-ROW)

@@ -190,10 +190,90 @@
              END-IF
          END-IF
          CALL "ENTITY8-NBT-WRITE" USING L-ROW PB-BUFFER
+*>       An item frame's or a painting's own keys (45-9 sections 7.1 and 8.1; CC-0213).
+         CALL "HANGING9-NBT-WRITE" USING L-ROW PB-BUFFER
          CALL "ENTITY-SPX-WRITE" USING L-ROW PB-BUFFER
      END-IF
      GOBACK.
  END PROGRAM ENTITY-COMPOUND-KEYS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-TREE-CHAIN.
+*> USING tracker row, chain out (8 BINARY-LONG), depth out (BINARY-LONG): the row and the mobs that ride it, one on the other (EN-PASS of each, while that row is its
+*> passenger), at most 8.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-NEXT                BINARY-LONG.
+ 01 WS-PASSENGER           BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-CHAIN-TABLE.
+    05 L-CHAIN             BINARY-LONG OCCURS 8 TIMES.
+ 01 L-DEPTH                BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-CHAIN-TABLE L-DEPTH.
+     MOVE L-ROW TO L-CHAIN(1)
+     MOVE 1 TO L-DEPTH
+     PERFORM UNTIL L-DEPTH >= 8
+         MOVE EN-PASS(L-CHAIN(L-DEPTH)) TO WS-NEXT
+         IF WS-NEXT = 0
+             EXIT PERFORM
+         END-IF
+         CALL "ENTITY-IS-PASSENGER" USING WS-NEXT WS-PASSENGER
+         IF WS-PASSENGER = 0 OR EN-MOUNT(WS-NEXT) NOT = L-CHAIN(L-DEPTH)
+             EXIT PERFORM
+         END-IF
+         ADD 1 TO L-DEPTH
+         MOVE WS-NEXT TO L-CHAIN(L-DEPTH)
+     END-PERFORM
+     GOBACK.
+ END PROGRAM ENTITY-TREE-CHAIN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-TREE-WRITE.
+*> USING tracker row, PB-BUFFER (inside the entity's compound, nothing of it written yet): the keys of the entity, the passengers riding it, one inside the other
+*> (45-1 section 7: a Passengers list of the one mob that rides it, whose Pos is the vehicle's; players are never among them), and the End tag of the compound.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WN                     PIC X(32).
+ 01 WL                     BINARY-LONG.
+ 01 WS-ELEMENT             BINARY-LONG VALUE -1.
+ 01 WS-T-COMPOUND          BINARY-LONG VALUE 10.
+ 01 WS-KIND-ZERO           BINARY-LONG VALUE 0.
+ 01 WS-CHAIN-TABLE.
+    05 WS-CHAIN            BINARY-LONG OCCURS 8 TIMES.
+ 01 WS-START-TABLE.
+    05 WS-STARTS           BINARY-LONG OCCURS 8 TIMES.
+ 01 WS-DEPTH               BINARY-LONG.
+ 01 WS-D                   BINARY-LONG.
+ 01 WS-POS-ROW             BINARY-LONG.
+ 01 WS-ONE-COUNT           BINARY-LONG VALUE 1.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ COPY PROTO.
+ PROCEDURE DIVISION USING L-ROW PB-BUFFER.
+     CALL "ENTITY-TREE-CHAIN" USING L-ROW WS-CHAIN-TABLE WS-DEPTH
+     PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > WS-DEPTH
+         IF WS-D > 1
+             CALL "NBT-WRITE-COMPOUND-BEGIN" USING PB-BUFFER WN WS-ELEMENT
+         END-IF
+         MOVE PB-LENGTH TO WS-STARTS(WS-D)
+         MOVE WS-CHAIN(WS-D) TO WS-POS-ROW
+         IF WS-D > 1
+             MOVE WS-CHAIN(WS-D - 1) TO WS-POS-ROW
+         END-IF
+         CALL "ENTITY-COMPOUND-KEYS" USING WS-CHAIN(WS-D) WS-POS-ROW PB-BUFFER
+         IF WS-D < WS-DEPTH
+             MOVE "Passengers" TO WN MOVE 10 TO WL
+             CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER WN WL WS-T-COMPOUND WS-ONE-COUNT
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-D FROM WS-DEPTH BY -1 UNTIL WS-D < 1
+         CALL "EXTRA-APPEND" USING WS-KIND-ZERO WS-CHAIN(WS-D) PB-BUFFER WS-STARTS(WS-D)
+         CALL "NBT-WRITE-COMPOUND-END" USING PB-BUFFER
+     END-PERFORM
+     GOBACK.
+ END PROGRAM ENTITY-TREE-WRITE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENTITY-NBT-WRITE-MERGE.
@@ -236,15 +316,7 @@
  01 WS-KIND-ZERO           BINARY-LONG VALUE 0.
  01 WS-ITEM-HEALTH         BINARY-LONG VALUE 5.
  01 WS-LIVING              BINARY-LONG.
- 01 WS-PASSENGER           BINARY-LONG.
- 01 WS-CHAIN-TABLE.
-    05 WS-CHAIN            BINARY-LONG OCCURS 8 TIMES.
-    05 WS-STARTS           BINARY-LONG OCCURS 8 TIMES.
- 01 WS-DEPTH               BINARY-LONG.
- 01 WS-D                   BINARY-LONG.
- 01 WS-NEXT                BINARY-LONG.
- 01 WS-POS-ROW             BINARY-LONG.
- 01 WS-ONE-COUNT           BINARY-LONG VALUE 1.
+ 01 WS-HERE                BINARY-LONG.
  01 WS-SLICES.
     05 WS-SLICE OCCURS 256 TIMES.
        10 WS-SLICE-START   BINARY-LONG.
@@ -265,10 +337,8 @@
          CALL "ENTITY-UNKNOWN-SCAN" USING WK-BUFFER WS-SLICES WS-UNKNOWN-COUNT
      END-IF
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > EN-COUNT
-         CALL "ENTITY-IS-PASSENGER" USING WS-ROW WS-PASSENGER
-         IF EN-USED(WS-ROW) = 1 AND EN-PLAYER(WS-ROW) = 0 AND EN-DIM(WS-ROW) = L-DIM
-                 AND FUNCTION INTEGER(EN-X(WS-ROW) / 16) = L-CX
-                 AND FUNCTION INTEGER(EN-Z(WS-ROW) / 16) = L-CZ AND WS-PASSENGER = 0
+         CALL "ENTITY-SAVED-HERE" USING WS-ROW L-DIM L-CX L-CZ WS-HERE
+         IF WS-HERE = 1
              ADD 1 TO WS-COUNT
          END-IF
      END-PERFORM
@@ -285,41 +355,10 @@
      ADD WS-UNKNOWN-COUNT TO WS-COUNT
      CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER WN WL WS-T-COMPOUND WS-COUNT
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > EN-COUNT
-         IF EN-USED(WS-ROW) = 1 AND EN-PLAYER(WS-ROW) = 0 AND EN-DIM(WS-ROW) = L-DIM
-                 AND FUNCTION INTEGER(EN-X(WS-ROW) / 16) = L-CX
-                 AND FUNCTION INTEGER(EN-Z(WS-ROW) / 16) = L-CZ
-*>           The entity and the passengers riding it, one inside the other (45-1 section 7: a Passengers list of the one mob that rides it, whose Pos is the vehicle's).
-             MOVE WS-ROW TO WS-CHAIN(1)
-             MOVE 1 TO WS-DEPTH
-             PERFORM UNTIL WS-DEPTH >= 8
-                 MOVE EN-PASS(WS-CHAIN(WS-DEPTH)) TO WS-NEXT
-                 IF WS-NEXT = 0
-                     EXIT PERFORM
-                 END-IF
-                 CALL "ENTITY-IS-PASSENGER" USING WS-NEXT WS-PASSENGER
-                 IF WS-PASSENGER = 0 OR EN-MOUNT(WS-NEXT) NOT = WS-CHAIN(WS-DEPTH)
-                     EXIT PERFORM
-                 END-IF
-                 ADD 1 TO WS-DEPTH
-                 MOVE WS-NEXT TO WS-CHAIN(WS-DEPTH)
-             END-PERFORM
-             PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > WS-DEPTH
-                 CALL "NBT-WRITE-COMPOUND-BEGIN" USING PB-BUFFER WN WS-ELEMENT
-                 MOVE PB-LENGTH TO WS-STARTS(WS-D)
-                 MOVE WS-CHAIN(WS-D) TO WS-POS-ROW
-                 IF WS-D > 1
-                     MOVE WS-CHAIN(WS-D - 1) TO WS-POS-ROW
-                 END-IF
-                 CALL "ENTITY-COMPOUND-KEYS" USING WS-CHAIN(WS-D) WS-POS-ROW PB-BUFFER
-                 IF WS-D < WS-DEPTH
-                     MOVE "Passengers" TO WN MOVE 10 TO WL
-                     CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER WN WL WS-T-COMPOUND WS-ONE-COUNT
-                 END-IF
-             END-PERFORM
-             PERFORM VARYING WS-D FROM WS-DEPTH BY -1 UNTIL WS-D < 1
-                 CALL "EXTRA-APPEND" USING WS-KIND-ZERO WS-CHAIN(WS-D) PB-BUFFER WS-STARTS(WS-D)
-                 CALL "NBT-WRITE-COMPOUND-END" USING PB-BUFFER
-             END-PERFORM
+         CALL "ENTITY-SAVED-HERE" USING WS-ROW L-DIM L-CX L-CZ WS-HERE
+         IF WS-HERE = 1
+             CALL "NBT-WRITE-COMPOUND-BEGIN" USING PB-BUFFER WN WS-ELEMENT
+             CALL "ENTITY-TREE-WRITE" USING WS-ROW PB-BUFFER
          END-IF
      END-PERFORM
      PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > WS-UNKNOWN-COUNT
@@ -388,19 +427,8 @@
  01 WS-COUNT               BINARY-LONG.
  01 WS-I                   BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
- 01 WS-VEHICLE             BINARY-LONG.
- 01 WS-PASSENGERS          BINARY-LONG.
- 01 WS-J                   BINARY-LONG.
  01 WS-REFUSED             BINARY-LONG.
- 01 WS-PASS-AT             BINARY-LONG.
- 01 WS-HOME                BINARY-LONG.
- 01 WS-MOUNTED             BINARY-LONG.
  01 WS-DATA-VERSION        BINARY-LONG.
- 01 WS-STACK-N             BINARY-LONG.
- 01 WS-STACK.
-    05 WS-STACK-ENTRY OCCURS 16 TIMES.
-       10 WS-STACK-AT      BINARY-LONG.
-       10 WS-STACK-ROW     BINARY-LONG.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-DIM                  BINARY-LONG.
@@ -423,33 +451,7 @@
              WHEN WN = "Entities" AND WS-TYPE = 9 AND WS-REFUSED = 0
                  CALL "NBT-READ-LIST-BEGIN" USING PB-BUFFER WS-ELEMENT-TYPE WS-COUNT
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-COUNT OR PB-ERROR = 1
-                     CALL "ENTITY-NBT-ONE" USING L-DIM PB-BUFFER WS-ROW WS-PASS-AT
-*>                   The passengers of the entity just read, and theirs in turn: each is created, then rides its vehicle when that exists.
-                     MOVE 0 TO WS-STACK-N
-                     IF WS-PASS-AT > 0
-                         MOVE 1 TO WS-STACK-N
-                         MOVE WS-PASS-AT TO WS-STACK-AT(1)
-                         MOVE WS-ROW TO WS-STACK-ROW(1)
-                     END-IF
-                     MOVE PB-POS TO WS-HOME
-                     PERFORM UNTIL WS-STACK-N = 0 OR PB-ERROR = 1
-                         MOVE WS-STACK-AT(WS-STACK-N) TO PB-POS
-                         MOVE WS-STACK-ROW(WS-STACK-N) TO WS-VEHICLE
-                         SUBTRACT 1 FROM WS-STACK-N
-                         CALL "NBT-READ-LIST-BEGIN" USING PB-BUFFER WS-ELEMENT-TYPE WS-PASSENGERS
-                         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-PASSENGERS OR PB-ERROR = 1
-                             CALL "ENTITY-NBT-ONE" USING L-DIM PB-BUFFER WS-ROW WS-PASS-AT
-                             IF WS-ROW > 0 AND WS-VEHICLE > 0
-                                 CALL "MOB-MOUNT" USING WS-ROW WS-VEHICLE WS-MOUNTED
-                             END-IF
-                             IF WS-PASS-AT > 0 AND WS-STACK-N < 16
-                                 ADD 1 TO WS-STACK-N
-                                 MOVE WS-PASS-AT TO WS-STACK-AT(WS-STACK-N)
-                                 MOVE WS-ROW TO WS-STACK-ROW(WS-STACK-N)
-                             END-IF
-                         END-PERFORM
-                     END-PERFORM
-                     MOVE WS-HOME TO PB-POS
+                     CALL "ENTITY-NBT-TREE" USING L-DIM PB-BUFFER WS-ROW
                  END-PERFORM
              WHEN OTHER
                  CALL "NBT-READ-SKIP" USING PB-BUFFER WS-TYPE
@@ -466,7 +468,8 @@
  PROGRAM-ID. ENTITY-NBT-ONE.
 *> USING dimension row, PB-BUFFER (an entity compound payload at PB-POS, 07 §9.3): a ground item
 *> (GI-SPAWN with its stack, position and motion, no pickup delay, then its Age and rotation), an item
-*> frame or glow item frame (DECOR-SPAWN with its Facing, then the Item in it, 44 part 9 5.3) or a
+*> frame or glow item frame (DECOR-SPAWN with its Facing, then the Item in it with its components, ItemRotation, Fixed and Invisible, 44 part 9 5.3 and
+*> 45-9 section 7; CC-0213), a painting (its facing, block_pos and variant, 45-9 sections 6.3 and 8.1) or a
 *> mob (MOB-SPAWN with its type, position and yaw, then its health, pitch and vertical motion). An
 *> entity of another type, or a malformed one, is not created.
  DATA DIVISION.
@@ -505,6 +508,7 @@
  01 WS-YAW                 FLOAT-SHORT.
  01 WS-PITCH               FLOAT-SHORT.
  01 WS-HEALTH              FLOAT-SHORT.
+ 01 WS-HEALTH-SET          BINARY-LONG.
  01 WS-HANDLED             BINARY-LONG.
  01 WS-FIRE                BINARY-LONG.
  01 WS-AIR                 BINARY-LONG.
@@ -522,6 +526,24 @@
  01 WS-FACING              BINARY-LONG.
  01 WS-IS-FRAME            BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
+*> The keys of a frame (45-9 section 7.1) and of a painting (8.1).
+ 01 WS-ITEM-ROTATION       BINARY-LONG.
+ 01 WS-FIXED               BINARY-LONG.
+ 01 WS-INVISIBLE           BINARY-LONG.
+ 01 WS-IS-PAINTING         BINARY-LONG.
+ 01 WS-PAINT-KIND          BINARY-LONG VALUE 13.
+ 01 WS-PAINT-KEY           PIC X(112) VALUE "minecraft:painting".
+ 01 WS-FACING-2D           BINARY-LONG.
+ 01 WS-CELL-CAPACITY       BINARY-LONG VALUE 3.
+ 01 WS-CELL-COUNT          BINARY-LONG.
+ 01 WS-CELL.
+    05 WS-CELL-INT         BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-CELL-X              BINARY-LONG.
+ 01 WS-CELL-Y              BINARY-LONG.
+ 01 WS-CELL-Z              BINARY-LONG.
+ 01 WS-VID                 BINARY-LONG.
+ 01 WS-VW                  BINARY-LONG.
+ 01 WS-VH                  BINARY-LONG.
  COPY PROJSTATE.
  COPY ENMOBDATA.
  COPY EBDATA.
@@ -538,6 +560,8 @@
  01 WS-PASS-AT            BINARY-LONG.
  01 WS-DUPLICATE           BINARY-LONG.
  01 WS-OTHER               BINARY-LONG.
+ 01 WS-ENTITY-ID           PIC X(64).
+ 01 WS-BOAT                BINARY-LONG.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-DIM                  BINARY-LONG.
@@ -554,10 +578,12 @@
      MOVE -1 TO WS-ENTITY-TYPE
      MOVE 0 TO WS-ROW
      MOVE PB-POS TO WS-START
+     MOVE SPACES TO WS-ENTITY-ID
      MOVE 0 TO WS-ITEM WS-ITEM-COUNT WS-AGE WS-DELAY WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ
-     MOVE 0 TO WS-YAW WS-PITCH WS-HEALTH WS-FIRE WS-GROUND-FLAG WS-UUID-SET WS-IS-FRAME
+     MOVE 0 TO WS-YAW WS-PITCH WS-HEALTH WS-HEALTH-SET WS-FIRE WS-GROUND-FLAG WS-UUID-SET WS-IS-FRAME
      MOVE 300 TO WS-AIR
      MOVE 3 TO WS-FACING
+     MOVE 0 TO WS-ITEM-ROTATION WS-FIXED WS-INVISIBLE WS-IS-PAINTING WS-FACING-2D WS-CELL-COUNT
      INITIALIZE MQ-DATA
      MOVE -1 TO MQ-VARIANT-INT MQ-EGG MQ-SIZE
      PERFORM UNTIL PB-ERROR = 1
@@ -570,6 +596,7 @@
              WHEN WN = "id" AND WS-TYPE = 8
                  MOVE SPACES TO WS-KEY
                  CALL "NBT-READ-STRING" USING PB-BUFFER WS-KEY WS-KEY-CAPACITY WS-KEY-LENGTH
+                 MOVE WS-KEY TO WS-ENTITY-ID
                  CALL "PERSIST-LOCAL-KEY" USING WS-KEY WS-LOCAL
                  CALL "KEY-BARE" USING WS-LOCAL WS-BARE
                  EVALUATE WS-BARE
@@ -577,6 +604,8 @@
                          MOVE 1 TO WS-IS-FRAME
                      WHEN "glow_item_frame"
                          MOVE 2 TO WS-IS-FRAME
+                     WHEN "painting"
+                         MOVE 1 TO WS-IS-PAINTING
                  END-EVALUATE
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > ET-COUNT
                      IF ET-KEY(WS-I) = WS-LOCAL OR ET-KEY(WS-I) = WS-BARE
@@ -598,9 +627,26 @@
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-YAW
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-PITCH
              WHEN WN = "Facing" AND WS-TYPE = 1
+*>               A 3D legacy id: the element abs(v % 6) with the remainder that keeps the sign (45-9 section 6.1).
                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING
+                 COMPUTE WS-FACING = FUNCTION ABS(FUNCTION REM(WS-FACING, 6))
+             WHEN WN = "ItemRotation" AND WS-TYPE = 1
+*>               Stored as value % 8, the remainder that keeps the sign (45-9 section 7.2).
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-ITEM-ROTATION
+                 COMPUTE WS-ITEM-ROTATION = FUNCTION REM(WS-ITEM-ROTATION, 8)
+             WHEN WN = "Fixed" AND WS-TYPE = 1
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-FIXED
+             WHEN WN = "Invisible" AND WS-TYPE = 1
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-INVISIBLE
+             WHEN WN = "facing" AND WS-TYPE = 1
+*>               A painting's 2D legacy id: the element abs(v % 4) (45-9 section 6.1).
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING-2D
+                 COMPUTE WS-FACING-2D = FUNCTION ABS(FUNCTION REM(WS-FACING-2D, 4))
+             WHEN WN = "block_pos" AND WS-TYPE = 11
+                 CALL "NBT-READ-INT-ARRAY" USING PB-BUFFER WS-CELL-CAPACITY WS-CELL-COUNT WS-CELL
              WHEN WN = "Health" AND WS-TYPE = 5
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-HEALTH
+                 MOVE 1 TO WS-HEALTH-SET
              WHEN WN = "Fire" AND WS-TYPE = 2
                  CALL "PB-GET-SHORT" USING PB-BUFFER WS-FIRE
              WHEN WN = "Air" AND WS-TYPE = 2
@@ -692,28 +738,80 @@
      MOVE PB-POS TO WS-END
 *>   Pos is clamped, Motion limited and a NaN Pos or a non-finite Rotation skips the entity (45-1 sections 5 and 6).
      CALL "ENTITY-VALIDATE" USING WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ WS-YAW WS-PITCH WS-VALID
+*>   A boat, raft or chest variant is a boat of the core again (45-8 section 4.1: the type carries everything; CC-0155), not a mob.
+     MOVE 0 TO WS-BOAT
+     IF PB-ERROR = 0 AND WS-VALID = 1 AND WS-ENTITY-TYPE >= MOB-FIRST-TYPE
+         CALL "BOAT-LOAD" USING L-DIM WS-X WS-Y WS-Z WS-YAW WS-ENTITY-ID WS-BOAT
+     END-IF
      EVALUATE TRUE
          WHEN PB-ERROR = 1 OR WS-VALID = 0
              CONTINUE
+         WHEN WS-BOAT > 0
+             MOVE WS-BOAT TO WS-ROW
+             MOVE WS-PITCH TO EN-PITCH(WS-ROW)
+             MOVE WS-VX TO EN-VX(WS-ROW)
+             MOVE WS-VY TO EN-VY(WS-ROW)
+             MOVE WS-VZ TO EN-VZ(WS-ROW)
+             MOVE WS-GROUND-FLAG TO EN-ON-GROUND(WS-ROW)
          WHEN WS-IS-FRAME > 0 AND WS-FACING >= 2 AND WS-FACING <= 5
              IF WS-IS-FRAME = 2
                  CALL "DECOR-SPAWN" USING WS-FRAME-KIND WS-GLOW-KEY L-DIM WS-X WS-Y WS-Z WS-FACING WS-ROW
              ELSE
                  CALL "DECOR-SPAWN" USING WS-FRAME-KIND WS-FRAME-KEY L-DIM WS-X WS-Y WS-Z WS-FACING WS-ROW
              END-IF
-*>           the frame's own state: the item in it (PJ-I2, 0 empty) and the glow flag (PJ-I4)
+*>           the frame's own state: the item in it (PJ-I2, 0 empty), its rotation (PJ-I3), the glow flag (PJ-I4), Fixed (PJ-I5) and Invisible (PJ-I6); the components of the
+*>           item stay with the row (KD-ITEM-COMP-RAW, ENTITY-KEEP-APPLY below)
              IF WS-ROW > 0
                  CALL "PJ-FIND" USING EN-ID(WS-ROW) WS-SLOT
                  IF WS-ITEM > 0 AND WS-ITEM-COUNT > 0
                      MOVE WS-ITEM TO PJ-I2(WS-SLOT)
+                 ELSE
+                     MOVE 0 TO KD-ITEM-COMP-LEN
                  END-IF
+                 MOVE WS-ITEM-ROTATION TO PJ-I3(WS-SLOT)
                  IF WS-IS-FRAME = 2
                      MOVE 1 TO PJ-I4(WS-SLOT)
+                 END-IF
+                 IF WS-FIXED NOT = 0
+                     MOVE 1 TO PJ-I5(WS-SLOT)
+                 END-IF
+                 IF WS-INVISIBLE NOT = 0
+                     MOVE 1 TO PJ-I6(WS-SLOT)
                  END-IF
              END-IF
          WHEN WS-IS-FRAME > 0
 *>           a frame that does not face a wall direction is not made (never as a mob)
              CONTINUE
+         WHEN WS-IS-PAINTING = 1
+*>           A painting (45-9 sections 6.3 and 8.1): the facing is a 2D id (SOUTH 0, WEST 1, NORTH 2, EAST 3), the variant an id of the painting_variant registry (else its first
+*>           entry), and the position derives from block_pos (the cell of Pos when the file has none), the direction and the variant's size.
+             EVALUATE WS-FACING-2D
+                 WHEN 0
+                     MOVE 3 TO WS-FACING
+                 WHEN 1
+                     MOVE 4 TO WS-FACING
+                 WHEN 2
+                     MOVE 2 TO WS-FACING
+                 WHEN OTHER
+                     MOVE 5 TO WS-FACING
+             END-EVALUATE
+             IF WS-CELL-COUNT NOT = 3
+                 COMPUTE WS-CELL-INT(1) = FUNCTION INTEGER(WS-X)
+                 COMPUTE WS-CELL-INT(2) = FUNCTION INTEGER(WS-Y)
+                 COMPUTE WS-CELL-INT(3) = FUNCTION INTEGER(WS-Z)
+             END-IF
+             CALL "PAINTING-VARIANT-OF" USING MQ-VARIANT-NAME WS-VID WS-VW WS-VH
+             MOVE WS-CELL-INT(1) TO WS-CELL-X
+             MOVE WS-CELL-INT(2) TO WS-CELL-Y
+             MOVE WS-CELL-INT(3) TO WS-CELL-Z
+             CALL "HANGING-CENTRE" USING WS-FACING WS-CELL-X WS-CELL-Y WS-CELL-Z WS-VW WS-VH WS-X WS-Y WS-Z
+             CALL "DECOR-SPAWN" USING WS-PAINT-KIND WS-PAINT-KEY L-DIM WS-X WS-Y WS-Z WS-FACING WS-ROW
+             IF WS-ROW > 0
+                 CALL "PJ-FIND" USING EN-ID(WS-ROW) WS-SLOT
+                 MOVE WS-VW TO PJ-I2(WS-SLOT)
+                 MOVE WS-VH TO PJ-I3(WS-SLOT)
+                 MOVE WS-VID TO PJ-I4(WS-SLOT)
+             END-IF
          WHEN WS-ENTITY-TYPE = CR-LOOSE-ITEM
              CALL "GI-SPAWN" USING L-DIM WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ WS-ITEM WS-ITEM-COUNT
                  WS-DELAY WS-ROW
@@ -723,8 +821,13 @@
              CALL "ENTITY-SPECIES-KEY" USING WS-ROW WS-SPECIES-KEY
              CALL "ENTITY-SPX-READ" USING PB-BUFFER WS-START WS-END WS-SPECIES-KEY KD-DATA
          WHEN WS-ENTITY-TYPE >= MOB-FIRST-TYPE
+*>           The mob's head and body yaw are its entity yaw (44-8 section 15.11.8).
+             CALL "MOB-SPAWN-FACE-YAW"
              CALL "MOB-SPAWN" USING L-DIM WS-ENTITY-TYPE WS-X WS-Y WS-Z WS-YAW WS-ROW
-             COMPUTE EN-HEALTH(WS-ROW) ROUNDED = WS-HEALTH
+*>           A compound without a Health key leaves the maximum health MOB-SPAWN gave the mob (45-2 section 2.1: the entity's maximum health at the moment of loading; CC-0209).
+             IF WS-HEALTH-SET = 1
+                 COMPUTE EN-HEALTH(WS-ROW) ROUNDED = WS-HEALTH
+             END-IF
              MOVE WS-PITCH TO EN-PITCH(WS-ROW)
              MOVE WS-VX TO EN-VX(WS-ROW)
              MOVE WS-VY TO EN-VY(WS-ROW)
@@ -774,13 +877,67 @@
          END-IF
      END-IF
 *>   The keys of the file's compound that the core does not model are kept for the next save of a 26.3 world (07 section 10.7).
-     IF WS-ROW > 0 AND WS-IS-FRAME = 0
+     IF WS-ROW > 0 AND WS-IS-FRAME = 0 AND WS-IS-PAINTING = 0
          CALL "EXTRA-CAPTURE" USING WS-KIND-ZERO WS-ROW PB-BUFFER WS-START WS-END
          MOVE WS-ROW TO L-ROW-OUT
      END-IF
      MOVE WS-PASS-AT TO L-PASS-AT
      GOBACK.
  END PROGRAM ENTITY-NBT-ONE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-NBT-TREE.
+*> USING dimension row, PB-BUFFER (an entity compound payload at PB-POS), root row out (BINARY-LONG, 0 when the entity was not created): the entity enters that
+*> dimension (ENTITY-NBT-ONE), then the passengers of its Passengers list and theirs in turn: each is created, then rides its vehicle when that exists (45-1
+*> section 7.3). PB-POS is left after the compound.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ELEMENT-TYPE        BINARY-LONG.
+ 01 WS-ROW                 BINARY-LONG.
+ 01 WS-VEHICLE             BINARY-LONG.
+ 01 WS-PASSENGERS          BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-PASS-AT             BINARY-LONG.
+ 01 WS-HOME                BINARY-LONG.
+ 01 WS-MOUNTED             BINARY-LONG.
+ 01 WS-STACK-N             BINARY-LONG.
+ 01 WS-STACK.
+    05 WS-STACK-ENTRY OCCURS 16 TIMES.
+       10 WS-STACK-AT      BINARY-LONG.
+       10 WS-STACK-ROW     BINARY-LONG.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-ROOT                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM PB-BUFFER L-ROOT.
+     CALL "ENTITY-NBT-ONE" USING L-DIM PB-BUFFER L-ROOT WS-PASS-AT
+     MOVE 0 TO WS-STACK-N
+     IF WS-PASS-AT > 0
+         MOVE 1 TO WS-STACK-N
+         MOVE WS-PASS-AT TO WS-STACK-AT(1)
+         MOVE L-ROOT TO WS-STACK-ROW(1)
+     END-IF
+     MOVE PB-POS TO WS-HOME
+     PERFORM UNTIL WS-STACK-N = 0 OR PB-ERROR = 1
+         MOVE WS-STACK-AT(WS-STACK-N) TO PB-POS
+         MOVE WS-STACK-ROW(WS-STACK-N) TO WS-VEHICLE
+         SUBTRACT 1 FROM WS-STACK-N
+         CALL "NBT-READ-LIST-BEGIN" USING PB-BUFFER WS-ELEMENT-TYPE WS-PASSENGERS
+         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-PASSENGERS OR PB-ERROR = 1
+             CALL "ENTITY-NBT-ONE" USING L-DIM PB-BUFFER WS-ROW WS-PASS-AT
+             IF WS-ROW > 0 AND WS-VEHICLE > 0
+                 CALL "MOB-MOUNT" USING WS-ROW WS-VEHICLE WS-MOUNTED
+             END-IF
+             IF WS-PASS-AT > 0 AND WS-STACK-N < 16
+                 ADD 1 TO WS-STACK-N
+                 MOVE WS-PASS-AT TO WS-STACK-AT(WS-STACK-N)
+                 MOVE WS-ROW TO WS-STACK-ROW(WS-STACK-N)
+             END-IF
+         END-PERFORM
+     END-PERFORM
+     MOVE WS-HOME TO PB-POS
+     GOBACK.
+ END PROGRAM ENTITY-NBT-TREE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PERSIST-ENTITIES-SAVE.

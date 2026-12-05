@@ -1,4 +1,5 @@
 *> Test of 30 part 3 section 3, The block event (core/src/redstone-30-3.cob; T0732): the constants, the gate, the extend and contract steps, the sounds and from3D.
+*> The cases of the programs that moved to content/src/piston-resolve.cob are in content/tests/test_redstone_30_3_3.cob (003 T050).
 *> A case loads its inputs from a text of numbers (LOAD-IN fills WS-I as integers and WS-FX as doubles), calls the program
 *> and shows the outputs WS-R(1..WS-N) joined by "/", one group per call; expected values come from the rules and tables of the section.
  IDENTIFICATION DIVISION.
@@ -266,50 +267,6 @@
      MOVE 1 TO WS-N
      PERFORM ADD-N
      MOVE "600000 850000 725000 600000 720000 637500" TO TL-EXPECTED
-     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE "acceptance US12 30-3§3 The block event: contract sticky (3.2 types 1 and 2): a found extending movement stays; a type 1 block that is not air, pushable and PUSH_PULL or a piston is pulled (1);" TO TL-CASE
-     PERFORM BEGIN-CASE
-     MOVE "1 1 1 0 1 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 1 0 1 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 1 0 1 0 1" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 1 0 1 0 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 2 0 1 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 1 1 1 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "1 0 1 0 0 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "0 0 1 0 1 1 0" TO WS-IN
-     PERFORM LOAD-IN
-     CALL "RS1-PISTON-CONTRACT-PLAN" USING WS-I1 WS-I2 WS-I3 WS-I4 WS-I5 WS-I6 WS-I7 WS-R1
-     MOVE 1 TO WS-N
-     PERFORM ADD-N
-     MOVE "0 1 1 2 2 2 2 0" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE "acceptance US12 30-3§3 The block event: contract writes (3.2): the moving base is written with flags 276 (4 + 16 + 256), the head is removed with flags 3; sound block.piston.contract, game event" TO TL-CASE
      PERFORM BEGIN-CASE

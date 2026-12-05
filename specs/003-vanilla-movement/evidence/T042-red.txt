@@ -1,0 +1,4 @@
+Passing run, no failing run: the cases pass before T043 because BSH-COLL-AT (T009) calls BSH-SCAFFOLD-COLL, the program MOVE-COLLIDES-BOX calls today (tasks index: a new test whose cases pass because earlier tasks built the behaviour saves the passing run).
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_core core
+passed 6 failed 0
+exit status 0

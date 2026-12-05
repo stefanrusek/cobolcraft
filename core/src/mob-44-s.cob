@@ -1,6 +1,6 @@
 *> Goat ram: knockback to the player and the horn-breaking block (002-lane-mobsa5; docs/protocol/54 sections 7.2 and 7.4, 44 part 4 section 9, 19 section 10).
 *> - M44-RAM-KNOCK USING player row, goat row, strength (FLOAT-LONG, M44-RAM-KNOCKBACK): the standard knockback (TOOL-KNOCKBACK, no knockback resistance: gap) along the ram direction
-*>   (EN-RAM-DX, EN-RAM-DZ, from the target back to the goat), and Set Entity Motion to the player (COMBAT-MOTION-SEND).
+*>   (EN-RAM-DX, EN-RAM-DZ, from the target back to the goat), and Set Entity Motion to the player (PLAYER-PUSH-SEND).
 *> - M44-GOAT-HORN-TEST USING row, vx, vz, broke out: the block at floor(goat position + normalise(velocity x (1, 0, 1))) or the one above it in the block tag snaps_goat_horn: the horn breaks:
 *>   M44-GOAT-DROP-HORN (not for a baby, EN-VARIANT 1; one present horn, the left first when both, EN-WOOL bit 2 no left, 4 no right, goes; a goat_horn item drops at the goat; the metadata is sent). The
 *>   instrument of the dropped horn (random from screaming_goat_horns or regular_goat_horns by the UUID hash) is not stored (no instrument data: gap); sounds are not sent.
@@ -32,7 +32,7 @@
      COMPUTE WS-DZ ROUNDED = EN-RAM-DZ(L-GOAT) * 1000
      MOVE PL-ON-GROUND(L-PLAYER) TO WS-GROUND
      CALL "TOOL-KNOCKBACK" USING WS-STRENGTH WS-RESIST WS-DX WS-DZ WS-VX WS-VY WS-VZ WS-GROUND WS-NX WS-NY WS-NZ WS-STATUS
-     CALL "COMBAT-MOTION-SEND" USING L-PLAYER WS-NX WS-NY WS-NZ
+     CALL "PLAYER-PUSH-SEND" USING L-PLAYER WS-NX WS-NY WS-NZ
      GOBACK.
  END PROGRAM M44-RAM-KNOCK.
 

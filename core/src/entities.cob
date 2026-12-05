@@ -90,6 +90,7 @@
  01 WS-M                   BINARY-LONG.
  01 WS-PX                  FLOAT-LONG.
  01 WS-PY                  FLOAT-LONG.
+ 01 WS-HEADED              BINARY-LONG.
  01 WS-PZ                  FLOAT-LONG.
  01 WS-PYAW                FLOAT-SHORT.
  01 WS-PPITCH              FLOAT-SHORT.
@@ -129,6 +130,11 @@
      CALL "PB-PUT-LPVEC3" USING PB-BUFFER WS-VX WS-VY WS-VZ
      CALL "PB-PUT-ANGLE" USING PB-BUFFER WS-PPITCH
      CALL "PB-PUT-ANGLE" USING PB-BUFFER WS-PYAW
+*>   The head yaw of a mob under the default body rule is its own, as last sent (44-8 section 15.11.5).
+     CALL "MOB-LOOK-INFO-MODE" USING EN-TYPE(L-ROW) WS-HEADED
+     IF WS-HEADED = 1 AND EN-PLAYER(L-ROW) = 0
+         MOVE EN-SENT-HEAD(L-ROW) TO WS-PYAW
+     END-IF
      CALL "PB-PUT-ANGLE" USING PB-BUFFER WS-PYAW
      MOVE 0 TO WS-DATA
      IF EN-FB-STATE(L-ROW) > 0
@@ -486,8 +492,16 @@
      IF WS-NEW = 1 AND (EN-NO-AI(L-ROW) = 1 OR EN-LEFTY(L-ROW) = 1)
          CALL "STDMOB-MOBFLAGS-SEND" USING L-ROW
      END-IF
+*>   The aggressive bit and the using-item bit of a mob that has one set (mob-arms.cob).
+     IF WS-NEW = 1
+         CALL "MOB-ARMS-PAIR" USING L-ROW
+     END-IF
      IF WS-NEW = 1
          CALL "STDMOB-HP-PAIR" USING L-ROW
+     END-IF
+*>   The ender dragon's phase (21 section 6.4: metadata 16).
+     IF WS-NEW = 1
+         CALL "DRAGON-PHASE-PAIR" USING L-PLAYER L-ROW
      END-IF
      IF WS-NEW = 1 AND (EN-LEASH(L-ROW) > 0 OR EN-LEASH-KNOT(L-ROW) > 0)
          CALL "MOB-LEASH-PAIR" USING L-PLAYER L-ROW
@@ -581,6 +595,7 @@
  01 WS-BZ                  FLOAT-LONG.
  01 WS-BYAW                FLOAT-SHORT.
  01 WS-BPITCH              FLOAT-SHORT.
+ 01 WS-HEADED              BINARY-LONG.
  01 WS-VX                  FLOAT-LONG VALUE 0.
  01 WS-VY                  FLOAT-LONG VALUE 0.
  01 WS-VZ                  FLOAT-LONG VALUE 0.
@@ -675,7 +690,12 @@
              CALL "MOVE-ENTITY-POS-BUILD" USING EN-ID(WS-ROW) WS-SX WS-SY WS-SZ L-ON-GROUND
                  MV-BUFFER
      END-EVALUATE
-     IF L-YAW NOT = WS-BYAW
+*>   A mob under the default body rule sends its own head yaw (ENTITY-HEAD-SEND, called by MOB-HEAD-TICK).
+     MOVE 0 TO WS-HEADED
+     IF WS-GATE = 1
+         CALL "MOB-LOOK-INFO-MODE" USING EN-TYPE(WS-ROW) WS-HEADED
+     END-IF
+     IF L-YAW NOT = WS-BYAW AND WS-HEADED = 0
          CALL "ROTATE-HEAD-BUILD" USING EN-ID(WS-ROW) L-YAW HD-BUFFER
      END-IF
      PERFORM VARYING WS-PLAYER FROM 1 BY 1 UNTIL WS-PLAYER > CORE-MAX-PLAYERS
@@ -702,6 +722,51 @@
      CALL "ENTITY-TRACK" USING WS-ROW
      GOBACK.
  END PROGRAM ENTITY-MOVE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. ENTITY-HEAD-SEND.
+*> USING tracker row (BINARY-LONG) of a standard mob: Rotate Head with EN-HEAD-YAW to the players who see the row, on a tick when the type's movement is
+*> processed (its update interval, 18 section 9.2 step 8) and the packed head yaw (floor(yaw x 256 / 360), a byte) differs from the one last sent
+*> (EN-SENT-HEAD; 44-8 section 15.11.5).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PROTO REPLACING LEADING ==PB-== BY ==HD-==.
+ 01 WS-READY               PIC 9 VALUE 0.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 64.
+ 01 WS-PLAYER              BINARY-LONG.
+ 01 WS-TRACK               BINARY-LONG.
+ 01 WS-UPD                 BINARY-LONG.
+ 01 WS-DUE                 BINARY-LONG.
+ 01 WS-Q                   BINARY-LONG.
+ 01 WS-NEW                 BINARY-LONG.
+ 01 WS-OLD                 BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     CALL "M189-TRACK" USING EN-TYPE(L-ROW) WS-TRACK WS-UPD
+     CALL "M189-UPDATE-DUE" USING CW-TIME WS-UPD WS-DUE
+     COMPUTE WS-Q = FUNCTION INTEGER(EN-HEAD-YAW(L-ROW) * 256 / 360)
+     COMPUTE WS-NEW = FUNCTION MOD(WS-Q, 256)
+     COMPUTE WS-Q = FUNCTION INTEGER(EN-SENT-HEAD(L-ROW) * 256 / 360)
+     COMPUTE WS-OLD = FUNCTION MOD(WS-Q, 256)
+     IF WS-DUE = 0 OR WS-NEW = WS-OLD
+         GOBACK
+     END-IF
+     IF WS-READY = 0
+         CALL "PB-INIT" USING HD-BUFFER WS-CAPACITY
+         MOVE 1 TO WS-READY
+     END-IF
+     CALL "PB-RESET" USING HD-BUFFER
+     CALL "ROTATE-HEAD-BUILD" USING EN-ID(L-ROW) EN-HEAD-YAW(L-ROW) HD-BUFFER
+     PERFORM VARYING WS-PLAYER FROM 1 BY 1 UNTIL WS-PLAYER > CORE-MAX-PLAYERS
+         IF VW-SEEN(WS-PLAYER)(L-ROW:1) = "1"
+             CALL "CORE-SEND" USING PL-CONN(WS-PLAYER) HD-BUFFER
+         END-IF
+     END-PERFORM
+     MOVE EN-HEAD-YAW(L-ROW) TO EN-SENT-HEAD(L-ROW)
+     GOBACK.
+ END PROGRAM ENTITY-HEAD-SEND.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENTITY-REMOVE.

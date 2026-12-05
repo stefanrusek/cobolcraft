@@ -1,0 +1,228 @@
+*> Implementation test of the geyser launch (docs/protocol/31 part 8 sections 9.4 and 9.6; 59 sections 10.5 and 12.2):
+*> MOTION-GEYSER for a potent_sulfur block at (0, 60, 0) with water sources above it. The worked column of 59 section 10.5 has
+*> h = 3 (water at 61, 62, 63, air at 64), so the limit is 0.6 and the launch box reaches 18 cells up from y 61.
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-MOTION-EXAMPLES-GEYSER.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY MOTICKWS.
+ 01 WS-ERUPTING             BINARY-LONG.
+ 01 WS-CONTINUOUS           BINARY-LONG.
+ 01 WS-DORMANT              BINARY-LONG.
+ 01 WS-SULFUR               BINARY-LONG.
+ 01 WS-WATER-TOP            BINARY-LONG.
+ 01 WS-PX                   BINARY-LONG VALUE 0.
+ 01 WS-PY                   BINARY-LONG VALUE 60.
+ 01 WS-PZ                   BINARY-LONG VALUE 0.
+ 01 WS-WANT-MOVE            FLOAT-LONG.
+ 01 WS-WANT-VY              FLOAT-LONG.
+ 01 WS-T                    PIC 9.
+ PROCEDURE DIVISION.
+     PERFORM OPEN-SET
+     MOVE "potent_sulfur" TO WS-KEY
+     MOVE "potent_sulfur_state=erupting" TO WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-ERUPTING
+     MOVE "potent_sulfur_state=continuous" TO WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-CONTINUOUS
+     MOVE "potent_sulfur_state=dormant" TO WS-PROPS
+     CALL "TEST-STATE-OF" USING WS-KEY WS-PROPS WS-DORMANT
+
+*>   59 10.5 worked: floating in the column with vy -0.005, no keys.
+     MOVE WS-ERUPTING TO WS-SULFUR
+     MOVE 63 TO WS-WATER-TOP
+     PERFORM GEYSER-WORLD
+     MOVE -0.005 TO MO-VY
+     CALL "MOTION-FLUIDS" USING MO-STATE MW-WORLD
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 59 10.5 worked: erupting, h 3: vy -0.005 becomes 0.195" TO TL-CASE
+     MOVE 0.195 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 1 TO WS-FLUIDS WS-T
+     MOVE 0.195 TO WS-WANT-MOVE
+     MOVE 0.151 TO WS-WANT-VY
+     PERFORM GEYSER-TICK
+     MOVE 0.351 TO WS-WANT-MOVE
+     MOVE 0.2758 TO WS-WANT-VY
+     PERFORM GEYSER-TICK
+     MOVE 0.4758 TO WS-WANT-MOVE
+     MOVE 0.37564 TO WS-WANT-VY
+     PERFORM GEYSER-TICK
+     MOVE 0.57564 TO WS-WANT-MOVE
+     MOVE 0.455512 TO WS-WANT-VY
+     PERFORM GEYSER-TICK
+     MOVE 0 TO WS-FLUIDS
+*>   The limit 0.3 + h x 0.1.
+     PERFORM GEYSER-WORLD
+     MOVE 0.61 TO MO-VY
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 3, vy 0.61 is not under 0.6: unchanged" TO TL-CASE
+     MOVE 0.61 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 0.59 TO MO-VY
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 3, vy 0.59: 0.79" TO TL-CASE
+     MOVE 0.79 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 61 TO WS-WATER-TOP
+     PERFORM GEYSER-WORLD
+     MOVE 61.2 TO MO-Y
+     MOVE 0.41 TO MO-VY
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 1 (one water cell), vy 0.41 is not under 0.4: unchanged" TO TL-CASE
+     MOVE 0.41 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 0.39 TO MO-VY
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 1, vy 0.39: 0.59" TO TL-CASE
+     MOVE 0.59 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+*>   The launch box: n = 6 x h cells from y 61 when nothing obstructs.
+     MOVE 63 TO WS-WATER-TOP
+     PERFORM GEYSER-WORLD
+     MOVE 78.9 TO MO-Y
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 3, feet at 78.9 (the box ends at 79): launched, 0.2" TO TL-CASE
+     MOVE 0.2 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 0 TO MO-VY
+     MOVE 79.1 TO MO-Y
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: h 3, feet at 79.1 (above the box): not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 62 TO MO-Y
+     MOVE 1.5 TO MO-X
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: beside the column (the box is the cell's width): not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+*>   An obstruction: stone at y 66 leaves n = 5 (cells 61 to 65).
+     PERFORM GEYSER-WORLD
+     MOVE 66 TO WS-CY
+     CALL "TEST-MOWORLD-SET" USING WS-CX WS-CY WS-CZ WS-STONE
+     MOVE 67 TO MO-Y
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.4: stone at 66 ends the box at 66: feet at 67 are not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+*>   Who is skipped.
+     PERFORM GEYSER-WORLD
+     MOVE 1 TO MO-FLYING
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 59 10.5: a flying Player is not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     PERFORM GEYSER-WORLD
+     MOVE 1 TO MO-SPECTATOR
+     MOVE 8 TO MO-FALL-DISTANCE
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.4: a spectator is not launched and keeps its fall distance" TO TL-CASE
+     MOVE 8 TO WS-WANT
+     COMPUTE WS-GOT = MO-VY + MO-FALL-DISTANCE
+     PERFORM NEAR
+*>   The fall distance (59 12.2).
+     PERFORM GEYSER-WORLD
+     MOVE -0.4 TO MO-VY
+     MOVE 8 TO MO-FALL-DISTANCE
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 59 12.2 worked: distance 8 with vy -0.4: set to 1" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     MOVE MO-FALL-DISTANCE TO WS-GOT
+     PERFORM NEAR
+     PERFORM GEYSER-WORLD
+     MOVE -0.6 TO MO-VY
+     MOVE 8 TO MO-FALL-DISTANCE
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 59 12.2: distance 8 with vy -0.6 (not above -0.5): stays 8" TO TL-CASE
+     MOVE 8 TO WS-WANT
+     MOVE MO-FALL-DISTANCE TO WS-GOT
+     PERFORM NEAR
+     MOVE "geyser 31-8 9.6: vy -0.6 is still launched: -0.4" TO TL-CASE
+     MOVE -0.4 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     PERFORM GEYSER-WORLD
+     MOVE 1 TO MO-FLYING
+     MOVE 8 TO MO-FALL-DISTANCE
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.6: the fall distance rule comes before the flying test: 1" TO TL-CASE
+     MOVE 1 TO WS-WANT
+     MOVE MO-FALL-DISTANCE TO WS-GOT
+     PERFORM NEAR
+*>   The states.
+     MOVE WS-CONTINUOUS TO WS-SULFUR
+     PERFORM GEYSER-WORLD
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 59 10.5: a continuous potent_sulfur launches: 0.2" TO TL-CASE
+     MOVE 0.2 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE WS-DORMANT TO WS-SULFUR
+     PERFORM GEYSER-WORLD
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.3: a dormant potent_sulfur does not launch" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+*>   No source: six water cells run past P.y + 5; stone on the water ends the scan with none.
+     MOVE WS-ERUPTING TO WS-SULFUR
+     MOVE 66 TO WS-WATER-TOP
+     PERFORM GEYSER-WORLD
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.4: water sources up to P.y + 6: no source, not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     MOVE 62 TO WS-WATER-TOP
+     PERFORM GEYSER-WORLD
+     MOVE 63 TO WS-CY
+     CALL "TEST-MOWORLD-SET" USING WS-CX WS-CY WS-CZ WS-STONE
+     MOVE 61.1 TO MO-Y
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     MOVE "geyser 31-8 9.4: stone on the water column: no source, not launched" TO TL-CASE
+     MOVE 0 TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     STOP RUN.
+
+ GEYSER-TICK.
+     PERFORM DO-TICK
+     MOVE SPACES TO TL-CASE
+     STRING "geyser 59 10.5 worked: tick " WS-T ": moves up" DELIMITED BY SIZE INTO TL-CASE
+     MOVE WS-WANT-MOVE TO WS-WANT
+     COMPUTE WS-GOT = MO-Y - WS-PREV-Y
+     PERFORM NEAR
+     MOVE SPACES TO TL-CASE
+     STRING "geyser 59 10.5 worked: tick " WS-T ": water travel leaves" DELIMITED BY SIZE INTO TL-CASE
+     MOVE WS-WANT-VY TO WS-WANT
+     MOVE MO-VY TO WS-GOT
+     PERFORM NEAR
+     CALL "MOTION-GEYSER" USING MO-STATE MW-WORLD WS-PX WS-PY WS-PZ
+     ADD 1 TO WS-T.
+
+ GEYSER-WORLD.
+     CALL "TEST-MOWORLD-RESET"
+     MOVE 0 TO WS-CX WS-CZ
+     MOVE 60 TO WS-CY
+     CALL "TEST-MOWORLD-SET" USING WS-CX WS-CY WS-CZ WS-SULFUR
+     PERFORM VARYING WS-CY FROM 61 BY 1 UNTIL WS-CY > WS-WATER-TOP
+         CALL "TEST-MOWORLD-SET" USING WS-CX WS-CY WS-CZ WS-WATER
+     END-PERFORM
+     PERFORM NEW-PLAYER
+     MOVE 0.5 TO MO-X MO-Z
+     MOVE 61 TO MO-Y.
+
+ COPY MOTICK.
+ END PROGRAM TEST-MOTION-EXAMPLES-GEYSER.
+ COPY TESTSTATE.
+ COPY MOWORLD.

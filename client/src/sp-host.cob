@@ -26,7 +26,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SP-DEFAULTS.
 *> USING CLIENT-STATE: SP-SETTINGS for a hosted world: survival, the operator-surface §2 defaults
-*> (description, view distance 8, combat, hostile mobs, weather changes and extra dimensions on),
+*> (description, view distance 8 until SP-OPEN sets the world's from the render distance setting, combat, hostile mobs, weather changes and extra dimensions on),
 *> no allow-list (a new single-player world seeds AllowListEnforced 0, 07 §9.2), no server pack,
 *> host kind 1 (SP-OPEN adds the host name, game mode and world name, and the game directory), the
 *> world type cobolcraft (the create-world screen sets CS-WORLD-TYPE and CS-SEED-TEXT for a new
@@ -62,6 +62,22 @@
  END PROGRAM SP-DEFAULTS.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. SP-VIEW-DISTANCE.
+*> USING CLIENT-STATE, chunks out (BINARY-LONG): the view distance of a hosted world (CC-0170; docs/design/world-types.md section 11.1: the larger of 2 and
+*> the host's render distance): the option renderDistance, at most CL-VIEW-MAX, the chunks the replica holds.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CLCONST.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-CHUNKS               BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-CHUNKS.
+     CALL "OPTIONS-RENDER-DISTANCE" USING CLIENT-STATE L-CHUNKS
+     COMPUTE L-CHUNKS = FUNCTION MAX(2, FUNCTION MIN(L-CHUNKS, CL-VIEW-MAX))
+     GOBACK.
+ END PROGRAM SP-VIEW-DISTANCE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. SP-OPEN.
 *> USING CLIENT-STATE, folder (PIC X(80), under saves/), folder length, world name (PIC X(64)),
 *> name length, game mode (BINARY-LONG): opens the world (a new one when the folder has no
@@ -79,6 +95,7 @@
  01 WS-STARTED             BINARY-LONG.
  01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
  01 WS-SCREEN              BINARY-LONG VALUE SCR-CONNECTING.
+ 01 WS-VIEW                BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-FOLDER               PIC X(80).
@@ -90,6 +107,8 @@
      MOVE L-FOLDER TO SP-FOLDER
      MOVE L-FOLDER-LENGTH TO SP-FOLDER-LENGTH
      MOVE SP-SETTINGS TO CORE-SETTINGS
+     CALL "SP-VIEW-DISTANCE" USING CLIENT-STATE WS-VIEW
+     MOVE WS-VIEW TO CS-VIEW-DISTANCE
      MOVE 1 TO CS-HOST-KIND
      MOVE CL-NAME TO CS-HOST-NAME
      MOVE L-MODE TO CS-DEFAULT-MODE

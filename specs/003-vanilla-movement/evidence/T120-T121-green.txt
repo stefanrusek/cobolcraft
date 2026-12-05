@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_* --only contract_motion_engine_content --only contract_move_blocks_content --only contract_moving_blocks_content content
+passed 672 failed 0
+exit status 0
+(T120 and T121 are one green run: both change MOTION-MOVE and the cases are in one program. In the red run T119-red.txt the test read the forward impulse from a field NEW-PLAYER clears; it has its own field now, and the two worked minor cases still failed before T121 with MO-MINOR 0.
+The edge rule runs for the mover kind own only, as the task says; docs/protocol/53 section 5.1 names the server's replay of a Move Player packet as clamped too.)

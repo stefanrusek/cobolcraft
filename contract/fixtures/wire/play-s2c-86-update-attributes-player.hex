@@ -1,0 +1,23 @@
+# Fixture: Update Attributes about the receiving player itself
+# Phase: play. Direction: clientbound (S->C). Packet id 0x86 (134).
+# Feature 003 task T018. 09 section 3.6 row: Update Attributes with the receiving player's own entity id.
+# Doc refs: 05b 0x86 (AttributeSnapshot, AttributeModifier); 59 section 11.5 (attribute ids; the worked example "the server adds
+#   Speed II to a sprinting player"); 00 section 2.
+# Stated inputs: entity id 1 (the player's own, the fixture's choice); one attribute: movement_speed (26), base
+#   0.10000000149011612, modifiers minecraft:sprinting amount 0.30000001192092896 operation 2 and minecraft:effect.speed
+#   amount 0.4000000059604645 operation 2.
+
+86 01                                            # packet id: VarInt 0x86 (134) Update Attributes
+01                                               # Entity id: VarInt 1 (the player's own)
+01                                               # Attributes: VarInt count 1
+1a                                               # [0] Attribute: VarInt 26 movement_speed
+3f b9 99 99 a0 00 00 00                          # [0] Base: Double 0.10000000149011612 (IEEE-754 binary64 3fb99999a0000000)
+02                                               # [0] Modifiers: VarInt count 2
+13 6d 69 6e 65 63 72 61 66 74 3a 73 70 72 69 6e  # [0][0] Id: Identifier minecraft:sprinting
+74 69 6e 67                                      #   (continued)
+3f d3 33 33 40 00 00 00                          # [0][0] Amount: Double 0.30000001192092896 (IEEE-754 binary64 3fd3333340000000)
+02                                               # [0][0] Operation: VarInt 2 (multiply total)
+16 6d 69 6e 65 63 72 61 66 74 3a 65 66 66 65 63  # [0][1] Id: Identifier minecraft:effect.speed
+74 2e 73 70 65 65 64                             #   (continued)
+3f d9 99 99 a0 00 00 00                          # [0][1] Amount: Double 0.4000000059604645 (IEEE-754 binary64 3fd99999a0000000)
+02                                               # [0][1] Operation: VarInt 2 (multiply total)

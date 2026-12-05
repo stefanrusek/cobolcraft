@@ -126,6 +126,9 @@
      IF CW-LAYOUT = 1
          CALL "PLAYER-STD-WRITE" USING L-KNOWN PB-BUFFER
          CALL "PLAYER-KEEP-WRITE" USING L-KNOWN PB-BUFFER
+     ELSE
+*>       The vehicle of a lone rider (45-3 section 3.3) is in the player's file in the flat layout too.
+         CALL "RIDER-ROOT-WRITE" USING L-KNOWN PB-BUFFER
      END-IF
      CALL "NBT-WRITE-COMPOUND-END" USING PB-BUFFER
      CALL "PERSIST-UUID-TEXT" USING KN-UUID(L-KNOWN) WS-UUID-TEXT

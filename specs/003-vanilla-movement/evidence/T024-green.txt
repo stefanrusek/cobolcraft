@@ -1,0 +1,39 @@
+$ make -C tools/probe run   (after CTBSCTX.cpy, CTMOTION.cpy, CTMWORLD.cpy and CTMOVING.cpy were created: the probe needs all four to compile)
+TEST contract ccshim CC_FAILED PASS
+TEST contract CCSHIM CC-FAILED PASS
+TEST contract CTBSCTX BSX-CONTEXT length PASS
+TEST contract CTBSCTX BSX-FEET-Y length PASS
+TEST contract CTBSCTX BSX-FALL-DISTANCE length PASS
+TEST contract CTBSCTX BSX-DESCENDING length PASS
+TEST contract CTBSCTX BSX-SNOW-WALKER length PASS
+TEST contract CTBSCTX BSX-NOCLIP length PASS
+TEST contract CTMOTION motion state length PASS
+TEST contract CTMOTION group position, velocity, collided displacement, tick start: summed member lengths PASS
+TEST contract CTMOTION group input: summed member lengths PASS
+TEST contract CTMOTION group modes: summed member lengths PASS
+TEST contract CTMOTION group attributes: summed member lengths PASS
+TEST contract CTMOTION group effects: summed member lengths PASS
+TEST contract CTMOTION group collision results: summed member lengths PASS
+TEST contract CTMOTION group fall: summed member lengths PASS
+TEST contract CTMOTION group block state: summed member lengths PASS
+TEST contract CTMOTION group timers: summed member lengths PASS
+TEST contract CTMOTION group fluids: summed member lengths PASS
+TEST contract CTMOTION group landing output: summed member lengths PASS
+TEST contract CTMOTION group piston accumulators: summed member lengths PASS
+TEST contract CTMOTION one movement record (start, end, requested, has requested) PASS
+TEST contract CTMOTION the items inside a group of the caller under its own names PASS
+TEST contract CTMWORLD world access length PASS
+TEST contract CTMWORLD MW-CELL-PROGRAM length PASS
+TEST contract CTMWORLD MW-HANDLE length PASS
+TEST contract CTMWORLD MW-MIN-Y length PASS
+TEST contract CTMWORLD MW-HEIGHT length PASS
+TEST contract CTMWORLD MW-FAST-LAVA length PASS
+TEST contract CTMWORLD MW-MOVING-PROGRAM length PASS
+TEST contract CTMWORLD carries BSX-CONTEXT PASS
+TEST contract CTMOVING moving block record length PASS
+TEST contract CTMOVING the 13 members, progress values single precision PASS
+probe: passed 148 failed 0
+exit status: 0
+$ python3 tools/contract_check.py
+contract_check: 230 files, 0 failed
+contract_check: 14 copybooks, 0 failed

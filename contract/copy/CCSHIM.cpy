@@ -50,6 +50,7 @@
  78 CC-TEX-PARTICLES        VALUE 4.   *> particle atlas
  78 CC-TEX-GLINT            VALUE 5.   *> enchantment glint texture (repeat wrap)
  78 CC-TEX-GLINT-ARMOR      VALUE 6.   *> armour glint texture (repeat wrap)
+ 78 CC-TEX-SCREEN           VALUE 7.   *> screen overlay texture (the water overlay, repeat wrap); the last texture id
 *> Lighting modes (CC-0066): float 1 of the parameter block of cc_vk_params (CC-VK-PARAMS floats).
  78 CC-VK-PARAMS            VALUE 64.
  78 CC-LIGHT-BETA           VALUE 0.

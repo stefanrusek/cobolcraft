@@ -1,0 +1,7 @@
+T306 and T307, one unit: python3 tools/runtests.py --build build convergence --only acc_f3us1_no_pullback
+First run:
+FAIL acceptance US1-13 memory: trampled farmland: Player Position packets after the teleport to the start (1 for the lift of the farmland, else 0) expected=1 observed=0
+FAIL acceptance US1-13 network: trampled farmland: Player Position packets after the teleport to the start (1 for the lift of the farmland, else 0) expected=1 observed=0
+passed 170 failed 2
+The 2 failing cases were a defect of the test: the 2 block fall onto the farmland ended, and the lift was sent, before the part's count of Player Position packets began. The part now starts 5 blocks up. Every other case passed on the first run: no pull-back, no disconnect and no stop at the loaded edge in sprint flight, over the in-memory connection and over loopback TCP. No production source was changed (T307). Run after the correction:
+passed 172 failed 0

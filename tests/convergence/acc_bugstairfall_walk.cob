@@ -1,6 +1,6 @@
 *> Convergence acceptance test of the operator report "travelling down stairs or an incline too fast causes the player to take fall damage despite never leaving
 *> the ground" (try19 play; CC-0011; docs/protocol/13 section 1.3, 17 section 4.11 fall damage). One superflat survival world made through the client's single-player
-*> host from the generated packs (CC_GENERATED_DIR; a pass without them). The core builds a platform with a descent of eight steps behind it (stairs: 0.5 down
+*> host from the generated packs (CC_GENERATED_DIR; a failing case without them). The core builds a platform with a descent of eight steps behind it (stairs: 0.5 down
 *> each half block; a staircase of full blocks: 1 down each block; a half block slope: bottom slabs 0.5 down each block) and the Player, standing on the
 *> platform, walks (run 0) or sprints (run 1) down it with W held through the real controls. The client moves by its own physics and tells the core with Move
 *> Player. Counted per run: the health the Player lost (expected 0), the teleports the core sent (expected 0) and the frames the client was off the ground.
@@ -87,9 +87,9 @@
      CALL "CBL_CHECK_FILE_EXIST" USING WS-FILE WS-FILE-INFO
      IF RETURN-CODE NOT = 0
          MOVE "N" TO TL-MODE
-         MOVE "acceptance bugstairfall: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance bugstairfall: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF

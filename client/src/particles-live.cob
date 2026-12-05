@@ -18,8 +18,11 @@
 *>   7 smoke family BaseAshSmokeParticle (smoke, large_smoke, white_smoke)
 *>   8 FallingLeavesParticle (cherry_leaves, pale_oak_leaves, the three poplar leaves, tinted_leaves; CC-0089; emitted by
 *>     the animate tick of particles-leaves.cob)
-*> Block collision is asked of the replica for the falling leaves only (PARTICLE-COLLIDERS; the collider list of the other classes is empty), light is the
-*> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069), and the
+*>   9 HugeExplosionSeedParticle (explosion_emitter; CC-0102): in the engine's NO_RENDER group, no sprite; its tick spawns explosion particles through
+*>     PARTICLE-ADD (particles-explode.cob)
+*>  10 FireflyParticle (firefly; CC-0099; emitted by the firefly bush step of the animate tick, particles-firefly.cob)
+*> Block collision is asked of the replica for the falling leaves and the firefly only (PARTICLE-COLLIDERS; the collider list of the other classes is empty), light is the
+*> default light of 42-1 section 4.3 in every lighting mode (PARTICLES-MESH; CC-0069; the firefly has its own light, 42-4 section 12), and the
 *> view-frustum cull and the opaque/translucent layer split of 42-1 sections 4.3 and 5.6 are not applied.
 
  IDENTIFICATION DIVISION.
@@ -29,30 +32,32 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-ROWS-DATA.
-    05 FILLER              PIC X(5) VALUE "00011".
-    05 FILLER              PIC X(5) VALUE "05510".
-    05 FILLER              PIC X(5) VALUE "01320".
-    05 FILLER              PIC X(5) VALUE "02521".
-    05 FILLER              PIC X(5) VALUE "01422".
-    05 FILLER              PIC X(5) VALUE "06930".
-    05 FILLER              PIC X(5) VALUE "07531".
-    05 FILLER              PIC X(5) VALUE "01140".
-    05 FILLER              PIC X(5) VALUE "07441".
-    05 FILLER              PIC X(5) VALUE "03050".
-    05 FILLER              PIC X(5) VALUE "07760".
-    05 FILLER              PIC X(5) VALUE "07270".
-    05 FILLER              PIC X(5) VALUE "06571".
-    05 FILLER              PIC X(5) VALUE "07372".
-    05 FILLER              PIC X(5) VALUE "04180".
-    05 FILLER              PIC X(5) VALUE "04280".
-    05 FILLER              PIC X(5) VALUE "04380".
-    05 FILLER              PIC X(5) VALUE "04480".
-    05 FILLER              PIC X(5) VALUE "04580".
-    05 FILLER              PIC X(5) VALUE "04680".
+    05 FILLER              PIC X(6) VALUE "000011".
+    05 FILLER              PIC X(6) VALUE "055010".
+    05 FILLER              PIC X(6) VALUE "013020".
+    05 FILLER              PIC X(6) VALUE "025021".
+    05 FILLER              PIC X(6) VALUE "014022".
+    05 FILLER              PIC X(6) VALUE "069030".
+    05 FILLER              PIC X(6) VALUE "075031".
+    05 FILLER              PIC X(6) VALUE "011040".
+    05 FILLER              PIC X(6) VALUE "074041".
+    05 FILLER              PIC X(6) VALUE "029090".
+    05 FILLER              PIC X(6) VALUE "030050".
+    05 FILLER              PIC X(6) VALUE "077060".
+    05 FILLER              PIC X(6) VALUE "072070".
+    05 FILLER              PIC X(6) VALUE "065071".
+    05 FILLER              PIC X(6) VALUE "073072".
+    05 FILLER              PIC X(6) VALUE "041080".
+    05 FILLER              PIC X(6) VALUE "042080".
+    05 FILLER              PIC X(6) VALUE "043080".
+    05 FILLER              PIC X(6) VALUE "044080".
+    05 FILLER              PIC X(6) VALUE "045080".
+    05 FILLER              PIC X(6) VALUE "046080".
+    05 FILLER              PIC X(6) VALUE "126100".
  01 WS-ROWS REDEFINES WS-ROWS-DATA.
-    05 WS-ROW OCCURS 20 TIMES.
+    05 WS-ROW OCCURS 22 TIMES.
        10 WS-R-TYPE        PIC 999.
-       10 WS-R-CLASS       PIC 9.
+       10 WS-R-CLASS       PIC 99.
        10 WS-R-KIND        PIC 9.
  01 WS-I                   BINARY-LONG.
  LINKAGE SECTION.
@@ -61,7 +66,7 @@
  01 L-KIND                 BINARY-LONG.
  PROCEDURE DIVISION USING L-TYPE L-CLASS L-KIND.
      MOVE 0 TO L-CLASS L-KIND
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 20
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 22
          IF WS-R-TYPE(WS-I) = L-TYPE
              MOVE WS-R-CLASS(WS-I) TO L-CLASS
              MOVE WS-R-KIND(WS-I) TO L-KIND
@@ -130,6 +135,8 @@
  PROCEDURE DIVISION USING CLIENT-STATE.
      CALL "PENG-INIT" USING ENGINE
      INITIALIZE PQ-STORE
+     MOVE 0 TO PX-COUNT
+     MOVE 0 TO PT-COUNT
      GOBACK.
  END PROGRAM PARTICLES-CLEAR.
 
@@ -141,7 +148,8 @@
 *> spawns nothing. Explosion and sweep attack take vx as their scale (42-2 sections 3.4, 3.12). A falling leaf (class 8, 42-4 section 8.2)
 *> draws its sprite first (one of the sprites the pack defines for the type), then the six draws of the FallingParticle constructor (the three
 *> booleans as halves of the unit interval); its velocity arguments are ignored and its PCLX record is kept in PQ-EXTRA. PQ-LAST is the slot
-*> filled, 0 when nothing was made.
+*> filled, 0 when nothing was made. A firefly (class 10, 42-4 section 12) draws in the provider's order: xArg, the boolean of yArg, zArg, the sprite, the seven draws
+*> of the constructor, the lifetime; its velocity arguments x and z are ignored (the provider replaces them). The explosion seed (class 9, 42-2 section 3.12) goes to the engine's NO_RENDER group (4), every other class to the quad group (1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLPCL.
@@ -159,6 +167,14 @@
  01 WS-GROUP               BINARY-LONG VALUE 1.
  01 WS-LIMITED             BINARY-LONG VALUE 0.
  01 WS-OK                  BINARY-LONG.
+ COPY CLP4X.
+ 01 WS-FF-BOOL             BINARY-LONG.
+ 01 WS-FF-R1               FLOAT-LONG.
+ 01 WS-FF-R2               FLOAT-LONG.
+ 01 WS-FF-VX               FLOAT-LONG.
+ 01 WS-FF-VY               FLOAT-LONG.
+ 01 WS-FF-VZ               FLOAT-LONG.
+ 01 WS-FF-SPRITES          BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-TYPE                 BINARY-LONG.
@@ -184,6 +200,7 @@
          CALL "PARTICLE-RANDOM" USING WS-DRAW(WS-I)
      END-PERFORM
      INITIALIZE PCL PCL-COLLIDERS
+     MOVE 1 TO WS-GROUP
      EVALUATE WS-CLASS
          WHEN 1
              CALL "P2-HEART-NEW" USING PCL L-X L-Y L-Z WS-KIND WS-DRAWS
@@ -211,6 +228,24 @@
              COMPUTE WS-LEAF-SPRITES = FUNCTION MAX(PRA-COUNT(L-TYPE + 1), 1)
              CALL "P4-LEAF-SPRITE" USING WS-LEAF-SPRITES WS-DRAW(1) PC-SPRITE
              MOVE PCLX TO PQ-EXTRA(WS-SLOT)
+         WHEN 9
+             CALL "P2-SEED-NEW" USING PCL L-X L-Y L-Z WS-DRAWS
+             MOVE 4 TO WS-GROUP
+         WHEN 10
+             MOVE 0 TO WS-FF-BOOL
+             IF WS-DRAW(2) >= 0.5
+                 MOVE 1 TO WS-FF-BOOL
+             END-IF
+             MOVE WS-DRAW(1) TO WS-FF-R1
+             MOVE WS-DRAW(3) TO WS-FF-R2
+             CALL "P4-FIREFLY-ARGS" USING WS-FF-R1 WS-FF-BOOL L-VY WS-FF-R2 WS-FF-VX WS-FF-VY WS-FF-VZ
+             INITIALIZE WS-LEAF-DRAWS P4X
+             PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 7
+                 MOVE WS-DRAW(WS-I + 4) TO WS-LEAF-DRAW(WS-I)
+             END-PERFORM
+             CALL "P4-FIREFLY-NEW" USING PCL P4X L-X L-Y L-Z WS-FF-VX WS-FF-VY WS-FF-VZ WS-LEAF-DRAWS WS-DRAW(12)
+             COMPUTE WS-FF-SPRITES = FUNCTION MAX(PRA-COUNT(L-TYPE + 1), 1)
+             COMPUTE PC-SPRITE = FUNCTION INTEGER-PART(WS-DRAW(4) * WS-FF-SPRITES)
          WHEN OTHER
              CALL "P2-SMOKE-NEW" USING PCL L-X L-Y L-Z L-VX L-VY L-VZ WS-KIND WS-DRAWS
      END-EVALUATE
@@ -228,7 +263,9 @@
  PROGRAM-ID. PARTICLES-TICK.
 *> USING CLIENT-STATE: one particle engine tick (42-1 section 5.5): every particle of the quad group is
 *> ticked by its class in insertion order (a falling leaf with its PCLX record and the colliders of its place); those no longer alive are marked, then PENG-REAP removes them and
-*> inserts the queued ones. Called by CL-STEP once per client tick.
+*> inserts the queued ones. Called by CL-STEP once per client tick. The explosion seeds of the NO_RENDER group (class 9; 42-2 section 3.12) are ticked after the
+*> quad group. A firefly (class 10, 42-4 section 12) moves against the block collision shapes too; its tick takes four draws (the test draw and the three of a
+*> new velocity, drawn every tick), and it is removed when the block at its place after the move is not air (FIREFLY-IN-AIR). Each seed makes its six explosion particles (type 30, velocity x the scale) through the normal entry (PARTICLE-ADD).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CLPCL.
@@ -243,6 +280,18 @@
  01 WS-PLAYER-YD           FLOAT-LONG VALUE 0.
  01 WS-DRAWS.
     05 WS-DRAW             FLOAT-LONG OCCURS 48 TIMES.
+ COPY CLP2X.
+ 01 WS-SEED-DRAWS.
+    05 WS-SEED-DRAW        FLOAT-LONG OCCURS 36 TIMES.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-EXPLOSION           BINARY-LONG VALUE 30.
+ 01 WS-ZERO-1              FLOAT-LONG VALUE 0.
+ 01 WS-ZERO-2              FLOAT-LONG VALUE 0.
+ 01 WS-FF-AIR              BINARY-LONG.
+ 01 WS-FF-D0               FLOAT-LONG.
+ 01 WS-FF-D1               FLOAT-LONG.
+ 01 WS-FF-D2               FLOAT-LONG.
+ 01 WS-FF-D3               FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -273,6 +322,21 @@
                  MOVE PCLX TO PQ-EXTRA(WS-H)
                  INITIALIZE PCLX
                  MOVE 0 TO PK-COUNT OF PCL-COLLIDERS
+             WHEN 10
+                 CALL "PARTICLE-COLLIDERS" USING CLIENT-STATE PCL PCL-COLLIDERS
+                 CALL "PARTICLE-RANDOM" USING WS-FF-D0
+                 CALL "PARTICLE-RANDOM" USING WS-FF-D1
+                 CALL "PARTICLE-RANDOM" USING WS-FF-D2
+                 CALL "PARTICLE-RANDOM" USING WS-FF-D3
+                 MOVE 1 TO WS-FF-AIR
+                 CALL "P4-FIREFLY-TICK" USING PCL WS-FF-AIR WS-FF-D0 WS-FF-D1 WS-FF-D2 WS-FF-D3 PCL-COLLIDERS
+                 IF PC-REMOVED = 0
+                     CALL "FIREFLY-IN-AIR" USING CLIENT-STATE PCL WS-FF-AIR
+                     IF WS-FF-AIR = 0
+                         MOVE 1 TO PC-REMOVED
+                     END-IF
+                 END-IF
+                 MOVE 0 TO PK-COUNT OF PCL-COLLIDERS
              WHEN OTHER
                  CALL "PASH-TICK" USING PCL PCLX PCL-COLLIDERS WS-N
          END-EVALUATE
@@ -283,6 +347,25 @@
              SUBTRACT 1 FROM PQ-LIVE
          END-IF
      END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-G-COUNT(4)
+         MOVE EN-G-HANDLE(4, WS-I) TO WS-H
+         MOVE PQ-DATA(WS-H)(1:240) TO PCL
+         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 36
+             CALL "PARTICLE-RANDOM" USING WS-SEED-DRAW(WS-J)
+         END-PERFORM
+         CALL "P2-SEED-TICK" USING PCL P2SP WS-SEED-DRAWS
+         MOVE PCL TO PQ-DATA(WS-H)
+         IF PC-REMOVED = 1
+             MOVE 1 TO EN-G-DEAD(4, WS-I)
+             MOVE 0 TO PQ-USED(WS-H)
+             SUBTRACT 1 FROM PQ-LIVE
+         END-IF
+         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > SP-COUNT
+             CALL "PARTICLE-ADD" USING CLIENT-STATE WS-EXPLOSION SP-X(WS-J) SP-Y(WS-J) SP-Z(WS-J) SP-SCALE(WS-J) WS-ZERO-1 WS-ZERO-2
+         END-PERFORM
+     END-PERFORM
+*>   Step 2 of the engine tick (42-1 section 5.5): the tracking emitters, before the add queue is drained.
+     CALL "TRACK-EMITTERS-TICK" USING CLIENT-STATE
      CALL "PENG-REAP" USING ENGINE WS-DRAWS
      GOBACK.
  END PROGRAM PARTICLES-TICK.
@@ -471,6 +554,7 @@
  01 WS-LSKY                BINARY-LONG.
  01 WS-LBLOCK              BINARY-LONG.
  01 WS-LEMIT               BINARY-LONG.
+ 01 WS-FF-LIGHT            BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-EYE-TABLE.
@@ -517,13 +601,19 @@
 *>                   lit vertex through the light map; the huge explosion (class 5) and the sweep attack (class 6) stay full bright (42-2 3.4, 42-5).
                      MOVE 1 TO WS-PT-B
                      MOVE 0 TO WS-PT-SKY
-                     IF PQ-CLASS(WS-H) NOT = 5 AND PQ-CLASS(WS-H) NOT = 6
+                     IF PQ-CLASS(WS-H) NOT = 5 AND PQ-CLASS(WS-H) NOT = 6 AND PQ-CLASS(WS-H) NOT = 10
                          COMPUTE WS-LX = FUNCTION INTEGER(PC-X)
                          COMPUTE WS-LY = FUNCTION INTEGER(PC-Y)
                          COMPUTE WS-LZ = FUNCTION INTEGER(PC-Z)
                          CALL "WORLD-CELL" USING CLIENT-STATE WS-LX WS-LY WS-LZ WS-LSTATE WS-LSKY WS-LBLOCK
                          MOVE ST-EMIT(WS-LSTATE + 1) TO WS-LEMIT
                          COMPUTE WS-PT-B = FUNCTION MAX(WS-LBLOCK, WS-LEMIT) * 16 + 256 * WS-LSKY * 16
+                         MOVE -65536 TO WS-PT-SKY
+                     END-IF
+*>                   The firefly's own light (42-4 section 12): its light coordinate as block light, no sky light.
+                     IF PQ-CLASS(WS-H) = 10
+                         CALL "P4-FIREFLY-LIGHT" USING PCL WS-PARTIAL WS-FF-LIGHT
+                         MOVE WS-FF-LIGHT TO WS-PT-B
                          MOVE -65536 TO WS-PT-SKY
                      END-IF
                      COMPUTE WS-POS(1) = PC-XO + (PC-X - PC-XO) * WS-PARTIAL - L-EYE(1)
@@ -650,7 +740,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PARTICLE-ATLAS-BUILD.
 *> USING CLIENT-STATE: fills PRA-* and marks texture 4 for upload: the sprites of every wired type
-*> (PARTICLE-CLASS), type by type in registry order and each type's sprites in its definition's order,
+*> (PARTICLE-CLASS; not the explosion seed, class 9, which has no sprite set), type by type in registry order and each type's sprites in its definition's order,
 *> stacked from the top and left-aligned, the atlas as wide as the widest sprite. Two passes (sizes,
 *> then pixels), reading each image from the stack again.
  DATA DIVISION.
@@ -683,7 +773,7 @@
          MOVE 0 TO WS-SPRITE WS-Y
          PERFORM VARYING WS-T FROM 0 BY 1 UNTIL WS-T > 127
              CALL "PARTICLE-CLASS" USING WS-T WS-CLASS WS-KIND
-             IF WS-CLASS > 0
+             IF WS-CLASS > 0 AND WS-CLASS NOT = 9
                  MOVE 1 TO WS-K
                  MOVE 1 TO WS-COUNT
                  PERFORM UNTIL WS-K > WS-COUNT

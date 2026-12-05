@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_core core
+Undefined symbols for architecture arm64:
+  "_MOVE__COLLIDES__PLAYER", referenced from:
+  "_MOVE__CONTEXT__OF", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/contract_movement_blocks_core] Error 1
+exit status 1

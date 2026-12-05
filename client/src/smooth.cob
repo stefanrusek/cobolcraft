@@ -29,7 +29,7 @@
 *> USING CLIENT-STATE: at the start of a client tick, before the player moves: the position, eye height and field of view modifier of the tick that ends are the
 *> state one tick ago (PL-O*). The view bobbing state of 53 section 15.2 moves on here too, as vanilla does at the start of the tick's aiStep: walkDistO and bobO take the
 *> old values, and the bob amount eases 0.4 of the way to its target f (0 when the player is in the air, dead or dying, or swimming; else the smaller of 0.1 and the
-*> horizontal speed left over from the tick before: the step of that tick after the drag of ordinary ground, 0.546, 53 section 15.2). deathTime counts up while the
+*> horizontal velocity the tick before left, after its friction: PL-VX and PL-VZ of the motion state, 53 section 15.2). deathTime counts up while the
 *> health is 0 or less, at most to 20, and is 0 while alive (12 section 6.1 step 1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -47,7 +47,7 @@
      MOVE PL-BOB TO PL-BOB-O
      MOVE 0 TO WS-F
      IF PL-ON-GROUND = 1 AND PL-HEALTH > 0 AND PL-SWIMMING = 0
-         COMPUTE WS-F = FUNCTION MIN(0.1, FUNCTION SQRT(PL-MOVE-X * PL-MOVE-X + PL-MOVE-Z * PL-MOVE-Z) * 0.546)
+         COMPUTE WS-F = FUNCTION MIN(0.1, FUNCTION SQRT(PL-VX * PL-VX + PL-VZ * PL-VZ))
      END-IF
      COMPUTE PL-BOB = PL-BOB + (WS-F - PL-BOB) * 0.4
      IF PL-HEALTH > 0
@@ -132,10 +132,14 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SMOOTH-ENTITIES.
 *> USING CLIENT-STATE, mode (BINARY-LONG): 2 = a client tick: the state of every used row now is the state one tick ago (EN-O*; the packets of the tick then move
-*> the rows on), 1 = every used row gets position, yaw, pitch and head yaw at the partial tick (the tick's own state is kept aside), 0 = the kept state is put back. Does nothing at partial 1 or with CL-INTERP 0 (mode 1 keeps nothing, so mode 0 puts nothing back).
+*> the rows on), 1 = every used row gets position, yaw, pitch and head yaw at the partial tick (the tick's own state is kept aside), 0 = the kept state is put back.
+*> A row with a body rule (EN-BODY-RULE above 0, CC-0105) gets its body yaw at the partial tick in EN-YAW, which the models read as the body (44-8 section
+*> 15.11.7: rotLerp of the body yaw of the last two ticks). At partial 1 or with CL-INTERP 0 mode 1 changes only that: such a row's EN-YAW becomes its body
+*> yaw, and mode 0 puts the entity yaw back.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-KEPT                BINARY-LONG VALUE 0.
+ 01 WS-KEPT-YAW            BINARY-LONG VALUE 0.
  01 WS-I                   BINARY-LONG.
  01 WS-A                   FLOAT-LONG.
  01 WS-B                   FLOAT-LONG.
@@ -161,6 +165,7 @@
                  MOVE EN-YAW(WS-I) TO EN-OYAW(WS-I)
                  MOVE EN-PITCH(WS-I) TO EN-OPITCH(WS-I)
                  MOVE EN-HEAD-YAW(WS-I) TO EN-OHEAD(WS-I)
+                 MOVE EN-BODY-YAW(WS-I) TO EN-OBODY(WS-I)
              END-IF
          END-PERFORM
          GOBACK
@@ -174,11 +179,21 @@
              MOVE WS-SPITCH(WS-I) TO EN-PITCH(WS-I)
              MOVE WS-SHEAD(WS-I) TO EN-HEAD-YAW(WS-I)
          END-PERFORM
-         MOVE 0 TO WS-KEPT
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEPT-YAW
+             MOVE WS-SYAW(WS-I) TO EN-YAW(WS-I)
+         END-PERFORM
+         MOVE 0 TO WS-KEPT WS-KEPT-YAW
          GOBACK
      END-IF
-     MOVE 0 TO WS-KEPT
+     MOVE 0 TO WS-KEPT WS-KEPT-YAW
      IF CL-INTERP = 0 OR CL-PARTIAL >= 1
+         MOVE FUNCTION MIN(EN-COUNT, 256) TO WS-KEPT-YAW
+         PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-KEPT-YAW
+             MOVE EN-YAW(WS-I) TO WS-SYAW(WS-I)
+             IF EN-USED(WS-I) = 1 AND EN-BODY-RULE(WS-I) > 0
+                 MOVE EN-BODY-YAW(WS-I) TO EN-YAW(WS-I)
+             END-IF
+         END-PERFORM
          GOBACK
      END-IF
      MOVE FUNCTION MIN(EN-COUNT, 256) TO WS-KEPT
@@ -196,6 +211,10 @@
 *>           rotLerp(t, a, b) = a + t x wrapDegrees(b - a): the pitch is a plain lerp.
              MOVE EN-OYAW(WS-I) TO WS-A
              MOVE EN-YAW(WS-I) TO WS-B
+             IF EN-BODY-RULE(WS-I) > 0
+                 MOVE EN-OBODY(WS-I) TO WS-A
+                 MOVE EN-BODY-YAW(WS-I) TO WS-B
+             END-IF
              COMPUTE WS-D = FUNCTION MOD(WS-B - WS-A + 180, 360) - 180
              COMPUTE EN-YAW(WS-I) = WS-A + WS-D * CL-PARTIAL
              MOVE EN-OHEAD(WS-I) TO WS-A

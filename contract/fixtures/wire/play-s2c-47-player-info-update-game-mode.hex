@@ -1,0 +1,13 @@
+# Fixture: play-s2c-47-player-info-update-game-mode.hex
+# Player Info Update (ClientboundPlayerInfoUpdatePacket), a change of game mode
+# Phase: play. Direction: clientbound (S->C). Packet id 0x47 (71).
+# Feature 003 task T247. 09 section 3.6 row: Player Info Update with the action UPDATE_GAME_MODE.
+# Doc refs: 05a 0x47 (FixedBitSet(8) actions, Prefixed Array of PlayerInfoEntry; ordinal 2 UPDATE_GAME_MODE: VarInt game mode);
+#   00 section 5 UUID; 02 Offline mode (UUID = nameUUIDFromBytes("OfflinePlayer:Alice"), version 3); 59 section 2.4.
+# Stated inputs: 1 entry: player Alice, profile id 10920508-d5d8-3eed-93d2-92f193afe7d7, game mode 3 (SPECTATOR).
+
+47                                                            # packet id: VarInt 0x47 (71) Player Info Update (play, clientbound)
+04                                                            # Actions: FixedBitSet(8), 1 byte 0x04 (bit 2 UPDATE_GAME_MODE only)
+01                                                            # Entries: Prefixed Array count VarInt 1
+  10 92 05 08 d5 d8 3e ed 93 d2 92 f1 93 af e7 d7             # Entries[0].Profile id: UUID 10920508-d5d8-3eed-93d2-92f193afe7d7
+  03                                                          # Entries[0].UPDATE_GAME_MODE.Game mode: VarInt 3 (SPECTATOR)

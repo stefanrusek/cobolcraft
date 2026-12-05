@@ -1,0 +1,7 @@
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# No changed production line of slice 9 is listed. content/tests/test_f3_slice9_cover.cob and client/tests/test_f3_slice9_cover.cob hold the cases; no core line of slice 9 needed a cover test, so core/tests/test_f3_slice9_cover.cob is not written. A facing branch of MOTION-PISTON's honey rule that its own condition excludes was removed (6b2e4be5). Tickets CC-0150 and CC-0151 record two findings of these tests.

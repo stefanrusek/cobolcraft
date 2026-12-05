@@ -50,3 +50,15 @@ docs/protocol 51 sections 1.8 and 3.8, and a move steps up by the heights of the
 - Left: the branch is more than 900 commits behind origin and was never merged, so it needs a merge with review of the
   shape tables and the state-table digest tests; origin already has the earlier shapes (0c1f4649). Lane lines T44590
   and T44591 (physics approximations with no consumer) were judged not worth building.
+
+## State after feature 003-vanilla-movement (2026-12-02)
+
+- Built: collision by entity through one content entry that takes a context (contracts/block-movement.md; research R5):
+  scaffolding by the Player's height over the cell and the shift key, powder snow by fall distance and leather boots
+  (59 section 10.6); the client's physics and the core's movement check both use it. The shape of a moving piston cell
+  comes from its moving-block record and the shape of a shulker box from its lid record (51 sections 3.8.8 and 3.8.9;
+  content/src/moving-blocks.cob, content/tests/test_moving_examples_piston and test_moving_examples_shulker); the client
+  holds these records in an overlay of its own (client/src/moving-blocks-client.cob).
+- Main holds round-4 code since its merge (specs/003-vanilla-movement/research.md section 5.2: BSH-SCAFFOLD-COLL, the
+  offset, interaction, occlusion and light tables, the step-up of 51 section 6.1). This feature did not check the other
+  items of this ticket against the tree; the context entry is used for Players only.

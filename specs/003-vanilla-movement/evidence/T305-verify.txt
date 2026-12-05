@@ -1,0 +1,45 @@
+T305: SC-001 coverage. For every section of research "Worked examples for SC-001", the test program that asserts its
+worked examples and the prefix or text of its cases. Named by reading the programs' headers and case names; the programs
+were not rerun for this task (only the two acc_f3us1_worked_examples programs and the tests of this phase were run).
+
+Engine examples (content, content/tests):
+  59 section 3 (input)            test_motion_examples_input: cases "input 59 3.1 ...", "input 59 3.2 ...", "input 59 3.3 worked: ..."
+  59 section 4 (speeds, clean-up, push-out)
+                                  test_motion_examples_cleanup: "cleanup 59 4.3 worked: ..."; test_motion_examples_pushout: "pushout 59 4.4 worked: ..."
+  59 section 5.4                  test_motion_examples_edge (the minor horizontal collision with its worked angles)
+  59 section 6.2                  test_motion_examples_jump (the ground jump with the sprint push and Jump Boost)
+  59 section 7 (all tables)       test_motion_examples_air: "air 59 7.2 worked: ..."; test_motion_examples_climb: "climb 59 7.3: ...";
+                                  test_motion_examples_water (7.4, 7.7); test_motion_examples_lava: "lava 59 7.5: ...";
+                                  test_motion_examples_ledge: "ledge 59 7.6: ..."; test_motion_examples_flight: "flight 59 7.8 worked ..."
+  59 section 8                    test_motion_examples_move (8.1 order, 8.2 restitution, 8.3 and 8.4 rows); test_motion_examples_stuck (8.1 step 3)
+  59 section 9                    test_motion_examples_records: "records 59 9.2: ..." and the cell lists of 9.3; test_motion_examples_inside (9.4)
+  59 section 10                   test_motion_examples_inside (10.2); test_motion_examples_slime: "slime 59 10.3: ...";
+                                  test_motion_examples_honey: "honey 59 10.4: ..."; test_motion_examples_geyser, test_moving_examples_piston,
+                                  test_moving_examples_shulker (10.5); test_motion_examples_snow (10.6)
+  59 sections 12.1 to 12.3        test_motion_examples_fall; test_motion_examples_fallserver: "fallserver 59 12.1 ..."
+  51 section 6.1                  test_motion_examples_move (its worked example); contract_motion_engine_content
+  53 section 5.4                  test_motion_examples_edge (the worked examples of the edge rule)
+  53 section 6.2                  the sneak numbers: test_motion_examples_input (the modifiers of 59 3.2); at the client
+                                  acc_f3us1_sneak ("... settles at 0.0647577 a tick") and acc_f3us1_worked_examples
+                                  ("SC-001 client: 59 11.3: Swift Sneak III sneaking: steady 0.1618943"). No content case cites 53 6.2 by number.
+  53 section 9.2                  test_motion_examples_water (the branch choice)
+  13 section 9 (jump arc)         test_motion_examples_jump (the arc at every tick)
+  30 part 3 section 12            contract_moving_blocks_content; test_moving_examples_piston: "piston ..."
+  31 part 1 section 14            contract_moving_blocks_content; test_moving_examples_shulker: "shulker ..."
+  51 section 3.8                  test_moving_examples_piston: "piston 51 3.8.9: ..."; test_moving_examples_shulker: "shulker 51 3.8.8: ..."
+
+Client (client/tests/acc_f3us1_worked_examples, cases "SC-001 client: 59 <section>: ..."):
+  59 2.3, 5.3, 7.8 (three toggle examples), 11.1, 11.2 and 11.3, 13.1, 13.2, 13.3, 13.6 (standing).
+  13.6 walking, cases A and B: client/tests/acc_f3us1_lift_client ("acceptance US1-20 client: walking A ...", "... walking B ...").
+  The remaining rows of the 11.3 table (Depth Strider, Dolphin's Grace, Slowness VI and VII, the hidden effect):
+  client/tests/acc_f3us1_effects ("acceptance US1-16: ...").
+
+Core (core/tests/acc_f3us1_worked_examples, cases "SC-001 core: 59 <section>: ..."):
+  59 11.4, 11.5, 12.4 (distances 3, 4, 5 and 10 on a plain block), 13.5 (fall damage while walking, sprint hit, explosion,
+  mob hit), 13.6 with 29b part 2 9.5 (the standing example).
+  The other rows of the 12.4 table (hay bale, honey, bed, slime, powder snow, water, cobweb, dripstone, Jump Boost II):
+  core/tests/acc_f3us1_fall_damage and core/tests/acc_f3us1_effect_falls. 13.6 with the own landing and 29b part 2 9.5 with
+  its candidates: core/tests/acc_f3us1_lift_server ("acceptance US1-20 server: ...").
+
+Sections without a case found: none. One observation: 53 section 6.2 is asserted by its numbers, not cited by number in a
+content case (see above).

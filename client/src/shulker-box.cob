@@ -274,6 +274,12 @@
      END-IF
      CALL "WORLD-CELL" USING CLIENT-STATE L-X L-Y L-Z WS-STATE WS-SKY WS-BLK
      CALL "SHULKER-NOTE" USING CLIENT-STATE L-X L-Y L-Z WS-STATE
+*>   The lid's record of the moving-block overlay, which the collision reads and the renderer's list does not bound (gap K18).
+     IF SB-READY = 1 AND WS-STATE > 0 AND WS-STATE < ST-COUNT
+         IF SB-IS(ST-BLOCK(WS-STATE + 1) + 1) = 1
+             CALL "MB-LID-EVENT" USING CLIENT-STATE L-X L-Y L-Z L-PARAM
+         END-IF
+     END-IF
      MOVE 0 TO WS-AT
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 64
          IF SB-USED(WS-I) = 1 AND SB-X(WS-I) = L-X AND SB-Y(WS-I) = L-Y AND SB-Z(WS-I) = L-Z
@@ -486,12 +492,14 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. SHULKER-SHAPE.
-*> USING CLIENT-STATE, x, y, z, state id, shape id (in and out): when the cell holds a shulker box that the client keeps (SB-BOX), the shape is the box of its lid for the
-*> collision and the outline (51 section 3.8.8: BSH-SHULKER of the box's facing and tenths SB-T, the current tick's progress); any other cell keeps the shape it had (a
-*> shulker box without a block entity is a full cube).
+*> USING CLIENT-STATE, x, y, z, state id, shape id (in and out): when the cell holds a shulker box with a lid record in the moving-block overlay
+*> (MB-BLOCK; a box that is not closed), the shape is the box of its lid for the collision and the outline (51 section 3.8.8: MOVING-SHAPE of the
+*> record, the current tick's progress); any other cell keeps the shape it had (a closed shulker box and one without a block entity are full cubes).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- 01 WS-I                   BINARY-LONG.
+ COPY CTMOVING.
+ 01 WS-FOUND               BINARY-LONG.
+ 01 WS-NOCLIP              BINARY-LONG VALUE -1.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-X                    BINARY-LONG.
@@ -500,13 +508,12 @@
  01 L-STATE                BINARY-LONG.
  01 L-SHAPE                BINARY-LONG.
  PROCEDURE DIVISION USING CLIENT-STATE L-X L-Y L-Z L-STATE L-SHAPE.
-     IF SB-READY = 1 AND SB-COUNT > 0 AND L-STATE > 0 AND L-STATE < ST-COUNT
+     IF SB-READY = 1 AND L-STATE > 0 AND L-STATE < ST-COUNT
          IF SB-IS(ST-BLOCK(L-STATE + 1) + 1) = 1
-             PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 64
-                 IF SB-USED(WS-I) = 1 AND SB-X(WS-I) = L-X AND SB-Y(WS-I) = L-Y AND SB-Z(WS-I) = L-Z
-                     CALL "BSH-SHULKER" USING SB-FACE(WS-I) SB-T(WS-I) L-SHAPE
-                 END-IF
-             END-PERFORM
+             CALL "MB-RECORD-AT" USING CLIENT-STATE L-X L-Y L-Z MV-RECORD WS-FOUND
+             IF WS-FOUND = 1 AND MV-KIND = MV-KIND-SHULKER
+                 CALL "MOVING-SHAPE" USING MV-RECORD WS-NOCLIP L-SHAPE
+             END-IF
          END-IF
      END-IF
      GOBACK.

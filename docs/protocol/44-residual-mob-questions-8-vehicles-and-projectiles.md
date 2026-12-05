@@ -2,11 +2,11 @@
 
 | Item | Value |
 |---|---|
-| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
-| Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21) |
+| Covers | Boats, rafts and chest boats (status, buoyancy, steering, passenger seats, bubble columns, damage); minecarts (the two movement behaviours and how one is chosen, rail physics, slope handling, every kind: plain, chest, hopper, furnace, TNT, spawner, command block); passenger attachment points of the player, the mannequin, boats, minecarts and the camel; the client-side smoothing of entity movement (section 15: the interpolation handlers of every entity type with the 161 update intervals, the packet handlers, the head, body, walk and swing animation values the renderer receives; 15.11: the body and head yaw of a mob on the server and on the client, the body rotation control, the look control, the two look goals, the head limits per mob and which yaw each packet carries); the local player as a passenger (section 16: what the client does with Set Passengers, the rider's tick and seat position, the steering inputs, the packets sent while riding, dismount on both sides, the clientbound Move Vehicle, the eye height); the projectile framework (ownership, shooting, hit detection, deflection, gravity and drag orders), arrows (piercing, knockback, pickup, despawn), wind charges, fireball motion, thrown-item physics, lingering potion clouds, and the cross-reference of every mob ranged attack |
+| Closes | 21 Open question 14 (boats and minecarts); 18 Open question 1 (seats: boats, rafts, chest boats, player, mannequin, camel); 18 Open question 12 (projectiles); its own Open question 18 (vehicle interpolation) and 44-x2 Open question 14 (client smoothing of living entities), both by section 15, except the experimental minecart behaviour (Open question 21); its own Open question 17 (the `setInput` mapping and the Paddle Boat handler) by section 16 |
 | Not here | `thunderHit` effects, item pickup and throw delays (21 Open question 13: other rounds); the area effect cloud application loop and decorations (part 9); explosion internals (20 section 6 and later rounds) |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d` (already recorded in [README.md](README.md); version 26.3, protocol 777, data version 5023) |
-| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
+| Method | Static reading of the shipped bytecode (`javap -c -p -constants`) of `net.minecraft.world.entity.vehicle.*`, `net.minecraft.world.entity.projectile.*`, `Entity`, `EntityTypes`, `Avatar`, `Camel`, `GameRules`, `FeatureFlags`, `DismountHelper`, `HopperBlockEntity`, `MinecartHopper`, `ThrownTrident`, `Mth`, `Breeze`, `WindCharge`, `BoatDispenseItemBehavior`, `FishingHook`, `AbstractThrownPotion`, `ThrownSplashPotion`, `LlamaSpit`, `BoatItem`, `MinecartItem`, `ArrowItem`, `TridentItem` and `AbstractContainerMenu`, and, for section 15, `InterpolationHandler`, `AbstractInterpolationHandler`, `LinearInterpolationHandler`, `SteppedInterpolationHandler` (with its `InterpolationData` and `Step`), `PositionAndRotation`, `PositionPath`, `ClientPacketListener`, `ClientLevel`, `RemotePlayer`, `LocalPlayer`, `Player`, `LivingEntity` (with `SwingState`), `WalkAnimationState`, `LivingEntityRenderer`, `AbstractMinecart`, `OldMinecartBehavior`, `MinecartBehavior`, `Shulker`, `AbstractArrow`, `Vec3` and the `EntityTypes` static initialiser, and a listing of `data/minecraft/datapacks/`, and, for section 16, the classes and methods named at its head (the riding code of `ClientPacketListener`, `ClientLevel`, `Minecraft`, `LocalPlayer`, `KeyboardInput`, `Input`, `Player`, `LivingEntity`, `Entity`, `EntityAttachments`, `Avatar`, `AbstractBoat`, `ServerPlayer`, `ServerLevel`, `ServerEntity`, `ServerGamePacketListenerImpl`, `Relative`, `ServerboundMoveVehiclePacket`), and, for section 16.10, `AbstractBoat.getDismountLocationForPassenger`, `Entity.getCollisionHorizontalEscapeVector`, `Entity.getDismountLocationForPassenger`, `BlockGetter.getBlockFloorHeight` (both overloads), `LevelReader.isWaterAt`, `BlockPos.containing`, `Vec3.upFromBottomCenterOf`, `LivingEntity` and `Player` (`getDismountPoses`, `getLocalBoundsForPose`, `getDimensions`), the pose table of `Avatar`, `Mth` (`sin`, `cos`, `sqrt`, `floor`, `SQRT_OF_TWO`) and the member lists of `Boat`, `Raft`, `ChestBoat`, `ChestRaft`, `AbstractChestBoat` and `VehicleEntity`, the fluid tag file `data/minecraft/tags/fluid/water.json`, `SlabBlock.getFluidState`, `Entity.getBbWidth`, and a search of every class of the jar for a declaration of `getDismountPoses`, with no execution. Every value was read; nothing was taken from memory without a read. Where a statement is an inference it says "(inferred)" |
 | Status | Written by the reader for the gameplay story "all the standard mobs exist and have their standard behavior" in `tickets/CC-0001-client-polish.md`; GAP-31 of `docs/design/README.md` (RS26) |
 
 Class names in backticks say where a fact was read; they are not the design. Tick = 1/20 s, distances in blocks, velocities in
@@ -34,6 +34,7 @@ Nothing in this document is marked "(recalled, not verified)": values that were 
 13. [Validation](#13-validation)
 14. [Open questions](#14-open-questions)
 15. [Client-side smoothing of entity movement](#15-client-side-smoothing-of-entity-movement-interpolation-handlers-head-body-walk-and-swing)
+16. [The local player as a passenger](#16-the-local-player-as-a-passenger)
 
 ## 1. Cross-references and corrections to earlier documents
 
@@ -107,7 +108,7 @@ or chest raft item); plain, spawner and (for `MinecartSpawner`) minecart kinds d
 |---|---|
 | Classes | `Boat` and `ChestBoat` (wooden), `Raft` and `ChestRaft` (bamboo); the 22 entity types of 21 Appendix A. Chest variants extend `AbstractChestBoat` |
 | Size | 1.375 x 0.5625, tracking range 10, update interval 3 (18 section 1.1) |
-| Collision | `canBeCollidedWith` true, `isPushable` true; `canCollideWith(other)` (`canVehicleCollide`): true when the other entity is collidable or pushable and is not a passenger of the same vehicle |
+| Collision | `canBeCollidedWith` true, `isPushable` true; `canCollideWith(other)` (`canVehicleCollide`): true when the other entity is collidable or pushable and is not a passenger of the same vehicle. What this makes of a boat as a solid entity that players stand on (the collider query, every class that replaces the two methods, the state of a mover standing on a boat) is 59 section 8.5 |
 | `blocksBuilding` | true |
 | Passenger limit | `getMaxPassengers`: 2 for boats and rafts, 1 for chest boats and chest rafts |
 | `canAddPassenger(e)` | passengers < max passengers **and** the boat's own eye position is not inside water (`isEyeInFluid(water)` false, tested on the boat) |
@@ -192,7 +193,7 @@ The controlling passenger (`getControllingPassenger`) is the first passenger whe
 
 `rideHeight` (`rideHeight(dimensions)`): wooden boats and chest boats `height / 3` = 0.1875; rafts and chest rafts `height x 0.8888889` = 0.5.
 
-**Passenger rotation** (`positionRider`, `clampRotation`, `onPassengerTurned`): passengers of an entity type in tag `can_turn_in_boats` are left alone. For the others, when the passenger's instance is authoritative each tick: passenger yaw and head yaw increase by the boat's `deltaRotation`; then `clampRotation(passenger)`:
+**Passenger rotation** (`positionRider`, `clampRotation`, `onPassengerTurned`): passengers of an entity type in tag `can_turn_in_boats` are left alone. For the others, each tick: when the passenger's instance is authoritative, passenger yaw and head yaw increase by the boat's `deltaRotation`; then, authoritative or not, `clampRotation(passenger)` (16.2 gives the order within the rider's tick):
 
 1. `bodyYaw = boat.yRot`, except that an `Animal` passenger when the boat is full (passengers == max) gets `boat.yRot + 90` when its entity id is even and `+ 270` when odd (sitting sideways).
 2. The passenger's body yaw is set to `bodyYaw`. A `Mob` passenger also gets its yaw set to `bodyYaw` and its head clamped to the body, and the method returns `wrapDegrees(bodyYaw - passenger.yRot)`.
@@ -222,7 +223,7 @@ So a boat above a bubble column waits 60 ticks (about 3 s) and is then launched 
 - **Chest boats** (`AbstractChestBoat.interact`): base interaction first; then if the boat can take a passenger and the player is **not** using secondary use, the result is PASS and the base riding rule applies (the player boards); otherwise `interactWithContainerVehicle(player)` opens the 27-slot chest menu (3 rows of 9, menu type `generic_9x3`; menu layout is GAP-19, 13 and later documents) and, if it consumed the action on the server, the `CONTAINER_OPEN` game event is emitted and nearby piglins are angered (`PiglinAi.angerNearbyPiglins`, 21 Open question 4). Container size 27.
 - **Destroy of a chest boat**: `destroy` drops the boat item then calls `chestVehicleDestroyed` (the contents scatter; with a loot table key set and not yet generated the loot is generated first, as for the player-opened chest). `remove(reason)`: on the server, when the removal reason destroys, the contents are dropped (`Containers.dropContents`). A leashed boat drops its leash on removal.
 - **Leash geometry** (`AbstractBoat`, read): boats support the quad leash; `getLeashOffset` is `(0, 0.88 x height, 0.64 x width)`; `getQuadLeashOffsets` is built from the four numbers `(0, 0.64, 0.382, 0.88)` (the shared quad-leash helper's argument order; the helper itself was not read).
-- **Dismount** (`getDismountLocationForPassenger(passenger)`): let `escape = collisionHorizontalEscapeVector(boat.width x sqrt(2), passenger.width, passenger.yRot)`; candidate x = `boat.x + escape.x`, z = `boat.z + escape.z`. If the block position `(x, boat.maxY, z)` holds no water: collect up to two candidate heights (the floor height of the block, then of the block below, kept when `isBlockFloorValid`); for each dismount pose of the passenger in order (`getDismountPoses`) and each candidate: if `DismountHelper.canDismountTo` accepts the point, the passenger takes that pose and that location. If nothing fits (or the cell holds water) the base vehicle location is used.
+- **Dismount** (`getDismountLocationForPassenger(passenger)`): the full rule, its helpers and a worked example are in 16.10. In short: a point is taken beside the boat in the direction the passenger looks; when the cell under it holds water, or no pose fits there, the passenger is put on top of the boat. (An earlier wording of this bullet said the water test reads the cell at the top of the boat's box; it reads the cell **below** that one, 16.10.2 step 3.)
 
 ### 3.10 Items and spawning
 
@@ -445,6 +446,7 @@ Constants: `POS_ROT_LERP_TICKS` 3; `ON_RAIL_Y_OFFSET` 0.1; `OPPOSING_SLOPES_REST
 - `nonClimbableShape(pos)`: an empty shape when the block is in tag `climbable` or is an open trapdoor, else the block's collision shape.
 - `findCeilingFrom(pos, n, shapeAt)`: for k = 0 to n - 1 going up from `pos`, the first cell whose shape is non-empty returns `pos.y + k + shape minimum y`; if none, positive infinity.
 - `findSafeDismountLocation(type, world, pos, checkDangerous)` (used by other vehicles): null if `checkDangerous` and the block is dangerous for the type; the floor height is read over the shape of the block below (`nonClimbableShape`); null when `isBlockFloorValid` fails, or when `checkDangerous` and the floor height is <= 0 and the block below is dangerous; the point is `upFromBottomCenterOf(pos, floor)`; null if the type's box there collides; for the `player` type null when the block or the block above is in tag `invalid_spawn_inside`; null outside the world border; else the point.
+- The helpers named above and not defined here are defined in 16.10: the block floor height (`getBlockFloorHeight`, both forms) in 16.10.3, `upFromBottomCenterOf` in 16.10.4, the dismount poses and their boxes in 16.10.5.
 
 **Hurt and drops**: section 2. A minecart with a passenger being hurt behaves the same.
 
@@ -845,7 +847,7 @@ Checks an implementation can run against the text above.
 Status key: items marked Closed were read; items marked Not read name what was searched or why they remain.
 
 1. **`NewMinecartBehavior`** (not read): `stepAlongTrack` is described in 4.5 and the factor `Mth.SQRT_OF_TWO` is read there; `lerpSteps`, `getCurrentLerpStep`, `adjustToRails` and the client rotation lerps are readable in the same package (client-side presentation; runs only with the experimental pack). Vehicle interpolation handlers are item 18.
-2. Closed in part: `DismountHelper` read (offsets, `isBlockFloorValid`, `canDismountTo`, `findCeilingFrom`; 4.6). Not read, readable: the world's `getBlockFloorHeight`.
+2. Closed: `DismountHelper` read (offsets, `isBlockFloorValid`, `canDismountTo`, `findCeilingFrom`; 4.6); the world's `getBlockFloorHeight` read, both forms (16.10.3).
 3. **`Entity.move` collision, `EntitySelector.pushableBy`, `Entity.push`** and the server's move-vehicle validation belong to the entity framework and packet documents.
 4. **Boat bubble-column triggers**: the block side (`BubbleColumnBlock` calling `onAboveBubbleColumn`) is block behaviour.
 5. Closed: `Entity.getGravity()` read (3.1).
@@ -863,10 +865,27 @@ Status key: items marked Closed were read; items marked Not read name what was s
     - Done: `FishingHook` (10.1), `AbstractThrownPotion` and `ThrownSplashPotion` (10.2), `LlamaSpit` (10.3), the lure-phase splash particle count (10.1: `2 + nextInt(2)`), and `Snowball`, `ThrownEgg`, `ThrownExperienceBottle` and the `ShulkerBullet` speed (10.4).
     - Not done: `FireworkRocketEntity` internals (constants seen in the class: 0.002297, 0.05, 1.5, 0.1, 0.5, 1.15, 0.04, life values 10/6/7, 3.0f) are those of 17 and remain "assumed correct" until they are decoded; the exact `potion_duration_scale` default; the blaze type test of `Snowball` (inferred, 10.4).
     - Not covered at all in this area and readable: `EvokerFangs` (11 only says it is not a projectile entity), `EyeOfEnder`, `SmallFireball` internals (section 9 says "not detailed here") and `ShulkerBullet` homing internals beyond the speed.
-17. **`ServerboundPaddleBoat` server handling and the player-input to `setInput` mapping** (not re-read): are in 05c and 13; the handler was not read.
+17. Closed by section 16: the `setInput` mapping and the tick in which it is applied (16.2), the Paddle Boat handler and the Player Input handler (16.3).
 18. **Vehicle interpolation handlers**: closed by section 15 (the handlers of boats, the old minecart behaviour and every other type, the living-entity step counts, the stepped playback, head, body, walk and swing); only `NewMinecartBehavior.lerpSteps`/`adjustToRails` remain open (section 15, Open question 21).
 19. Closed in part: the `SimpleExplosionDamageCalculator` meanings were read (section 8: field meanings, immune-block resistance 3600000.0, flying-player knockback 0). Not read: the explosion engine parameters for `TRIGGER` and `TNT` interactions; the engine is in 20 section 6 and later rounds.
 20. Closed: armor stand, item frame, painting, display entities, interaction and marker, and the area effect cloud loop are covered by the part-9 file `44-residual-mob-questions-9-end-bosses-decorations.md` (its header Covers row confirmed by reading it).
+
+Items 21 to 30 are in 15.10. Items of section 16:
+
+31. **The movement flags of a rider** (16.2, 16.3): the on-ground and horizontal-collision flags a riding player reports in Move Player Rot are whatever its own, discarded movement step left. Their value in a boat was not traced (it needs the collision of the rider's box with the boat and the blocks under it). The server does not read them for a passenger (read), so an implementation may send false for both (inferred).
+32. **Scale of the player's vehicle attachment** (16.2): `(0, 0.6, 0)` is the value at scale 1.0. How the scale attribute changes the attachment (`EntityDimensions.scale`) was not read.
+33. **Who receives the tracker's Set Passengers** (16.1, 16.4): `ServerEntity.sendChanges` sends it to "the tracking players" through its synchronizer; whether that includes the riding player itself (who also gets the packet directly) was not read (the synchronizer's implementation). The client handler gives the same result for a repeated packet, except that the overlay text is shown only when the player was not riding the vehicle before.
+34. **Fallback dismount search and underwater dismount** (16.4): `Level.findFreePosition` (used when the vehicle is removed or stands in a portal block) was not read; the server-side rule that makes a living rider leave a vehicle that "dismounts under water" (`LivingEntity.baseTick`, `Entity.dismountsUnderwater`) was seen and not expanded.
+35. **Camera and small flags of a rider** (16.2, 16.7): the minecart branch of `Camera.alignWithEntity`, the readers of the local player's hands-busy flag, and the looping riding sounds of minecarts, the happy ghast and the nautilus (`RidingMinecartSoundInstance`, `RidingEntitySoundInstance`) were not read.
+
+Items of section 16.10:
+
+36. **Scale of the pose boxes** (16.10.5): the boxes are the pose dimensions times the entity's scale (`getScale`), and for a generic living entity also times its age scale. `EntityDimensions.scale` and the two scale getters were not read (the same gap as item 32); the sizes in 16.10.5 are those at scale 1.0.
+37. **Entity-dependent block collisions** (16.10.2 step 6): the pose test asks for the block collision shapes with the passenger as the collision context (`CollisionContext.of(entity)`), while the floor height uses the context-free collision shape. Which blocks answer differently for a context (and how) was not read; for ordinary blocks the two are the same (inferred).
+38. **The top of an empty shape** (16.10.3): what `VoxelShape.max` returns for an empty shape was not read. The result of the floor rule does not depend on it as long as it is below 1 or not a number (inferred from the comparison read), so 16.10.3 gives "no floor".
+39. **Rotation after the dismount teleport** (16.4 step 6): not re-read in the 16.10 round; 16.4 stands as written.
+40. **Block shapes used as examples** (16.10.3, 16.10.7, 16.10.8): the collision shapes of the full block, the slabs and the collision-free blocks were not read in the 16.10 round; the rows apply the read rule to a shape top of 1 or 0.5. V37 also assumes that a box whose bottom face only touches the top of a shape does not intersect it (inferred; the shape intersection test of `getBlockCollisions` was not read).
+41. **Fluid state of a waterlogged cell** (16.10.2 step 3, V38): read: the tag `water` holds `water` and `flowing_water`; a slab's fluid state is source water when its `waterlogged` property is true (`SlabBlock.getFluidState`); the world asks the chunk for the fluid state of a cell (`Level.getFluidState`). Not read: the chunk's getter and the caching of a block state's fluid state (that the cell's fluid state is the one its block gives), and the same method of the other waterloggable blocks.
 
 ## 15. Client-side smoothing of entity movement: interpolation handlers, head, body, walk and swing
 
@@ -976,7 +995,7 @@ After `aiStep` each tick (client and server alike) `LivingEntity.tick` turns the
 1. The target body yaw `B` starts as the present `yBodyRot`.
 2. If `m` is greater than 0.0025000002 (displacement above 0.05 block per tick): `h` = `atan2`(`dz`, `dx`) x 57.295776 - 90 degrees; with `g` = |`wrapDegrees`(`yRot`) - `h`|: when 95 < `g` < 265 the entity is walking backwards and `B` = `h` - 180, otherwise `B` = `h`.
 3. If the swing animation value (15.9) is above 0, `B` = `yRot` (the body faces the look direction while swinging).
-4. `tickHeadTurn(B)`: `d` = `wrapDegrees`(`B` - `yBodyRot`); `yBodyRot` += 0.3 `d`; then `e` = `wrapDegrees`(`yRot` - `yBodyRot`) and `lim` = `getMaxHeadRotationRelativeToBody()` (50.0 for `LivingEntity`; a `Player` that is blocking with a shield uses 15.0: Open question 23); if |`e`| > `lim` then `yBodyRot` += `e` - sign(`e`) x `lim`.
+4. `tickHeadTurn(B)`. **This step is the rule of `LivingEntity` only (players, the mannequin). Every `Mob` replaces it by its body rotation control and discards `B`, and the armour stand replaces it too: 15.11.1 and 15.11.2.** The `LivingEntity` rule: `d` = `wrapDegrees`(`B` - `yBodyRot`); `yBodyRot` += 0.3 `d`; then `e` = `wrapDegrees`(`yRot` - `yBodyRot`) and `lim` = `getMaxHeadRotationRelativeToBody()` (50.0 for `LivingEntity`; a `Player` that is blocking with a shield uses 15.0: Open question 23); if |`e`| > `lim` then `yBodyRot` += `e` - sign(`e`) x `lim`.
 5. Range fix-up: for each of `yRotO`/`yRot`, `yBodyRotO`/`yBodyRot`, `xRotO`/`xRot`, `yHeadRotO`/`yHeadRot` the previous value is moved by +-360 until current minus previous lies in [-180, 180), so the render lerp takes the short way round.
 
 The renderer's per-frame values (`LivingEntityRenderer.extractRenderState`, partial tick `t`): head yaw `H` = `rotLerp`(`t`, `yHeadRotO`, `yHeadRot`); body yaw: when the entity rides a **living** vehicle, with `V` = `rotLerp`(`t`, vehicle `yBodyRotO`, vehicle `yBodyRot`): `c` = clamp(`wrapDegrees`(`H` - `V`), -85, 85), body = `H` - `c`, and when |`c`| > 50 body += 0.2 `c`; otherwise body = `rotLerp`(`t`, `yBodyRotO`, `yBodyRot`). The state's head yaw relative to the body = `wrapDegrees`(`H` - body); pitch = `lerp`(`t`, `xRotO`, `xRot`) (`getXRot(t)`); both are multiplied by -1 for an upside-down entity (name rule of 34-1). `walkAnimationPos`/`walkAnimationSpeed` come from 15.8 (zero when the entity is a passenger or dead).
@@ -1001,7 +1020,568 @@ Worked example (default 6-tick swing, started between ticks): `animation` after 
 
 ### 15.10 Open questions of this section
 
+(Items 25 to 30 belong to 15.11, which follows this list.)
+
 21. **The new minecart behaviour**: with `useExperimentalMovement` true the minecart has no handler of its own and `NewMinecartBehavior` smooths the movement itself (the Move Minecart Along Track packet fills its `lerpSteps` list; 05a `MinecartStep`): the playback of those steps, `adjustToRails` and the client rotation lerps were not read. Which levels use the experimental movement is in 4.3 (the standard world type runs the old behaviour, hence the Linear handler).
 22. **Closed.** `Entity.isLocalInstanceAuthoritative` is final: on the client it is `isLocalClientAuthoritative`, which is true when the entity has a controlling passenger and that passenger is itself locally authoritative; on a server it is the negation of `isClientAuthoritative` (true when the controlling passenger is client authoritative: `Player` always is). `Player` overrides the client test to `isLocalPlayer()` (false for `Player`, true for `LocalPlayer`; remote players are not), so on a client only the local player and a vehicle it controls (directly or through the chain of controlling passengers) are locally authoritative. `PositionAndRotation.is` (the "same target, no restart" test of 15.3) compares yaw and pitch as floats with `==` and the position with `Vec3.equals` (exact, per double component, `Double.compare`). Still not read: the single other `cancel()` call site in `ClientPacketListener`.
-23. **Closed in part.** `getMaxHeadRotationRelativeToBody` is overridden only by `Player`: 15.0 while the player is blocking, otherwise the inherited 50.0 (`LivingEntity`, read). Blocking = using an item with the `blocks_attacks` data component, for at least that component's `blockDelayTicks` of use (`LivingEntity.getItemBlockingWith`). Not read: how a server-side mob's body control sets `yBodyRot` (the client reads head and body yaw of a mob only through Rotate Head, Move Entity Rot and its own `tick`).
+23. **Closed in part.** `getMaxHeadRotationRelativeToBody` is overridden only by `Player`: 15.0 while the player is blocking, otherwise the inherited 50.0 (`LivingEntity`, read). Blocking = using an item with the `blocks_attacks` data component, for at least that component's `blockDelayTicks` of use (`LivingEntity.getItemBlockingWith`). The mob part is **closed by 15.11**: a mob's `yBodyRot` is set on each side by its body rotation control (15.11.2), which replaces 15.7 step 4; the client receives the head yaw by Rotate Head and the entity yaw by the movement packets, and never the body yaw (15.11.5).
 24. **`LivingEntityRenderer`** values other than the yaw, pitch, walk and swing ones of 15.7 to 15.9 (death time, shaking, red overlay) are not covered here.
+25. **Special look controls** (15.11.4): the wanted yaw and pitch computation of the shulker's look control (it uses the attach face), and the part of the happy ghast's look control that runs when it is not on its still timeout (it sets `yRot` from the look target or calls `Ghast.faceMovementDirection`), were seen but not expanded. `SmoothSwimmingLookControl` was not re-read in this round (18 section 4.4 has it).
+26. **Other writers of `yBodyRot`** (the list in 15.11.1: swimming and flying move controls, ridden mobs, squid, ender dragon, endermite, silverfish, ghast, `EntityType.create`, mob conversion): found by a scan for writes of the field, not read. For a mob in that list the body yaw may be overwritten before or after the rule of 15.11.2 in the same tick; the order per mob was not traced.
+27. **`Mob.clampHeadRotationToBody`** (a public helper that pulls the head yaw to within `getMaxHeadYRot()` of the body yaw): read, but its callers were not traced (none is in `Mob`, `LivingEntity` or the look control). Likewise not traced (15.11.2, "Teleports and snaps"): which server actions relocate a mob through `Entity.teleportSetPosition`, which through `Entity.snapTo`, and which by a plain position set that leaves the previous-tick position alone (and so counts as movement in the body rule).
+28. **The yaw values of a newly created mob**: closed for the common paths by 15.11.8 (natural and chunk-generation spawn, `EntityType.create` and `spawn`, spawn egg, breeding, summon, load from disk, spawner block, single-entity conversion). Still not traced: the per-mob overrides of `finalizeSpawn` (a scan for head-yaw writes found one only in `Shulker.finalizeSpawn`, not read; writes of `yRot` there were not scanned), the other callers of `EntityType.spawn` and of the plain `EntityType.create(level, reason)` (structure and event spawns, trial spawners, mob-specific reinforcements), the second conversion type (`ConversionType` split, as used when one mob becomes several), and what the `PostSpawnProcessor` of a spawn egg with custom entity data changes.
+29. **The search of `LookAtPlayerGoal`** (15.11.6): `getNearestPlayer`, `getNearestEntity`, the non-combat `TargetingConditions` and `EntitySelector.notRiding` were not re-read in this round; 18 section 4.3 is the reference.
+30. **`Mth.atan2`** (used for the wanted yaw and pitch, 15.11.4, and for 15.7 step 2) is a table-based approximation of the arc tangent; its table and correction step were seen and not expanded. The worked examples use the exact arc tangent.
+
+### 15.11 Body and head yaw of a mob
+
+This subsection answers Open question 23 and completes 15.7 for every `Mob`. It was read in the same artifact (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, the artifact recorded in [README.md](README.md)), by static reading with `javap` and no execution: `LivingEntity.tick`, `aiStep`, `tickHeadTurn`, `recreateFromPacket`, `lerpHeadTo`, `getYHeadRot`; `Mob` (constructor, `tickHeadTurn`, `serverAiStep`, `createBodyControl`, `getMaxHeadYRot`, `getMaxHeadXRot`, `getHeadRotSpeed`); `BodyRotationControl` and its six subclasses; `Entity.snapTo`, `teleportSetPosition` and `load`; the creation paths named in 15.11.8; `Control`; `LookControl` and its subclasses; `LookAtPlayerGoal`, `InteractGoal`, `RandomLookAroundGoal`, `Goal.adjustedTickDelay`; `Mth` (`wrapDegrees`, `degreesDifference`, `rotateIfNecessary`, `clamp`, `packDegrees`, `unpackDegrees`, `positiveCeilDiv`); `PathNavigation.isDone`, `Path.isDone`; `ServerEntity.sendChanges` and its constructor; the `ClientboundAddEntityPacket` constructors; `ClientboundEntityPositionSyncPacket.of`; `PositionMoveRotation.of`; `ClientPacketListener.handleRotateMob`; `ServerLevel.tickNonPassenger`; `LivingEntityRenderer.extractRenderState` and `solveBodyRot`; and, for the tables, the signatures of every class under `net.minecraft.world.entity` and `net.minecraft.client.player`.
+
+A living entity has three yaw values, all floats in degrees, none of them normalised to a fixed range by the rules below: the **entity yaw** `yRot` (the direction of travel and of the hit box; the only yaw in the movement packets), the **head yaw** `yHeadRot` and the **body yaw** `yBodyRot`. Each has a previous-tick copy (15.6.1, 15.7 step 5). The body yaw is never sent: each side computes its own.
+
+Two angle helpers are used throughout (`wrapDegrees` is in the notation of section 15; `clamp(v, lo, hi)` is `lo` when `v` < `lo`, otherwise the smaller of `v` and `hi`):
+- **turn towards**, `towards(from, to, max)` = `from` + clamp(`wrapDegrees`(`to` - `from`), -`max`, `max`): `from` moved the short way round towards `to` by at most `max` (`Control.rotateTowards`).
+- **keep within**, `within(a, centre, max)` = `centre` - clamp(`wrapDegrees`(`centre` - `a`), -`max`, `max`): `a` when it lies within `max` degrees of `centre` (the result is then `a` plus a whole multiple of 360 degrees), otherwise the point exactly `max` degrees from `centre` on the side of `a` (`Mth.rotateIfNecessary`). With `max` = 0 the result is `centre`.
+
+#### 15.11.1 Which rule sets the body yaw
+
+`LivingEntity.tick` is the same on the client and on the server: after `aiStep` it computes the target body yaw `B` of 15.7 steps 1 to 3 and passes it to `tickHeadTurn`; step 5 follows. Which `tickHeadTurn` runs depends only on the class, never on the side:
+
+| Class | `tickHeadTurn` | What it does |
+|---|---|---|
+| `LivingEntity` (players, the mannequin: every living entity that is neither a `Mob` nor an armour stand) | the base rule | 15.7 step 4 |
+| `Mob` and every subclass (no subclass of `Mob` overrides the method) | replaced | ignores `B` and runs the mob's body rotation control (15.11.2). Steps 1 to 3 of 15.7 are still computed for a mob, and their result is discarded: neither the walking direction `h`, nor the backwards test, nor the swing rule, nor the 0.3 easing and the 50 degree limit of step 4 has any effect on a mob |
+| `ArmorStand` | replaced | sets `yBodyRotO` = `yRotO` and `yBodyRot` = `yRot` |
+
+The control's method is named `clientTick`, but `Mob.tickHeadTurn` calls it without any test of the side, and the `Mob` constructor creates the control on both sides. So the **server** runs 15.11.2 for each mob each tick on its own values (the head yaw of 15.11.4, its own `yRot` and position), and the **client** runs the same rule on its values (the interpolated position and `yRot` of 15.5, the head yaw of 15.6.1). The two results are independent; nothing synchronises them after the spawn packet (15.11.5). A mob without AI (`isEffectiveAi` false) or immobile still runs the control, because the call is in `LivingEntity.tick`, outside `serverAiStep`.
+
+The control is created by `Mob.createBodyControl`. Overrides (all the subclasses of `BodyRotationControl` in the artifact):
+
+| Mob | Control behaviour |
+|---|---|
+| every other mob | the default rule (15.11.2) |
+| `Shulker` | does nothing: the control never changes any yaw |
+| `Phantom` | each tick, in this order: `yHeadRot` = `yBodyRot` (the body yaw of before this step), then `yBodyRot` = `yRot`. No state, no thresholds |
+| `Camel` | the default rule, skipped entirely (no state change) on a tick when the camel refuses to move (`refuseToMove`: it is sitting or in a pose transition) |
+| `Armadillo` | the default rule, skipped entirely on a tick when the armadillo is scared (`isScared`: its state is anything but idle) |
+| `Creaking` | the default rule, run only on a tick when its synchronised `CAN_MOVE` flag is true; skipped otherwise |
+| `HappyGhast` | when it has any passenger (`isVehicle`): first `yHeadRot` = `yRot` and `yBodyRot` = that same value; then, always, the default rule |
+
+Other code that writes `yBodyRot` directly, seen by name only and not expanded here (Open question 26): the swimming and flying move controls (`SmoothSwimmingMoveControl` and `SmoothSwimmingLookControl` of 18 section 4.4, and the move controls of `AbstractFish`, `Turtle`, `Guardian`, `Phantom`, `Vex`, `Drowned`, `AbstractCubeMob`), `Ghast.faceMovementDirection`, `Squid.aiStep`, `EnderDragon.aiStep`, `Endermite.tick`, `Silverfish.tick`, the `tickRidden` of `AbstractHorse`, `Pig`, `Strider`, `HappyGhast` and `AbstractNautilus`, the `rideTick` of `AbstractSkeleton` and `Drowned`, the `positionRider` of `AbstractHorse` and `Chicken`, `AbstractBoat.clampRotation`, `Shulker`, `AbstractCubeMob.onSyncedDataUpdated`, `Entity.load` (sets head and body yaw to the loaded `yRot`), `EntityType.create`, mob conversion, and `LivingEntity.lookAt` (the command helper). Two setters differ from the plain store: `Endermite.setYBodyRot` and `Silverfish.setYBodyRot` also set `yRot` to the same value; `ArmorStand.setYBodyRot` and `ArmorStand.setYHeadRot` both set `yRotO`, `yBodyRotO`, `yHeadRot` and `yHeadRotO` to the value and do not store `yBodyRot`; `Goat.setYHeadRot(v)` stores `yBodyRot` + clamp(`wrapDegrees`(`v` - `yBodyRot`), -15, 15) (its head never leaves 15 degrees of the body, whoever sets it, including the client's head lerp of 15.6.1).
+
+#### 15.11.2 The default body rotation rule (`BodyRotationControl`)
+
+**State** (per mob, per side, not saved, not sent): a counter `headStableTime` (integer, initial 0) and a remembered head yaw `lastStableYHeadRot` (float, initial 0, whatever the mob's yaw at creation). **Constants:** the head-stable angle 15 degrees, the delay 10 ticks, the turn duration 10 ticks, and the mob's head limit `M` = `getMaxHeadYRot()` (15.11.3; 75 unless overridden), read at each use.
+
+**Inputs** each tick, at the moment `tickHeadTurn` runs (after `aiStep`, so after this tick's movement and after this tick's change of the head yaw): the position, the previous-tick position `xo`, `zo` (stored by `setOldPosAndRot` at the start of the same tick on both sides, 15.3: so the difference is this tick's displacement; on a client it is the interpolated step), `yRot`, `yHeadRot`, `yBodyRot`, and the first passenger.
+
+**Moving test.** With `dx` = x - `xo` and `dz` = z - `zo` (doubles): the mob is moving when `dx`^2 + `dz`^2 > 2.500000277905201E-7 (strictly; a horizontal displacement above about 0.0005 block in the tick; the vertical displacement and the velocity are not used). This is not the 0.0025000002 threshold of 15.7 step 2.
+
+**Passenger test.** The mob "carries a mob" when its first passenger (`getFirstPassenger`) is a `Mob`. A player or any other non-mob first passenger, or no passenger, does not count; later passengers are not looked at.
+
+One of three cases applies:
+
+1. **Moving** (whatever the passenger). In this order: `yBodyRot` = `yRot` (the body takes the entity yaw at once, with no turn rate); `yHeadRot` = `within`(`yHeadRot`, `yBodyRot`, `M`) (the head is pulled to at most `M` degrees from the new body yaw); `lastStableYHeadRot` = the resulting `yHeadRot`; `headStableTime` = 0.
+2. **Not moving and not carrying a mob.** Let `a` = |`yHeadRot` - `lastStableYHeadRot`|, a plain float difference with no wrap (so head yaws that differ by a whole turn count as far apart).
+   - If `a` > 15 (the head turned since it was last remembered): `headStableTime` = 0; `lastStableYHeadRot` = `yHeadRot`; `yBodyRot` = `within`(`yBodyRot`, `yHeadRot`, `M`) (the body is dragged along only as far as needed to stay within `M` degrees of the head).
+   - Otherwise (the head is stable): `headStableTime` increases by 1; then, if `headStableTime` > 10: with `r` = clamp((`headStableTime` - 10) / 10, 0, 1) (float) and the limit `L` = `M` x (1 - `r`): `yBodyRot` = `within`(`yBodyRot`, `yHeadRot`, `L`). `lastStableYHeadRot` is not changed. The limit shrinks linearly from `M` to 0 over the counter values 10 to 20, so on the counter values 11 to 19 the body is at most 0.9 `M`, 0.8 `M`, ..., 0.1 `M` degrees from the head, and from the counter value 20 on (`L` = 0) `yBodyRot` equals `yHeadRot` every tick. The counter keeps increasing without bound while the head stays within 15 degrees of the remembered yaw; the remembered yaw does not follow slow drift, so a head that creeps more than 15 degrees away from it in steps of any size triggers the first bullet once.
+3. **Not moving and carrying a mob.** Nothing: no yaw and no state changes.
+
+What the rule never does: it never writes `yRot`; in case 2 it never writes `yHeadRot`; the only resets of the state are those listed (case 1 and the first bullet of case 2); there is no reset on teleport, on a change of dimension or when a goal starts.
+
+**Teleports and snaps.** The moving test compares the position with the previous-tick position, and the code that relocates an entity sets both: `Entity.snapTo` (position with yaw and pitch) and `Entity.teleportSetPosition` (the entity teleport routine; its callers were not traced) make the previous-tick position and rotation equal to the new ones, and `Entity.load` does the same. So a relocation by one of these is never seen as movement: after it the displacement of the tick is only what the mob moves afterwards in that tick, and when it happens between two ticks the next tick starts from the new position anyway (15.3: the previous-tick values are stored at the start of each tick). A plain position change inside the tick that does not go through them counts as movement like any other. `teleportSetPosition` also sets `yHeadRot` to the new `yRot` and leaves `yBodyRot` and the control's state alone; the body then follows by the rule: at once when the mob moves (case 1), otherwise through case 2 (a head jump of more than 15 degrees from the remembered yaw restarts the counter and drags the body to within `M` degrees; the body reaches the head after the counter passes 10 and runs to 20). `snapTo` changes neither the head yaw nor the body yaw.
+
+Consequences:
+- A walking mob's body yaw equals its entity yaw on every tick in which it moved, on both sides. The body turn rate while walking is therefore the turn rate of `yRot` (the move control's 90 degrees per tick, 18 section 4.4), on the client smoothed only by the rotation interpolation of 15.5.
+- A standing mob that looks aside keeps its `yRot`; its body stays where it was until the head has been still for more than 10 ticks, then follows the head over 10 ticks (unless the head is more than `M` degrees away, when the body is dragged at once to `M` degrees from it). After that `yBodyRot` differs from `yRot` for as long as the mob stands. On the first tick in which it moves again the body snaps back to `yRot` (case 1) and the head is clamped to it.
+- A mob with `M` = 0 (the scared armadillo's limit, though its control is skipped then) would have the body equal to the head.
+
+**Worked example A (standing, head turns 60 degrees).** A mob with `M` = 75, `yRot` = `yBodyRot` = `yHeadRot` = 0, state (0, 0), does not move; the head yaw before each tick's body step is 10, 20, 30, 40, 50, 60 on ticks 1 to 6 and 60 afterwards (a look target 60 degrees aside, 15.11.4).
+
+| Tick | `yHeadRot` | Case 2 branch | `headStableTime` | `lastStableYHeadRot` | `L` | `yBodyRot` |
+|---|---|---|---|---|---|---|
+| 1 | 10 | stable (10 <= 15) | 1 | 0 | | 0 |
+| 2 | 20 | turned (20 > 15) | 0 | 20 | | 0 (within 75) |
+| 3 | 30 | stable | 1 | 20 | | 0 |
+| 4 | 40 | turned | 0 | 40 | | 0 |
+| 5 | 50 | stable | 1 | 40 | | 0 |
+| 6 | 60 | turned | 0 | 60 | | 0 |
+| 7 to 16 | 60 | stable | 1 to 10 | 60 | | 0 |
+| 17 | 60 | stable | 11 | 60 | 67.5 | 0 |
+| 18 | 60 | stable | 12 | 60 | 60 | 0 |
+| 19 | 60 | stable | 13 | 60 | 52.5 | 7.5 |
+| 20 | 60 | stable | 14 | 60 | 45 | 15 |
+| 21 | 60 | stable | 15 | 60 | 37.5 | 22.5 |
+| 22 | 60 | stable | 16 | 60 | 30 | 30 |
+| 23 | 60 | stable | 17 | 60 | 22.5 | 37.5 |
+| 24 | 60 | stable | 18 | 60 | 15 | 45 |
+| 25 | 60 | stable | 19 | 60 | 7.5 | 52.5 |
+| 26 and later | 60 | stable | 20, 21, ... | 60 | 0 | 60 |
+
+`yRot` is 0 on every tick. (The values are exact to float rounding: `r` is a float quotient, so for example tick 22 gives 30.000002.)
+
+**Worked example B (head turns 120 degrees).** Same mob, head yaw 10, 20, ..., 120 on ticks 1 to 12, then 120. The "turned" branch runs on the even ticks 2 to 12. On ticks 2, 4, 6 the head is within 75 degrees of the body and the body stays 0. Tick 8 (head 80): body = 80 - 75 = 5. Tick 10 (head 100): 25. Tick 12 (head 120): 45. Ticks 13 to 22 count 1 to 10 with the body at 45. Then the body is `within` the shrinking limit: ticks 23 to 32 give 52.5, 60, 67.5, 75, 82.5, 90, 97.5, 105, 112.5, 120.
+
+**Worked example C (the look ends before the body follows).** As example A, but the head yaw goes back by 10 degrees a tick from tick 13 (15.11.4: no look target, head returns to the body yaw 0): head 50, 40, 30, 20, 10, 0 on ticks 13 to 18. Tick 13: |50 - 60| = 10, stable, counter 7. Tick 14: |40 - 60| = 20, turned, counter 0, remembered 40. Tick 15 stable (1), tick 16 turned (remembered 20), tick 17 stable, tick 18 turned (remembered 0). The body yaw is 0 throughout: a glance shorter than 11 stable ticks never turns the body.
+
+**Worked example D (walking).** A mob with `M` = 75 moves 0.1 block in the tick, `yRot` = 90, `yBodyRot` = 20, `yHeadRot` = -30 before the step. Case 1: `yBodyRot` = 90; `yHeadRot` = `within`(-30, 90, 75) = 90 - clamp(120, -75, 75) = 15; state (0, 15).
+
+#### 15.11.3 Head limits per mob
+
+`Mob` defaults: `getMaxHeadYRot()` 75 (how far the head yaw may be from the body yaw), `getHeadRotSpeed()` 10 (head yaw degrees per tick), `getMaxHeadXRot()` 40 (the pitch limit of 15.11.4). All three return integers. Every override in the artifact (the scan covered every class under `net.minecraft.world.entity`); a blank cell is the default:
+
+| Mob | `getMaxHeadYRot` | `getHeadRotSpeed` | `getMaxHeadXRot` |
+|---|---|---|---|
+| `Armadillo` | 0 while scared (15.11.1), otherwise 32 | | |
+| `Axolotl` | 1 | | 1 |
+| `Breeze` | 30 | 25 | |
+| `Camel` | 30 | | |
+| `Dolphin` | 1 | | 1 |
+| `Frog` | 5 | 35 | |
+| `Goat` | 15 | | |
+| `Guardian` (and so the elder guardian, by inheritance) | | | 180 |
+| `Ravager` | 45 | | |
+| `Shulker` | 180 | | 180 |
+| `Sniffer` | 50 | | |
+| `AbstractCubeMob` (the cube mobs: slime, magma cube, sulfur cube, by inheritance) | | | 0 |
+| `Wolf` | | | 20 while in the sitting pose, otherwise 40 |
+
+#### 15.11.4 The look control (`LookControl`, server only)
+
+The head yaw of a mob is set on the server by its look control, which runs only inside `Mob.serverAiStep`, and `LivingEntity.aiStep` calls that only on the server, for a mob that is not immobile and has effective AI. **Order within one server tick of a mob** (`Mob.serverAiStep`, the same order as 18 section 2.7 steps 2 to 6): the sensing; the target selector, then the goal selector (a full evaluation or only the running goals that ask for every tick; goals may call `setLookAt` here); the navigation; the per-mob hook `customServerAiStep` (a brain mob ticks its brain here, so its behaviours call `setLookAt` after the navigation); the move control (which may turn `yRot`); the **look control**; the jump control; then, still inside `aiStep`, the movement of the tick (`travel`); and only after `aiStep` returns, the **body rotation step** (15.11.2). So the body step of a tick sees that tick's new head yaw, new `yRot` and new position, and the look control of a tick sees the body yaw left by the previous tick.
+
+**State:** the wanted point (`wantedX`, `wantedY`, `wantedZ`, doubles), the yaw speed `yMaxRotSpeed` and the pitch limit `xMaxRotAngle` (floats), and `lookAtCooldown` (integer, initial 0).
+
+**Setting a look target** (`setLookAt`): stores the point, the two limits and `lookAtCooldown` = 2. The forms without limits use the mob's `getHeadRotSpeed()` and `getMaxHeadXRot()` (15.11.3) read at that moment; the forms that take an entity use the entity's x, eye y and z. A caller must repeat the call at least every second tick to keep the head on the target; the goals do (15.11.6).
+
+**Each tick** (`LookControl.tick`), in this order:
+1. The pitch `xRot` is set to 0 (the base control always does this: `resetXRotOnTick` is true; the frog, bee and fox controls make it conditional, table below).
+2. If `lookAtCooldown` > 0: it decreases by 1. With `dx`, `dz` = wanted point minus the mob's position and `dy` = `wantedY` minus the mob's eye y (doubles):
+   - *Yaw*: unless both |`dx`| and |`dz`| are at most 9.999999747378752E-6 (then the head yaw is left alone), the wanted yaw is `w` = (float)(`Mth.atan2`(`dz`, `dx`) x 57.2957763671875) - 90 and `yHeadRot` = `towards`(`yHeadRot`, `w`, `yMaxRotSpeed`).
+   - *Pitch*: with `hd` = sqrt(`dx`^2 + `dz`^2): unless both |`dy`| and `hd` are at most 9.999999747378752E-6, the wanted pitch is `p` = (float)(-(`Mth.atan2`(`dy`, `hd`) x 57.2957763671875)) and `xRot` = `towards`(`xRot`, `p`, `xMaxRotAngle`). Because step 1 has just set `xRot` to 0, the pitch of the tick is `p` limited to [-`xMaxRotAngle`, `xMaxRotAngle`]: the pitch has a limit and no turn rate.
+3. Otherwise (`lookAtCooldown` is 0: no look target for two ticks): `yHeadRot` = `towards`(`yHeadRot`, `yBodyRot`, 10): the head returns to the **body yaw** (not to `yRot`) by at most 10 degrees a tick, the constant 10 whatever the mob's head speed.
+4. Then, in both cases, if the navigation is **not done**: `yHeadRot` = `within`(`yHeadRot`, `yBodyRot`, `getMaxHeadYRot()`). "The navigation is done" (`PathNavigation.isDone`) means the mob has no path, or its path's next-node index has reached the node count (the path was walked to its end, 18 section 5.5). So the clamp applies while the mob follows a path; a mob with no path may turn its head any angle from the body as far as this step is concerned (the body rule of 15.11.2 then drags the body to within `M` degrees).
+
+The control writes only `yHeadRot` and `xRot`. It never writes `yRot` or `yBodyRot`.
+
+Variants (the subclasses of `LookControl` in the artifact):
+
+| Mob | Difference from the rule above |
+|---|---|
+| `Phantom` | the tick does nothing at all |
+| `Camel` | the tick is skipped while the camel has a controlling passenger |
+| `Creaking` | the tick is skipped while its `CAN_MOVE` flag is false |
+| `Fox` | the tick is skipped while the fox sleeps; step 1 is skipped while it pounces, crouches, is interested or is faceplanted |
+| `Bee` | the tick is skipped while the bee is angry; step 1 is skipped while it pollinates |
+| `Frog` | step 1 is done only when the frog has no tongue target |
+| `SulfurCube` | with a body item: instead of the rule, `yRot` becomes `yRot` - `wrapDegrees90`(`yRot`) and `yHeadRot` is set to the new `yRot`, where `wrapDegrees90`(x) is x remainder 90 (sign of x), minus 90 when that is at least 45, plus 90 when it is below -45: the yaw snaps to the nearest multiple of 90 degrees; without a body item: the rule above |
+| `Shulker` | step 4 never clamps; it replaces the computation of the wanted yaw and of the wanted pitch by its own, which use its attach face (not expanded, Open question 25) |
+| `HappyGhast` | while it is on its still timeout (`isOnStillTimeout`): the same snap of `yRot` to a multiple of 90 degrees as the sulfur cube, and `yHeadRot` = `yRot`; otherwise its own rule, which sets `yRot` from the look target or from the movement direction (not expanded, Open question 25) |
+| `Axolotl`, and the users of `SmoothSwimmingLookControl` | 18 section 4.4; the axolotl skips the tick while it plays dead |
+
+**Worked example.** A mob with the default limits (`M` 75, speed 10, pitch limit 40) stands at (0.5, 64, 0.5) with no path, `yHeadRot` = `yBodyRot` = 0, its eye at y 65.3 (a value chosen for the arithmetic, not a mob's eye height), and a goal sets the look target (-2.5, 65.3, 3.5) every second tick. `dx` = -3, `dz` = 3: `w` = `atan2`(3, -3) in degrees - 90 = 135 - 90 = 45; `dy` = 0 so `p` = 0. Head yaw after the look control on successive ticks: 10, 20, 30, 40, 45, 45. With a target 2 blocks higher and the same horizontal offset (`hd` = 4.243): `p` = -`atan2`(2, 4.243) = -25.2 degrees on every tick from the first (no easing).
+
+#### 15.11.5 What the packets carry and what the client does
+
+`getYHeadRot()` is 0 for a non-living entity (`Entity`) and the field `yHeadRot` for every `LivingEntity`; no `Mob` or other class overrides it. The server's tracker (18 section 9.2) reads the following:
+
+| Packet | Yaw it carries for a living entity | Client effect on the yaw values |
+|---|---|---|
+| Add Entity | body angles: the tracker's **last sent** packed `yRot` and `xRot`, unpacked (byte x 360 / 256); head yaw field: the tracker's last sent packed head yaw, unpacked. The tracker's last sent values start, when the tracker is created, as the packed `yRot`, `xRot` and `getYHeadRot()` of that moment and change only when a packet carrying them is sent | `LivingEntity.recreateFromPacket`: `yBodyRot` = `yHeadRot` = the packet's **head yaw**, and both previous-tick copies the same; then the position, `yRot` and `xRot` of the packet are snapped. So a new mob's body yaw is the server's head yaw at that moment, not its body yaw and not its `yRot` (confirms 15.6.1) |
+| Move Entity Rot, Move Entity Pos Rot | the packed `yRot` and `xRot` (`packDegrees`(v) = floor(v x 256 / 360), kept as a signed byte) | 15.2: the rotation target of the Stepped handler, which changes `yRot` and `xRot` only |
+| Entity Position Sync | the unpacked floats `yRot` and `xRot` of the entity | 15.2, likewise `yRot` and `xRot` only |
+| Teleport Entity | the `yRot` and `xRot` of the entity's position and rotation record (`PositionMoveRotation.of`) | 15.2, likewise |
+| Rotate Head | the packed `getYHeadRot()` (`packDegrees`, one signed byte) | the byte is unpacked (byte x 360 / 256, so a value in [-180, 178.59375] in steps of 1.40625) and given to `lerpHeadTo(yaw, 3)` (15.2, 15.6.1): the target of the head lerp; changes `yHeadRot` only, over 3 ticks. It never writes `yBodyRot` |
+
+No packet carries the body yaw after the spawn, and no packet carries the head pitch separately (`xRot` serves). On the client, the body yaw of a mob changes only through the client's own run of 15.11.2 (and the special writers listed in 15.11.1).
+
+**When Rotate Head is sent.** The head test is part of the movement block of `ServerEntity.sendChanges` (18 section 9.2 steps 4 to 8): it runs only on a tick when that block runs, that is when the entity needs a sync, or the tracker's tick count is a multiple of the type's update interval (15.1.1: every third tick for most mobs), or the entity's metadata is dirty. On such a tick, for a passenger and a non-passenger alike, after the movement packets: when the packed head yaw differs from the last sent packed head yaw, Rotate Head is sent to the tracking players and the last sent value is updated. One packed unit is 1.40625 degrees.
+
+**A standing mob that looks aside.** Nothing in 15.11.2 or 15.11.4, and nothing else read in `LivingEntity.tick`, `LivingEntity.aiStep` or `Mob.serverAiStep`, changes `yRot` because of the look: with the base controls only the move control turns `yRot`, and only while it has a position to go to (18 section 4.4). So the server sends no Move Entity Rot for the look; the client learns of it only by Rotate Head, and the client's body yaw follows through the client's own body rule: the client's `yHeadRot` moves towards each received yaw in three equal steps, the client's counter and remembered yaw see those steps, and the client's body turns when its own counter passes 10. The server's `yBodyRot` and the client's are therefore close but not equal tick for tick. Example (client, `M` 75, all yaws 0, no movement, a single Rotate Head with the byte 64, which unpacks to exactly 90 degrees; the example is idealised in that the whole turn arrives in one packet): the head is 30, 60, 90 on the three ticks after the packet, each a "turned" tick (differences 30); the body stays 0 on the first two (within 75) and becomes 90 - 75 = 15 on the third; the counter then runs 1 to 10 on the next ten ticks with the body at 15; on the following ticks the counter is 11, 12, ..., 20, the limit `L` is 67.5, 60, ..., 0 and the body is 22.5, 30, 37.5, 45, 52.5, 60, 67.5, 75, 82.5, 90. On the server a head turn of 90 degrees takes nine ticks at 10 degrees a tick, and the server sends Rotate Head only on its due ticks with floor-packed yaws, so a real client receives several packets for such a turn, each restarting the three-step lerp, and its counter restarts at each step larger than 15 degrees from the remembered yaw (derived from 15.11.2, 15.11.4 and the sending rule above).
+
+#### 15.11.6 The two look goals (`LookAtPlayerGoal`, `RandomLookAroundGoal`)
+
+Both run in the goal selector of 18 section 4.1 and draw from the mob's own random source (`Mob.getRandom()`, the entity's generator) in the order given. Which mobs have them, with which priority and parameters, is in the goal tables of documents 19, 20 and 21 (19 and 21 name them `LookAtPlayer(type, distance)` or `LookAtPlayerGoal(type, distance [, probability])` and `RandomLookAround`; 20 lists them as "look at player" and "random look around"); those tables were not re-derived here.
+
+**`LookAtPlayerGoal(mob, type, distance [, probability = 0.02 [, onlyHorizontal = false]])`.** Flag LOOK. It does not ask for an update every tick, so its `tick` runs only on the selector's full evaluations (every second server tick, 18 section 4.1). State: the entity looked at, and `lookTime`.
+- *Conditions object*, built once: non-combat targeting conditions with range = `distance`; when `type` is the player class, also the selector "not riding this mob" (`EntitySelector.notRiding(mob)`).
+- *Can start* (each evaluation while not running): one draw `nextFloat()`; the goal fails when the draw is at least `probability` (it goes on when the draw is below it). This draw is made on every evaluation, whether or not anyone is near. Then the entity looked at is searched: for the player type, the nearest player that meets the conditions, measured from (mob x, mob eye y, mob z) (`getNearestPlayer`); for another type, the nearest entity that meets the conditions among all entities of that class whose box intersects the mob's bounding box inflated by (`distance`, 3.0, `distance`), measured from the same point (`getNearestEntity`). The goal starts when one was found. (The code also stores the mob's attack target as the entity looked at just before the search, but the search result always replaces it, found or not; the attack target has no effect.) The search rules themselves are those of 18 section 4.3 (not re-read, Open question 29).
+- *On start*: one draw: `lookTime` = `adjustedTickDelay`(40 + `nextInt(40)`) = ceil((40 + n) / 2) with n in 0..39, so 20 to 40.
+- *Each goal tick*: if the entity looked at is not alive, nothing (and `lookTime` is not decreased). Otherwise the look target is set to (its x, y, its z) with y = the mob's own eye y when `onlyHorizontal`, else its eye y, using the mob's default head speed and pitch limit (15.11.4); then `lookTime` decreases by 1.
+- *Keeps running* while the entity looked at is alive, the squared distance between the two entities' positions (`distanceToSqr`) is at most `distance` x `distance` (the product is a float), and `lookTime` > 0.
+- *On stop*: the entity looked at is forgotten. The head then returns by 15.11.4 step 3 once the cooldown has run out.
+- Timing (derived from 18 section 4.1): the goal ticks on the evaluation that starts it and on each later evaluation until `lookTime` reaches 0, so the look target is set `lookTime` times, every second tick, over 40 to 80 server ticks; each setting gives the look control two ticks of turning, so the head turns on every tick in between.
+- `InteractGoal(mob, type, distance [, probability])` is the same goal with the flags LOOK and MOVE.
+
+**`RandomLookAroundGoal(mob)`.** Flags MOVE and LOOK; asks for an update every tick. State: a direction (`relX`, `relZ`, doubles) and `lookTime`.
+- *Can start*: one draw `nextFloat()` per evaluation; starts when it is below 0.02.
+- *On start*, two draws in this order: `a` = 6.283185307179586 x `nextDouble()`, `relX` = cos `a`, `relZ` = sin `a` (the platform cosine and sine in double precision, not the game's sine table); then `lookTime` = 20 + `nextInt(20)` (20 to 39; no tick-delay scaling is applied).
+- *Each tick* (every server tick): `lookTime` decreases by 1, then the look target is set to (mob x + `relX`, mob eye y, mob z + `relZ`), computed from the mob's position of that tick: a point one block away at eye height, so the wanted pitch is 0 and the wanted yaw is the direction of (`relX`, `relZ`) = `a` in degrees minus 90.
+- *Keeps running* while `lookTime` >= 0. There is no stop action.
+- Timing (derived from 18 section 4.1): the continue test is made only on the full evaluations, every second tick, so the goal ticks 2 x floor(`lookTime` / 2) + 2 times counted from its starting value: 22 to 40 server ticks.
+
+Worked example: a mob draws `nextFloat()` = 0.013 (below 0.02, the goal starts), `nextDouble()` = 0.25 and `nextInt(20)` = 7. `a` = 1.5708 rad: `relX` = 0 (6.1E-17 in double arithmetic), `relZ` = 1; the look target is one block towards +z, wanted yaw 0 degrees (`atan2`(1, 0) = 90 degrees, minus 90). `lookTime` = 27: the goal ticks 2 x 13 + 2 = 28 times. With `nextDouble()` = 0.5 the direction is -x and the wanted yaw is 90 degrees.
+
+#### 15.11.7 The renderer
+
+The last paragraph of 15.7 holds for a mob unchanged: `LivingEntityRenderer.extractRenderState` and `solveBodyRot` do not test for `Mob`, and no entity renderer under `net.minecraft.client.renderer.entity` other than `LivingEntityRenderer` writes the render state's body yaw. Per frame, for a mob that does not ride a living vehicle: body = `rotLerp`(`t`, `yBodyRotO`, `yBodyRot`), head = `rotLerp`(`t`, `yHeadRotO`, `yHeadRot`), and the head yaw given to the model is `wrapDegrees`(head - body). The values lerped are the client's own: `yBodyRot` from 15.11.2, `yHeadRot` from 15.6.1. The entity yaw `yRot` enters the drawing of a mob only through the body rule (case 1 of 15.11.2). (What individual models and renderers do with these values is in the 34 family.)
+
+#### 15.11.8 The yaw values of a newly created mob on the server
+
+What `yRot`, `yHeadRot` and `yBodyRot` are when a mob is first tracked decides the first Add Entity (15.11.5: its yaw is the packed `yRot`, its head yaw the packed `yHeadRot`, and the client makes that head yaw its body yaw too). Read: the `LivingEntity` constructor, `Entity.load`, `Entity.snapTo`, `Entity.copyPosition`, `EntityType.create` and `spawn`, `NaturalSpawner.spawnCategoryForPosition` and `spawnMobsForChunkGeneration`, `SummonCommand.createEntity`, `SpawnEggItem`, `Animal.spawnChildFromBreeding`, `BaseSpawner`, `Mob.convertTo` with the single-entity conversion type, and `Mob.finalizeSpawn`. In every path the entity is added to the level after these steps and before its first tick, so the tracker's first packed values (18 section 9.4) are the values of the table.
+
+Building blocks:
+- **Constructor** (`LivingEntity`): `yRot` = `c`, where `c` = `nextFloat()` of the entity's own random source x 6.2831855 (a number below 6.29, used as degrees); `yHeadRot` = `c`; `yBodyRot` is not assigned and so is 0.
+- **Snap** (`snapTo(x, y, z, yaw, pitch)`): sets the position, `yRot` and `xRot` and makes the previous-tick position and rotation equal to them. It does not touch `yHeadRot` or `yBodyRot`.
+- **Load** (`Entity.load`): `yRot` = the first value of the saved `Rotation` pair, `xRot` = the second (both 0 when the tag has no `Rotation`); the previous-tick values are made equal; then `yHeadRot` = `yBodyRot` = that `yRot`; later in the load `setRot` is applied to the entity's own yaw and pitch: `setRot` reduces each to its remainder by 360 and stores it through the plain setters; the clamp of the pitch to [-90, 90] is done by the pitch setter `setXRot` on every store (remainder by 360, then clamp), and the yaw setter `setYRot` stores the value as given (both setters ignore a value that is not finite). None of this changes the head or body yaw already stored.
+- `Mob.finalizeSpawn` (the base method) changes none of the three. Overrides of it in subclasses were not traced, except that a scan for writes of the head yaw found one only in the shulker's (Open question 28).
+
+| Path | `yRot` | `yHeadRot` | `yBodyRot` |
+|---|---|---|---|
+| Natural spawn (18 section 6.5), and the spawns of chunk generation (18 section 6.10) | `R` x 360, with `R` one `nextFloat()` of the level's random source (natural) or of the generation random (chunk generation); in [0, 360), not wrapped; pitch 0 | `c` (the constructor value: between 0 and 6.29) | 0 |
+| `EntityType.create` with a block position, and `EntityType.spawn` which calls it (a spawn egg used on a block; other callers of `spawn` were not listed) | `wrapDegrees`(`R` x 360), `R` one `nextFloat()` of the level's random source; in [-180, 180); pitch 0 | = `yRot` | = `yRot` |
+| A spawn egg used on a mob (the baby it makes), and breeding offspring (`spawnChildFromBreeding`) | 0 (snap with yaw 0, pitch 0) | `c` | 0 |
+| The summon command | load from the command's tag: the tag's `Rotation` yaw, 0 when absent; then a snap to the command position with that same yaw and pitch | = `yRot` as loaded | = `yRot` as loaded |
+| Load from disk | the saved `Rotation` yaw | = the saved yaw | = the saved yaw (the body and head yaw of before the save are not stored separately by this rule) |
+| Spawner block (`BaseSpawner`) | load from the spawn data tag, then a snap with yaw `R` x 360 (`R` one `nextFloat()` of the level's random source), pitch 0 | the loaded yaw (0 when the tag has no `Rotation`) | the same |
+| Mob conversion, single-entity type (`convertTo`) | the old mob's `yRot` and `xRot` (snap to the old mob's position and rotation) | `c` of the new mob (not copied) | the old mob's `yBodyRot` (copied) |
+
+Worked example (natural spawn): `R` = 0.5 and `c` = 3.0. Server: `yRot` 180, `yHeadRot` 3.0, `yBodyRot` 0. Add Entity: yaw byte floor(180 x 256 / 360) = 128, stored as the signed byte -128 and unpacked to -180 degrees; head yaw byte floor(3.0 x 256 / 360) = 2, unpacked to 2.8125 degrees. Client: `yRot` -180, `yHeadRot` = `yBodyRot` = 2.8125. So a naturally spawned mob that stands still is drawn with body and head near yaw 0 on both sides whatever its `yRot`; its body takes the entity yaw on the first tick in which it moves (15.11.2 case 1). On the server's first tick the look control, with no look target, turns the head from 3.0 to the body yaw 0 (15.11.4 step 3), and the body rule counts a stable head (|0 - 0| is not above 15); the next due tick sends Rotate Head with byte 0.
+
+## 16. The local player as a passenger
+
+This section closes the gap behind `tickets/CC-0131`: what the client does when the **local player** rides, and the matching server side. It is written for a player in a boat; a rule that holds for every vehicle says "general". It does not repeat the boat (sections 3.1 to 3.9), the server's Move Vehicle validation (44-7 section 10.4.1), the wire forms (05b 0x6D Set Passengers, 05a 0x3A clientbound Move Vehicle, 05b 0x49 Player Position with its TeleportFlags, 05c 0x20 Move Player Rot, 0x22 Move Vehicle, 0x23 Paddle Boat, 0x2A Player Command, 0x2B Player Input), the player's own tick (59 section 2.2, where 59 in this section always means `59-player-movement-simulation.md` unless the sound document is named), the poses (53) or the interpolation handlers (section 15).
+
+Read in the artifact of the header (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3, protocol 777, the artifact already recorded in [README.md](README.md)), by static reading of the bytecode only: `ClientPacketListener` (`handleSetEntityPassengersPacket`, `handleMoveVehicle`, `handleMovePlayer`), `ClientLevel` (`tickNonPassenger`, `tickPassenger`, the entity loop), `Minecraft.tick` (the place of `sendChanges`), `LocalPlayer` (`startRiding`, `removeVehicle`, `rideTick`, `sendChanges`, `sendIsSprintingIfNeeded`, `isShiftKeyDown`, `aiStep`, `applyInput`, `isSprintingPossible`, `vehicleCanSprint`), `KeyboardInput.tick`, `Input`, `Player` (`rideTick`, `wantsToStopRiding`, `removeVehicle`, `tick`, `aiStep`, `travel`, `updatePlayerPose`, `getDesiredPose`), `LivingEntity` (`rideTick`, `stopRiding`, `dismountVehicle`, `aiStep`, `calculateEntityAnimation`, `getPassengerRidingPosition`), `Entity` (`rideTick`, `positionRider`, `getVehicleAttachmentPoint`, `getPassengerRidingPosition`, `startRiding`, `canRide`, `ejectPassengers`, `removeVehicle`, `stopRiding`, `addPassenger`, `removePassenger`, `getControlledVehicle`, `isLocalInstanceAuthoritative`, `isClientAuthoritative`, `baseTick`, `turn`, `dismountTo`, `getDismountLocationForPassenger`, `absSnapTo`, `getClientPositionAndRotation`, `canSprint`), `EntityAttachments`, `Avatar` (the pose dimensions), `AbstractBoat` (`tick`, `positionRider`, `clampRotation`, `setInput`, `getControllingPassenger`), `ServerPlayer` (`startRiding`, `removeVehicle`, `rideTick`, `teleportTo`), `ServerLevel.tickPassenger`, `ServerEntity.sendChanges` (its first step), `ServerGamePacketListenerImpl` (`handlePlayerInput`, `handlePaddleBoat`, `handleMovePlayer`, the passenger branch of `handlePlayerPositionChange`, `teleport`), `Relative`, `ServerboundMoveVehiclePacket.fromEntity`. Nothing here is recalled; deductions are marked "(inferred)".
+
+Terms. **Rider**: the passenger. **Controlling passenger** of a boat: its first passenger when that is a player, otherwise none (3.5). **Controlled vehicle** of a player (`getControlledVehicle`): the player's direct vehicle when the player is that vehicle's controlling passenger, otherwise none. **Root vehicle**: the vehicle at the bottom of the riding chain (for a player in a boat: the boat; for an entity that rides nothing: itself). **Locally authoritative** (15.2): on the client, the local player, and any vehicle whose controlling passenger is the local player; on the server, every entity except a player and a vehicle controlled by a player.
+
+### 16.1 Boarding: what the server sends and what the client does with Set Passengers
+
+**Server, general** (`Entity.startRiding(vehicle, force, sendEvents)`, called with force false by the boat's interact, 3.9). The request is refused when any of these holds: the vehicle is already the rider's vehicle; the vehicle cannot take passengers at all; the vehicle's type is not serialisable; the vehicle rides the rider, directly or through a chain; and, when not forced, the rider may not ride (`canRide`: its shift-key flag is set, or its `boardingCooldown` is above 0) or the vehicle refuses (`canAddPassenger`, 3.1). Otherwise, in order: a rider that already rides something stops riding it first; the rider's pose becomes `STANDING`; the vehicle is recorded on the rider; the rider joins the vehicle's passenger list; the game event `ENTITY_MOUNT` is emitted at the vehicle's position; then every server player among the vehicle's direct and indirect passengers fires the advancement criterion `START_RIDING_TRIGGER` (read; advancements are not part of this section).
+
+Passenger list order: a rider joins at the **end**, with one exception that exists only on the server: a player who joins a vehicle whose first passenger is not a player is inserted at the **front** (so the player becomes the controlling passenger of a boat that already carries a mob).
+
+**Server, for a player** (`ServerPlayer.startRiding`), after the above succeeded, in this order to the player's own connection:
+
+1. The server positions its copy of the player on the seat (16.2 formula).
+2. A **Player Position** packet (a teleport with a new teleport id, 59 section 13.2): position = the seat position, absolute; velocity (0, 0, 0), absolute; yaw 0 and pitch 0 with the two rotation flags `Y_ROT` and `X_ROT` set (flag numbers 3 and 4 of the nine `Relative` values X 0, Y 1, Z 2, Y_ROT 3, X_ROT 4, DELTA_X 5, DELTA_Y 6, DELTA_Z 7, ROTATE_DELTA 8), so the rotation is unchanged.
+3. Only when the vehicle is a living entity: the vehicle's active effects. Not for a boat.
+4. **Set Passengers** for the vehicle with its new list.
+
+Other clients learn of the change from the entity tracker: each tracker tick first compares the vehicle's passenger list with the list it last sent and, when they differ, sends Set Passengers to the tracking players (`ServerEntity.sendChanges`; whether that group includes the rider is Open question 33).
+
+**Client, Set Passengers** (`handleSetEntityPassengersPacket`; general, every vehicle and every passenger):
+
+1. An unknown vehicle id: a warning is logged and the packet is ignored.
+2. `wasRiding` = the local player was a direct or indirect passenger of this vehicle before the packet.
+3. **Every** current passenger of the vehicle stops riding, from the last to the first. A client-side stop only unlinks: the rider's vehicle is cleared, it leaves the list, its `boardingCooldown` becomes 60 (a player then sets it to 0), and the local player clears its hands-busy flag. Position, velocity, rotation and pose are **not** touched. This is all the client does for a passenger that is no longer listed.
+4. Each listed id, in packet order: an unknown entity is skipped silently; a known one starts riding the vehicle with force true (no `canRide` and no `canAddPassenger` test) and no game event. That sets its pose to `STANDING` and appends it to the list, so the client's list order is the packet's order. A passenger that stays listed is thus removed and added again by every packet.
+5. Only for the local player, when it is listed: the remembered id of a removed vehicle is forgotten (15.2, Teleport Entity). Then, only when `wasRiding` is false:
+   - when the vehicle is a boat, raft or chest variant: the player's previous-tick yaw, yaw and head yaw are all set to the **boat's yaw** (the player faces the bow, and the frame does not turn towards it); the pitch is kept;
+   - the overlay message (the action-bar text, whose display rules are in document 57; it is set with the animate flag false) is set to the translatable text with key `mount.onboard` and one argument (`%1$s`), the display name of the key bound to sneak; for a `Cushion` vehicle the key is `mount.sit`. The same text is given to the narrator.
+
+No sound is played for a boat. `LocalPlayer.startRiding` starts looping sounds only for other vehicles: two for a minecart (the inside and the inside-underwater sound), one for a happy ghast, one for a nautilus (the sound document `59-sounds-and-music-1-data-engine-and-music.md` covers sound instances).
+
+The handler does **not** move the local player. On the vanilla server the Player Position of step 2 arrives first, while the client is not yet a passenger, and is applied as usual (the player jumps to the seat and answers Accept Teleportation); without it the player is put on the seat by its first rider tick (16.2). The client answers the teleport before it sends its first Move Vehicle, which matters because the server ignores Move Vehicle while a teleport is unanswered (44-7 section 10.4.1 step 2).
+
+The client never starts riding by itself: its boat interaction only reports success (3.9).
+
+### 16.2 The rider's tick on the client
+
+**Order (general).** The client's entity loop ticks only entities that are not passengers. For each such entity: its common tick (15.3) and its own tick; then each of its passengers in list order, each followed at once by its own passengers. A passenger is handled thus: when it is removed, or its recorded vehicle is not the entity that is ticking it, it stops riding and is not ticked; a passenger that is not a player and not in the ticking list is skipped; otherwise its common tick (15.3: previous-tick position and rotation saved, interpolation step, tick count) and then its **ride tick**. So within one client tick the boat's whole tick of 3.2, including its move, comes **before** the rider's tick, and the rider is placed on the boat's new position in the same tick. The server uses the same order (`ServerLevel.tickPassenger`).
+
+**The ride tick of the local player**, in order:
+
+1. The rider's velocity is set to (0, 0, 0) (`Entity.rideTick`).
+2. The rider's normal tick runs: all of 59 section 2.2, with the differences of the table below.
+3. When the rider is still a passenger: the vehicle positions it (formula below) and, for a boat, adjusts its yaw (below).
+4. The rider's fall distance is set to 0 (`LivingEntity.rideTick`).
+5. The hands-busy flag is cleared. When the player's controlled vehicle is a boat: the boat receives the steering inputs (`setInput`): **left** = the left key, **right** = the right key, **up** = the forward key, **down** = the backward key, all taken from the key record read in step 12 of **this** tick (59 section 2.2; the seven-flag record forward, backward, left, right, jump, shift, sprint built from the bound keys by `KeyboardInput.tick`). The hands-busy flag is set when any of the four is held (its readers were not traced).
+
+Because the boat ticks before the rider, an input set in step 5 is used by `controlBoat` (3.5) in the boat's **next** tick: steering lags the keys by one tick. A player who is the second passenger has no controlled vehicle and sets nothing.
+
+What differs in step 2 while the player is a passenger (each row read; the step numbers are those of 59 section 2.2):
+
+| Part of the tick | As a passenger |
+|---|---|
+| On-ground flag | set false at the start of the tick (step 2) |
+| Vehicle gone | a passenger whose vehicle is removed stops riding at the start of its base tick; `boardingCooldown` counts down by 1 while positive (`Entity.baseTick`, both sides) |
+| Movement sneak (`crouching`, step 11) | always false |
+| Push out of blocks (step 14) | skipped |
+| Sprint (step 16) | can start only when the vehicle allows sprinting and is locally authoritative; a boat never allows it (`Entity.canSprint` is false and the boat does not override it). The stop rules are those of 59 section 5.3 |
+| Swimming flag (step 6) | cleared, never set (53 section 4) |
+| Flight toggle (step 17) | the double jump toggles flight only when the vehicle is one that jumps on the jump key; not for a boat |
+| Travel and move (step 27) | **still run**: `Player.travel` skips its own swimming and flight parts and runs the plain living-entity travel with the player's own key input, from the zero velocity of step 1. Its results do not last: the position is overwritten in step 3, the velocity is zeroed by step 1 of the next ride tick, the fall distance by step 4. The movement emission (step sounds and the like) is suppressed for a passenger, and the walk animation is stopped instead of advanced |
+| Entity touch pass (end of `Player.aiStep`) | the search box is the union of the player's box and the vehicle's box, inflated by (1, 0, 1), instead of the player's box inflated by (1, 0.5, 1) |
+| Pose (step 32) | the pose update of 53 section 3 runs with one difference: the per-pose fit test (and its fallback to crouching or swimming) is skipped, so the desired pose is used as it is. The outer guard still applies (no pose change at all in a tick in which the swimming-pose box does not fit), and so does the order of the desired-pose choice: sleeping, then the swimming flag (never set for a rider), fall flying, spin attack, then `CROUCHING` when the shift key is held and the player is not flying, else `STANDING`. For a rider in a boat that is `STANDING`, or `CROUCHING` while shift is held. Both poses carry the same vehicle attachment (below) |
+
+An implementation may leave the travel and move of a rider out, since nothing of it survives the tick except the two movement flags reported in Move Player Rot (16.3), which the server does not read for a passenger (inferred; Open question 31).
+
+**Rider position (general, `Entity.positionRider`).** With `B` the vehicle's position, `P` the vehicle's passenger attachment point for this rider and `V` the rider's own vehicle attachment point:
+
+`rider position = B + P - V`, applied as a plain position set (no collision test, no interpolation).
+
+- `P` for a boat is the point of 3.6 (computed with the boat's current dimensions; a vehicle that is not a living entity uses the scale factor 1.0, a living vehicle uses the dimensions of its pose and its scale times its age scale). With boat yaw `y` in degrees, ride height `h` (0.1875 boat, 0.5 raft) and seat offset `s` (3.6): `P = (-sin(y) x s, h, cos(y) x s)`.
+- `V` is the first `VEHICLE` attachment of the rider's current dimensions, rotated about the vertical axis by the **rider's** yaw (the same rotation rule as `P`, with the rider's yaw). For a player it is `(0, 0.6, 0)` in the standing and in the crouching pose (`Avatar.DEFAULT_VEHICLE_ATTACHMENT`, attached to both pose dimensions; section 5), so the rotation has no effect. The value is for the default scale 1.0 (Open question 32).
+
+So a player alone in a boat stands at `(B.x, B.y + 0.1875 - 0.6, B.z)` = 0.4125 below the boat's origin, on a raft at `B.y - 0.1`; the first of two passengers at `(B.x - 0.2 sin(y), B.y - 0.4125, B.z + 0.2 cos(y))` and the second at `(B.x + 0.6 sin(y), B.y - 0.4125, B.z - 0.6 cos(y))`.
+
+**Rider yaw in a boat (`AbstractBoat.positionRider`), after the position, every tick:**
+
+1. A rider whose entity type is in tag `can_turn_in_boats`: nothing more.
+2. When the **rider** is locally authoritative (on the client: the local player; on the server: never a player): the rider's yaw and head yaw each increase by the boat's `deltaRotation` as it stands after this tick's boat tick (3.4, 3.5; it is 0 for a boat that is not locally authoritative, 16.6).
+3. In **every** case, authoritative or not: `clampRotation` (3.6 steps 1 to 3): the body yaw is set to the boat's yaw and a player's yaw is brought within 105 degrees of it. (3.6 read as if the clamp ran only for an authoritative rider; it runs for every rider that is not in the tag, on both sides.)
+
+A mouse turn of a rider ends by calling the vehicle's `onPassengerTurned` (3.6), which clamps at once and shifts the previous-tick yaw by the same amount (`Entity.turn`, general).
+
+### 16.3 Packets the client sends while the local player is a passenger
+
+All of the per-tick sending below happens once per client tick in `LocalPlayer.sendChanges`, which runs **after** the entity ticks and the block entity ticks of that tick, and does nothing until the client has reported itself loaded. The Paddle Boat packet is sent earlier, inside the boat's tick. Order within one client tick:
+
+| # | Packet | Sent when | Values |
+|---|---|---|---|
+| 1 | Paddle Boat (05c 0x23) | **every tick**, not on change, and only when the boat is locally authoritative (the local player is its controlling passenger); sent in the boat's tick right after `controlBoat` (3.2 step 6c, which is correct as written) | the two paddle states of 3.5 step 6 as just computed |
+| 2 | Player Input (05c 0x2B) | when the key record differs from the record last sent (any of the seven flags); this rule is the same whether riding or not | the new record; it becomes the record last sent |
+| 3 | Move Player Rot (05c 0x20) | **every tick** while a passenger, without comparing with anything | the player's yaw and pitch; the flags carry the player's present on-ground and horizontal-collision flags |
+| 4 | Move Vehicle (05c 0x22) | **every tick**, without comparing, when the player's **root** vehicle is not the player and is locally authoritative | the root vehicle's position, yaw and pitch (the target of its interpolation when one exists, else its present values) and the root vehicle's on-ground flag |
+| 5 | Player Command, start or stop sprinting (05c 0x2A) | only in a tick in which packet 4 was sent, and only when the sprint state differs from the state last reported | action 1 or 2; the state becomes the state last reported |
+
+While a passenger the client sends **no** Move Player Pos, Pos Rot or Status Only: the selection of 05c (`sendPosition`) is not run, its last-sent position, rotation and flags are not updated, and its 20-tick reminder counter does not advance. After a dismount the first selection therefore compares with the values sent before boarding. A passenger that does not control its vehicle (the second player in a boat) sends only packets 2 and 3, and no sprint command at all.
+
+**What the server does with them** (read):
+
+- Move Player from a passenger (`handleMovePlayer`, then `handlePlayerPositionChange`): the handler's general exits come first, in this order: invalid values disconnect the player; a player who has won the game is ignored; a client that has not loaded is ignored; while a teleport is unanswered only the rotation is taken (the reported yaw and pitch, wrapped, are snapped onto the player) and nothing else runs. That last case is the normal one right after boarding, until the Accept Teleportation of 16.1 is processed; for a passenger it has the same visible result as the passenger branch. Past those exits, for a passenger: only the yaw and pitch are used. The player is snapped to its **own** present position with the reported rotation (wrapped to degrees); the reported position and both flags are ignored, and none of the movement checks runs.
+- Player Input (`handlePlayerInput`): the record is stored as the player's last client input; when the client has loaded, the idle timer is reset and the player's **shift-key flag** is set to the record's shift flag.
+- Paddle Boat (`handlePaddleBoat`): when the player's controlled vehicle is a boat, its two paddle states are set to the packet's values (they reach other clients as the boat's metadata, 3.1); otherwise the packet is ignored.
+- Move Vehicle: 44-7 section 10.4.1.
+
+### 16.4 Dismount
+
+**The server decides.** On the client the shift key does not end the ride: the test below is skipped on the client side (`Player.rideTick`). Locally the key only (a) goes into the key record, so a Player Input is sent (16.3), and (b) makes the rider's pose `CROUCHING` while held (16.2). The client stops riding only when told so by Set Passengers (16.1 step 3), or when the vehicle is removed (16.2 table; 15.2 for the remembered vehicle id), or when its riding link is found broken by the tick order rule of 16.2.
+
+**Server, where the ride ends.** At the very start of the player's ride tick (so after the vehicle's tick of that server tick): when the player wants to stop riding (`wantsToStopRiding`: its shift-key flag, set only by the Player Input handler, 16.3) and is a passenger, it stops riding and the rest of that ride tick is skipped. After every ride tick of a server player, ended or not, the riding statistic is updated: when the player is still a passenger and its position changed during the ride tick, the distance moved in that tick, in centimetres (the length of the position change times 100, rounded), is added to the statistic of the vehicle kind (`BOAT_ONE_CM` for a boat; minecart, pig, horse, strider, happy ghast and nautilus have their own). Because `canRide` (16.1) also tests the shift-key flag, a player cannot board while shift is held. Other ends of a ride are in 3.2 step 3 (60 ticks under water), 3.7 (drag bubble column) and the removal of the vehicle.
+
+**Server, stop riding of a player** (`LivingEntity.stopRiding`, `ServerPlayer.removeVehicle`, `Player.removeVehicle`, `Entity.removeVehicle`), in order:
+
+1. The riding link is cleared and the player leaves the vehicle's passenger list; `boardingCooldown` is set to 60 by the generic rule and then to **0** for a player (a mob keeps 60, so it cannot re-board for 3 seconds; a player can at once).
+2. The game event `ENTITY_DISMOUNT` is emitted at the vehicle's position (not when the rider itself is being removed for a reason that does not destroy it).
+3. Only when the vehicle was a living entity: one Remove Mob Effect packet per active effect of the vehicle.
+4. **Set Passengers** for the old vehicle, with its remaining passengers, to the player's own connection.
+5. The dismount location is chosen:
+   - the rider itself is removed: its present position;
+   - the vehicle is removed, or the block at the vehicle's block position is in block tag `portals`: the point (vehicle x, the greater of the rider's y and the vehicle's y, vehicle z), improved by a free-position search around it when the rider is at most 4 wide and 4 high (the search was not read, Open question 34);
+   - otherwise the vehicle's own rule: for a boat 16.10, whose fallback, the **base vehicle location**, is `(vehicle x, the top of the vehicle's box, vehicle z)`: for a boat at `B` that is `(B.x, B.y + 0.5625, B.z)`.
+6. The player is moved there with a **Player Position** packet (`ServerPlayer.teleportTo`, a new teleport id): position absolute; velocity (0, 0, 0) with the flags `DELTA_X`, `DELTA_Y`, `DELTA_Z` and `ROTATE_DELTA` set; yaw 0 and pitch 0 with `Y_ROT` and `X_ROT` set. Every flag except X, Y and Z is set: only the position changes, the client keeps its velocity and rotation.
+
+The tracker then sends Set Passengers to the other tracking players as in 16.1.
+
+**Client, on that Set Passengers** (the local player is not in the list): step 3 of 16.1 and nothing else. The player keeps the position of its last rider tick, its velocity (whatever the last rider tick left, 16.2), its rotation and its pose. The Player Position that follows is now applied, since the player is no longer a passenger (59 section 13.2), and answered. From the next tick the player ticks as a normal entity: the pose update of that tick picks the pose (53), and the position sending of 05c resumes (16.3).
+
+A Player Position that arrives while the client is **still** a passenger is not applied, but is still answered with Accept Teleportation (59 section 13.2).
+
+### 16.5 Clientbound Move Vehicle (05a 0x3A)
+
+`handleMoveVehicle`, with `R` the local player's root vehicle:
+
+1. The packet is ignored unless `R` is not the player itself and `R` is locally authoritative (so a passenger that does not steer ignores it).
+2. When the distance between the packet's position and `R`'s client position (the target of `R`'s interpolation when one exists, else its present position) is greater than 9.999999747378752E-6: an active interpolation of `R` is cancelled and `R` is **snapped** to the packet's position, yaw and pitch (x and z clamped to +-3.0E7; the yaw is taken modulo 360 and the pitch clamped to -90..90; the previous-tick position and rotation are set to the same values, so nothing is interpolated). A packet that differs only in rotation changes nothing.
+3. In both cases of step 2 the client replies at once, in the packet phase, with a serverbound Move Vehicle built as packet 4 of 16.3 from `R`'s state after step 2.
+
+The handler does not reposition the rider; the rider's next ride tick does (16.2).
+
+### 16.6 The boat's tick: steered by the local player, or not
+
+Section 3.2 step 6 and 15.2 give the two branches; what they mean for a rider:
+
+| | The local player is the first passenger | The local player is the second passenger, or rides behind a mob |
+|---|---|---|
+| Boat locally authoritative on this client | yes | no (`getControllingPassenger` is the first passenger when it is a player, else none; `isLocalInstanceAuthoritative` follows the controlling passenger) |
+| Boat's velocity, `deltaRotation` | simulated here: `floatBoat`, `controlBoat`, move (3.2 step 6) | both set to zero every tick |
+| Boat's position | from the local simulation; Move Entity and Entity Position Sync packets for the boat only update the codec base (15.2) | from the server's packets through the Linear handler in 3 steps (15.4) |
+| `setInput`, Paddle Boat, Move Vehicle, sprint command | sent or set by this client (16.2, 16.3) | never |
+| Paddle animation | from the local paddle states | from the boat's metadata |
+| Rider yaw | carried by `deltaRotation`, then clamped | not carried (`deltaRotation` is 0), only clamped to within 105 degrees of the boat's yaw |
+
+How a passenger that does not steer follows the boat: in each client tick the boat's common tick performs its interpolation step first (15.3), then the rider's ride tick places the rider at `B + P - V` with the boat's new, interpolated position (16.2). The rider has no path of its own; it is exactly on its seat every tick, and the frame interpolates both between their previous-tick and present positions.
+
+On the server a boat steered by a player is **not** authoritative: its velocity and `deltaRotation` are zeroed every tick, its position comes from the Move Vehicle handler (44-7 section 10.4.1), and the server's copy of each rider is placed and yaw-clamped by the same rules in the rider's server tick. When the steering player leaves, the server simulates the boat again from that zero velocity (inferred from 3.2 step 6).
+
+### 16.7 Eye height and camera of a riding player
+
+The rider's pose is `STANDING` (set on boarding, kept by the pose update), so its box is 0.6 x 1.8 and its eye height 1.62 (section 5); while shift is held it is `CROUCHING`, 0.6 x 1.5 with eye height 1.27 (read in `Avatar`), until the server ends the ride. The eye of a player alone in a boat is therefore at `B.y + 0.1875 - 0.6 + 1.62 = B.y + 1.2075`. On boarding the previous-tick yaw is set together with the yaw (16.1), so the view does not swing to the bow over a frame.
+
+The camera class has no boat rule: the only vehicle test found in `Camera` is for a minecart of the new behaviour (`alignWithEntity`; not expanded, Open question 35). The rest of the camera (eye-height easing, third person) is unchanged for a rider and belongs to the rendering and pose documents (12, 53).
+
+### 16.8 Worked example
+
+An oak boat is at rest at `B` = (10.5, 62.523, 10.5), yaw 0, floating at its vertical equilibrium (12.1, so `y` stays). A player with id `p` boards it; the boat has id `b`. The forward key goes down before client tick 1 and stays down. Numbers are rounded to the digits shown; the y in each Move Vehicle is the boat's actual y of that tick, constant here only to the rounding of 62.523.
+
+**Boarding.** Server to the player: Player Position (position (10.5, 62.1105, 10.5) since 62.523 + 0.1875 - 0.6 = 62.1105; velocity 0; yaw 0 and pitch 0 with `Y_ROT` and `X_ROT` set), then Set Passengers (`b`, [`p`]). Client: the teleport puts the player at (10.5, 62.1105, 10.5) and is answered with Accept Teleportation; Set Passengers makes the player ride, sets its yaw, previous-tick yaw and head yaw to 0, and shows the `mount.onboard` overlay. Eye at y = 63.7305.
+
+| Client tick | Boat tick (3.4, 3.5) | Rider after its ride tick | Packets sent, in order |
+|---|---|---|---|
+| 1 | inputs still all false: velocity 0 x 0.9 = 0; paddles (false, false); boat stays | (10.5, 62.1105, 10.5); keys read: forward; `setInput(left false, right false, up true, down false)` | Paddle Boat (false, false); Player Input (forward: mask 0x01); Move Player Rot (yaw 0, the player's pitch); Move Vehicle (10.5, 62.523, 10.5, yaw 0, pitch 0) |
+| 2 | velocity z = 0 x 0.9 + 0.04 = 0.04; paddles (true, true); boat z = 10.54 | (10.5, 62.1105, 10.54) | Paddle Boat (true, true); Move Player Rot (yaw 0, pitch); Move Vehicle (10.5, 62.523, 10.54, yaw 0, pitch 0) |
+| 3 | velocity z = 0.04 x 0.9 + 0.04 = 0.076; boat z = 10.616 | (10.5, 62.1105, 10.616) | Paddle Boat (true, true); Move Player Rot (yaw 0, pitch); Move Vehicle (10.5, 62.523, 10.616, yaw 0, pitch 0) |
+
+The boat first moves in tick 2: the one-tick lag of 16.2. No Player Input is sent in ticks 2 and 3 (the record did not change), no Move Player position packet in any tick, and `deltaRotation` stays 0 so the rider's yaw stays 0. The on-ground flag of Move Vehicle is the boat's (false for a floating boat, inferred); the two flags of Move Player Rot are Open question 31.
+
+**Leaving.** The player presses shift in tick 4: the client sends Player Input (forward and shift) in that tick and keeps riding. The server sets the shift-key flag and, in the player's next server ride tick, ends the ride: Set Passengers (`b`, []) and a Player Position to the location of 16.10 (worked in 16.10.7; or, failing that, (boat x, boat y + 0.5625, boat z)) with every flag but X, Y, Z. The client stops riding on the first packet and moves on the second.
+
+### 16.9 Validation
+
+| # | Check | Expected |
+|---|---|---|
+| V22 | Set Passengers lists the local player on a boat with yaw 37, the player was not riding it | player yaw, previous-tick yaw and head yaw 37; pitch and position unchanged; overlay `mount.onboard` |
+| V23 | The same packet again while riding | no overlay, no yaw change; the player still rides |
+| V24 | Player alone in a boat at (0, 64, 0) | rider at (0, 63.5875, 0); on a raft (0, 63.9, 0) |
+| V25 | Second of two passengers, boat at the origin height 64, yaw 90 | rider at (0.6, 63.5875, 0) (the stern of a boat facing -x is at +x) |
+| V26 | Forward pressed at tick 1 by the controlling passenger, boat at rest in water | boat displacement 0 in tick 1, 0.04 in tick 2, 0.076 in tick 3 |
+| V27 | Any tick as a controlling passenger | exactly one Paddle Boat, one Move Player Rot and one Move Vehicle, in that order, and no Move Player with a position |
+| V28 | Any tick as the second passenger | one Move Player Rot; no Paddle Boat, no Move Vehicle |
+| V29 | Shift pressed while riding (client) | Player Input with the shift flag; the client still rides until Set Passengers arrives |
+| V30 | Clientbound Move Vehicle 2 blocks away, local player steering | boat snapped there with no interpolation; one serverbound Move Vehicle with the snapped values |
+| V31 | Clientbound Move Vehicle while the local player is the second passenger | ignored, no reply |
+
+### 16.10 The boat's dismount location
+
+This subsection gives the rule that 16.4 step 5 calls "the vehicle's own rule" for a boat, with every helper it needs. It closes the follow-up of `tickets/CC-0131`. It was read in the artifact of the header (`minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3, protocol 777, the artifact already recorded in [README.md](README.md)), by static reading of the bytecode only; the classes and methods are in the header's Method row. Nothing here is recalled; deductions are marked "(inferred)". It does not repeat 16.4 (when a ride ends, the packets, the other two choices of step 5) or the `DismountHelper` facts of 4.6 (`isBlockFloorValid`, `canDismountTo`).
+
+**Who uses it.** The rule is a method of `AbstractBoat`. `Boat`, `Raft`, `ChestBoat`, `ChestRaft` and `AbstractChestBoat` do not replace it (their member lists were read): boats, rafts and both chest variants use the same rule with the same size (3.1: width 1.375, height 0.5625). It runs on the server, once, at the moment of 16.4 step 5.
+
+Terms. A **cell** is a block position (integer x, y, z). `floor(v)` is the greatest integer not above `v` (`Mth.floor`, so -0.5 gives -1). Coordinates are doubles unless "float" is written.
+
+#### 16.10.1 The escape vector (`Entity.getCollisionHorizontalEscapeVector`)
+
+Inputs: a vehicle width `vw` and a passenger width `pw` (blocks, doubles) and a yaw `yaw` (degrees, float; any value, not reduced to a range first). Output: a horizontal vector `(ex, 0, ez)` in blocks.
+
+| Step | Value |
+|---|---|
+| Reach | `h = (vw + pw + 0.00001) / 2`. The small constant is the float 1.0E-5 widened to a double (9.999999747378752E-6) |
+| Direction | `s = -sin(yaw x 0.017453292)`, `c = cos(yaw x 0.017453292)`. The product is a float multiplication (0.017453292 is the float pi / 180); `sin` and `cos` are the game's table functions (below), giving floats |
+| Scale | `m = max(abs(s), abs(c))` |
+| Result | `ex = s x h / m`, `ez = c x h / m`, the y component is 0 (multiply first, then divide, in doubles) |
+
+The vector points where the passenger looks, horizontally (the yaw convention of the protocol: yaw 0 looks toward +z). It is not of length `h`: it is scaled so that its **larger** component has magnitude exactly `h`. The end point therefore lies on a square of half-side `h` around the vehicle's centre, and on a diagonal both components have magnitude `h`.
+
+The table functions (`Mth.sin`, `Mth.cos`): a table of 65536 floats, entry `i` = the sine of `i / 10430.378350470453` radians, rounded to float (10430.378350470453 is 65536 / (2 pi)). `sin(r)` is the entry with index `trunc(r x 10430.378350470453)` reduced to its low 16 bits; `cos(r)` is the entry with index `trunc(r x 10430.378350470453 + 16384.0)` reduced to its low 16 bits (truncation toward zero to a 64-bit integer, then the bit mask, which also handles negative angles). At a multiple of 90 degrees the component that should be 0 can come out as a tiny non-zero number (magnitude below 0.0002 x h, from the table step; inferred); it never moves the point out of its cell unless the vehicle's coordinate is that close to a cell boundary.
+
+For a boat the arguments are: `vw` = the boat's width as a float times the float square root of 2 (`Mth.SQRT_OF_TWO` = the float nearest to sqrt(2), 1.4142135), the float product widened: 1.375 x 1.4142135 = 1.9445436; `pw` = the passenger's present box width (`getBbWidth`: the width of the dimensions the entity holds at that moment, which are those of its current pose (inferred: the pose-to-dimensions refresh was not read in this round); for a player 0.6 in the standing, crouching and swimming poses, as the float 0.6 widened: 0.6000000238; the pose table of `Avatar` also gives 0.6 for fall flying and spin attack and 0.2 for dying, and the sleeping width was not read); `yaw` = the passenger's present yaw. So for a player leaving a boat `h = (1.9445436 + 0.6000000 + 0.00001) / 2` = **1.2722768**.
+
+| Passenger yaw | Looks toward | `(s, c)` | Escape vector `(ex, ez)` for a player and a boat |
+|---|---|---|---|
+| 0 | +z | (0, 1) | (0, +1.2722768) |
+| 90 | -x | (-1, 0) | (-1.2722768, 0) |
+| 180 | -z | (0, -1) | (0, -1.2722768) |
+| 270 (or -90) | +x | (1, 0) | (+1.2722768, 0) |
+| 45 | -x and +z | (-0.7071068, 0.7071068) | (-1.2722768, +1.2722768) |
+| 30 | | (-0.4999723, 0.8660414) | (-0.7344952, +1.2722768) |
+
+The zeros of the first four rows are exact or of magnitude at most 2E-16 in this artifact's table (computed from the table rule above). The last two rows are the two worked values: at 45 degrees both components reach `h`; at 30 degrees `m = 0.8660414`, so `ex = -0.4999723 x 1.2722768 / 0.8660414`.
+
+#### 16.10.2 The rule (`AbstractBoat.getDismountLocationForPassenger`)
+
+Inputs: the boat (position `B`, its box) and the passenger (its width, yaw, and its list of dismount poses). Output: a point, and possibly a new pose of the passenger.
+
+1. **Horizontal point.** `(ex, ez)` = the escape vector of 16.10.1. `px = B.x + ex`, `pz = B.z + ez`. These two values are final: every candidate below has exactly this x and z (they are not moved to a cell centre).
+2. **Upper cell and lower cell.** The upper cell `U` is `(floor(px), floor(top), floor(pz))` where `top` is the top of the boat's box (`B.y + 0.5625`). The lower cell `L` is the cell directly below `U`.
+3. **Water test.** When the fluid in `L` is in fluid tag `water` (`isWaterAt`: the fluid state of the cell is tested against the tag, whose members are `water` and `flowing_water`, read in `data/minecraft/tags/fluid/water.json`; so source water and flowing water count, and so does a waterlogged block: read for the slab, whose fluid state is source water when its `waterlogged` property is true; that the world's fluid state of a cell is the fluid state of its block state, and the same for other waterloggable blocks, is inferred, Open question 41), nothing more is tried: go to step 7. Only `L` is tested, not `U`.
+4. **Candidate points**, at most two, kept in this order:
+   - first `U`: `f` = the block floor height of `U` (16.10.3, the form taking a cell: the block's own collision shape, not the non-climbable shape of 4.6). When `isBlockFloorValid(f)` (finite and below 1, 4.6) the point `(px, U.y + f, pz)` is a candidate; otherwise `U` gives none;
+   - then `L`, in the same way: the point `(px, L.y + f', pz)` with `f'` the block floor height of `L`, when that is valid.
+
+   "Kept" means the whole point is kept; a cell whose floor height is not valid contributes nothing, and the other cell is still examined. The list can be empty.
+5. **Search order.** The passenger's dismount poses are taken in their order (16.10.5) as the **outer** loop, the candidate points in their order as the **inner** loop: first pose at the `U` point, first pose at the `L` point, second pose at the `U` point, and so on.
+6. **Test.** For a pose and a point: the passenger's box for that pose (16.10.5) is placed with its bottom centre at the point, and `canDismountTo` (4.6) is asked: no non-empty block collision shape may intersect the box, and the box must be inside the world border. Only blocks are tested: entities, the boat among them, do not block. On the first success the passenger's pose is **set** to that pose (`setPose`) and the point is the result.
+7. **Fallback.** When step 3 found water, the list is empty, or no pair passed: the result is the base vehicle location (16.10.6). The passenger's pose is not touched on this path.
+
+Consequences worth stating (all inferred from the steps above and the block shapes of Open question 40). The upper cell is level with the top of the boat: for a floating boat (y about 62.52 on water cells of y 62) `U` is at y 63 and `L` is the water-level cell at y 62. A candidate over open water therefore always ends on the boat. On land beside the water, `U` is normally air over a full block: floor height 0, the point is at the block's top. The `L` candidate matters when `L` holds a low block (a bottom slab in `L` gives the point `L.y + 0.5`) or is empty over a full block one further down (the point `L.y`).
+
+#### 16.10.3 The block floor height (`BlockGetter.getBlockFloorHeight`)
+
+It answers "how high above the bottom of this cell is the surface one would stand on", as a double, and has two forms.
+
+**General form** (a shape for the cell, and a way to get the shape of the cell below, which is asked for only when needed):
+
+| The cell's shape | Result |
+|---|---|
+| not empty | the greatest y of the shape (its top, in cell units), whatever is below |
+| empty, and the top `t` of the shape below is at least 1 | `t - 1` (0 for a full block below; 0.5 for a shape below that rises to 1.5) |
+| empty, and the shape below is lower than 1 or empty | **negative infinity** (the double value, not a number such as -1): there is no floor |
+
+**Form taking a cell** (the one the boat uses): the general form with the block's **collision shape** in that cell (context-free) and the collision shape of the block in the cell below.
+
+Only one cell below is ever consulted; the search does not go further down. With `isBlockFloorValid` (finite and below 1):
+
+| Cell holds | Cell below holds | Floor height | Valid |
+|---|---|---|---|
+| nothing with collision (air, water, grass plants) | full block | 0 | yes |
+| nothing with collision | bottom slab, or nothing with collision | negative infinity | no |
+| nothing with collision | top slab (top at 1) | 0 | yes |
+| nothing with collision | shape rising to 1.5 | 0.5 | yes |
+| full block | anything | 1.0 | no (not below 1) |
+| bottom slab | anything | 0.5 | yes |
+| top slab | anything | 1.0 | no |
+
+The minecart rule of 4.6 and `findSafeDismountLocation` use the general form with `nonClimbableShape` for both shapes; the boat does not.
+
+The top of an empty shape was not read (Open question 38); the third row of the first table holds for any value below 1 (inferred). The second table applies the rule to shapes by their top: the collision shapes of the named blocks (a full block's top at 1, a bottom slab's at 0.5, a top slab's at 1, which blocks have no collision) were not read in this round and come from the block shape documents (Open question 40).
+
+#### 16.10.4 `Vec3.upFromBottomCenterOf(cell, dy)`
+
+The point `(cell.x + 0.5, cell.y + dy, cell.z + 0.5)`: the centre of the cell's bottom face raised by `dy`. The boat's rule does **not** use it (its points keep `px` and `pz`); the minecart rule and `findSafeDismountLocation` of 4.6 do.
+
+#### 16.10.5 Dismount poses and their boxes (`getDismountPoses`, `getLocalBoundsForPose`)
+
+| Entity | Poses, in order |
+|---|---|
+| Player (`Player`) | `STANDING`, `CROUCHING`, `SWIMMING` |
+| Any other living entity (`LivingEntity`) | `STANDING` only. No other class replaces the list: every class of the jar was searched and only `LivingEntity` and `Player` declare `getDismountPoses` |
+
+The box of a pose is `width` wide in x and z, centred on the point (from `-width / 2` to `+width / 2`), and reaches from the point's y up to `y + height`.
+
+| Player pose | Width | Height |
+|---|---|---|
+| `STANDING` | 0.6 | 1.8 |
+| `CROUCHING` | 0.6 | 1.5 |
+| `SWIMMING` | 0.6 | 0.6 |
+
+(`Avatar`, the pose table; the values are floats widened to doubles.) For another living entity the box is its type's width and height. Both are multiplied by the entity's scale, and the generic one also by its age scale (Open question 36); at scale 1.0 the table holds.
+
+So a player gets up to six tests: standing, then crouching, then swimming, each at the `U` point and then the `L` point. A player that only fits crouched or prone is given that pose by the server; from the next tick its normal pose update (53) applies (inferred: the pose update was not read in this round).
+
+#### 16.10.6 The base vehicle location (`Entity.getDismountLocationForPassenger`)
+
+Confirmed as 16.4 states it: `(vehicle x, the top of the vehicle's box, vehicle z)`, for a boat `(B.x, B.y + 0.5625, B.z)`. `VehicleEntity` does not replace it (its member list was read), so the boat's fallback is this point. No block or collision test is made for it and no pose is set.
+
+#### 16.10.7 Worked example
+
+A boat at `B` = (10.5, 62.523, 10.5) floats on a pool whose water cells are at y 62. The player (width 0.6, scale 1.0) has yaw 90 when the ride ends.
+
+- Escape vector: `h` = 1.2722768, yaw 90 looks toward -x: `(ex, ez)` = (-1.2722768, 0).
+- Point: `px` = 10.5 - 1.2722768 = **9.2277232**, `pz` = **10.5**.
+- Top of the boat's box: 62.523 + 0.5625 = 63.0855. Upper cell `U` = (9, 63, 10); lower cell `L` = (9, 62, 10).
+
+Note the reach: from the centre of cell x = 10 the point lands in cell x = 9, the cell **next to** the boat's cell, not two cells away. A grass block two cells toward -x (x = 8, top at y 63) with water at x = 9 is therefore not reached: that layout is case (a).
+
+**(a) `L` is a water cell** (open water at (9, 62, 10); also the layout "grass at x = 8, water elsewhere"). Step 3 finds water; no candidate is built. Result: the base vehicle location **(10.5, 63.0855, 10.5)**, the pose is not set by this rule.
+
+**(b) `L` is a solid block with air above** (the grass block is at (9, 62, 10), its top at y 63; (9, 63, 10) and (9, 64, 10) are air). Step 3: no water in `L`. Candidates: `U` is empty over a full block, floor height 0, valid, point (9.2277232, 63.0, 10.5); `L` is a full block, floor height 1.0, not valid, no second point. First pair: `STANDING` at that point. The box spans x 8.9277232 to 9.5277232, y 63.0 to 64.8, z 10.2 to 10.8, which touches the cells x 8 and 9, y 63 and 64, z 10. With those cells free of collision the test passes. Result: **(9.2277232, 63.0, 10.5)**, pose **`STANDING`**. If (8, 63, 10) held a full block, the standing, crouching and swimming boxes would all intersect it (they share the same x range and all start at y 63.0), and the result would be the fallback of (a). If only (8, 64, 10) held a full block, the standing box (to y 64.8) and the crouching box (to y 64.5) would intersect it but the swimming box (y 63.0 to 63.6) would not reach cell y 64: the result would be (9.2277232, 63.0, 10.5) with pose `SWIMMING`, as in V36.
+
+The packets that carry the result are those of 16.4 steps 4 and 6.
+
+#### 16.10.8 Validation
+
+| # | Check | Expected |
+|---|---|---|
+| V32 | Escape vector, boat and player, yaw 0, 90, 180, 270 | (0, +1.2722768), (-1.2722768, 0), (0, -1.2722768), (+1.2722768, 0), the zeros to within 0.0003 |
+| V33 | Escape vector, yaw 45 and yaw 30 | (-1.2722768, +1.2722768) and (-0.7344952, +1.2722768) |
+| V34 | Boat at (10.5, 62.523, 10.5), yaw 90, water at (9, 62, 10) | (10.5, 63.0855, 10.5), pose unchanged |
+| V35 | The same, full block at (9, 62, 10); air at (9, 63, 10), (9, 64, 10), (8, 63, 10) and (8, 64, 10); (8, 62, 10) is water (its content does not matter here: the box starts at y 63.0) | (9.2277232, 63.0, 10.5), `STANDING` |
+| V36 | The same as V35 (same cells at x = 8: water at (8, 62, 10), air at (8, 63, 10) and (8, 64, 10)) with a full block at (9, 64, 10) in place of the air (headroom 1.0) | (9.2277232, 63.0, 10.5), `SWIMMING` (standing 1.8 and crouching 1.5 do not fit, 0.6 does) |
+| V37 | The same as V34 but: bottom slab (not waterlogged) at (9, 62, 10) over a full block at (9, 61, 10); air at (9, 63, 10), (9, 64, 10), (8, 63, 10) and (8, 64, 10); (8, 62, 10) holds nothing with collision (water) | `U` gives no candidate (empty over a shape lower than 1); `L` gives (9.2277232, 62.5, 10.5), `STANDING` (the box spans x 8.9277232 to 9.5277232 and y 62.5 to 64.3, so it reaches into cell (8, 62, 10), which must be free of collision) |
+| V37b | The same as V37 with a full block at (8, 62, 10) | fallback (10.5, 63.0855, 10.5), pose unchanged: the standing, crouching and swimming boxes at the `L` point all start at y 62.5 with the same x range and intersect that block, and `U` gives no candidate |
+| V38 | The same as V34 but a waterlogged bottom slab at (9, 62, 10) | fallback (10.5, 63.0855, 10.5): the fluid of `L` is water (inferred for the step from the slab's fluid state to the world's fluid state of the cell, Open question 41) |
+| V39 | Floor height of an empty cell over an empty cell | negative infinity, not valid |
+| V40 | A chest raft in place of the boat in V35 | the same result |

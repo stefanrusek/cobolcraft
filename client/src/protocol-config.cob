@@ -114,7 +114,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-CONFIG-START.
 *> USING CLIENT-STATE, connection: the client's opening of configuration: brand "cobolcraft" and
-*> Client Information (en_us, view distance 8, full chat, colours, the skin parts of the options modelPart_* (PLAYER-PARTS-OPTIONS: 127 by default), right hand,
+*> Client Information (en_us, the view distance of the option renderDistance (09 section 3.1; CC-0170), full chat, colours, the skin parts of the options modelPart_* (PLAYER-PARTS-OPTIONS: 127 by default), right hand,
 *> listing allowed).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -124,7 +124,7 @@
  01 WS-ID                  BINARY-LONG.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
- 01 WS-EIGHT               BINARY-LONG VALUE 8.
+ 01 WS-DISTANCE            BINARY-LONG.
  01 WS-PARTS               BINARY-LONG.
  01 WS-CHANNEL             PIC X(15) VALUE "minecraft:brand".
  01 WS-CHANNEL-LENGTH      BINARY-LONG VALUE 15.
@@ -151,7 +151,8 @@
      CALL "PB-RESET" USING PB-BUFFER
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-STRING" USING PB-BUFFER WS-LANGUAGE WS-LANGUAGE-LENGTH WS-MAX16
-     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-EIGHT
+     CALL "OPTIONS-RENDER-DISTANCE" USING CLIENT-STATE WS-DISTANCE
+     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-DISTANCE
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-ONE
      CALL "PLAYER-PARTS-OPTIONS" USING CLIENT-STATE WS-PARTS
@@ -324,10 +325,13 @@
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
 *>                   The vanilla nether has the nether face table (37 part 1 section 2: cardinal_light nether; the other two default).
                      MOVE 1 TO RG-DIM-CARDINAL(WS-D)
+*>                   The ambient_light of the vanilla types (12 section 3.1): nether 0.1, end 0.25, overworld 0.
+                     MOVE 0.1 TO RG-DIM-AMBIENT(WS-D)
                  WHEN "minecraft:the_end"
                      MOVE 0 TO RG-DIM-MIN-Y(WS-D)
                      MOVE 256 TO RG-DIM-HEIGHT(WS-D)
                      MOVE 1 TO RG-DIM-HAS-SKY(WS-D)
+                     MOVE 0.25 TO RG-DIM-AMBIENT(WS-D)
              END-EVALUATE
          END-IF
          IF WS-REGISTRY = "minecraft:worldgen/biome" AND WS-I <= CL-MAX-BIOMES
@@ -518,6 +522,8 @@
                              WHEN WN = "has_skylight"
                                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-VALUE
                                  MOVE WS-VALUE TO RG-DIM-HAS-SKY(WS-D)
+                             WHEN WN = "ambient_light" AND WS-TYPE = 5
+                                 CALL "PB-GET-FLOAT" USING PB-BUFFER RG-DIM-AMBIENT(WS-D)
                              WHEN WN = "cardinal_light" AND WS-TYPE = 8
                                  MOVE SPACES TO WS-TEXT
                                  CALL "NBT-READ-STRING" USING PB-BUFFER WS-TEXT WS-CAP WS-TEXT-LENGTH

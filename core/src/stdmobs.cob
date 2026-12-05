@@ -1394,6 +1394,10 @@
      END-IF
      IF SM-KEY(WS-M) = "bee"
          CALL "BEE-TICK" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
+*>       A bee that went into its hive is no longer a row (M44-BEE-BRAIN): its step ends (CC-0163).
+         IF EN-USED(WS-ROW) = 0
+             GOBACK
+         END-IF
      END-IF
      IF SM-KEY(WS-M) = "warden"
          CALL "WARDEN-WALK" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
@@ -1446,6 +1450,10 @@
      END-IF
      IF SM-KEY(WS-M) = "piglin"
          CALL "PIGLIN-TICK" USING WS-ROW
+*>       A piglin that zombified outside the Nether is no longer a row (PIGLIN-ZOMBIFY): its step ends (CC-0163).
+         IF EN-USED(WS-ROW) = 0
+             GOBACK
+         END-IF
          CALL "PIGLIN-HUNT-STEP" USING WS-ROW
          CALL "PGB-STEP" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
          CALL "PGW-STEP" USING WS-ROW WS-PGW-HX WS-PGW-HZ WS-PGW-ACTS
@@ -1641,6 +1649,8 @@
                  CALL "STDMOB-ATTACK-GAP" USING WS-ROW WS-M WS-ATTACK-GAP
                  MOVE WS-ATTACK-GAP TO EN-COOLDOWN(WS-ROW)
                  CALL "STDMOB-ATTACK-DAMAGE" USING WS-ROW WS-M WS-DAMAGE
+*>               The main hand swings just before the damage (18 MeleeAttackGoal, 54 section 2.1; mob-arms.cob).
+                 CALL "MOB-ARMS-SWING" USING WS-ROW WS-M
                  IF WS-DAMAGE > 0
                      CALL "HEALTH-MOB-HIT" USING WS-P WS-DAMAGE WS-ROW
                  END-IF
@@ -1714,6 +1724,8 @@
          WHEN OTHER
 *>           The goal selector evaluates on the ticks where (tickCount + id) mod 2 = 0 (18 section 2.7), with the roll nextInt(60) of the stroll goal (interval 120);
 *>           the iron golem's stroll (GolemRandomStrollInVillage, interval 240, 44 part 3 section 6) rolls nextInt(120): outside a village it falls back to a random spot.
+*>           No other goal holds the mob: its look goals may run (MOB-HEAD-TICK, core/src/mob-look.cob).
+             MOVE 1 TO EN-AI-FREE(WS-ROW)
              COMPUTE WS-Q = CW-TICKS + EN-ID(WS-ROW)
              COMPUTE WS-EVAL = FUNCTION MOD(WS-Q, 2)
              MOVE SM-STROLL-ROLL TO WS-STROLL-ROLL
@@ -1770,6 +1782,8 @@
                  CALL "MOB-YAW-TOWARD" USING WS-HX WS-HZ WS-YAW
              END-IF
      END-EVALUATE
+*>   The aggressive bit and the using-item bit of a bow mob and of a zombie attack goal mob, after the attack of the tick (mob-arms.cob).
+     CALL "MOB-ARMS-TICK" USING WS-ROW WS-M
 *>   A rabbit moves in hops (the jump control and move control, 44 part 4 section 3).
      IF SM-KEY(WS-M) = "rabbit"
          CALL "RABBIT-HOP" USING WS-ROW WS-HX WS-HZ WS-HOP-MOD
@@ -1781,6 +1795,15 @@
 *>   A vex flies by its move control through blocks (VEX-FLY, 20 section 13.4.1), which does its own damping: no walk, no gravity, no fall damage.
      IF SM-KEY(WS-M) = "vex"
          CALL "VEX-FLY" USING WS-ROW
+         GOBACK
+     END-IF
+*>   A bee, allay or parrot flies by the flying move control (no gravity, no fall damage); its velocity takes the one drag of that
+*>   control (0.91 a tick, 18 section 3.2.2), so it flies before the decay of the walkers below.
+     MOVE 0 TO WS-FLIER
+     IF EN-RIDER(WS-ROW) = 0
+         CALL "M44-FLY-TICK" USING WS-ROW WS-YAW WS-FLIER
+     END-IF
+     IF WS-FLIER = 1
          GOBACK
      END-IF
 *>   The push of an explosion (EN-VX, EN-VZ; EN-VY is the vertical speed itself) adds to the walk and decays by 0.546 a tick on the ground, 0.91 in the air.
@@ -1811,14 +1834,6 @@
          END-IF
      END-IF
      MOVE EN-Y(WS-ROW) TO WS-FALL-Y
-*>   A bee, allay or parrot flies by the flying move control (no gravity, no fall damage).
-     MOVE 0 TO WS-FLIER
-     IF EN-RIDER(WS-ROW) = 0
-         CALL "M44-FLY-TICK" USING WS-ROW WS-YAW WS-FLIER
-     END-IF
-     IF WS-FLIER = 1
-         GOBACK
-     END-IF
 *>   A slime or magma cube walks only in its jumps (CubeMobMoveControl, 44 part 6 section 9.3; 20 section 10: the hop's own motion).
      IF WS-CUBE = 1
          CALL "CUBE-HOP" USING WS-ROW WS-M WS-HX WS-HZ WS-YAW

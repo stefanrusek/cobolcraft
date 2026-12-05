@@ -163,7 +163,7 @@ OTHER = [
     ("inGameNotification", "false", "true"),
     ("telemetryOptInExtra", "false", "true"),
     ("forceUnicodeFont", "false", "true"),
-    ("lightingMode", '"vanilla"', '"vibrant"'),
+    ("lightingMode", '"vibrant"', '"vanilla"'),
 ]
 
 

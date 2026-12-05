@@ -1,0 +1,8 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effects --only contract_motion_wire_client --only acc_f3us1_fly --only acc_f3us1_sprint_jump --only test_effects_panel --only test_effects_hud --only test_entity_replica --only test_heart_rows --only test_hud_packets --only test_physics_fluid --only test_sneak --only test_sprint_rules --only test_swim --only acc_f3us1_sneak --only acc_f3us1_jump --only acc_f3us1_fluids --only acc_f3us1_walk --only test_motion_local --only contract_motion_engine_client client
+FAIL test motion local: tick 40 of a knockback (the push is spent) expected=2.489 10.000 -0.492 observed=2.489 10.000 -0.494
+passed 436 failed 1
+exit status 1
+T201, T202 and T203 are one unit (acc_f3us1_effects needs the map, the sprint modifier and the effects together): one red run
+(T199-red.txt, T200-red.txt: contract_motion_wire_client failed to build) and this green run. The one FAIL is the known knockback
+case of test_motion_local (slice 8). acc_f3us1_effects: 54 cases; the Slow Falling fall case was rewritten before green to
+59 section 12.2 (the distance is the last move only).

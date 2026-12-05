@@ -119,7 +119,7 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. LIGHT-SHOTS-STILL.
 *> USING CLIENT-STATE: while the pictures are made, the render list keeps only the draws of the terrain sections, the sky bodies (with the vibrant mode's glow), the clouds
-*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh and the ground item mesh, with CL-CMP-PARTICLES 1
+*> and the fog records (slot -2), in their order; with CL-CMP-ENTITIES 1 also the entity mesh, the water mask of the boats (CC-0130) and the ground item mesh, with CL-CMP-PARTICLES 1
 *> also the particle mesh.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -138,7 +138,7 @@
          MOVE RL-D-SLOT(WS-I) TO WS-SLOT
          IF WS-SLOT = -2 OR (WS-SLOT >= MESH-SLOT-BASE AND WS-SLOT < MESH-SLOT-ENTITIES)
                  OR (WS-SLOT >= MESH-SLOT-SUN AND WS-SLOT <= MESH-SLOT-CLOUDS) OR WS-SLOT = MESH-SLOT-GLOW
-                 OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS))
+                 OR (CL-CMP-ENTITIES = 1 AND (WS-SLOT = MESH-SLOT-ENTITIES OR WS-SLOT = MESH-SLOT-GROUND-ITEMS OR WS-SLOT = MESH-SLOT-WATER-MASK))
                  OR (CL-CMP-PARTICLES = 1 AND WS-SLOT = MESH-SLOT-PARTICLES)
              ADD 1 TO WS-KEPT
              MOVE RL-DRAW(WS-I) TO RL-DRAW(WS-KEPT)

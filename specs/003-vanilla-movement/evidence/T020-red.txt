@@ -1,0 +1,17 @@
+$ make -C tools/probe run
+  222 |      PERFORM ASSERT-NUMBER
+  223 |      MOVE "contract CTBSHAPE BSH-FLAGS row length, last row BSH-MAX-STATE..
+probe_contract.cob:225: error: 'BSH-FLAGS' is not defined
+  223 |      MOVE "contract CTBSHAPE BSH-FLAGS row length, last row BSH-MAX-STATE..
+  224 |      MOVE 2 TO TL-EXPECTED-N
+  225 >      MOVE FUNCTION LENGTH(BSH-FLAGS(BSH-MAX-STATES)) TO TL-OBSERVED-N
+  226 |      PERFORM ASSERT-NUMBER
+  227 |      MOVE "contract CTBSHAPE BSH-PUSH row length, last row BSH-MAX-STATES..
+probe_contract.cob:229: error: 'BSH-PUSH' is not defined
+  227 |      MOVE "contract CTBSHAPE BSH-PUSH row length, last row BSH-MAX-STATES..
+  228 |      MOVE 1 TO TL-EXPECTED-N
+  229 >      MOVE FUNCTION LENGTH(BSH-PUSH(BSH-MAX-STATES)) TO TL-OBSERVED-N
+  230 |      PERFORM ASSERT-NUMBER
+  231 |      MOVE "contract PROTO PB-RECIPE-BOOK-SETTINGS length" TO TL-CASE
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/probe/probe_contract_cob] Error 1
+exit status: 2

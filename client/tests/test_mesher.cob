@@ -46,6 +46,8 @@
  01 WS-OPT-OK              BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "CL-INIT" USING CLIENT-STATE
+*>   The vanilla mode is selected (the default is vibrant, CC-0216): the CC-0066 cases below go from it to the other modes and back.
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
 *>   The light of a face as one value is the beta lighting mode (CC-0067: the vanilla mode lights corner by corner, test_mesher_smooth).
      MOVE CL-LIGHT-MODE TO WS-DEFAULT-MODE
      MOVE 0 TO CL-LIGHT-MODE

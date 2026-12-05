@@ -369,7 +369,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MOB-RIDE-INPUT.
-*> USING connection id, PLAY-SERVERBOUND (a decoded Player Input 0x2B): the shift key (0x20) ends the ride of a player on a mob (the key bits are PSB-FLAGS).
+*> USING connection id, PLAY-SERVERBOUND (a decoded Player Input 0x2B): the shift key (0x20) ends the ride of a player on a mob or in a boat (the key bits are PSB-FLAGS); a
+*> player who leaves a boat is put at the boat's dismount location (BOAT-LEAVE).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -388,6 +389,10 @@
              CALL "MOB-RIDE-LEAVE2" USING WS-VEHICLE
          ELSE
              CALL "MOB-RIDE-STOP" USING WS-VEHICLE
+         END-IF
+*>       A boat puts the player at its dismount location (44-8 sections 16.4 and 16.10; boat-dismount.cob), after Set Passengers.
+         IF EN-BT-KIND(WS-VEHICLE) > 0
+             CALL "BOAT-LEAVE" USING WS-VEHICLE WS-ROW
          END-IF
      END-IF
      GOBACK.
@@ -504,6 +509,7 @@
      END-IF
 *>   Not while the player's teleport is awaited (the client has not accepted its position yet).
      IF CN-TELEPORT-ACKED(L-ID) = 0
+         CALL "PLAYER-TELEPORT-RESEND" USING WS-ROW
          GOBACK
      END-IF
      CALL "MOB-RIDE-CLAMP" USING PSB-X PSB-Y PSB-Z PSB-YAW PSB-PITCH

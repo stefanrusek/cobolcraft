@@ -2,7 +2,7 @@
 *> build, and the single-player host runs the command inside the game frame, so the game stood still for it. A player's own `locate` line (CMD-RUN-PACKET sets LQ-DIRECT) puts the search in the queue
 *> (LOCATEQ.cpy) and CORE-TICK carries every queued search on for a slice of CPU time (LQ-SLICE, 10 ms by default) with CXC-LOCATE-TICK; the reply (the success text or the not_found failure) is
 *> sent to the player when the search is over, with the player's own source. The search is the one of CXC-STRUCT-NEAREST made of the same programs (CXC-LOCATE-SETUP, -CONCENTRIC, -SPREAD,
-*> CXC-STRUCT-SET-STEP), so the answer is the same. A player who leaves drops their searches. When the queue is full, or the line is nested in execute or a function or comes from the console, the command
+*> CXC-STRUCT-SET-STEP), so the answer is the same; the biome source of the dimension the command was run in (SDM-KIND at the time of the command) is kept with the search (LQ-BIOMES). A player who leaves drops their searches. When the queue is full, or the line is nested in execute or a function or comes from the console, the command
 *> answers at once as before.
 *>
 *> Entry points:
@@ -16,6 +16,7 @@
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY LOCATEQ.
+ COPY STRUCTDIM.
  01 WS-E                   BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
  LINKAGE SECTION.
@@ -49,6 +50,7 @@
      MOVE L-SX TO LQ-SX(WS-SLOT)
      MOVE L-SZ TO LQ-SZ(WS-SLOT)
      MOVE L-SEED TO LQ-SEED(WS-SLOT)
+     MOVE SDM-KIND TO LQ-BIOMES(WS-SLOT)
      MOVE 1 TO L-QUEUED
      GOBACK.
  END PROGRAM CXC-LOCATE-QUEUE.
@@ -123,6 +125,7 @@
  WORKING-STORAGE SECTION.
  COPY LOCATEQ.
  COPY STRUCTDATA.
+ COPY STRUCTDIM.
  01 WS-RADIUS              BINARY-LONG VALUE 100.
  01 WS-PAUSE               BINARY-LONG.
  01 WS-NOW                 BINARY-DOUBLE.
@@ -138,6 +141,8 @@
  PROCEDURE DIVISION USING L-E L-DEADLINE L-DONE.
      MOVE 0 TO L-DONE WS-PAUSE
      ADD 1 TO LQ-TICKS(L-E)
+*>   the biome source of the dimension the command was run in, for this call only (the chunk generation of the tick reads the overworld's)
+     MOVE LQ-BIOMES(L-E) TO SDM-KIND
      PERFORM UNTIL L-DONE = 1 OR WS-PAUSE = 1
          EVALUATE LQ-PHASE(L-E)
              WHEN 0
@@ -198,6 +203,7 @@
              END-IF
          END-IF
      END-PERFORM
+     MOVE 0 TO SDM-KIND
      GOBACK.
  END PROGRAM CXC-LOCATE-ADVANCE.
 

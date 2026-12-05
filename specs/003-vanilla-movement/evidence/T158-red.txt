@@ -1,0 +1,9 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_records content
+Undefined symbols for architecture arm64:
+  "_MOTION__BLOCKS", referenced from:
+  "_MOTION__LEGS", referenced from:
+  "_MOTION__LEG__CELLS", referenced from:
+  "_MOTION__PASS__RECORDS", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+exit status 1
+Red run of the unit T158 to T160: the test does not link (MOTION-BLOCKS, MOTION-LEGS, MOTION-LEG-CELLS, MOTION-PASS-RECORDS missing).

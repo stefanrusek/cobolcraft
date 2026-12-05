@@ -129,11 +129,18 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-MOVE-SEND.
-*> USING CLIENT-STATE, connection: the Move Player variant for what changed since the server last
-*> heard (PL-SENT-*): position and rotation Pos Rot, position Pos, rotation Rot, only the
-*> MoveFlags Status Only; nothing when nothing changed.
+*> USING CLIENT-STATE, connection: the Move Player variant of the tick by the send rule of docs/protocol/05c (0x1E to 0x21,
+*> "LocalPlayer.sendChanges"), against the values last sent (PL-SENT-*). The reminder counter PL-SENT-TICKS is raised by 1 on
+*> each call. A position is due when the squared distance from the last sent position is above 4.0E-8 or when the counter has
+*> reached 20; a rotation is due when yaw or pitch (as singles) differs. Both due: Pos Rot; position only: Pos; rotation only:
+*> Rot; neither, but the MoveFlags (0x01 on ground, 0x02 horizontal collision) differ from the last call's: Status Only;
+*> otherwise nothing. A sent position is stored and zeroes the counter; a sent rotation is stored; the flags are stored on
+*> every call. Before all that, when the sprint state differs from the one last sent (PL-SENT-SPRINT): Player Command 0x2A,
+*> action 1 start sprinting or 2 stop sprinting (docs/protocol/53 section 10.1: right before the position packet).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
+ 01 WS-YAW-F               FLOAT-SHORT.
+ 01 WS-PITCH-F             FLOAT-SHORT.
  COPY PROTO.
  01 WS-READY               BINARY-LONG VALUE 0.
  01 WS-CAPACITY            BINARY-LONG VALUE 128.
@@ -141,6 +148,12 @@
  01 WS-MOVED               BINARY-LONG.
  01 WS-TURNED              BINARY-LONG.
  01 WS-ID                  BINARY-LONG.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DY                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
+ 01 WS-OVER                FLOAT-LONG.
+ 01 WS-LIMIT               FLOAT-LONG VALUE 4.0E-8.
+ 01 WS-ACTION              BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-CONN                 BINARY-LONG.
@@ -149,12 +162,29 @@
          CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
          MOVE 1 TO WS-READY
      END-IF
-     COMPUTE WS-FLAGS = PL-ON-GROUND + PL-COLLIDED * 2
+     IF PL-SPRINTING NOT = PL-SENT-SPRINT
+         MOVE PL-SPRINTING TO PL-SENT-SPRINT
+         COMPUTE WS-ACTION = 2 - PL-SPRINTING
+         CALL "PB-RESET" USING PB-BUFFER
+         CALL "CLP-PLAYER-COMMAND" USING PB-BUFFER PL-ENTITY-ID WS-ACTION
+         CALL "NET-SEND" USING CLIENT-STATE L-CONN PB-BUFFER
+     END-IF
+     COMPUTE WS-FLAGS = PL-ON-GROUND + PL-HCOLL * 2
      MOVE 0 TO WS-MOVED WS-TURNED WS-ID
-     IF PL-X NOT = PL-SENT-X OR PL-Y NOT = PL-SENT-Y OR PL-Z NOT = PL-SENT-Z
+     ADD 1 TO PL-SENT-TICKS
+     COMPUTE WS-DX = PL-X - PL-SENT-X
+     COMPUTE WS-DY = PL-Y - PL-SENT-Y
+     COMPUTE WS-DZ = PL-Z - PL-SENT-Z
+*>   The difference to the threshold is compared with 0: two floating-point items compare equal within a relative 1e-7.
+     COMPUTE WS-OVER = WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ - WS-LIMIT
+     IF WS-OVER > 0 OR PL-SENT-TICKS >= 20
          MOVE 1 TO WS-MOVED
      END-IF
-     IF PL-YAW NOT = PL-SENT-YAW OR PL-PITCH NOT = PL-SENT-PITCH
+     MOVE PL-YAW TO WS-YAW-F
+     MOVE PL-PITCH TO WS-PITCH-F
+     COMPUTE WS-DX = WS-YAW-F - PL-SENT-YAW
+     COMPUTE WS-DY = WS-PITCH-F - PL-SENT-PITCH
+     IF WS-DX NOT = 0 OR WS-DY NOT = 0
          MOVE 1 TO WS-TURNED
      END-IF
      EVALUATE TRUE
@@ -169,15 +199,20 @@
      END-EVALUATE
      IF WS-ID > 0
          CALL "PB-RESET" USING PB-BUFFER
-         CALL "CLP-MOVE" USING PB-BUFFER WS-ID PL-X PL-Y PL-Z PL-YAW PL-PITCH WS-FLAGS
+         CALL "CLP-MOVE" USING PB-BUFFER WS-ID PL-X PL-Y PL-Z WS-YAW-F WS-PITCH-F WS-FLAGS
          CALL "NET-SEND" USING CLIENT-STATE L-CONN PB-BUFFER
+     END-IF
+     IF WS-MOVED = 1
          MOVE PL-X TO PL-SENT-X
          MOVE PL-Y TO PL-SENT-Y
          MOVE PL-Z TO PL-SENT-Z
-         MOVE PL-YAW TO PL-SENT-YAW
-         MOVE PL-PITCH TO PL-SENT-PITCH
-         MOVE WS-FLAGS TO PL-SENT-FLAGS
+         MOVE 0 TO PL-SENT-TICKS
      END-IF
+     IF WS-TURNED = 1
+         MOVE WS-YAW-F TO PL-SENT-YAW
+         MOVE WS-PITCH-F TO PL-SENT-PITCH
+     END-IF
+     MOVE WS-FLAGS TO PL-SENT-FLAGS
      GOBACK.
  END PROGRAM CLP-MOVE-SEND.
 
@@ -281,6 +316,48 @@
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-DATA
      GOBACK.
  END PROGRAM CLP-PLAYER-COMMAND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CLP-MOVE-VEHICLE.
+*> USING PB-BUFFER, x, y, z (FLOAT-LONG), yaw, pitch (FLOAT-SHORT), on ground (BINARY-LONG 0/1): Move Vehicle (05c 0x22).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ID                  BINARY-LONG VALUE 34.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-YAW                  FLOAT-SHORT.
+ 01 L-PITCH                FLOAT-SHORT.
+ 01 L-GROUND               BINARY-LONG.
+ PROCEDURE DIVISION USING PB-BUFFER L-X L-Y L-Z L-YAW L-PITCH L-GROUND.
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ID
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER L-X
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER L-Y
+     CALL "PB-PUT-DOUBLE" USING PB-BUFFER L-Z
+     CALL "PB-PUT-FLOAT" USING PB-BUFFER L-YAW
+     CALL "PB-PUT-FLOAT" USING PB-BUFFER L-PITCH
+     CALL "PB-PUT-BOOL" USING PB-BUFFER L-GROUND
+     GOBACK.
+ END PROGRAM CLP-MOVE-VEHICLE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CLP-PADDLE-BOAT.
+*> USING PB-BUFFER, left paddle, right paddle (BINARY-LONG 0/1): Paddle Boat (05c 0x23).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-ID                  BINARY-LONG VALUE 35.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-LEFT                 BINARY-LONG.
+ 01 L-RIGHT                BINARY-LONG.
+ PROCEDURE DIVISION USING PB-BUFFER L-LEFT L-RIGHT.
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ID
+     CALL "PB-PUT-BOOL" USING PB-BUFFER L-LEFT
+     CALL "PB-PUT-BOOL" USING PB-BUFFER L-RIGHT
+     GOBACK.
+ END PROGRAM CLP-PADDLE-BOAT.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-PLAYER-INPUT.
@@ -1148,24 +1225,24 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CLP-CLIENT-INFO.
-*> USING PB-BUFFER, skin parts byte: Client Information in play (05c 0x0E, the 03 layout of the configuration packet): en_us, view distance 8, full chat, colours, the
-*> skin parts, the right hand, no text filtering, listing allowed, all particles.
+*> USING PB-BUFFER, skin parts byte, view distance in chunks: Client Information in play (05c 0x0E, the 03 layout of the configuration packet): en_us, the view
+*> distance, full chat, colours, the skin parts, the right hand, no text filtering, listing allowed, all particles.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-ID                  BINARY-LONG VALUE 14.
  01 WS-ZERO                BINARY-LONG VALUE 0.
  01 WS-ONE                 BINARY-LONG VALUE 1.
- 01 WS-EIGHT               BINARY-LONG VALUE 8.
  01 WS-LANGUAGE            PIC X(5) VALUE "en_us".
  01 WS-LANGUAGE-LENGTH     BINARY-LONG VALUE 5.
  01 WS-MAX16               BINARY-LONG VALUE 16.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-PARTS                BINARY-LONG.
- PROCEDURE DIVISION USING PB-BUFFER L-PARTS.
+ 01 L-DISTANCE             BINARY-LONG.
+ PROCEDURE DIVISION USING PB-BUFFER L-PARTS L-DISTANCE.
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ID
      CALL "PB-PUT-STRING" USING PB-BUFFER WS-LANGUAGE WS-LANGUAGE-LENGTH WS-MAX16
-     CALL "PB-PUT-BYTE" USING PB-BUFFER WS-EIGHT
+     CALL "PB-PUT-BYTE" USING PB-BUFFER L-DISTANCE
      CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ZERO
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-ONE
      CALL "PB-PUT-UBYTE" USING PB-BUFFER L-PARTS
@@ -1189,6 +1266,7 @@
  01 WS-CAPACITY            BINARY-LONG VALUE 128.
  01 WS-CONN                BINARY-LONG VALUE CONN-GAME.
  01 WS-PARTS               BINARY-LONG.
+ 01 WS-DISTANCE            BINARY-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  PROCEDURE DIVISION USING CLIENT-STATE.
@@ -1201,7 +1279,8 @@
              END-IF
              MOVE WS-PARTS TO PL-INFO-PARTS
              CALL "PB-RESET" USING PB-BUFFER
-             CALL "CLP-CLIENT-INFO" USING PB-BUFFER WS-PARTS
+             CALL "OPTIONS-RENDER-DISTANCE" USING CLIENT-STATE WS-DISTANCE
+             CALL "CLP-CLIENT-INFO" USING PB-BUFFER WS-PARTS WS-DISTANCE
              CALL "NET-SEND" USING CLIENT-STATE WS-CONN PB-BUFFER
          END-IF
      END-IF

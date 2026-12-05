@@ -4,7 +4,8 @@
 *> The `Elytra` marker asks for an item frame through the entity channel (GENT-ADD-FRAME, ENTITY-NBT-ONE reads frames);
 *> a `Sentry` makes its shulker with no persistence flag as 9.4 says; the city is placed after all the placed features of the chunk, not at its own decoration step.
 *> Entry points: ENDCITY-HEIGHT USING x, z, height out (the first occupied height of the End terrain column, 0 when empty); ENDCITY-FIND-POINT USING seed (signed), chunk x, chunk z, x out, y
-*> out, z out, valid out; ENDCITY-MARKER USING row, metadata (PIC X(96)), x, y, z; END-GEN-STRUCTURES USING chunk x, chunk z, chunk memory.
+*> out, z out, valid out; END-STRUCT-BIOME-AT USING quart x, quart z, biome id out, biome key out (the End's biome source for the structure code, STRUCT-BIOME-AT with SDM-KIND 2);
+*> ENDCITY-MARKER USING row, metadata (PIC X(96)), x, y, z; END-GEN-STRUCTURES USING chunk x, chunk z, chunk memory.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENDCITY-HEIGHT.
@@ -171,6 +172,52 @@
      END-IF
      GOBACK.
  END PROGRAM ENDCITY-FIND-POINT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. END-STRUCT-BIOME-AT.
+*> USING quart x, quart z, index out (the biome id), biome out (PIC X(40)): the End's biome of a quart column (38 section 7: the source ignores y and, beyond the central disc, the place within
+*> the chunk): the biome of its chunk (END-DIM-BIOMES), named from the five End biomes in the order the source holds them.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ 01 WS-BIOMES.
+    05 WS-BIOME            BINARY-LONG OCCURS 16 TIMES.
+ 01 WS-NAMES.
+    05 FILLER              PIC X(40) VALUE "minecraft:the_end".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_highlands".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_midlands".
+    05 FILLER              PIC X(40) VALUE "minecraft:small_end_islands".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_barrens".
+ 01 WS-NAME-TAB REDEFINES WS-NAMES.
+    05 WS-NAME             PIC X(40) OCCURS 5 TIMES.
+ 01 WS-CX                  BINARY-LONG.
+ 01 WS-CZ                  BINARY-LONG.
+ 01 WS-LX                  BINARY-LONG.
+ 01 WS-LZ                  BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-ID                  BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-QX                   BINARY-LONG.
+ 01 L-QZ                   BINARY-LONG.
+ 01 L-INDEX                BINARY-LONG.
+ 01 L-BIOME                PIC X(40).
+ PROCEDURE DIVISION USING L-QX L-QZ L-INDEX L-BIOME.
+     COMPUTE WS-CX = FUNCTION INTEGER(L-QX / 4)
+     COMPUTE WS-CZ = FUNCTION INTEGER(L-QZ / 4)
+     COMPUTE WS-LX = L-QX - WS-CX * 4
+     COMPUTE WS-LZ = L-QZ - WS-CZ * 4
+     CALL "END-SETUP" USING CW-SEED
+     CALL "END-DIM-BIOMES" USING WS-CX WS-CZ WS-BIOMES
+     MOVE WS-BIOME(WS-LZ * 4 + WS-LX + 1) TO L-INDEX
+     MOVE SPACES TO L-BIOME
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 5
+         CALL "SURFACE-BIOME-ID" USING WS-NAME(WS-J) WS-ID
+         IF WS-ID = L-INDEX
+             MOVE WS-NAME(WS-J) TO L-BIOME
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM END-STRUCT-BIOME-AT.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENDCITY-MARKER.

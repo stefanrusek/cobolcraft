@@ -45,6 +45,9 @@
      CALL "TEST-JOIN" USING WS-NAME WS-NAME-LENGTH WS-ALICE
      MOVE CN-PLAYER(WS-ALICE) TO WS-ROW
      MOVE PL-UUID(WS-ROW) TO WS-UUID
+*>   Alice is out of the world for the first file: a RootVehicle is kept for a player who has not joined (45-3 section 3.3); a save of a player in play who
+*>   rides nothing writes none (CC-0155). Alice joins again after that case.
+     CALL "CORE-CONN-CLOSED" USING WS-ALICE
 *>   A player file of the game with the keys, loaded and saved again.
      MOVE SPACES TO WS-SNBT
      STRING '{previousPlayerGameType:1,LastDeathLocation:{dimension:"minecraft:overworld",pos:[I;5,6,7]},'
@@ -111,6 +114,8 @@
      MOVE "acceptance US15 45-3§3.3 RootVehicle is kept" TO TL-CASE
      MOVE "{Attach:I[1,2,3,4],Entity:{id:minecraft:pig}}" TO TL-EXPECTED
      PERFORM CHECK
+     CALL "TEST-JOIN" USING WS-NAME WS-NAME-LENGTH WS-ALICE
+     MOVE CN-PLAYER(WS-ALICE) TO WS-ROW
 *>   Odd shapes: an unknown key inside the compounds, negative counters (read as 0), position lists that are no Vec3, empty compounds and lists (no key), a shoulder entity on the right.
      MOVE SPACES TO WS-SNBT
      STRING '{LastDeathLocation:{dimension:"minecraft:overworld",pos:[I;1,2,3],extra:1b},'
@@ -201,7 +206,7 @@
      CALL "CORE-SAVE"
      CALL "TEST-NBT-FILE" USING WS-FILE PB-BUFFER WS-ROOT.
  PLAYER-FILE.
-     MOVE PL-UUID(WS-ROW) TO WS-AREA
+     MOVE WS-UUID TO WS-AREA
      CALL "TEST-HEX-OF" USING WS-AREA WS-SIXTEEN WS-HEX
      MOVE SPACES TO WS-FILE
      STRING "build/core-test-world/players/data/" WS-HEX(1:8) "-" WS-HEX(9:4) "-" WS-HEX(13:4) "-"

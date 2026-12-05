@@ -738,7 +738,7 @@ These spawns happen once, when the piece or template is placed during generation
 block that later spawns with `SPAWNER`); they do not use the spawn lists of §8. Piece geometry is in the
 structure documents. The sections are: 10.1 to 10.4 spawner blocks and the mansion markers, 10.5 template entities, 10.6
 trial chambers, 10.7 the swamp hut, 10.8 the ocean monument, 10.9 the end city and ocean ruin markers, 10.10 the dungeon
-spawner, 10.11 the end spike crystals.
+spawner, 10.11 the end spike crystals, 10.12 whether each of these mobs can despawn (round CC-0207).
 
 ### 10.1 Mineshaft cave-spider spawner (`MineShaftCorridor`, 20 Open question 12)
 
@@ -807,7 +807,9 @@ tag contains the key `block_pos` (hanging entities such as item frames), the tra
 under that key as well. The same `SinglePoolElement` settings also set the liquid settings (the element's own, with a
 default when absent) and add the processors of the element's processor list followed by the processors of the pool's
 projection (`rigid` has none for entities); these do not change spawn semantics. The stored tags
-carry the persistence flag, so the template decides whether the mob can despawn.
+carry the persistence flag, so the template decides whether the mob is persistent (qualified in round CC-0207: whether it can
+despawn is decided by the flag **or** by the mob's class; a villager, an iron golem and a camel never despawn by distance
+whatever the flag, 10.12).
 
 Entities stored in the templates of this jar (read from the structure NBT; counts are entities across all templates of
 the family, not per structure):
@@ -873,7 +875,9 @@ cat weight 1 on the hut's piece boxes) are separate and concern later natural sp
 `spawnElder(box, x, y, z)` takes a local position. If its world position is inside the generating box: create an
 `elder_guardian` (reason `STRUCTURE`), heal it by its maximum health, `snapTo` `(world x + 0.5, world y, world z + 0.5)` with
 yaw 0 and pitch 0, `finalizeSpawn(difficulty at its block, STRUCTURE, no group data)` and `addFreshEntityWithPassengers`. No
-`setPersistenceRequired` call is made in this method. Callers: the penthouse at local `(6, 1, 6)`; each wing room at local
+`setPersistenceRequired` call is made in this method (completed in round CC-0207: the `ElderGuardian` constructor itself calls
+`setPersistenceRequired`, so an elder guardian is persistent unless loaded from a compound whose `PersistenceRequired` is absent or false (loading assigns the flag from the stored
+value, 18 §6.11), and a generated one, saved with the value true, never despawns by distance; 10.12). Callers: the penthouse at local `(6, 1, 6)`; each wing room at local
 `(11, 2, 16)` when its `mainDesign` is 0 and at local `(11, 5, 13)` when `mainDesign` is 1 (other designs do not call it).
 There is no per-piece placed flag: the call is made on each post-processing pass whose box contains the position, so a
 chunk pass that does not contain the position creates nothing and one that contains it creates one (the position is a
@@ -890,7 +894,7 @@ templates):
 | Marker (prefix test) | Effect |
 |---|---|
 | `Chest...` | if the block position below the marker is inside the generating box, set the loot table `END_CITY_TREASURE` (`chests/end_city_treasure`) on the block entity there (random source of the generation); this test comes first and uses the block below the marker |
-| `Sentry...` | if the marker position is inside the box and inside the spawnable world bounds: create one `shulker` (reason `STRUCTURE`), `setPos(x + 0.5, y, z + 0.5)` and `addFreshEntity` (no `finalizeSpawn` and no persistence call are made) |
+| `Sentry...` | if the marker position is inside the box and inside the spawnable world bounds: create one `shulker` (reason `STRUCTURE`), `setPos(x + 0.5, y, z + 0.5)` and `addFreshEntity` (no `finalizeSpawn` and no persistence call are made; the shulker is still never removed by distance, because its superclass `AbstractGolem` returns false from `removeWhenFarAway`: 10.12, corrected in round CC-0207) |
 | `Elytra...` | under the same position tests: create an `ItemFrame` constructed at the marker position, facing the piece's rotation applied to south, holding one elytra (`setItem(stack, false)`), added with `addFreshEntity` |
 
 `OceanRuinPieces$OceanRuinPiece.handleDataMarker` (51 `drowned` and 47 `chest` markers): `chest` places a chest at the
@@ -911,6 +915,51 @@ room geometry draws are the feature round's.
 ### 10.11 End spike crystals
 
 `EndSpikeFeature.placeSpike` creates its end crystals with reason `STRUCTURE` (the geometry and the feature's draws are the feature round's).
+
+### 10.12 Whether the structure mobs can despawn (round CC-0207)
+
+Read in round CC-0207 (2026-12-04) from the creation paths of 10.4 to 10.9, the stored entity tags of the structure templates
+(re-read with an NBT reader: the counts and `PersistenceRequired` values of 10.5 are confirmed), the constructors of the mob
+classes and every override of `removeWhenFarAway`, `requiresCustomPersistence` and `checkDespawn`. The despawn procedure, the
+table of all mob types and the rule for which mobs are checked at all are in 18 §6.11 to §6.11.3. Three things can keep a mob
+from the two distance removals: the stored persistence flag (set by a call on the creation path, by a constructor, or by a
+template's `PersistenceRequired` 1), a class whose `removeWhenFarAway` is false, or a class condition of
+`requiresCustomPersistence`. **The spawn reason `STRUCTURE` by itself does nothing**, and neither do `addFreshEntity`, the
+generation region, the chunk entity storage or the type flag `canSpawnFarFromPlayer`. The Peaceful rule (18 §6.11 step 1) is
+separate: it removes a type that is not allowed in Peaceful even when it is persistent.
+
+| Mob (section) | Removed by distance? | By what |
+|---|---|---|
+| End city `shulker` (10.9) | **never** | class: `AbstractGolem.removeWhenFarAway` is false. No persistence call, flag false. Allowed in Peaceful |
+| Swamp hut `witch` (10.7) | never | `setPersistenceRequired` on the creation path. Removed in Peaceful |
+| Swamp hut `cat` (10.7) | never | `setPersistenceRequired` on the creation path |
+| Mansion `evoker`, `vindicator` (10.4) | never | `setPersistenceRequired` on the creation path. Removed in Peaceful |
+| Mansion `allay` (10.4) | never | `setPersistenceRequired` on the creation path, and class: `Allay.removeWhenFarAway` is false |
+| Monument `elder_guardian` (10.8) | never | the `ElderGuardian` constructor sets the persistence flag (no call in `spawnElder`); the compound stored at generation carries `PersistenceRequired` true and the load keeps it (an elder guardian is persistent unless loaded from a compound whose `PersistenceRequired` is absent or false, 18 §6.11). Removed in Peaceful |
+| Monument `guardian` | **yes** | not made by generation at all: `OceanMonumentPieces` creates only elder guardians. Guardians come only from the structure's `spawn_overrides` (category `monster`, bounding box `full`, one entry `guardian`, weight 1, count 2 to 4; the `axolotls` and `underground_water_creature` overrides are empty lists; §8.3) through the natural spawner, as ordinary non-persistent monsters. Removed in Peaceful |
+| Ocean ruin `drowned` (10.9) | never | `setPersistenceRequired` on the creation path. A trident drowned of a ruin may get a `zombie_nautilus` mount from `Drowned.finalizeSpawn` (20 §4.5); for reason `STRUCTURE` that mount is made persistent too. Removed in Peaceful (the drowned) |
+| Bastion `piglin`, `piglin_brute`, `hoglin` (10.5) | never | stored `PersistenceRequired` 1 (the hoglin's class returns true from `removeWhenFarAway`, so the stored flag is what keeps it). The brute is removed in Peaceful; the piglin type is allowed in Peaceful; the hoglin is removed in Peaceful |
+| Village `villager` (10.5) | never | class: `Villager.removeWhenFarAway` is false. Stored `PersistenceRequired` 0 |
+| Village `zombie_villager` (10.5) | never | stored `PersistenceRequired` 1. Removed in Peaceful |
+| Village `cat`, `horse`, `sheep`, `cow`, `pig` (10.5) | never | stored `PersistenceRequired` 1; the horse, sheep, cow and pig are also `Animal` (false) |
+| Village `iron_golem` (10.5) | never | stored `PersistenceRequired` 1, and class: `AbstractGolem` is false |
+| Village `camel` (10.5) | never | class: `Animal.removeWhenFarAway` is false (no flag stored) |
+| Igloo `villager`, `zombie_villager` (10.5) | never | stored `PersistenceRequired` 1 on both; the villager also by class. The zombie villager is removed in Peaceful |
+| Outpost `iron_golem` (10.5) | never | class: `AbstractGolem` is false. Stored `PersistenceRequired` 0 |
+| Outpost `allay` (10.5) | never | stored `PersistenceRequired` 1, and class |
+| Trial spawner mobs (10.6) | never | `TrialSpawner.spawnMob` calls `setPersistenceRequired` on every mob it spawns (the Peaceful rule applies by type) |
+| Mobs of spawner blocks (10.1 to 10.3, 10.10; reason `SPAWNER`) | yes | no persistence call was found on the spawner path; the class rules of 18 §6.11.2 apply |
+
+Corrections this subsection makes to 10.4 to 10.9: 10.9 implied, and 36-8 §9.4 and 18 §6.11 stated, that the end city shulker
+follows the ordinary despawn rule (wrong: never removed); 10.8's "no `setPersistenceRequired` call" is true of the method but
+the elder guardian is persistent through its constructor; §13 said village villagers can despawn (wrong). 10.4, 10.5, 10.6
+and 10.7 are confirmed as written. "Removed in Peaceful" above is read from the `notInPeaceful` list of 20 §19.4 and 45-1 §12.1,
+not re-derived per type in this round except for the shulker (no `notInPeaceful` call in its builder).
+
+When these mobs enter the level and what happens while no player is near (18 §6.11.1 and §6.11.3): the mob is serialised into
+the generating chunk at the moment the piece is placed, re-created from that compound when the chunk becomes a full chunk,
+despawn-checked only while its chunk is within the view distance of a player, and saved with the chunk and absent from the
+level while the chunk is unloaded. Worked examples (shulker, witch, elder guardian): 18 §6.11.4.
 
 ## 11. Spawn tags
 
@@ -990,8 +1039,9 @@ is discarded and the next attempt runs; the first accepted attempt adds it with 
 The `golem_detected_recently` sensor value is 599 ticks (`GolemSensor`, scan rate 200), matching 19 §22.10.
 
 Village templates place **villagers and animals directly** as template entities (10.5): the `baby`, `nitwit` and
-`unemployed` villager templates (not persistent, so they can despawn like any mob far from players unless a rule makes
-them persistent), zombie villagers, cats, horses, cows, sheep, pigs, an iron golem and one camel. No spawn list or
+`unemployed` villager templates (`PersistenceRequired` 0; corrected in round CC-0207: they still never despawn by distance,
+because `Villager.removeWhenFarAway` returns false, 10.12 and 18 §6.11.2; the earlier text said they "can despawn like any mob far
+from players"), zombie villagers, cats, horses, cows, sheep, pigs, an iron golem and one camel. No spawn list or
 custom spawner places villagers; villager breeding and conversion are in 19.
 
 ## 14. Worked examples

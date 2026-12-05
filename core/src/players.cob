@@ -74,7 +74,8 @@
          MOVE PS-JOINING TO PL-STATE(L-ROW)
          MOVE CW-DIM(1) TO PL-DIM(L-ROW)
          MOVE CW-SPAWN-X TO PL-X(L-ROW)
-         MOVE CW-SPAWN-Y TO PL-Y(L-ROW) PL-FALL-START(L-ROW)
+         MOVE CW-SPAWN-Y TO PL-Y(L-ROW)
+         CALL "PLAYER-MOTION-NEW" USING L-ROW
          MOVE CW-SPAWN-Z TO PL-Z(L-ROW)
          MOVE CW-SPAWN-YAW TO PL-YAW(L-ROW)
          MOVE 0 TO PL-PITCH(L-ROW)
@@ -182,7 +183,8 @@
          IF CW-DIM(WS-D) = KN-DIM(L-KNOWN)
              MOVE KN-DIM(L-KNOWN) TO PL-DIM(L-ROW)
              MOVE KN-X(L-KNOWN) TO PL-X(L-ROW)
-             MOVE KN-Y(L-KNOWN) TO PL-Y(L-ROW) PL-FALL-START(L-ROW)
+             MOVE KN-Y(L-KNOWN) TO PL-Y(L-ROW)
+             CALL "PLAYER-MOTION-NEW" USING L-ROW
              MOVE KN-Z(L-KNOWN) TO PL-Z(L-ROW)
              MOVE KN-YAW(L-KNOWN) TO PL-YAW(L-ROW)
              MOVE KN-PITCH(L-KNOWN) TO PL-PITCH(L-ROW)
@@ -236,6 +238,8 @@
      CALL "SLEEP-FORGET" USING WS-ROW
      CALL "MENU-RELEASE" USING WS-ROW WS-BACK
      CALL "PLAYER-REMEMBER" USING WS-ROW
+*>   A rider stops riding; the vehicle of a lone rider leaves with it (45-3 section 3.3; CC-0155).
+     CALL "RIDER-LEAVE" USING WS-ROW
      CALL "OTHERS-LEAVE" USING WS-ROW
      IF PL-CONN(WS-ROW) > 0
          MOVE 0 TO CN-PLAYER(PL-CONN(WS-ROW))
@@ -271,7 +275,7 @@
 *> USING player row: its known-player row keeps the player's state (FR-014; data-model §6 "state
 *> stored"): whether it is dead, with the death cause and killer (standin §10.6); the dimension,
 *> position and facing (KN-PLACED, US12-3); name, game mode, health, food, held slot and inventory
-*> (KN-STORED); and it is marked to be written by the next world save (KN-DIRTY).
+*> (KN-STORED); the vehicle of a lone rider as its RootVehicle (RIDER-KEEP); and it is marked to be written by the next world save (KN-DIRTY).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -301,6 +305,7 @@
              MOVE PL-HELD(WS-ROW) TO KN-HELD(WS-I)
              MOVE PL-INVENTORY(WS-ROW) TO KN-INVENTORY(WS-I)
              CALL "KX-STORE" USING WS-ROW WS-I
+             CALL "RIDER-KEEP" USING WS-ROW WS-I
          END-IF
      END-PERFORM
      GOBACK.
@@ -340,3 +345,60 @@
      END-IF
      GOBACK.
  END PROGRAM STARTER-KIT-GET.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYERS-TRACKER-PASS.
+*> Once per server tick, for every player: the movement attributes are evaluated (59 section 11.5: equipment and effects once per
+*> tick), then the player's tracker pass when its update interval of 2 ticks is due (18 section 9.2): Update Attributes when a
+*> movement attribute changed.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PLMOTION.
+ 01 WS-ROW                 BINARY-LONG.
+ PROCEDURE DIVISION.
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > 64
+         IF PL-USED(WS-ROW) = 1 AND PL-ENTITY-ROW(WS-ROW) > 0
+             CALL "PLAYER-ATTR-EVAL" USING WS-ROW
+             ADD 1 TO PA-TICKS(WS-ROW)
+             IF FUNCTION MOD(PA-TICKS(WS-ROW), 2) = 0
+                 CALL "PLAYER-ATTR-SEND" USING WS-ROW
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PLAYERS-TRACKER-PASS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PLAYER-MODE-TELL.
+*> USING player row: the player's game mode changed: Player Info Update 0x47 with the action UPDATE_GAME_MODE alone (05a 0x47; 09
+*> section 3.6: actions byte 0x04, one entry: the profile UUID and the game mode) to every player in play, the player itself
+*> included (59 section 2.4: a receiver whose own game mode changes to spectator zeroes its vertical velocity).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PROTO.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 64.
+ 01 WS-PACKET-ID           BINARY-LONG VALUE 71.
+ 01 WS-ACTIONS             BINARY-LONG VALUE 4.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-MODE                BINARY-LONG.
+ 01 WS-OTHER               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     MOVE PL-MODE(L-ROW) TO WS-MODE
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-UBYTE" USING PB-BUFFER WS-ACTIONS
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-ONE
+     CALL "PB-PUT-UUID" USING PB-BUFFER PL-UUID(L-ROW)
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-MODE
+     PERFORM VARYING WS-OTHER FROM 1 BY 1 UNTIL WS-OTHER > 64
+         IF PL-USED(WS-OTHER) = 1 AND PL-STATE(WS-OTHER) NOT = PS-JOINING
+             CALL "CORE-SEND" USING PL-CONN(WS-OTHER) PB-BUFFER
+         END-IF
+     END-PERFORM
+     CALL "PB-FREE" USING PB-BUFFER
+     GOBACK.
+ END PROGRAM PLAYER-MODE-TELL.

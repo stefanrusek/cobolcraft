@@ -5,7 +5,8 @@
 *> the generator.minecraft.flat type text and the Customize button; docs/design/world-types.md §12),
 *> the cobolcraft.packs.* messages of 22 §9.2 and the cobolcraft.world_type.* and type texts of
 *> docs/design/builtin-ui-art.md §7.2 (the title banner, the create-world and world-list type), then the 20 menu keys of docs/protocol/40-menus-3 and 40-menus-5 (anvil, smithing, merchant, lectern, beacon texts; standard key names and English read there).
- 78 BI-LANG-COUNT           VALUE 383.
+*> The last 13 rows are the lines of the end poem (docs/design/builtin-ui-art.md section 6.3; 08 section 10.8.6; CC-0158).
+ 78 BI-LANG-COUNT           VALUE 396.
  01 BI-LANG-DATA.
     05 FILLER PIC X(80) VALUE "block.cobolcraft.baseplate".
     05 FILLER PIC X(128) VALUE "Baseplate".
@@ -781,7 +782,33 @@
     05 FILLER PIC X(128) VALUE "Superflat".
     05 FILLER PIC X(80) VALUE "selectWorld.customizeType".
     05 FILLER PIC X(128) VALUE "Customize".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.01".
+    05 FILLER PIC X(128) VALUE "You came through the dark door, and the sky let you pass.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.02".
+    05 FILLER PIC X(128) VALUE "The work is finished. Put down the sword.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.03".
+    05 FILLER PIC X(128) VALUE "Every stone here was counted before you touched it.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.04".
+    05 FILLER PIC X(128) VALUE "Every wave on the water was written out by hand,".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.05".
+    05 FILLER PIC X(128) VALUE "line after line, in a language older than you,".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.06".
+    05 FILLER PIC X(128) VALUE "a language made for ledgers, that learned to hold a sunrise.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.07".
+    05 FILLER PIC X(128) VALUE "Someone read the world closely, to write it down again.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.08".
+    05 FILLER PIC X(128) VALUE "Someone else checked the reading.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.09".
+    05 FILLER PIC X(128) VALUE "Then it was built from the words alone.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.10".
+    05 FILLER PIC X(128) VALUE "You walked in it. That was the last step,".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.11".
+    05 FILLER PIC X(128) VALUE "the one that no one could write for you.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.12".
+    05 FILLER PIC X(128) VALUE "Go back up. The morning is still there.".
+    05 FILLER PIC X(80) VALUE "cobolcraft.screen.end_poem.line.13".
+    05 FILLER PIC X(128) VALUE "Build something.".
  01 BI-LANG-TABLE REDEFINES BI-LANG-DATA.
-    05 BI-LANG OCCURS 383 TIMES.
+    05 BI-LANG OCCURS 396 TIMES.
        10 BI-LANG-KEY        PIC X(80).
        10 BI-LANG-TEXT       PIC X(128).

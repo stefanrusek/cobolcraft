@@ -1,0 +1,40 @@
+T243 and T244 red, one run: python3 tools/runtests.py --build build client --only acc_f3us1_server_move --only contract_motion_wire_client
+FAIL edge server move: given no DELTA flag then vx is the packet's delta (0.1) (59 13.2) expected=1000000 observed=0
+FAIL edge server move: given no DELTA flag then vy is the packet's delta (0.2) expected=2000000 observed=0
+FAIL edge server move: given no DELTA flag then vz is the packet's delta (0.3), not the old 0.2 expected=3000000 observed=2000000
+FAIL edge server move: given no flag then the previous-tick x is the packet's too (2.5) expected=25000 observed=4000
+FAIL edge server move: given a Player Position then the previous-tick state stays in use expected=1 observed=0
+FAIL edge server move: given a Player Position then the x last sent is unchanged (gap K19) expected=5000 observed=25000
+FAIL edge server move: given all nine flags and the change (0, 0.0625, 0) then y is the old y plus 0.0625 expected=100625 observed=625
+FAIL edge server move: given all nine flags then x is unchanged (2.5) expected=25000 observed=0
+FAIL edge server move: given all nine flags and a zero delta then vx is unchanged (0.1) expected=1000000 observed=0
+FAIL edge server move: given all nine flags then vy is unchanged (0.2) expected=2000000 observed=0
+FAIL edge server move: given all nine flags then the yaw is unchanged (90) expected=90 observed=0
+FAIL edge server move: given all nine flags then the pitch is unchanged (15) expected=15 observed=0
+FAIL edge server move: given the Y flag then the previous-tick y rises by the same amount (9.9625) expected=99625 observed=99000
+FAIL edge server move: given the lift then Accept Teleportation carries the resolved y (10.0625) expected=100625 observed=625
+FAIL edge server move: worked 13.2: the three DELTA flags leave vy -0.0784 expected=-784000 observed=0
+FAIL edge server move: worked 13.2: with ROTATE_DELTA and a new yaw of 90 vx is -0.2 expected=-2000 observed=0
+FAIL edge server move: worked 13.2: with ROTATE_DELTA vy is -0.0784 expected=-784 observed=0
+FAIL edge server move: worked 13.2: with ROTATE_DELTA vz is 0.0000 expected=0 observed=2000
+FAIL edge server move: worked 13.2: a zero delta and no flags give (0, 0, 0) expected=0 observed=2000000
+FAIL edge server move: given X_ROT with pitch 30 + 80 then the pitch is clamped to 90 expected=90 observed=80
+FAIL edge server move: given a passenger when a Player Position arrives then its position is unchanged expected=0 observed=90000
+FAIL edge server move: given a passenger then the answer carries the position it has expected=0 observed=90000
+FAIL edge server move: given a block break in progress when a Player Position arrives then the break is stopped expected=0 observed=1
+FAIL edge server move: given that Player Position then the attack strength ticker is reset expected=0 observed=7
+FAIL edge server move: given that Player Position then Accept Teleportation and Player Action (abort) are sent expected=00 29 observed=00
+FAIL edge server move: given keep 0x03 then the vertical velocity is kept (0.2) expected=2000000 observed=0
+FAIL edge server move: given keep 0x02 then the attribute modifiers are gone expected=0 observed=1
+FAIL edge server move: given a Respawn with keep 0x01 then the velocity is zero expected=0 observed=4000000
+FAIL edge server move: given a Respawn with keep 0x00 then the velocity is zero expected=0 observed=4000000
+FAIL edge server move: given keep 0x00 then the attribute modifiers are gone expected=0 observed=1
+FAIL edge server move: given the receiver's game mode changed to spectator then vy is 0 (59 2.4) expected=0 observed=2000000
+FAIL contract motion wire client: Player Position of the lift: y is the own y plus 0.0625 (54.5625) expected=545625 observed=625
+FAIL contract motion wire client: Player Position of the lift: x is unchanged (5.25) expected=52500 observed=0
+FAIL contract motion wire client: Player Position of the lift: the velocity is unchanged (vy 0.2) expected=2000000 observed=0
+FAIL contract motion wire client: Player Position of the lift: the yaw is unchanged (45) expected=45 observed=0
+FAIL contract motion wire client: Player Position re-sent: the velocity is zero (it stops the client) expected=0 observed=4000000
+FAIL contract motion wire client: Respawn with data to keep 0x03: the velocity is kept (vy 0.2) expected=2000000 observed=0
+FAIL contract motion wire client: Respawn with data to keep 0x00: the velocity is zero expected=0 observed=4000000
+passed 44 failed 38

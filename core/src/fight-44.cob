@@ -6,10 +6,29 @@
 *> (FR-HAS-DRAGON) makes a new one after 1200 ticks unseen. Gaps: the arena chunk ticket and the isArenaLoaded test (38 9.1 item 5: the row of 17 chunks at z = 8 and the 3 x 3 entity chunks; the core has no tickets); crystal beam targets (entity data 8); the gateway's exit block entity; the fight's dragon UUID; the pillar box height range (height to height + 10, inferred); old pillar crystals
 *> are discarded when a pillar is regenerated; the respawn explosion's random positions; the summoned-entity criterion; the 3001 and 3000 world events are sent with no extra data; a player is not pushed.
 *>
+*> The state scan (45-9 section 3.3) runs once per saved fight: needs_state_scanning (EF-SCAN) is cleared by it and saved, so a world opened again does not scan (CC-0180). Its gaps: an active exit portal
+*> is an end_portal block among the 5 x 5 cells round the stored portal location at its y (the docs: an end portal block entity anywhere in chunks -8..8), and the inactive podium is placed again
+*> whenever no active portal is found (the docs: only when no portal pattern is found; the pattern is not in the docs).
+*>
+*>   FIGHT-RESET                              a world was opened: the running state starts again
 *>   FIGHT-TICK                               one tick
 *>   FIGHT-KILLED USING dim                   setDragonKilled: bar hidden, exit portal active, new gateway, egg on the first kill
 *>   FIGHT-RESPAWN-TRY USING dim              tryRespawn (called after an end crystal was placed)
 *>   FIGHT-NEW-DRAGON USING dim               createNewDragon at (0, 128, 0)
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. FIGHT-RESET.
+*> No parameters (CORE-WORLD-OPEN): the running state of the fight and the dragon it knows belong to the world that was open before; the fight of the world now open starts again (45-9 section 3.2:
+*> the counters, the bar and its players are not saved).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY DRAGSTATE.
+ COPY FIGHTRT.
+ PROCEDURE DIVISION.
+     INITIALIZE FR-STATE
+     MOVE 0 TO DG-ENT DG-FIGHT
+     GOBACK.
+ END PROGRAM FIGHT-RESET.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. FIGHT-DIM.
@@ -356,18 +375,13 @@
  COPY ENDFIGHT.
  01 WS-GET                 BINARY-LONG VALUE 3.
  01 WS-SET                 BINARY-LONG VALUE 4.
- 01 WS-OP-REMOVE           BINARY-LONG VALUE 1.
- 01 WS-ALL                 BINARY-LONG VALUE 0.
  01 WS-ACTIVE              BINARY-LONG VALUE 1.
  01 WS-FIRST               BINARY-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
      MOVE 0 TO FR-PROG
-     IF FR-BAR = 1
-         CALL "FIGHT-BAR-PACKET" USING WS-OP-REMOVE WS-ALL
-     END-IF
-     MOVE 0 TO FR-BAR
+     CALL "FIGHT-BAR-HIDE"
      CALL "FIGHT-PORTAL" USING L-DIM WS-ACTIVE
      CALL "FIGHT-GATEWAY" USING L-DIM
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
@@ -751,6 +765,22 @@
  END PROGRAM FIGHT-RESPAWN-TICK.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. FIGHT-BAR-HIDE.
+*> No parameters: a bar that is shown is removed from its members and is no longer shown.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY FIGHTRT.
+ 01 WS-OP-REMOVE           BINARY-LONG VALUE 1.
+ 01 WS-ALL                 BINARY-LONG VALUE 0.
+ PROCEDURE DIVISION.
+     IF FR-BAR = 1
+         CALL "FIGHT-BAR-PACKET" USING WS-OP-REMOVE WS-ALL
+     END-IF
+     MOVE 0 TO FR-BAR
+     GOBACK.
+ END PROGRAM FIGHT-BAR-HIDE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. FIGHT-TICK.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -774,8 +804,11 @@
      END-IF
      ADD 1 TO FR-TICKS
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+*>   the bar is visible while the dragon is not killed (45-9 section 3.3, tick order 1)
      IF EF-KILLED = 0
          MOVE 1 TO FR-BAR
+     ELSE
+         CALL "FIGHT-BAR-HIDE"
      END-IF
 *>   the player scan runs on the first fight tick and every 20 ticks after it (the counter starts at 21: 38 section 9.1 item 3), so on ticks 1, 21, 41, ...
      IF FUNCTION MOD(FR-TICKS, 20) = 1
@@ -784,8 +817,8 @@
      IF FR-BAR-N = 0
          GOBACK
      END-IF
-     IF FR-SCANNED = 0
-         MOVE 1 TO FR-SCANNED
+*>   the state scan runs while the saved state asks for it (needs_state_scanning: a new End, 45-9 section 3.3); it clears the flag
+     IF EF-SCAN = 1
          CALL "FIGHT-SCAN" USING WS-DIM
          CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
      END-IF
@@ -824,13 +857,15 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. FIGHT-SCAN.
-*> USING dim: scanState: an active exit portal (an end_portal block at the stored location, else at the podium) means the dragon was killed before; else the inactive portal is built.
-*> A dragon that exists is adopted (DG-FIGHT 1); a new End with no dragon stays unkilled, and FIGHT-TICK makes its dragon on the same tick (38 9.1 item 7).
+*> USING dim: scanState (45-9 section 3.3 steps 1 to 3), after which needs_state_scanning is false. Step 1: an active exit portal (an end_portal block among the 5 x 5 cells round the stored
+*> location, at its y) means the dragon was killed before; without one it was not, and the inactive portal is built. Step 2: no living dragon gives dragon killed; a living one gives not killed
+*> and is adopted (DG-FIGHT 1, the fight knows it) with an active portal, discarded without one. Step 3: not killed before, the fight is not killed (FIGHT-TICK then makes its dragon on the same tick).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY CBLOCKS.
  COPY DRAGSTATE.
+ COPY FIGHTRT.
  COPY ENDFIGHT.
  01 WS-GET                 BINARY-LONG VALUE 3.
  01 WS-SET                 BINARY-LONG VALUE 4.
@@ -838,6 +873,8 @@
  01 WS-STATE               BINARY-LONG.
  01 WS-KEY                 PIC X(48).
  01 WS-ACTIVE              BINARY-LONG.
+ 01 WS-DX                  BINARY-LONG.
+ 01 WS-DZ                  BINARY-LONG.
  01 WS-X                   BINARY-LONG.
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
@@ -848,26 +885,41 @@
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
      MOVE 0 TO WS-ACTIVE
      IF EF-HAS-PORTAL = 1
-         MOVE EF-PORTAL(1) TO WS-X
          MOVE EF-PORTAL(2) TO WS-Y
-         MOVE EF-PORTAL(3) TO WS-Z
-         CALL "WORLD-GET-BLOCK" USING L-DIM WS-X WS-Y WS-Z WS-STATE
-         IF WS-STATE NOT = 0
-             MOVE CB-KEY(CB-S-BLOCK(WS-STATE + 1) + 1) TO WS-KEY
-             IF WS-KEY = "end_portal"
-                 MOVE 1 TO WS-ACTIVE
-             END-IF
+         PERFORM VARYING WS-DX FROM -2 BY 1 UNTIL WS-DX > 2
+             PERFORM VARYING WS-DZ FROM -2 BY 1 UNTIL WS-DZ > 2
+                 COMPUTE WS-X = EF-PORTAL(1) + WS-DX
+                 COMPUTE WS-Z = EF-PORTAL(3) + WS-DZ
+                 CALL "WORLD-GET-BLOCK" USING L-DIM WS-X WS-Y WS-Z WS-STATE
+                 IF WS-STATE NOT = 0
+                     MOVE CB-KEY(CB-S-BLOCK(WS-STATE + 1) + 1) TO WS-KEY
+                     IF WS-KEY = "end_portal"
+                         MOVE 1 TO WS-ACTIVE
+                     END-IF
+                 END-IF
+             END-PERFORM
+         END-PERFORM
+     END-IF
+     MOVE WS-ACTIVE TO EF-PREVIOUS
+     MOVE 0 TO EF-SCAN
+     CALL "DRAGON-ROW" USING WS-ROW
+     IF WS-ROW = 0
+         MOVE 1 TO EF-KILLED
+     ELSE
+         MOVE 0 TO EF-KILLED
+         IF WS-ACTIVE = 1
+             MOVE 1 TO DG-FIGHT FR-HAS-DRAGON
+         ELSE
+             MOVE 0 TO DG-ENT FR-HAS-DRAGON
+             CALL "PJ-DROP" USING WS-ROW
          END-IF
      END-IF
-     IF WS-ACTIVE = 1
-         MOVE 1 TO EF-PREVIOUS
-         CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
-     ELSE
-         CALL "FIGHT-PORTAL" USING L-DIM WS-INACTIVE
+     IF EF-PREVIOUS = 0
+         MOVE 0 TO EF-KILLED
      END-IF
-     CALL "DRAGON-ROW" USING WS-ROW
-     IF WS-ROW > 0
-         MOVE 1 TO DG-FIGHT
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
+     IF WS-ACTIVE = 0
+         CALL "FIGHT-PORTAL" USING L-DIM WS-INACTIVE
      END-IF
      GOBACK.
  END PROGRAM FIGHT-SCAN.

@@ -54,9 +54,9 @@
      CALL "PT-OPEN" USING WS-SKIP
      IF WS-SKIP = 1
          MOVE "N" TO TL-MODE
-         MOVE "acceptance US12-3 portals: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance US12-3 portals: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF
@@ -164,6 +164,8 @@
      CALL "PT-FRAME" USING WS-DIM WS-X WS-Y WS-Z WS-AXIS WS-W WS-H
      MOVE 8 TO WS-X MOVE 99 TO WS-Y MOVE 8 TO WS-Z
      ADD 1 TO WS-SEQ
+*>   The arrival's teleport is answered first (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQ
      CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
      MOVE 40.5 TO PL-X(WS-ROW)

@@ -1,0 +1,23 @@
+# Sweep worktree, 157e5a4c. The cases rewritten: content test_block_shapes_r4 (ladder climb kind 3, 59 section 7.3); core acc_f2us7_stepup (the climbable column's kind in BSH-CLIMB);
+# client acc_sky_draws, acc_us3_collision, acc_us3_other_players, acc_us4_highlight, acc_us5_ground_item, acc_us9_mob_render, test_camera_arg, test_physics, test_physics_fluid, test_render_list,
+# test_render_list_digest (box 0.6 x 1.8, eye 1.62, standin-content section 3; the draw record digest taken again). No case removed.
+# Before (movement 395db244), make cover-changed SINCE=origin/main JOBS=3:
+RERUN content/tests/test_block_shapes_r4.cob
+RERUN core/tests/acc_f2us7_stepup.cob
+RERUN client/tests/acc_sky_draws.cob
+RERUN client/tests/acc_us3_collision.cob
+RERUN client/tests/acc_us3_other_players.cob
+RERUN client/tests/acc_us4_highlight.cob
+RERUN client/tests/acc_us5_ground_item.cob
+RERUN client/tests/acc_us9_mob_render.cob
+RERUN client/tests/test_camera_arg.cob
+RERUN client/tests/test_physics.cob
+RERUN client/tests/test_physics_fluid.cob
+RERUN client/tests/test_render_list.cob
+RERUN client/tests/test_render_list_digest.cob
+passed 140020 failed 22
+# After, the same command over content, core and client (instrumented build):
+passed 140414 failed 0
+$ python3 tools/runtests.py --build build --jobs 3 server
+passed 167 failed 0
+exit status: 0

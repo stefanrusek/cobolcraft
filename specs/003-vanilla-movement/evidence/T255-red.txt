@@ -1,0 +1,5 @@
+T255 red: python3 tools/runtests.py --build build content --only test_moving_examples_piston (fails to link)
+  "_MOTION__BLOCKS__ONCE", referenced from:
+  "_MOTION__PISTON", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+Undefined symbols for architecture arm64:

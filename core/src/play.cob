@@ -111,6 +111,8 @@
      CALL "PB-FREE" USING PB-BUFFER
      CALL "PLAY-ARRIVE" USING L-ID
      CALL "OTHERS-JOIN" USING L-ID
+*>   45-3 section 7 step 8: the vehicle the player left in (RootVehicle) is loaded and ridden again, once the player is in the world.
+     CALL "RIDER-RESTORE" USING WS-ROW
      IF PL-DEATH-CAUSE(WS-ROW) > 0
          CALL "HEALTH-DEATH-SCREEN" USING WS-ROW
      END-IF
@@ -151,13 +153,10 @@
      CALL "PLAY-GAME-EVENT-BUILD" USING WS-EVENT WS-VALUE PB-BUFFER
      CALL "CORE-SEND" USING L-ID PB-BUFFER
      CALL "CHUNKS-INITIAL-BATCH" USING L-ID
-     ADD 1 TO CN-TELEPORT-ID(L-ID)
-     MOVE 0 TO CN-TELEPORT-ACKED(L-ID)
-     CALL "PB-RESET" USING PB-BUFFER
-     CALL "PLAY-POSITION-BUILD" USING CN-TELEPORT-ID(L-ID) PL-X(WS-ROW) PL-Y(WS-ROW)
-         PL-Z(WS-ROW) PL-YAW(WS-ROW) PL-PITCH(WS-ROW) PB-BUFFER
-     CALL "CORE-SEND" USING L-ID PB-BUFFER
+     CALL "PLAYER-TELEPORT-HERE" USING WS-ROW
      CALL "PB-FREE" USING PB-BUFFER
+*>   59 section 11.5: one Update Mob Effect per active effect at a join, a respawn and a change of dimension.
+     CALL "EFFECTS-RESEND" USING WS-ROW
      GOBACK.
  END PROGRAM PLAY-ARRIVE.
 
@@ -211,9 +210,9 @@
                  END-IF
              END-IF
          WHEN L-PACKET-ID = 0
-             IF PSB-TELEPORT-ID = CN-TELEPORT-ID(L-ID)
-                 MOVE 1 TO CN-TELEPORT-ACKED(L-ID)
-             END-IF
+             CALL "PLAYER-TELEPORT-ANSWER" USING L-ID PLAY-SERVERBOUND
+         WHEN L-PACKET-ID = 13
+             CALL "PLAYER-TICK-END" USING WS-ROW
          WHEN L-PACKET-ID = 11
              IF PL-BATCH-PENDING(WS-ROW) > 0
                  SUBTRACT 1 FROM PL-BATCH-PENDING(WS-ROW)

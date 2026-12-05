@@ -615,3 +615,31 @@
      END-PERFORM
      GOBACK.
  END PROGRAM EFFECTS-PANEL-ADD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. EFFECTS-MOTION.
+*> USING CLIENT-STATE: the effects the client's movement reads from its effect list (59 sections 11.1 and 11.5: jump_boost 7,
+*> levitation 24, slow_falling 27, dolphins_grace 29) into the motion state: the amplifier or -1, and 1 or 0. An effect whose
+*> duration has run to 0 still counts: it is listed until Remove Mob Effect.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     MOVE -1 TO PL-JUMP-BOOST PL-LEVITATION
+     MOVE 0 TO PL-SLOW-FALLING PL-DOLPHIN
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EF-COUNT
+         EVALUATE EF-ID(WS-I)
+             WHEN 7
+                 MOVE EF-AMP(WS-I) TO PL-JUMP-BOOST
+             WHEN 24
+                 MOVE EF-AMP(WS-I) TO PL-LEVITATION
+             WHEN 27
+                 MOVE 1 TO PL-SLOW-FALLING
+             WHEN 29
+                 MOVE 1 TO PL-DOLPHIN
+         END-EVALUATE
+     END-PERFORM
+     GOBACK.
+ END PROGRAM EFFECTS-MOTION.

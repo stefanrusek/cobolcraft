@@ -1,0 +1,8 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_fly --only test_sprint_rules --only test_hand_doc --only test_smooth_player --only acc_us8_sprint --only acc_f3us1_sprint_jump --only test_swim client
+passed 138 failed 0
+exit status 0
+Unit T136, T137: red run T136-red (1 failing: the attribute case), green run above.
+The case "the field of view modifier is 1.265" passed in the red run: sprint-flying gives the attribute 0.13, the value the sprint
+flag gave before (tasks-index rule: saved as a passing run).
+PHYS-SPRINT sets PL-ATTR-SPEED every tick (59 section 5.3: the modifier is on the attribute at once), so the ticks that do not
+reach PHYS-MOVE-INPUT (the fluid path, a glide) have the attribute of their sprint state; PHYS-MOVE-INPUT still sets it.

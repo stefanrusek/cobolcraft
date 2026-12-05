@@ -254,6 +254,7 @@
  01 WS-CAPACITY            BINARY-LONG VALUE 256.
  01 WS-REACH               FLOAT-LONG VALUE 6.
  01 WS-POWER               FLOAT-LONG VALUE 3.
+ 01 WS-WIND-KIND           BINARY-LONG VALUE 2.
  01 WS-P                   BINARY-LONG.
  01 WS-E                   BINARY-LONG.
  01 WS-M                   BINARY-LONG.
@@ -354,7 +355,7 @@
              IF WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ < 4096
                  CALL "PB-RESET" USING PB-BUFFER
                  CALL "EXPLODE-BUILD" USING L-X L-Y L-Z WS-POWER WS-BLOCKS WS-KN-SET(WS-P) WS-KN-X(WS-P) WS-KN-Y(WS-P)
-                     WS-KN-Z(WS-P) PB-BUFFER
+                     WS-KN-Z(WS-P) WS-WIND-KIND PB-BUFFER
                  CALL "CORE-SEND" USING PL-CONN(WS-P) PB-BUFFER
              END-IF
          END-IF

@@ -838,3 +838,23 @@
      END-IF
      GOBACK.
  END PROGRAM PERSIST-CHUNK-LOAD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PERSIST-CHUNK-SAVED.
+*> USING dimension row, chunk x, chunk z, flag out (BINARY-LONG): 1 when the dimension's region file has an entry for the chunk (REGION-HAS: the header alone is read),
+*> else 0. The generation queue asks when it queues a chunk (GEN-QUEUE-WANT, CC-0205): a chunk the save holds is read, not generated.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-REGION              PIC X(8) VALUE "region".
+ 01 WS-DIR                 PIC X(1024).
+ 01 WS-LENGTH              BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-CX L-CZ L-FLAG.
+     CALL "PERSIST-DIM-DIR" USING L-DIM WS-REGION WS-DIR WS-LENGTH
+     CALL "REGION-HAS" USING WS-DIR WS-LENGTH L-CX L-CZ L-FLAG
+     GOBACK.
+ END PROGRAM PERSIST-CHUNK-SAVED.

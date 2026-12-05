@@ -34,6 +34,7 @@
      MOVE CL-TSORT-SECTIONS TO TS-SECTION-BUDGET
      MOVE 2 TO CL-GUI-SCALE
      MOVE 20 TO PL-MAX-HEALTH
+     CALL "ATTR-MAP-RESET" USING CLIENT-STATE
      MOVE 300 TO PL-MAX-AIR PL-AIR
      MOVE -1 TO PL-VEHICLE
      MOVE -2000 TO HB-LAST-TIME
@@ -80,6 +81,7 @@
      CALL "ENTITY-ATLAS-BUILD" USING CLIENT-STATE
      CALL "ENVIRONMENT-ATLAS-BUILD" USING CLIENT-STATE
      CALL "GLINT-TEXTURES-BUILD" USING CLIENT-STATE
+     CALL "WATER-OVERLAY-TEXTURE-BUILD" USING CLIENT-STATE
      CALL "PARTICLE-ATLAS-BUILD" USING CLIENT-STATE
      CALL "MODELS-BAKE" USING CLIENT-STATE
      CALL "ITEMDEFS-LOAD" USING CLIENT-STATE
@@ -215,6 +217,8 @@
  01 WS-RANDOM              FLOAT-LONG.
  01 WS-SHOT-RC             BINARY-LONG.
  01 WS-SMOOTH-MODE         BINARY-LONG.
+ 01 WS-RIDE-ROW            BINARY-LONG.
+ 01 WS-RIDE-RAFT           BINARY-LONG.
  01 B-EVENTS BASED.
     05 B-EVENT             PIC X(24) OCCURS 4096 TIMES.
  LINKAGE SECTION.
@@ -238,21 +242,22 @@
      END-IF
      CALL "SHOT-INPUT" USING CLIENT-STATE
      CALL "STARTUP-COMMANDS" USING CLIENT-STATE
+     CALL "STARTUP-ATTACK" USING CLIENT-STATE
      CALL "SCREEN-INPUT" USING CLIENT-STATE
      CALL "DEBUG-OVERLAY-INPUT" USING CLIENT-STATE
      CALL "CAMERA-INPUT" USING CLIENT-STATE
      IF SM-SCREEN = SCR-WORLD AND PL-SLEEP = 0
          CALL "PHYS-INPUT" USING CLIENT-STATE
+*>       The rider of a boat cannot turn more than 105 degrees from its bow (riding.cob).
+         CALL "RIDE-TURNED" USING CLIENT-STATE
      END-IF
 *>   A hosted world (US16): its due core ticks, unless paused; its console lines.
      IF SP-ACTIVE = 1
          CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-PUMP
          CALL "SP-PUMP" USING CLIENT-STATE
      END-IF
-*>   Sprinting starts or stops before the tick that moves at its speed.
      CALL STATIC "cc_stat_phase" USING BY VALUE CC-PHASE-CLIENT-TICK
      IF CN-PHASE(CONN-GAME) = PH-PLAY
-         CALL "CONTROLS-SPRINT" USING CLIENT-STATE
          CALL "CONTROLS-SNEAK" USING CLIENT-STATE
          CALL "CONTROLS-WAKE" USING CLIENT-STATE
      END-IF
@@ -266,7 +271,9 @@
              MOVE PL-Y TO WS-PY
              MOVE PL-Z TO WS-PZ
              CALL "SMOOTH-STORE" USING CLIENT-STATE
-             IF PL-SLEEP = 0
+*>           A player in a boat does not move by itself (riding.cob; 44-8 section 16.2): the ride's tick follows the entities' interpolation step below.
+             CALL "RIDE-BOAT-ROW" USING CLIENT-STATE WS-RIDE-ROW WS-RIDE-RAFT
+             IF PL-SLEEP = 0 AND WS-RIDE-ROW = 0
                  CALL "PHYS-TICK" USING CLIENT-STATE
              END-IF
              CALL "SMOOTH-WALK" USING CLIENT-STATE
@@ -274,10 +281,24 @@
              CALL "ENTITIES-ANIM-TICK" USING CLIENT-STATE
              MOVE 2 TO WS-SMOOTH-MODE
              CALL "SMOOTH-ENTITIES" USING CLIENT-STATE WS-SMOOTH-MODE
+*>           The step of this tick of every entity on its way to a received position (44-8 section 15; entities-lerp.cob).
+             CALL "ENTITIES-LERP-TICK" USING CLIENT-STATE
+             IF WS-RIDE-ROW > 0
+                 CALL "RIDE-TICK" USING CLIENT-STATE
+             END-IF
              CALL "BELL-TICK" USING CLIENT-STATE
              CALL "SHULKER-TICK" USING CLIENT-STATE
+*>           The block entity phase (59 section 2.1), after the player's tick: the moving pistons and shulker lids of the
+*>           overlay advance and push the player (moving-blocks-client.cob), then the geyser launch.
+             CALL "MB-TICK" USING CLIENT-STATE
+             CALL "PHYS-GEYSERS" USING CLIENT-STATE
              COMPUTE CL-SPEED = FUNCTION SQRT((PL-X - WS-PX) ** 2 + (PL-Y - WS-PY) ** 2 + (PL-Z - WS-PZ) ** 2)
-             CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+*>           A passenger of a boat sends the packets of 44-8 section 16.3 in place of the Move Player selection.
+             IF WS-RIDE-ROW > 0
+                 CALL "RIDE-SEND" USING CLIENT-STATE WS-CONN
+             ELSE
+                 CALL "CLP-MOVE-SEND" USING CLIENT-STATE WS-CONN
+             END-IF
          END-IF
          CALL "CLP-SEND-SIMPLE" USING CLIENT-STATE WS-CONN WS-ID
          COMPUTE PL-TIME = FUNCTION MOD(PL-TIME + 1, 24000)
@@ -294,6 +315,8 @@
          IF PL-LOADED = 1
              CALL "ANIMATE-TICK" USING CLIENT-STATE
          END-IF
+*>       The block particles of the explosions recorded since the last tick (42-7 section 3.2; CC-0102).
+         CALL "EXPLOSION-TICK" USING CLIENT-STATE
          CALL "PARTICLES-TICK" USING CLIENT-STATE
          CALL "PORTAL-BE-TICK" USING CLIENT-STATE
 *>       The portal process, and the End's flash clock (39 section 9, 38 section 11).

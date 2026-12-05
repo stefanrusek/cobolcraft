@@ -228,7 +228,8 @@
      END-PERFORM
      MOVE 1 TO WS-T(1) WS-T(6) WS-T(11) WS-T(16)
      COMPUTE WS-T(13) = WR-CX(WS-ROW) * 16 - PL-X
-     COMPUTE WS-T(14) = WS-SECTION-Y - PL-Y - 1.6
+*>   The eye is 1.62 above the feet (standin-content section 3).
+     COMPUTE WS-T(14) = WS-SECTION-Y - PL-Y - 1.62
      COMPUTE WS-T(15) = WR-CZ(WS-ROW) * 16 - PL-Z
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16
          MOVE RL-PROJ(WS-I) TO WS-P(WS-I)
@@ -325,7 +326,7 @@
 
 *>   The camera's eye in a fluid (12 section 3.3, fog colour): the clear colour is the water fog colour #050533 under water, the lava
 *>   fog colour #991900 in lava.
-     MOVE 1 TO PL-EYE-WATER
+     MOVE 1 TO PL-EYES-WATER
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list the eye under water clears to the water fog colour (#050533)" TO TL-CASE
      MOVE "T" TO TL-MODE
@@ -339,9 +340,9 @@
      STRING WS-E " " WS-E2 " " WS-E3 DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      PERFORM FOG-TEXT
-     MOVE "render list the eye under water has fog: the water fog colour, strength 1, start -8, end 96, the projection's focal terms"
+     MOVE "render list the eye under water has fog: the water fog colour, strength 1, start -8, end 96 x max(0.25, water vision 0) = 24 (12 section 3.3c), the projection's focal terms"
          TO TL-CASE
-     MOVE "0.0196  0.0196  0.2000 1.00 -8.00 96.00 1" TO TL-EXPECTED
+     MOVE "0.0196  0.0196  0.2000 1.00 -8.00 24.00 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   The biome's attributes override it: the biome under the eye (here the unloaded plains) with fog colour #112244 and an end multiplier 0.85.
      MOVE 0 TO TT-PLAINS
@@ -349,13 +350,13 @@
      MOVE 0.85 TO TB-FOG-END(1)
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      PERFORM FOG-TEXT
-     MOVE "render list the eye under water in a biome with water_fog_color #112244 and end multiplier 0.85: that colour, end 81.60"
+     MOVE "render list the eye under water in a biome with water_fog_color #112244 and end multiplier 0.85: that colour, end 81.6 x 0.25 = 20.40 (12 section 3.3g example 5)"
          TO TL-CASE
-     MOVE "0.0666  0.1333  0.2666 1.00 -8.00 81.60 1" TO TL-EXPECTED
+     MOVE "0.0666  0.1333  0.2666 1.00 -8.00 20.40 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO TB-FOG(1) TB-FOG-END(1)
-     MOVE 0 TO PL-EYE-WATER
-     MOVE 1 TO PL-EYE-LAVA
+     MOVE 0 TO PL-EYES-WATER
+     MOVE 1 TO PL-EYES-LAVA
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list the eye in lava clears to the lava fog colour (#991900)" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED TL-OBSERVED
@@ -372,7 +373,7 @@
      MOVE "render list the eye in lava has fog: the lava fog colour, strength 1, start 0.25, end 1" TO TL-CASE
      MOVE "0.6000  0.0980  0.0000 1.00 0.25 1.00 1" TO TL-EXPECTED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-     MOVE 0 TO PL-EYE-LAVA
+     MOVE 0 TO PL-EYES-LAVA
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE "render list an eye in no fluid has no fog (strength 0)" TO TL-CASE
      MOVE SPACES TO TL-OBSERVED
@@ -402,7 +403,7 @@
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      MOVE 0 TO PL-VIEW-DISTANCE
 *>   The Nether's own fog (DIMFX-ENV) in no fluid: the clear colour is the fog colour #330808, the fog from 10 to 96; a dimension without one leaves the sky.
-     MOVE 0 TO PL-EYE-LAVA PL-EYE-WATER
+     MOVE 0 TO PL-EYES-LAVA PL-EYES-WATER
      MOVE 1 TO DX-FOG-SET
      COMPUTE DX-FOG-R = 51 / 255
      COMPUTE DX-FOG-G = 8 / 255

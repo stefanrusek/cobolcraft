@@ -1,0 +1,4 @@
+T281 green: python3 tools/runtests.py --build build client --only acc_f3us1_pistons --only acc_f3us1_shulker
+passed 22 failed 0
+Two cases of acc_f3us1_pistons were corrected after the first green attempt (test defects, no production change): the honey block stood on the floor, which a honey block drags along, so the resolver refused the move (30-3 4.5); the stuck case also asserted the multiplier, which the pass that runs at once sets again while the Player is still in the cobweb (59 9.2).
+MB-TICK runs in the block entity phase of loop.cob before PHYS-GEYSERS, after the player's tick and before the packet send (59 2.1).

@@ -1,0 +1,5 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_fluids client
+passed 44 failed 0
+exit status 0
+PHYS-TICK: PHYS-WORLD-FILL, then MOTION-FLUIDS on PL-MOTION (steps 5 and 7), MOTION-SINK (step 19), then clean-up, input, jump
+and travel for every Player; PHYS-TICK-FLUID, PL-PUSH-X and PL-PUSH-Z are deleted. PHYS-FLUID stays as the fluid update outside the tick.

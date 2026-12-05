@@ -116,6 +116,8 @@
              SUBTRACT 360 FROM WS-D
          END-IF
          MOVE WS-D TO WS-YAW
+*>       The mob's head and body yaw are its entity yaw (44-8 section 15.11.8).
+         CALL "MOB-SPAWN-FACE-YAW"
          CALL "MOB-SPAWN" USING PL-DIM(WS-ROW) WS-TYPE WS-X WS-Y WS-Z WS-YAW WS-NEW
          CALL "STDMOB-FINALIZE" USING XR-STATE WS-NEW
          IF PL-MODE(WS-ROW) NOT = 1

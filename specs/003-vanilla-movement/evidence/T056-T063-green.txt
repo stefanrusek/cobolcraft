@@ -1,0 +1,21 @@
+$ python3 tools/runtests.py --build build --only contract_move_blocks_content --only test_block_shapes --only contract_motion_engine_content --only test_f3_moworld --only contract_moving_blocks_content --only test_f3_tag_need content
+passed 741 failed 1
+exit status 1
+$ python3 tools/runtests.py --build build --only test_stdmob_ice --only test_stdmob_cube_hop --only test_fall_climb --only test_move_shapes --only contract_movement_blocks_core --only test_itemphys_41_3 --only test_box_surface core
+passed 112 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only test_block_shapes content
+passed 527 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only acc_f2us7_survival_climb --only contract_movement_blocks_client --only test_physics_ice --only test_scaffold_physics --only test_physics_shapes --only test_physics_step --only test_glide_physics --only test_state_like client
+passed 105 failed 0
+exit status 0
+T055 to T063 are one unit (one red run, evidence/T055-red.txt: 73 passed, 53 failed; one green run above: contract_move_blocks_content
+126 passed 0 failed within the content run). The existing case "shapes: a ladder state is climbable" of content/tests/test_block_shapes.cob
+is rewritten to the documented kind 3 (contracts/block-movement.md section 1).
+Rules taken: climbing kind 1 is the open set's tag minecraft:climbable (the class list of block-shapes.cob is removed); suffocating is the
+tag causes_suffocation without the flag suffocating:never on a full cube (24 part 1 section 12); solid for fluid flow is a full cube whose
+class is not IceBlock (29a section 1.4 step 3); geyser-passable is a collision shape without boxes (31 part 8 section 9.5); the fence bit is
+the tags fences and walls and the class FenceGateBlock (30 part 8 section 14.1.3); BSH-FACING is set for every ladder and trapdoor state.
+Readers changed with the new values: BSH-SCAFFOLD-COLL, core/src/ground-items.cob and client/src/raycast.cob take BSH-CTX 2 to 4 as
+scaffolding; client/src/physics.cob PHYS-CLIMBING maps BSH-CLIMB 3 to 1 and 4 to 0 until T072.

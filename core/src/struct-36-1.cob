@@ -804,7 +804,7 @@
  PROGRAM-ID. STRUCT-BIOME-AT.
 *> USING qx, qy, qz (quart cell), index out, biome out (PIC X(40)): the biome the structure code sees at the cell: that of the multi-noise source
 *> (CLIMATE-BIOME-AT), or in a superflat world the one biome of the flat settings everywhere (56 section 4.2: the fixed biome source), or while the Nether's structure stage runs (SDM-KIND 1)
-*> the Nether's biome source.
+*> the Nether's biome source, or while /locate searches from the End (SDM-KIND 2) the End's.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -826,6 +826,8 @@
              MOVE FS-BIOME TO L-BIOME
          WHEN SDM-KIND = 1
              CALL "NETHER-STRUCT-BIOME-AT" USING L-QX L-QZ L-INDEX L-BIOME
+         WHEN SDM-KIND = 2
+             CALL "END-STRUCT-BIOME-AT" USING L-QX L-QZ L-INDEX L-BIOME
          WHEN OTHER
              CALL "CLIMATE-BIOME-AT" USING L-QX L-QY L-QZ L-INDEX L-BIOME
      END-EVALUATE

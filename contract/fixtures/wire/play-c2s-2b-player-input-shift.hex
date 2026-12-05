@@ -1,0 +1,8 @@
+# Fixture: Player Input, shift held
+# Phase: play. Direction: serverbound (C->S). Packet id 0x2B (43).
+# Feature 003 task T019. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Player Input.
+# Doc refs: 05c 0x2B (Input: Byte bit flags, 0x20 Shift (sneak)); 53 section 10.1.
+# Stated inputs: only the shift key held (0x20).
+
+2b                                               # packet id: VarInt 0x2B (43) Player Input
+20                                               # Input: Byte 0x20 (Shift)

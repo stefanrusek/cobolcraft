@@ -41,7 +41,11 @@
  01 WS-I                   BINARY-LONG.
  01 WS-BAD                 BINARY-LONG.
  01 WS-ACTIVE              BINARY-LONG.
+ 01 WS-ONE                 BINARY-LONG VALUE 1.
  01 WS-TWO                 BINARY-LONG VALUE 2.
+ 01 WS-CHUNKS              BINARY-LONG.
+ 01 WS-PTR                 BINARY-LONG.
+ 01 WS-TOKEN               PIC X(16).
  01 WS-TEN                 BINARY-LONG VALUE 10.
  01 WS-IDS                 PIC X(1024).
  01 WS-SP                  PIC X(1030).
@@ -125,9 +129,16 @@
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
      PERFORM COUNT-EARLY-PACKETS
      CALL "CHUNKS-FOLLOW" USING WS-ALICE
-     CALL "TEST-TICKS" USING WS-TWO
-     CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
-     PERFORM COUNT-EARLY-PACKETS
+*>   Given her view was sent: since CC-0205 the End's chunks come from the generation queue through the chunk feed, one or two a tick (measured here in the plain and in the
+*>   instrumented build: one Chunk Data packet in the first two ticks, the 25th of view distance 2 in tick 27 and in tick 29), where the change of dimension sent the whole view at once.
+*>   The ticks run until the 25 chunks of her view were sent (600 at most); the packets of every tick are counted.
+     MOVE 0 TO WS-CHUNKS
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 600 OR WS-CHUNKS >= 25
+         CALL "TEST-TICKS" USING WS-ONE
+         CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
+         PERFORM COUNT-EARLY-PACKETS
+         PERFORM COUNT-CHUNK-PACKETS
+     END-PERFORM
 *>   Since lane p45's fight the player scan runs on the first fight tick (38 section 9.1 item 3), so the podium may already stand when her chunks are sent: then the
 *>   chunk packet carries it and no Block Update is needed (the packets of these first ticks are counted as well).
      MOVE 0 TO WS-ACTIVE
@@ -136,10 +147,7 @@
      IF WS-BAD = 0
          MOVE 1 TO WS-PRE
      END-IF
-     MOVE SPACES TO WS-SP
-     STRING " " WS-IDS DELIMITED BY SIZE INTO WS-SP
-     MOVE 0 TO WS-N
-     INSPECT WS-SP TALLYING WS-N FOR ALL " 46x"
+     MOVE WS-CHUNKS TO WS-N
      MOVE "acceptance bugendfountain: the chunks round her new place (chunk (0, 0) among them) were sent before the fight scans" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      IF WS-N > 0
@@ -276,6 +284,19 @@
      MOVE 0 TO WS-N
      INSPECT WS-SP TALLYING WS-N FOR ALL " 8x"
      ADD WS-N TO WS-EARLY.
+*> WS-CHUNKS counts the Chunk Data packets (id 46) of the drained ids WS-IDS: "46" is one packet, "46xN" is N in a row.
+ COUNT-CHUNK-PACKETS.
+     MOVE 1 TO WS-PTR
+     PERFORM UNTIL WS-PTR > 1024
+         MOVE SPACES TO WS-TOKEN
+         UNSTRING WS-IDS DELIMITED BY ALL SPACE INTO WS-TOKEN WITH POINTER WS-PTR
+         IF WS-TOKEN = "46"
+             ADD 1 TO WS-CHUNKS
+         END-IF
+         IF WS-TOKEN(1:3) = "46x"
+             COMPUTE WS-CHUNKS = WS-CHUNKS + FUNCTION NUMVAL(WS-TOKEN(4:))
+         END-IF
+     END-PERFORM.
  COUNT-BLOCK-PACKETS.
      MOVE SPACES TO WS-SP
      STRING " " WS-IDS DELIMITED BY SIZE INTO WS-SP

@@ -1,0 +1,20 @@
+# Fixture: Player Position, re-sent for an unconfirmed teleport
+# Phase: play. Direction: clientbound (S->C). Packet id 0x49 (73).
+# Feature 003 task T018. 09 section 3.6 row: Player Position, re-sent for an unconfirmed teleport.
+# Doc refs: 05b 0x49, PositionMoveRotation, TeleportFlags; 59 section 13.2 ("While a teleport is unacknowledged": a new id,
+#   absolute, the awaited position, the server's current yaw and pitch, zero delta); 00 section 2.
+# Stated inputs: teleport id 3 (the re-send of the lift of play-s2c-49-player-position-lift, id 2); awaited position
+#   (10.5, 64.0, 20.5) (59 section 13.6, the position after the worked lift); velocity (0.0, 0.0, 0.0); the server's yaw 90.0
+#   and pitch 0.0 (the fixture's choice); relative flags 0 (all absolute).
+
+49                                               # packet id: VarInt 0x49 (73) Player Position
+03                                               # Teleport id: VarInt 3
+40 25 00 00 00 00 00 00                          # Change.X: Double 10.5 (IEEE-754 binary64 4025000000000000)
+40 50 00 00 00 00 00 00                          # Change.Y: Double 64.0 (IEEE-754 binary64 4050000000000000)
+40 34 80 00 00 00 00 00                          # Change.Z: Double 20.5 (IEEE-754 binary64 4034800000000000)
+00 00 00 00 00 00 00 00                          # Change.Velocity X: Double 0.0
+00 00 00 00 00 00 00 00                          # Change.Velocity Y: Double 0.0
+00 00 00 00 00 00 00 00                          # Change.Velocity Z: Double 0.0
+42 b4 00 00                                      # Change.Yaw: Float 90.0 (IEEE-754 binary32 42b40000)
+00 00 00 00                                      # Change.Pitch: Float 0.0
+00 00 00 00                                      # Relative flags: TeleportFlags Int 0x00000000 (all absolute)

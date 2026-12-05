@@ -4,6 +4,9 @@
 *> of the wanted structure (STRUCT-CHUNK-STARTS: the gate, the biome check) are candidates, the first candidate in loop order (ix outer, iz inner) is the answer of a set in that ring (36-1 section 11 step 4), and the first ring in which any set answers ends the
 *> search for all sets; the nearest answer of that ring wins. Concentric ring sets (strongholds) are searched by the eye of ender's code (STRUCT-NEAREST-RING, 36-1 section 11 step 3); the nearest of the ring chunks counts as a start.
 *> The one-time setup the chunk workers do in their own processes (generator seed, climate points, possible structure sets) is run here when the main process has not run it (a world loaded from disk).
+*> The structure state is one per dimension generator (36-1 section 4.1: its possible structure sets are those with a biome of that generator's biome source): the command names the biome source of the
+*> source's dimension in SDM-KIND (CXC-LOCATE-DIM-KIND: 2 the End's, else 0) for the time of the search, and with the End's source only the sets possible there (CXC-LOCATE-POSSIBLE) are searched and the
+*> stub's biome is the End's (STRUCT-BIOME-AT).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CXC-STRUCT-TAG-HAS IS RECURSIVE.
@@ -98,6 +101,67 @@
  END PROGRAM CXC-STRUCT-WANT.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. CXC-LOCATE-DIM-KIND.
+*> USING dimension row (BINARY-LONG, the source's), kind out (BINARY-LONG, the SDM-KIND of the search): 2 when the dimension's generator is the End's, else 0 (the multi-noise source of the
+*> overworld, the search as it was).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY DIMENSIONS.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-KIND                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-KIND.
+     MOVE 0 TO L-KIND
+     IF DM-GENERATOR(L-DIM) = DIM-GEN-END
+         MOVE 2 TO L-KIND
+     END-IF
+     GOBACK.
+ END PROGRAM CXC-LOCATE-DIM-KIND.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CXC-LOCATE-POSSIBLE.
+*> USING set row, flag out: 1 when the set is one of the possible structure sets of the biome source the search runs with (36-1 section 4.1): SS-POSSIBLE with the overworld's source; with the
+*> End's (SDM-KIND 2) 1 when a structure of the set has one of the five biomes the End's source holds (38 section 7).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY STRUCTDATA.
+ COPY STRUCTDIM.
+ 01 WS-NAMES.
+    05 FILLER              PIC X(40) VALUE "minecraft:the_end".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_highlands".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_midlands".
+    05 FILLER              PIC X(40) VALUE "minecraft:small_end_islands".
+    05 FILLER              PIC X(40) VALUE "minecraft:end_barrens".
+ 01 WS-NAME-TAB REDEFINES WS-NAMES.
+    05 WS-NAME             PIC X(40) OCCURS 5 TIMES.
+ 01 WS-E                   BINARY-LONG.
+ 01 WS-J                   BINARY-LONG.
+ 01 WS-P                   BINARY-LONG.
+ 01 WS-ST                  BINARY-LONG.
+ 01 WS-BIOME               PIC X(40).
+ LINKAGE SECTION.
+ 01 L-SET                  BINARY-LONG.
+ 01 L-FLAG                 BINARY-LONG.
+ PROCEDURE DIVISION USING L-SET L-FLAG.
+     MOVE SS-POSSIBLE(L-SET) TO L-FLAG
+     IF SDM-KIND = 2
+         MOVE 0 TO L-FLAG
+         PERFORM VARYING WS-E FROM 0 BY 1 UNTIL WS-E >= SS-EN-COUNT(L-SET)
+             MOVE SE-STRUCT(SS-EN-FIRST(L-SET) + WS-E) TO WS-ST
+             PERFORM VARYING WS-J FROM 0 BY 1 UNTIL WS-J >= SDT-BIOME-COUNT(WS-ST)
+                 MOVE SD-BIOME(SDT-BIOME-FIRST(WS-ST) + WS-J) TO WS-BIOME
+                 PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 5
+                     IF WS-NAME(WS-P) = WS-BIOME
+                         MOVE 1 TO L-FLAG
+                     END-IF
+                 END-PERFORM
+             END-PERFORM
+         END-PERFORM
+     END-IF
+     GOBACK.
+ END PROGRAM CXC-LOCATE-POSSIBLE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. CXC-STRUCT-CELL-HIT.
 *> USING set row, kind, identifier, seed (BINARY-DOUBLE), chunk x, chunk z (a structure chunk of the set: STRUCT-IS-CHUNK is true), hit out: 1 when the start the generation makes in the chunk for the set
 *> (STRUCT-CHUNK-STARTS-RAW: the entries in the chooser's order, the first whose generation point has a biome of the structure) is a wanted structure. The answer is that of the start list but no
@@ -119,6 +183,7 @@
  01 WS-WANT                BINARY-LONG.
  01 WS-FIRST               BINARY-LONG.
  01 WS-KEY                 PIC X(80).
+ 01 WS-POSSIBLE            BINARY-LONG.
  LINKAGE SECTION.
  01 L-SET                  BINARY-LONG.
  01 L-KIND                 BINARY-LONG.
@@ -138,7 +203,8 @@
              MOVE 1 TO WS-ANY
          END-IF
      END-PERFORM
-     IF SS-POSSIBLE(L-SET) = 0 OR WS-ANY = 0 OR WS-SET-OK = 0
+     CALL "CXC-LOCATE-POSSIBLE" USING L-SET WS-POSSIBLE
+     IF WS-POSSIBLE = 0 OR WS-ANY = 0 OR WS-SET-OK = 0
          GOBACK
      END-IF
      CALL "STRUCT-ENTRY-ORDER" USING L-SET L-SEED L-CX L-CZ WS-ORDER WS-N
@@ -346,6 +412,7 @@
  01 WS-X                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
  01 WS-D2                  BINARY-DOUBLE.
+ COPY STRUCTDIM.
  LINKAGE SECTION.
  01 L-KIND                 BINARY-LONG.
  01 L-ID                   PIC X(80).
@@ -368,6 +435,10 @@
                      MOVE 1 TO WS-ANY
                  END-IF
              END-PERFORM
+*>           with another biome source than the overworld's only its possible sets have placements (36-1 section 4.1)
+             IF WS-ANY = 1 AND SDM-KIND NOT = 0
+                 CALL "CXC-LOCATE-POSSIBLE" USING WS-S WS-ANY
+             END-IF
              IF WS-ANY = 1
                  CALL "STRUCT-NEAREST-RING" USING WS-S L-SEED L-SX WS-ORIGIN-Y L-SZ WS-F WS-CX WS-CZ WS-X WS-LY WS-Z
                  IF WS-F = 1
@@ -398,6 +469,7 @@
  01 WS-ST                  BINARY-LONG.
  01 WS-WANT                BINARY-LONG.
  01 WS-ANY                 BINARY-LONG.
+ COPY STRUCTDIM.
  LINKAGE SECTION.
  01 L-KIND                 BINARY-LONG.
  01 L-ID                   PIC X(80).
@@ -416,6 +488,10 @@
                      MOVE 1 TO WS-ANY
                  END-IF
              END-PERFORM
+         END-IF
+*>       with another biome source than the overworld's only its possible sets have placements (36-1 section 4.1)
+         IF WS-ANY = 1 AND SDM-KIND NOT = 0
+             CALL "CXC-LOCATE-POSSIBLE" USING WS-S WS-ANY
          END-IF
          IF WS-ANY = 1
              ADD 1 TO L-COUNT

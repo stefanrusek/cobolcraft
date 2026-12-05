@@ -1,0 +1,19 @@
+# Fixture: Player Position, the lift of a player by a growing block
+# Phase: play. Direction: clientbound (S->C). Packet id 0x49 (73).
+# Feature 003 task T018. 09 section 3.6 row: Player Position, the lift by a growing block.
+# Doc refs: 05b 0x49, PositionMoveRotation, TeleportFlags; 59 section 13.6 (the packet table and the worked example
+#   "farmland turns to dirt under a standing player": lift = 0.0625); 00 section 2.
+# Stated inputs: teleport id 2; change (0.0, 0.0625, 0.0); velocity (0.0, 0.0, 0.0); yaw 0.0; pitch 0.0;
+#   relative flags 0x000001FF (X, Y, Z, Y_ROT, X_ROT, DELTA_X, DELTA_Y, DELTA_Z, ROTATE_DELTA).
+
+49                                               # packet id: VarInt 0x49 (73) Player Position
+02                                               # Teleport id: VarInt 2
+00 00 00 00 00 00 00 00                          # Change.X: Double 0.0 (IEEE-754 binary64 0000000000000000)
+3f b0 00 00 00 00 00 00                          # Change.Y: Double 0.0625 (IEEE-754 binary64 3fb0000000000000), the lift
+00 00 00 00 00 00 00 00                          # Change.Z: Double 0.0 (IEEE-754 binary64 0000000000000000)
+00 00 00 00 00 00 00 00                          # Change.Velocity X: Double 0.0
+00 00 00 00 00 00 00 00                          # Change.Velocity Y: Double 0.0
+00 00 00 00 00 00 00 00                          # Change.Velocity Z: Double 0.0
+00 00 00 00                                      # Change.Yaw: Float 0.0
+00 00 00 00                                      # Change.Pitch: Float 0.0
+00 00 01 ff                                      # Relative flags: TeleportFlags Int 0x000001FF (511, all nine relative)

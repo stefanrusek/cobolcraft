@@ -12,6 +12,7 @@
  COPY TESTLIB.
  01 WS-SERVER              BINARY-LONG.
  01 WS-CONN                BINARY-LONG VALUE 1.
+ 01 WS-THREE               BINARY-LONG VALUE 3.
  01 WS-THRESHOLD           BINARY-LONG VALUE -1.
  01 WS-TEXT                PIC X(1024).
  01 WS-ID                  BINARY-LONG.
@@ -43,6 +44,8 @@
      MOVE 0.5 TO WS-X
      MOVE 12.0 TO WS-Y
      CALL "TEST-TELEPORT-ENTITY" USING CLIENT-STATE WS-CONN WS-ID WS-X WS-Y WS-Z WS-GROUND
+*>   A zombie goes to a teleport position at most 64 blocks away over its 3 steps (44-8 sections 15.2 and 15.5): it is there after 3 client ticks.
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-THREE
      PERFORM PRESS-LEFT
      MOVE "test raycast vanilla: given the zombie standing a block above the eye line (box 12 to 13.95) then the ray passes under it and nothing is sent" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED
@@ -52,6 +55,8 @@
      MOVE 11.0 TO WS-Y
      MOVE 6.0 TO WS-Z
      CALL "TEST-TELEPORT-ENTITY" USING CLIENT-STATE WS-CONN WS-ID WS-X WS-Y WS-Z WS-GROUND
+*>   A zombie goes to a teleport position at most 64 blocks away over its 3 steps (44-8 sections 15.2 and 15.5): it is there after 3 client ticks.
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-THREE
      PERFORM PRESS-LEFT
      MOVE "test raycast vanilla: given the zombie 5.5 blocks ahead then nothing is sent (out of reach)" TO TL-CASE
      MOVE SPACES TO TL-EXPECTED

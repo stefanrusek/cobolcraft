@@ -303,7 +303,7 @@
 
 *> The player in the air at (0.5, 100, -12.5) facing +Z at pitch WS-PITCH, a fresh elytra in the chest slot, no glide, no velocity.
  SET-AIR.
-     MOVE 0 TO PL-GLIDING PL-ON-GROUND PL-VX PL-VY PL-VZ PL-KB-X PL-KB-Z PL-MOVE-X PL-MOVE-Z PL-POSE PL-EYE
+     MOVE 0 TO PL-GLIDING PL-ON-GROUND PL-VX PL-VY PL-VZ PL-MOVE-X PL-MOVE-Z PL-POSE PL-EYE
      MOVE 0.5 TO PL-X
      MOVE 100 TO PL-Y
      MOVE -12.5 TO PL-Z

@@ -1,0 +1,8 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_water content
+passed 46 failed 0
+exit status 0
+Green run of the unit T142 to T144 (red: T141-red.txt).
+T143: swim up was already in MOTION-JUMP; the sink is the new entry MOTION-SINK (59 section 2.2 puts it at step 19, before the
+clean-up of step 23 and the jump of step 25), called by MOTICK DO-TICK when WS-FLUIDS is 1; contracts/motion-engine.md has its row.
+T144: MOTION-SWIM-STEER, MOTION-TRAVEL-WATER and MOTION-FLUID-FALL; steps 6 (climbable) and 9 (ledge assist) of 59 section 7.4
+come with T150 and T148.

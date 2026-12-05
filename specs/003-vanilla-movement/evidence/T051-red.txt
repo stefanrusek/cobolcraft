@@ -1,0 +1,8 @@
+$ python3 tools/runtests.py --build build --only contract_moving_blocks_core core
+Undefined symbols for architecture arm64:
+ld: symbol(s) not found for architecture arm64
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/contract_moving_blocks_core] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/core /Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/contract_moving_blocks_core BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status 1
+  "_PLAYER__MOTION__RECORD", referenced from:

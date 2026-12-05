@@ -41,7 +41,7 @@
  COPY CLCONST.
  01 WS-W                   BINARY-LONG.
  01 WS-R                   BINARY-LONG.
- 01 WS-SAVED               PIC X(1024).
+ 01 WS-SAVED               PIC X(2048).
  01 WS-EYE-TABLE.
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES VALUE 0.
  01 WS-START               BINARY-LONG.

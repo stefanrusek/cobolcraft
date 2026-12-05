@@ -1,0 +1,7 @@
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# The run holds the whole core suite: no failing case. Rewritten to 59 sections 13.2 and 13.5 (789c8b7f): TEST-JOIN reports the ground (TEST-REPORT-GROUND, core/tests/CORETEST.cpy); acc_bed_sleep, acc_us12_worldsim_state, test_cmd_gamemode, test_mob_20_13_5, test_p49n_shriek. No case was removed.

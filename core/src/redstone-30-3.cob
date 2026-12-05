@@ -304,31 +304,6 @@
  END PROGRAM RS1-PISTON-PITCH.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-PISTON-CONTRACT-PLAN.
-*> USING sticky, an extending movement was found two ahead, type, the cell is air, isPushable, its reaction is PUSH_PULL, it is a piston, the plan out (section 3.2 types 1 and 2): 0 nothing more
-*> *> (non-sticky, or the head was already removed), 1 moveBlocks retract, 2 remove the head.
- DATA DIVISION.
- LINKAGE SECTION.
- 01 L-STICKY               BINARY-LONG.
- 01 L-FOUND                BINARY-LONG.
- 01 L-TYPE                 BINARY-LONG.
- 01 L-AIR                  BINARY-LONG.
- 01 L-PUSHABLE             BINARY-LONG.
- 01 L-PUSHPULL             BINARY-LONG.
- 01 L-PISTON               BINARY-LONG.
- 01 L-PLAN                 BINARY-LONG.
- PROCEDURE DIVISION USING L-STICKY L-FOUND L-TYPE L-AIR L-PUSHABLE L-PUSHPULL L-PISTON L-PLAN.
-     MOVE 0 TO L-PLAN
-     IF L-STICKY = 1 AND L-FOUND = 0
-         MOVE 2 TO L-PLAN
-         IF L-TYPE = 1 AND L-AIR = 0 AND L-PUSHABLE = 1 AND (L-PUSHPULL = 1 OR L-PISTON = 1)
-             MOVE 1 TO L-PLAN
-         END-IF
-     END-IF
-     GOBACK.
- END PROGRAM RS1-PISTON-CONTRACT-PLAN.
-
- IDENTIFICATION DIVISION.
  PROGRAM-ID. RS1-PISTON-CONTRACT-STEP.
 *> USING the type, the flags of the moving base write, the flags of the head removal, the return value out (section 3.2): other types change nothing and return true.
  DATA DIVISION.
@@ -346,78 +321,6 @@
      END-IF
      GOBACK.
  END PROGRAM RS1-PISTON-CONTRACT-STEP.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-PSR-PUSHABLE.
-*> USING the kind of the state, its x y z, the direction, allowDestroy, the piston facing, the minimum and maximum y, isPushable out (section 5.1, rules in order).
-*> *> Kinds: 0 air, 1 stone, 2 slime, 3 honey, 4 obsidian (IMMOVEABLE), 5 torch (POPPED), 6 glazed terracotta (PUSH), 7 piston, 8 extended piston, 9 chest (block entity), 10 bedrock (destroy speed -1);
-*> *> the world border is x and z from 1 to 16.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-K                   BINARY-LONG.
- 01 PR-T.
- 05 FILLER PIC X(7) VALUE "1000000".
- 05 FILLER PIC X(7) VALUE "0000000".
- 05 FILLER PIC X(7) VALUE "0000001".
- 05 FILLER PIC X(7) VALUE "0000002".
- 05 FILLER PIC X(7) VALUE "0000300".
- 05 FILLER PIC X(7) VALUE "0000200".
- 05 FILLER PIC X(7) VALUE "0000100".
- 05 FILLER PIC X(7) VALUE "0100300".
- 05 FILLER PIC X(7) VALUE "0110300".
- 05 FILLER PIC X(7) VALUE "0000010".
- 05 FILLER PIC X(7) VALUE "0001000".
- 01 PR-R REDEFINES PR-T.
-    05 PR-ROW              OCCURS 11 TIMES.
-       10 PR-AIR           PIC 9.
-       10 PR-PISTON        PIC 9.
-       10 PR-EXT           PIC 9.
-       10 PR-UNBR          PIC 9.
-       10 PR-REACT         PIC 9.
-       10 PR-BE            PIC 9.
-       10 PR-STICKY        PIC 9.
- LINKAGE SECTION.
- 01 L-KIND                 BINARY-LONG.
- 01 L-X                    BINARY-LONG.
- 01 L-Y                    BINARY-LONG.
- 01 L-Z                    BINARY-LONG.
- 01 L-DIR                  BINARY-LONG.
- 01 L-ALLOW                BINARY-LONG.
- 01 L-PF                   BINARY-LONG.
- 01 L-MINY                 BINARY-LONG.
- 01 L-MAXY                 BINARY-LONG.
- 01 L-RESULT               BINARY-LONG.
- PROCEDURE DIVISION USING L-KIND L-X L-Y L-Z L-DIR L-ALLOW L-PF L-MINY L-MAXY L-RESULT.
-     MOVE 0 TO L-RESULT
-     COMPUTE WS-K = L-KIND + 1
-     EVALUATE TRUE
-         WHEN L-Y < L-MINY OR L-Y > L-MAXY OR L-X < 1 OR L-X > 16 OR L-Z < 1 OR L-Z > 16
-             MOVE 0 TO L-RESULT
-         WHEN PR-AIR(WS-K) = 1
-             MOVE 1 TO L-RESULT
-         WHEN L-DIR = 0 AND L-Y = L-MINY
-             MOVE 0 TO L-RESULT
-         WHEN L-DIR = 1 AND L-Y = L-MAXY
-             MOVE 0 TO L-RESULT
-         WHEN PR-PISTON(WS-K) = 1 AND PR-EXT(WS-K) = 1
-             MOVE 0 TO L-RESULT
-         WHEN PR-PISTON(WS-K) = 1
-             COMPUTE L-RESULT = 1 - PR-BE(WS-K)
-         WHEN PR-UNBR(WS-K) = 1
-             MOVE 0 TO L-RESULT
-         WHEN PR-REACT(WS-K) = 3
-             MOVE 0 TO L-RESULT
-         WHEN PR-REACT(WS-K) = 2
-             MOVE L-ALLOW TO L-RESULT
-         WHEN PR-REACT(WS-K) = 1 AND L-DIR = L-PF
-             MOVE 1 TO L-RESULT
-         WHEN PR-REACT(WS-K) = 1
-             MOVE 0 TO L-RESULT
-         WHEN OTHER
-             COMPUTE L-RESULT = 1 - PR-BE(WS-K)
-     END-EVALUATE
-     GOBACK.
- END PROGRAM RS1-PSR-PUSHABLE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RS1-ENTITY-REACTION.
@@ -447,41 +350,28 @@
  END PROGRAM RS1-ENTITY-REACTION.
 
  IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-PSR-STICK.
-*> USING the kinds a and b, canStickToEachOther out (section 4.5): honey and slime never stick; otherwise one sticky block is enough (kinds 2 slime, 3 honey).
- DATA DIVISION.
- LINKAGE SECTION.
- 01 L-A                    BINARY-LONG.
- 01 L-B                    BINARY-LONG.
- 01 L-RESULT               BINARY-LONG.
- PROCEDURE DIVISION USING L-A L-B L-RESULT.
-     MOVE 0 TO L-RESULT
-     IF (L-A = 2 OR L-A = 3 OR L-B = 2 OR L-B = 3) AND NOT (L-A = 3 AND L-B = 2) AND NOT (L-A = 2 AND L-B = 3)
-         MOVE 1 TO L-RESULT
-     END-IF
-     GOBACK.
- END PROGRAM RS1-PSR-STICK.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-PSR-CELL.
-*> USING x y z, the kind at that cell out (air outside the 16 x 16 x 16 grid) (section 4).
+ PROGRAM-ID. RS1-GRID-CELL.
+*> The cell program of the kind grid (CTMWORLD.cpy): USING handle (not looked at), x y z, the kind at that cell out (air outside the 16 x 16 x 16 grid), loaded out (1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY RS1STATE.
  01 WS-IDX                 BINARY-LONG.
  LINKAGE SECTION.
+ 01 L-HANDLE               BINARY-LONG.
  01 L-X                    BINARY-LONG.
  01 L-Y                    BINARY-LONG.
  01 L-Z                    BINARY-LONG.
  01 L-KIND                 BINARY-LONG.
- PROCEDURE DIVISION USING L-X L-Y L-Z L-KIND.
+ 01 L-LOADED               BINARY-LONG.
+ PROCEDURE DIVISION USING L-HANDLE L-X L-Y L-Z L-KIND L-LOADED.
      MOVE 0 TO L-KIND
+     MOVE 1 TO L-LOADED
      IF L-X >= 1 AND L-X <= 16 AND L-Y >= 1 AND L-Y <= 16 AND L-Z >= 1 AND L-Z <= 16
          COMPUTE WS-IDX = (L-Y - 1) * 256 + (L-Z - 1) * 16 + L-X
          MOVE RSV-GRID(WS-IDX) TO L-KIND
      END-IF
      GOBACK.
- END PROGRAM RS1-PSR-CELL.
+ END PROGRAM RS1-GRID-CELL.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RS1-PSR-BRANCH IS RECURSIVE.
@@ -489,6 +379,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY RS1STATE.
+ COPY CTMWORLD.
  LOCAL-STORAGE SECTION.
  01 LS-D                   BINARY-LONG.
  01 LS-KIND                BINARY-LONG.
@@ -509,8 +400,11 @@
  01 L-Z                    BINARY-LONG.
  01 L-OK                   BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-OK.
+     SET MW-CELL-PROGRAM TO ENTRY "RS1-GRID-CELL"
+     SET MW-MOVING-PROGRAM TO NULL
+     MOVE 0 TO MW-HANDLE
      MOVE 1 TO L-OK
-     CALL "RS1-PSR-CELL" USING L-X L-Y L-Z LS-KIND
+     CALL "RS1-PSR-CELL" USING MW-WORLD L-X L-Y L-Z LS-KIND
      DIVIDE RSV-PUSHDIR BY 2 GIVING LS-AP
      PERFORM VARYING LS-D FROM 0 BY 1 UNTIL LS-D > 5 OR L-OK = 0
          DIVIDE LS-D BY 2 GIVING LS-AX
@@ -519,7 +413,7 @@
              COMPUTE LS-NX = L-X + LS-DX
              COMPUTE LS-NY = L-Y + LS-DY
              COMPUTE LS-NZ = L-Z + LS-DZ
-             CALL "RS1-PSR-CELL" USING LS-NX LS-NY LS-NZ LS-NK
+             CALL "RS1-PSR-CELL" USING MW-WORLD LS-NX LS-NY LS-NZ LS-NK
              CALL "RS1-PSR-STICK" USING LS-NK LS-KIND LS-STICK
              IF LS-STICK = 1
                  CALL "RS1-PSR-LINE" USING LS-NX LS-NY LS-NZ LS-D LS-OK
@@ -538,6 +432,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY RS1STATE.
+ COPY CTMWORLD.
  LOCAL-STORAGE SECTION.
  01 LS-KIND                BINARY-LONG.
  01 LS-PK                  BINARY-LONG.
@@ -586,6 +481,9 @@
  01 L-DIR                  BINARY-LONG.
  01 L-OK                   BINARY-LONG.
  PROCEDURE DIVISION USING L-X L-Y L-Z L-DIR L-OK.
+     SET MW-CELL-PROGRAM TO ENTRY "RS1-GRID-CELL"
+     SET MW-MOVING-PROGRAM TO NULL
+     MOVE 0 TO MW-HANDLE
      MOVE 1 TO L-OK
      MOVE 0 TO LS-DONE
      MOVE RSV-PUSHDIR TO LS-PUSH
@@ -593,7 +491,7 @@
      CALL "RS1-OPP" USING LS-PUSH LS-OPP
      CALL "RS1-STEP" USING LS-PUSH LS-DX LS-DY LS-DZ
      CALL "RS1-STEP" USING LS-OPP LS-ODX LS-ODY LS-ODZ
-     CALL "RS1-PSR-CELL" USING L-X L-Y L-Z LS-KIND
+     CALL "RS1-PSR-CELL" USING MW-WORLD L-X L-Y L-Z LS-KIND
      IF LS-KIND = 0
          MOVE 1 TO LS-DONE
      END-IF
@@ -632,7 +530,7 @@
              COMPUTE LS-NX = LS-CX + LS-ODX
              COMPUTE LS-NY = LS-CY + LS-ODY
              COMPUTE LS-NZ = LS-CZ + LS-ODZ
-             CALL "RS1-PSR-CELL" USING LS-NX LS-NY LS-NZ LS-NK
+             CALL "RS1-PSR-CELL" USING MW-WORLD LS-NX LS-NY LS-NZ LS-NK
              CALL "RS1-PSR-STICK" USING LS-PREV LS-NK LS-STICK
              CALL "RS1-PSR-PUSHABLE" USING LS-NK LS-NX LS-NY LS-NZ LS-PUSH 0 LS-OPP RSV-MINY RSV-MAXY LS-PUSHABLE
              IF LS-NK = 0 OR LS-STICK = 0 OR LS-PUSHABLE = 0 OR (LS-NX = RSV-PX AND LS-NY = RSV-PY AND LS-NZ = RSV-PZ)
@@ -676,7 +574,7 @@
                      MOVE LS-I TO LS-FOUND
                  END-IF
              END-PERFORM
-             CALL "RS1-PSR-CELL" USING LS-CX LS-CY LS-CZ LS-PK
+             CALL "RS1-PSR-CELL" USING MW-WORLD LS-CX LS-CY LS-CZ LS-PK
              IF LS-FOUND > 0
                  COMPUTE LS-A = LS-FOUND - 1
                  MOVE RSV-NPUSH TO LS-SIZE
@@ -704,7 +602,7 @@
                      COMPUTE LS-BY = (RSV-PUSH(LS-I) - 1) / 256 + 1
                      COMPUTE LS-BZ = FUNCTION MOD(RSV-PUSH(LS-I) - 1, 256) / 16 + 1
                      COMPUTE LS-BX = FUNCTION MOD(RSV-PUSH(LS-I) - 1, 16) + 1
-                     CALL "RS1-PSR-CELL" USING LS-BX LS-BY LS-BZ LS-NK
+                     CALL "RS1-PSR-CELL" USING MW-WORLD LS-BX LS-BY LS-BZ LS-NK
                      IF LS-NK = 2 OR LS-NK = 3
                          CALL "RS1-PSR-BRANCH" USING LS-BX LS-BY LS-BZ LS-OKA
                          IF LS-OKA = 0
@@ -753,6 +651,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY RS1STATE.
+ COPY CTMWORLD.
  01 WS-I                   BINARY-LONG.
  01 WS-OPP                 BINARY-LONG.
  01 WS-STEPS               BINARY-LONG.
@@ -789,6 +688,9 @@
     05 L-DEST-E            BINARY-LONG OCCURS 64 TIMES.
  01 L-PUSHDIR              BINARY-LONG.
  PROCEDURE DIVISION USING L-GRID L-PX L-PY L-PZ L-FACING L-EXT L-MINY L-MAXY L-OK L-NPUSH L-PUSH L-NDEST L-DEST L-PUSHDIR.
+     SET MW-CELL-PROGRAM TO ENTRY "RS1-GRID-CELL"
+     SET MW-MOVING-PROGRAM TO NULL
+     MOVE 0 TO MW-HANDLE
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4096
          MOVE L-GRID-E(WS-I) TO RSV-GRID(WS-I)
      END-PERFORM
@@ -814,7 +716,7 @@
      COMPUTE WS-SZ = L-PZ + WS-DZ * WS-STEPS
      MOVE 1 TO WS-OK
      MOVE 0 TO WS-DONE
-     CALL "RS1-PSR-CELL" USING WS-SX WS-SY WS-SZ WS-KIND
+     CALL "RS1-PSR-CELL" USING MW-WORLD WS-SX WS-SY WS-SZ WS-KIND
      CALL "RS1-PSR-PUSHABLE" USING WS-KIND WS-SX WS-SY WS-SZ RSV-PUSHDIR 0 L-FACING RSV-MINY RSV-MAXY WS-PUSHABLE
      IF WS-PUSHABLE = 0
          MOVE 1 TO WS-DONE
@@ -834,7 +736,7 @@
              COMPUTE WS-BY = (RSV-PUSH(WS-I) - 1) / 256 + 1
              COMPUTE WS-BZ = FUNCTION MOD(RSV-PUSH(WS-I) - 1, 256) / 16 + 1
              COMPUTE WS-BX = FUNCTION MOD(RSV-PUSH(WS-I) - 1, 16) + 1
-             CALL "RS1-PSR-CELL" USING WS-BX WS-BY WS-BZ WS-NK
+             CALL "RS1-PSR-CELL" USING MW-WORLD WS-BX WS-BY WS-BZ WS-NK
              IF WS-NK = 2 OR WS-NK = 3
                  CALL "RS1-PSR-BRANCH" USING WS-BX WS-BY WS-BZ WS-OK
              END-IF
@@ -851,51 +753,6 @@
      END-PERFORM
      GOBACK.
  END PROGRAM RS1-PISTON-RESOLVE.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-BLOCKPOS-HASH.
-*> USING x y z, the 32-bit signed BlockPos hash (y + z * 31) * 31 + x, its HashMap bucket out (sections 6.1, 11.7): 16 buckets, spread h ^ (h >>> 16), no resize below 13 entries.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-H                   BINARY-DOUBLE.
- 01 WS-U                   BINARY-DOUBLE.
- 01 WS-HI                  BINARY-DOUBLE.
- 01 WS-LO4                 BINARY-LONG.
- 01 WS-HI4                 BINARY-LONG.
- 01 WS-PW                  BINARY-LONG.
- 01 WS-A                   BINARY-LONG.
- 01 WS-B                   BINARY-LONG.
- LINKAGE SECTION.
- 01 L-X                    BINARY-LONG.
- 01 L-Y                    BINARY-LONG.
- 01 L-Z                    BINARY-LONG.
- 01 L-HASH                 BINARY-LONG.
- 01 L-BUCKET               BINARY-LONG.
- PROCEDURE DIVISION USING L-X L-Y L-Z L-HASH L-BUCKET.
-     COMPUTE WS-H = (L-Y + L-Z * 31) * 31 + L-X
-     COMPUTE WS-U = FUNCTION MOD(WS-H, 4294967296)
-     IF WS-U >= 2147483648
-         COMPUTE L-HASH = WS-U - 4294967296
-     ELSE
-         MOVE WS-U TO L-HASH
-     END-IF
-     DIVIDE WS-U BY 65536 GIVING WS-HI
-     COMPUTE WS-LO4 = FUNCTION MOD(WS-U, 16)
-     COMPUTE WS-HI4 = FUNCTION MOD(WS-HI, 16)
-     MOVE 0 TO L-BUCKET
-     MOVE 1 TO WS-PW
-     PERFORM 4 TIMES
-         COMPUTE WS-A = FUNCTION MOD(WS-LO4, 2)
-         COMPUTE WS-B = FUNCTION MOD(WS-HI4, 2)
-         IF WS-A NOT = WS-B
-             ADD WS-PW TO L-BUCKET
-         END-IF
-         DIVIDE WS-LO4 BY 2 GIVING WS-LO4
-         DIVIDE WS-HI4 BY 2 GIVING WS-HI4
-         MULTIPLY 2 BY WS-PW
-     END-PERFORM
-     GOBACK.
- END PROGRAM RS1-BLOCKPOS-HASH.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RS1-PISTON-WRITE-FLAGS.
@@ -939,159 +796,6 @@
      COMPUTE L-SET = FUNCTION MOD(WS-Q, 2)
      GOBACK.
  END PROGRAM RS1-FLAG-BIT.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. RS1-PISTON-MOVEPLAN.
-*> USING extending, facing, the piston x y z, the head cell is piston_head, the pushed count and cells, the destroyed count and cells, the origin ox oy oz added to the cell coordinates for the position hash,
-*> *> the operation count and the operations out (section 6): op * 10000 + cell, op 1 head removed, 2 destroyed block written, 3 moving block at the destination, 4 head moving block, 5 vacated cell written, 6 shape updates of a vacated cell,
-*> *> 7 destroyed cell notified, 8 pushed cell notified at its old position, 9 head notified. Cells are numbered (y - 1) * 256 + (z - 1) * 16 + x.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- 01 WS-MD                   BINARY-LONG.
- 01 WS-HX                  BINARY-LONG.
- 01 WS-HY                  BINARY-LONG.
- 01 WS-HZ                  BINARY-LONG.
- 01 WS-MX                  BINARY-LONG.
- 01 WS-MY                  BINARY-LONG.
- 01 WS-MZ                  BINARY-LONG.
- 01 WS-HIDX                BINARY-LONG.
- 01 WS-I                   BINARY-LONG.
- 01 WS-J                   BINARY-LONG.
- 01 WS-C                   BINARY-LONG.
- 01 WS-R                   BINARY-LONG.
- 01 WS-X                   BINARY-LONG.
- 01 WS-Y                   BINARY-LONG.
- 01 WS-Z                   BINARY-LONG.
- 01 WS-DX                  BINARY-LONG.
- 01 WS-DY                  BINARY-LONG.
- 01 WS-DZ                  BINARY-LONG.
- 01 WS-AX                  BINARY-LONG.
- 01 WS-AY                  BINARY-LONG.
- 01 WS-AZ                  BINARY-LONG.
- 01 WS-NV                  BINARY-LONG.
- 01 WS-IDX                 BINARY-LONG.
- 01 WS-T                   BINARY-LONG.
- 01 WS-HASH                BINARY-LONG.
- 01 WS-BUCKET              BINARY-LONG.
- 01 WS-OLD.
-    05 WS-OLDX             BINARY-LONG OCCURS 64 TIMES.
-    05 WS-OLDY             BINARY-LONG OCCURS 64 TIMES.
-    05 WS-OLDZ             BINARY-LONG OCCURS 64 TIMES.
-    05 WS-ALIVE            BINARY-LONG OCCURS 64 TIMES.
-    05 WS-KEY              BINARY-LONG OCCURS 64 TIMES.
- LINKAGE SECTION.
- 01 L-EXT                  BINARY-LONG.
- 01 L-F                    BINARY-LONG.
- 01 L-PX                   BINARY-LONG.
- 01 L-PY                   BINARY-LONG.
- 01 L-PZ                   BINARY-LONG.
- 01 L-HEAD                 BINARY-LONG.
- 01 L-NPUSH                BINARY-LONG.
- 01 L-PUSH.
-    05 L-PUSH-E BINARY-LONG OCCURS 64 TIMES.
- 01 L-NDEST                BINARY-LONG.
- 01 L-DEST.
-    05 L-DEST-E BINARY-LONG OCCURS 64 TIMES.
- 01 L-OX                   BINARY-LONG.
- 01 L-OY                   BINARY-LONG.
- 01 L-OZ                   BINARY-LONG.
- 01 L-N                    BINARY-LONG.
- 01 L-OPS.
-    05 L-OPS-E BINARY-LONG OCCURS 64 TIMES.
- PROCEDURE DIVISION USING L-EXT L-F L-PX L-PY L-PZ L-HEAD L-NPUSH L-PUSH L-NDEST L-DEST L-OX L-OY L-OZ L-N L-OPS.
-     MOVE 0 TO L-N
-     MOVE L-F TO WS-MD
-     IF L-EXT = 0
-         CALL "RS1-OPP" USING L-F WS-MD
-     END-IF
-     CALL "RS1-STEP" USING L-F WS-HX WS-HY WS-HZ
-     COMPUTE WS-HX = L-PX + WS-HX
-     COMPUTE WS-HY = L-PY + WS-HY
-     COMPUTE WS-HZ = L-PZ + WS-HZ
-     COMPUTE WS-HIDX = (WS-HY - 1) * 256 + (WS-HZ - 1) * 16 + WS-HX
-     CALL "RS1-STEP" USING WS-MD WS-MX WS-MY WS-MZ
-     IF L-EXT = 0 AND L-HEAD = 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 10000 + WS-HIDX
-     END-IF
-     PERFORM VARYING WS-I FROM L-NDEST BY -1 UNTIL WS-I < 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 20000 + L-DEST-E(WS-I)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > L-NPUSH
-         COMPUTE WS-C = L-PUSH-E(WS-I) - 1
-         DIVIDE WS-C BY 256 GIVING WS-Y REMAINDER WS-R
-         DIVIDE WS-R BY 16 GIVING WS-Z REMAINDER WS-X
-         COMPUTE WS-OLDX(WS-I) = WS-X + 1
-         COMPUTE WS-OLDY(WS-I) = WS-Y + 1
-         COMPUTE WS-OLDZ(WS-I) = WS-Z + 1
-         MOVE 1 TO WS-ALIVE(WS-I)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM L-NPUSH BY -1 UNTIL WS-I < 1
-         COMPUTE WS-DX = WS-OLDX(WS-I) + WS-MX
-         COMPUTE WS-DY = WS-OLDY(WS-I) + WS-MY
-         COMPUTE WS-DZ = WS-OLDZ(WS-I) + WS-MZ
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 30000 + (WS-DY - 1) * 256 + (WS-DZ - 1) * 16 + WS-DX
-         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > L-NPUSH
-             IF WS-ALIVE(WS-J) = 1 AND WS-OLDX(WS-J) = WS-DX AND WS-OLDY(WS-J) = WS-DY AND WS-OLDZ(WS-J) = WS-DZ
-                 MOVE 0 TO WS-ALIVE(WS-J)
-             END-IF
-         END-PERFORM
-     END-PERFORM
-     IF L-EXT = 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 40000 + WS-HIDX
-         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > L-NPUSH
-             IF WS-ALIVE(WS-J) = 1 AND WS-OLDX(WS-J) = WS-HX AND WS-OLDY(WS-J) = WS-HY AND WS-OLDZ(WS-J) = WS-HZ
-                 MOVE 0 TO WS-ALIVE(WS-J)
-             END-IF
-         END-PERFORM
-     END-IF
-     MOVE 0 TO WS-NV
-     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > L-NPUSH
-         IF WS-ALIVE(WS-J) = 1
-             ADD 1 TO WS-NV
-             COMPUTE WS-AX = WS-OLDX(WS-J) + L-OX
-             COMPUTE WS-AY = WS-OLDY(WS-J) + L-OY
-             COMPUTE WS-AZ = WS-OLDZ(WS-J) + L-OZ
-             CALL "RS1-BLOCKPOS-HASH" USING WS-AX WS-AY WS-AZ WS-HASH WS-BUCKET
-             COMPUTE WS-KEY(WS-NV) = WS-BUCKET * 64 + WS-J
-         END-IF
-     END-PERFORM
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I >= WS-NV
-         PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-NV - WS-I
-             IF WS-KEY(WS-J) > WS-KEY(WS-J + 1)
-                 MOVE WS-KEY(WS-J) TO WS-T
-                 MOVE WS-KEY(WS-J + 1) TO WS-KEY(WS-J)
-                 MOVE WS-T TO WS-KEY(WS-J + 1)
-             END-IF
-         END-PERFORM
-     END-PERFORM
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-NV
-         COMPUTE WS-IDX = FUNCTION MOD(WS-KEY(WS-I), 64)
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 50000 + (WS-OLDY(WS-IDX) - 1) * 256 + (WS-OLDZ(WS-IDX) - 1) * 16 + WS-OLDX(WS-IDX)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-NV
-         COMPUTE WS-IDX = FUNCTION MOD(WS-KEY(WS-I), 64)
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 60000 + (WS-OLDY(WS-IDX) - 1) * 256 + (WS-OLDZ(WS-IDX) - 1) * 16 + WS-OLDX(WS-IDX)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM L-NDEST BY -1 UNTIL WS-I < 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 70000 + L-DEST-E(WS-I)
-     END-PERFORM
-     PERFORM VARYING WS-I FROM L-NPUSH BY -1 UNTIL WS-I < 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 80000 + L-PUSH-E(WS-I)
-     END-PERFORM
-     IF L-EXT = 1
-         ADD 1 TO L-N
-         COMPUTE L-OPS-E(L-N) = 90000 + WS-HIDX
-     END-IF
-     GOBACK.
- END PROGRAM RS1-PISTON-MOVEPLAN.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RS1-MBE-CONST.

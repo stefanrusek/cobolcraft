@@ -1,0 +1,20 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_sprint_jump client
+FAIL acceptance US1-1: When the sprint key is released with forward held, Then the sprint goes on (59 section 5.3) expected=1 observed=0
+FAIL acceptance US1-1: Then the sprint settles at 0.2806168 blocks a tick (5.61 blocks a second) expected=2806168 observed=2158591
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  1: z displacement expected=4806168 observed=2158591
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  2: z displacement expected=2878968 observed=1374591
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  3: z displacement expected=2874661 observed=1446878
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  4: z displacement expected=2870742 observed=1512659
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  5: z displacement expected=2867175 observed=1572519
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  6: z displacement expected=2863929 observed=1626993
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  7: z displacement expected=2860976 observed=1676563
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  8: z displacement expected=2858288 observed=1721673
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick  9: z displacement expected=2855842 observed=1762722
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick 10: z displacement expected=2853616 observed=1800077
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick 11: z displacement expected=2851591 observed=1834070
+FAIL acceptance US1-7: Given a steady sprint, When the Player jumps, Then the jump pushes it forward by 0.2: tick 12: z displacement expected=2849748 observed=1865004
+FAIL acceptance US1-7: Then the sprint jump covers 3.6291704 blocks expected=362917 observed=203523
+FAIL acceptance US1-1: When forward is pressed again 7 ticks after the first press, Then the sprint does not start expected=0 observed=1
+FAIL acceptance US1-1: Then that press started the window again: a press 2 ticks later starts the sprint expected=1 observed=0
+passed 7 failed 17
+exit status 1

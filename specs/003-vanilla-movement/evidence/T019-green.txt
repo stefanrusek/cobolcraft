@@ -1,0 +1,16 @@
+$ python3 tools/gen/gen_contract.py --check
+contract cases: 4 seams, 16 rows, 0 problems
+exit status: 0
+$ python3 tools/contract_check.py
+contract_check: 230 files, 0 failed
+contract_check: 10 copybooks, 0 failed
+exit status: 0
+$ git status --short contract/fixtures/wire
+?? contract/fixtures/wire/play-c2s-1e-move-player-pos-collision.hex
+?? contract/fixtures/wire/play-c2s-1f-move-player-pos-rot-collision.hex
+?? contract/fixtures/wire/play-c2s-20-move-player-rot-collision.hex
+?? contract/fixtures/wire/play-c2s-2b-player-input-none.hex
+?? contract/fixtures/wire/play-c2s-2b-player-input-shift.hex
+# Existing fixtures that cover a row, kept: play-c2s-2a-player-command-start-sprinting.hex, -stop-sprinting.hex, play-c2s-1e-move-player-pos.hex (0x01),
+# play-c2s-1f-move-player-pos-rot.hex (0x01), play-c2s-20-move-player-rot.hex (0x01), play-c2s-21-move-player-status-only.hex (0x03),
+# play-c2s-0d-client-tick-end.hex, play-c2s-00-accept-teleportation.hex, play-c2s-28-player-abilities.hex.

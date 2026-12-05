@@ -118,7 +118,6 @@
        10 PL-YAW             FLOAT-SHORT.
        10 PL-PITCH           FLOAT-SHORT.
        10 PL-ON-GROUND       PIC 9.
-       10 PL-FALL-START      FLOAT-LONG.
        10 PL-MODE            PIC 9.              *> 0 survival, 1 creative
        10 PL-FLYING          PIC 9.
        10 PL-HEALTH          FLOAT-SHORT.
@@ -564,6 +563,25 @@
        10 EN-FLY-Z            FLOAT-LONG.
        10 EN-FLY-MOD          FLOAT-LONG.         *> the speed modifier of the wanted point (0 = 1.0)
        10 EN-SENT-AGE         BINARY-LONG.        *> ticks since the last absolute position sent (a full sync every 400)
+*>     Head and body yaw of a standard mob (docs/protocol/44-8 section 15.11; core/src/mob-look.cob). EN-YAW is the entity yaw (yRot). EN-HEAD-STABLE and
+*>     EN-HEAD-LAST are the body rotation rule's counter and remembered head yaw (15.11.2); EN-SENT-HEAD the head yaw last sent (15.11.5); EN-LOOK-CD the look
+*>     control's cooldown and EN-LOOK-X, EN-LOOK-Z its wanted point (15.11.4); EN-LOOK-GOAL the running look goal (0 none, 1 look at the player row
+*>     EN-LOOK-WHO, 2 look around along EN-LOOK-RX, EN-LOOK-RZ), EN-LOOK-TIME its lookTime (15.11.6); EN-AI-FREE 1 when the last standard step took the
+*>     stroll branch (no other goal held the mob).
+       10 EN-HEAD-YAW         FLOAT-SHORT.
+       10 EN-BODY-YAW         FLOAT-SHORT.
+       10 EN-HEAD-LAST        FLOAT-SHORT.
+       10 EN-SENT-HEAD        FLOAT-SHORT.
+       10 EN-HEAD-STABLE      BINARY-LONG.
+       10 EN-LOOK-CD          BINARY-LONG.
+       10 EN-LOOK-GOAL        BINARY-LONG.
+       10 EN-LOOK-WHO         BINARY-LONG.
+       10 EN-LOOK-TIME        BINARY-LONG.
+       10 EN-AI-FREE          BINARY-LONG.
+       10 EN-LOOK-X           FLOAT-LONG.
+       10 EN-LOOK-Z           FLOAT-LONG.
+       10 EN-LOOK-RX          FLOAT-LONG.
+       10 EN-LOOK-RZ          FLOAT-LONG.
        10 EN-CAT-RELAX        BINARY-LONG.        *> tame cat: 1 while it relaxes on its sleeping owner, 2 once the owner has slept 100 ticks (CatRelaxOnOwnerGoal)
 *>     --- 002-lane-mobsa4: allay items and the liked note block (core/src/mob-44-j.cob) ---
        10 EN-ALLAY-COUNT      BINARY-LONG.        *> allay: items of the held kind in its inventory (EN-ALLAY-ITEM is the main hand copy)

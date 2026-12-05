@@ -43,3 +43,12 @@ A set of small client polish items that lanes listed as not done and that need n
   text); T62612 (lanes/bugbeditem.md); T42451 (lanes/bugbeitems.md, heads need half-pixel pivots; pot, conduit,
   patterns); T61220 (lanes/bugbounce.md, slime stepOn, client only); T59710 (lanes/bugguiitems.md, item tints on
   icons: check the note, part is done).
+
+## State after feature 003-vanilla-movement (2026-12-02)
+
+- Built for Players: the slime block's step-on slow-down (59 section 10.3: on the ground, |vy| under 0.1 and shift not
+  held, vx and vz times 0.4 + |vy| x 0.2) in the block effect pass of the motion engine (content/src/motion-blocks.cob),
+  which the client's tick and the core's own tick of a player both run; content/tests/test_motion_examples_slime and
+  client/tests/acc_f3us1_blocks assert it. Task line T61220 of lanes/bugbounce.md is covered by it.
+- Remains here: the other items of this ticket (slot count offset, sign text styles, bed item, heads, pot, conduit,
+  banner patterns, icon tints). The step-on slow-down for entities that are no players is not built.

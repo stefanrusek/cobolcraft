@@ -1,0 +1,3 @@
+$ git grep -n PL-FALL-START core/src core/copy
+exit status 1 (1 = no match)
+The core library was built by the run of T189-green.txt (after the replacement and the deletion of the field).

@@ -1,0 +1,7 @@
+T225 red: python3 tools/runtests.py --build build core --only acc_f3us1_damage_momentum
+FAIL edge damage: given a bite with a source position then no Set Entity Motion is sent before the next tracker pass expected=0 observed=1
+FAIL edge damage: given that bite then the default knockback is on the server velocity: x -0.4 expected=-4000000 observed=0
+FAIL edge damage: given that bite then the server velocity y is 0.3608 (-0.0784 / 2 + 0.4) expected=3608000 observed=-784000
+FAIL edge damage: given that bite when the next tick runs then Set Entity Motion carries (-0.3999878, 0.3608008, 0) expected=-003999878  003608008  000000000 observed= 000000000 -000783739  000000000
+passed 100 failed 4
+The 100 passing cases (every cause but drowning marks and is sent once; drowning; the difference-only hit; the fully blocked hit) pass at once: T220 to T222 built them.

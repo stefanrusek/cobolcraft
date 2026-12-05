@@ -1,0 +1,4 @@
+T241 and T242 green, one run: python3 tools/runtests.py --build build client --only acc_f3us1_push --only contract_motion_wire_client --only test_explode_knockback --only test_motion_local --only test_glide_physics
+passed 85 failed 0
+test_motion_local, tick 40: the expected z is rewritten from -0.492 (the model's per-axis threshold) to -0.494 (59 4.3: vx and vz judged together), computed from the document's rule; no case removed.
+test_glide_physics: the deleted PL-KB-X, PL-KB-Z left out of its reset.

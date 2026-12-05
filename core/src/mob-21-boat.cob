@@ -2,7 +2,7 @@
 *> destroy and boarding). Each boat is a tracker row of its entity type (EN-BT-KIND 1 boat or raft, 2 chest boat or raft; EN-HEALTH 1 marks it alive for the damage entry points
 *> and EN-SADDLE 1 that the rider's client moves it with Move Vehicle, see MOB-RIDE-MOVE). The rider is a player row (EN-RIDER of the boat, EN-VEHICLE of the player's entity).
 *> Open (not built): a second passenger that is a mob (two players seat, 3.6), the paddle input and animation, pushing and loading of other entities, bubble columns, leads, the ground friction scan (every solid cell under
-*> the boat has friction 0.6), the dismount location search, the chest menu of a chest boat and the scattering of its contents, the boat item and the dispenser, explosions, saving.
+*> the boat has friction 0.6), the chest menu of a chest boat and the scattering of its contents, the boat item and the dispenser, explosions, saving.
 *>   BOAT-KIND USING type, kind out                         0 not a boat, 1 boat or raft, 2 chest boat or chest raft
 *>   BOAT-SPAWN USING dim, x, y, z, yaw (FLOAT-LONG), entity key (PIC X(112)), row out    a boat of that type (row 0 when the key is no boat)
 *>   BOAT-STATUS USING row, status out                      3.3: 0 in water, 1 under water, 2 under flowing water, 3 on land, 4 in air; EN-BT-WLEVEL is the water level
@@ -424,10 +424,16 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. BOAT-MOVE.
 *> USING row: Entity.move(SELF, velocity) of a boat: the box (ENTITY-BOX-SURFACE) against the solid cells, axis by axis (x, z, then y: a blocked axis keeps its position and loses its
-*> speed; falling onto a block stands the boat on it). The viewers are told by GI-SEND-MOVE.
+*> speed; falling onto a block stands the boat on it). A player who stands on the boat and does not ride it is a collider of the rise (docs/protocol/59 section 8.5.2, the vehicle
+*> rule: a pushable entity that is not a passenger of the boat; pushable here: alive and no spectator): the rise ends at the player's feet and the speed is lost. The viewers are told by GI-SEND-MOVE.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ 01 WS-P                   BINARY-LONG.
+ 01 WS-RISE                FLOAT-LONG.
+ 01 WS-GAP                 FLOAT-LONG.
+ 01 WS-DX                  FLOAT-LONG.
+ 01 WS-DZ                  FLOAT-LONG.
  01 WS-X                   FLOAT-LONG.
  01 WS-Y                   FLOAT-LONG.
  01 WS-Z                   FLOAT-LONG.
@@ -451,7 +457,23 @@
          MOVE EN-Z(L-ROW) TO WS-Z
          MOVE 0 TO EN-VZ(L-ROW)
      END-IF
-     COMPUTE WS-Y = EN-Y(L-ROW) + EN-VY(L-ROW)
+     MOVE EN-VY(L-ROW) TO WS-RISE
+     IF WS-RISE > 0
+         PERFORM VARYING WS-P FROM 1 BY 1 UNTIL WS-P > 64
+             IF PL-USED(WS-P) = 1 AND PL-ENTITY-ROW(WS-P) > 0 AND PL-DIM(WS-P) = EN-DIM(L-ROW) AND PL-MODE(WS-P) NOT = 3 AND PL-HEALTH(WS-P) > 0
+                 COMPUTE WS-GAP = PL-Y(WS-P) - EN-Y(L-ROW) - 0.5625
+                 COMPUTE WS-DX = FUNCTION ABS(PL-X(WS-P) - WS-X)
+                 COMPUTE WS-DZ = FUNCTION ABS(PL-Z(WS-P) - WS-Z)
+                 IF EN-VEHICLE(PL-ENTITY-ROW(WS-P)) NOT = L-ROW AND WS-DX < 0.9875 AND WS-DZ < 0.9875 AND WS-GAP > -0.0000001 AND WS-GAP < WS-RISE
+                     MOVE FUNCTION MAX(WS-GAP, 0) TO WS-RISE
+                 END-IF
+             END-IF
+         END-PERFORM
+         IF WS-RISE < EN-VY(L-ROW)
+             MOVE 0 TO EN-VY(L-ROW)
+         END-IF
+     END-IF
+     COMPUTE WS-Y = EN-Y(L-ROW) + WS-RISE
      CALL "ENTITY-BOX-HITS-Y" USING EN-DIM(L-ROW) EN-TYPE(L-ROW) WS-X WS-Y WS-Z WS-HIT WS-TOP WS-TOP-Y
      IF WS-HIT = 1
          IF EN-VY(L-ROW) < 0
@@ -474,6 +496,7 @@
  COPY CORESTATE.
  01 WS-OLD                 BINARY-LONG.
  01 WS-STATUS              BINARY-LONG.
+ 01 WS-RIDER               BINARY-LONG.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW.
@@ -487,7 +510,9 @@
      IF EN-BT-OOC(L-ROW) >= 60
          PERFORM 2 TIMES
              IF EN-RIDER(L-ROW) > 0
+                 MOVE EN-RIDER(L-ROW) TO WS-RIDER
                  CALL "MOB-RIDE-STOP" USING L-ROW
+                 CALL "BOAT-LEAVE" USING L-ROW WS-RIDER
              END-IF
          END-PERFORM
      END-IF

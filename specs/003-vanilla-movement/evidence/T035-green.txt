@@ -1,0 +1,4 @@
+# One run after MOTION-MOVE (T033), MOTION-BOUNCE (T034) and MOTION-FLUIDS (T035) were written: the test links only with all of them.
+$ python3 tools/runtests.py --build build --only contract_motion_engine_content --only contract_move_blocks_content content
+passed 97 failed 0
+exit status: 0

@@ -499,8 +499,8 @@
      MOVE "ladder" TO WS-KEY
      MOVE SPACES TO WS-P1 WS-P2 WS-P3
      PERFORM FIND-STATE
-     MOVE "shapes: a ladder state is climbable" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
+     MOVE "shapes: a ladder state is climbable, kind 3 the ladder (59 section 7.3; CTBSHAPE.cpy)" TO TL-CASE
+     MOVE 3 TO TL-EXPECTED-N
      MOVE BSH-CLIMB(WS-STATE + 1) TO TL-OBSERVED-N
      PERFORM ASSERT-N
      MOVE "stone" TO WS-KEY
