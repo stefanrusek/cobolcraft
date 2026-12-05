@@ -63,6 +63,7 @@ project: CobolCraft
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
+| [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
 | [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
@@ -191,7 +192,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -248,6 +248,7 @@ project: CobolCraft
 | [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
 | [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
 | [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
+| [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
 | [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
 | [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
 | [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |

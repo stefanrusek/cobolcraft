@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0163
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
