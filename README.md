@@ -136,6 +136,10 @@ keeps its data (default `~/.cobolcraft`, created if absent):
 | `downloads/` | resource packs downloaded from servers (a cache) |
 | `screenshots/` | PNG screenshots, `YYYY-MM-DD_HH.MM.SS.png` (`_1`, `_2` after a name that exists) |
 
+The lighting mode is the option `lightingMode` of `options.txt` (`"beta"`, `"vanilla"` or `"vibrant"`), the first
+button of the options screen. A game directory whose `options.txt` is absent or has no `lightingMode` line starts
+in the vibrant mode; a line that names a mode decides it. `options.txt` is written when an option is changed.
+
 From the title screen, **Multiplayer** opens the server list: add a server by its address (`host` or
 `host:port`, default port 25565); each entry shows its description and players online; select one and
 join. **Single-player** lists your worlds. **Resource Packs** opens the pack screen.

@@ -75,6 +75,7 @@ project: CobolCraft
 | [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
+| [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 
 ## Board
 
@@ -263,6 +264,7 @@ project: CobolCraft
 | [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
+| [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 
 ## Recently Closed
 

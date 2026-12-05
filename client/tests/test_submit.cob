@@ -38,6 +38,8 @@
      MOVE "build/client-test-submit" TO CL-GAME-DIR
      MOVE 24 TO CL-GAME-DIR-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+*>   The player's mode here is the vanilla mode (the default is vibrant, CC-0216): the frames of "another mode" below are its frames.
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
      CALL STATIC "cc_win_open" USING BY VALUE WS-W BY VALUE WS-H BY REFERENCE WS-TITLE
          BY VALUE WS-HIDDEN RETURNING WS-RC
      CALL STATIC "cc_vk_init" RETURNING WS-RC

@@ -965,12 +965,13 @@
     05 FILLER PIC X(8) VALUE ' '.
     05 FILLER PIC X(48) VALUE 'false'.
     05 FILLER PIC X(48) VALUE " ".
-*> CobolCraft's own option (CC-0066), written after the options of 13 section 7: the lighting mode.
+*> CobolCraft's own option (CC-0066), written after the options of 13 section 7: the lighting mode. Its default is the vibrant mode
+*> (CC-0216, the operator's decision of 2026-12-04).
     05 FILLER PIC X(40) VALUE "lightingMode".
     05 FILLER PIC X(1) VALUE "J".
     05 FILLER PIC X(8) VALUE ' '.
     05 FILLER PIC X(8) VALUE ' '.
-    05 FILLER PIC X(48) VALUE '"vanilla"'.
+    05 FILLER PIC X(48) VALUE '"vibrant"'.
     05 FILLER PIC X(48) VALUE '"beta"|"vanilla"|"vibrant"'.
  01 OT-TABLE REDEFINES OT-DATA.
     05 OT-ROW OCCURS 161 TIMES.
