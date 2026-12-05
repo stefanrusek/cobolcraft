@@ -1394,6 +1394,10 @@
      END-IF
      IF SM-KEY(WS-M) = "bee"
          CALL "BEE-TICK" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
+*>       A bee that went into its hive is no longer a row (M44-BEE-BRAIN): its step ends (CC-0163).
+         IF EN-USED(WS-ROW) = 0
+             GOBACK
+         END-IF
      END-IF
      IF SM-KEY(WS-M) = "warden"
          CALL "WARDEN-WALK" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
@@ -1446,6 +1450,10 @@
      END-IF
      IF SM-KEY(WS-M) = "piglin"
          CALL "PIGLIN-TICK" USING WS-ROW
+*>       A piglin that zombified outside the Nether is no longer a row (PIGLIN-ZOMBIFY): its step ends (CC-0163).
+         IF EN-USED(WS-ROW) = 0
+             GOBACK
+         END-IF
          CALL "PIGLIN-HUNT-STEP" USING WS-ROW
          CALL "PGB-STEP" USING WS-ROW WS-PET-HX WS-PET-HZ WS-PET-WALK
          CALL "PGW-STEP" USING WS-ROW WS-PGW-HX WS-PGW-HZ WS-PGW-ACTS
