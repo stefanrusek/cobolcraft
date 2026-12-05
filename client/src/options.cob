@@ -724,15 +724,16 @@
      MOVE "gamma" TO WS-KEY
      CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
      COMPUTE CL-GAMMA ROUNDED = FUNCTION MAX(0, FUNCTION MIN(1, FUNCTION NUMVAL(WS-VALUE(1:WS-LENGTH)))) * 1000
-*>   lightingMode (CC-0066): beta, vanilla or vibrant; a change meshes every loaded section again (the old meshes draw until then).
+*>   lightingMode (CC-0066): beta, vanilla or vibrant (the default, CC-0216); a change meshes every loaded section again (the old
+*>   meshes draw until then).
      MOVE "lightingMode" TO WS-KEY
      CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
-     MOVE 1 TO WS-MODE
+     MOVE 2 TO WS-MODE
      IF WS-VALUE(1:6) = '"beta"'
          MOVE 0 TO WS-MODE
      END-IF
-     IF WS-VALUE(1:9) = '"vibrant"'
-         MOVE 2 TO WS-MODE
+     IF WS-VALUE(1:9) = '"vanilla"'
+         MOVE 1 TO WS-MODE
      END-IF
      IF WS-MODE NOT = CL-LIGHT-MODE
          MOVE WS-MODE TO CL-LIGHT-MODE

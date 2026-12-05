@@ -8,7 +8,8 @@
 *>   CV-INIT USING CONVH, directory (PIC X(64), "build/<name>": two levels below the repository
 *>     root), length: the directory emptied and created; no clients; the clock at 1000000 ms.
 *>   CV-CLIENT-ADD USING CONVH, name (PIC X(16)), name length, index out: a new started client
-*>     (CL-INIT, the name, game directory <dir>/<name>, CL-START) on the title screen; its
+*>     (CL-INIT, the name, game directory <dir>/<name>, CL-START) on the title screen, in the
+*>     vanilla lighting mode (the option lightingMode set and applied; the default is vibrant); its
 *>     single-player settings have view distance 2 and no hostile mobs (quicker joins; the rest are
 *>     SP-DEFAULTS; a test may change SP-SETTINGS before CV-HOST-OPEN).
 *>   CV-HOST-OPEN USING CONVH, index, folder (PIC X(80)), folder length, game mode: that client
@@ -81,6 +82,10 @@
  COPY COREAPI.
  01 WS-SIZE                BINARY-LONG.
  01 WS-PTR                 USAGE POINTER.
+ 01 WS-LIGHT-NAME          PIC X(40) VALUE "lightingMode".
+ 01 WS-LIGHT-VALUE         PIC X(4096) VALUE '"vanilla"'.
+ 01 WS-LIGHT-LENGTH        BINARY-LONG VALUE 9.
+ 01 WS-LIGHT-OK            BINARY-LONG.
  LINKAGE SECTION.
  COPY CONVH.
  COPY CLSTATE.
@@ -104,6 +109,10 @@
      STRING CV-DIR(1:CV-DIR-LENGTH) "/" L-NAME(1:L-LENGTH) DELIMITED BY SIZE INTO CL-GAME-DIR
      COMPUTE CL-GAME-DIR-LENGTH = CV-DIR-LENGTH + 1 + L-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+*>   The vanilla lighting mode, selected as a player does (the option set and applied): the default is the vibrant mode (CC-0216) and
+*>   the convergence tests were written for the vanilla mode, the default of their time. A test of another mode sets it afterwards.
+     CALL "OPTIONS-SET" USING CLIENT-STATE WS-LIGHT-NAME WS-LIGHT-VALUE WS-LIGHT-LENGTH WS-LIGHT-OK
+     CALL "OPTIONS-APPLY" USING CLIENT-STATE
      MOVE SP-SETTINGS TO CORE-SETTINGS
      MOVE 2 TO CS-VIEW-DISTANCE
      MOVE 0 TO CS-HOSTILE-MOBS
