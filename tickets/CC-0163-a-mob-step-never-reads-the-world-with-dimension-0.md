@@ -2,17 +2,17 @@
 spile: ticket
 id: CC-0163
 type: bug
-status: draft
+status: implementing
 owner: stefanrusek
 resolution:
 blocked_by: []
 created: 2026-12-03
 relations:
   depends_on: []
-  relates_to: []
+  relates_to: [CC-0048]
   supersedes: []
 implementation:
-  branch:
+  branch: 033-lane-mobdim
   pr:
 ---
 
@@ -45,6 +45,27 @@ fault was seen in convergence tests that run beside other test programs and not 
 > at 4a183f2a (passed in the rerun; `gatefast-logs/integ019/p4/convergence.log`). Seen before on `003-lane-sweep` in
 > `acc_f2us12_dimensions` (scratchpad/handoffs/move003-sweep-3.md). The lines of the chain in `mobs.cob` and
 > `stdmobs.cob` are on origin/main. The cause was not looked for.
+
+> [!NOTE]
+> Seen again on 2026-12-04 in `tests/convergence/acc_f2us12_dimensions` (load average 31 to 37), while the test waited
+> for play: `src/world.cob:367` with the same chain; logs under `gatefast-logs/vibrantdefault/`. CC-0048 records the
+> same fault on 2026-11-25 (a scripted client joining a standard world, and console summons of most entity types).
+
+## Cause (FR-1)
+An entity row is cleared (`INITIALIZE EN-ENTRY`, dimension 0) only by `ENTITY-REMOVE`, by `ENTITY-ALLOC` and for the
+length of `ENTITY-CHANGE-DIM`. `STDMOB-STEP` reads the species row (`WS-M`) once at its start and went on stepping the
+row after two of its calls may have removed it:
+- `BEE-TICK`: a bee beside its remembered hive that wants the hive (nectar, more than 3600 ticks without nectar, or
+  the day ticks 12542 to 23460) enters it, and `M44-BEE-BRAIN` removes its row (`ENTER-HIVE`).
+- `PIGLIN-TICK`: a piglin outside the Nether whose counter passes 300 zombifies, and `PIGLIN-ZOMBIFY` removes its row.
+
+The rest of the step then ran on the cleared row: its on-ground flag is 0 and its type 0 (no flier), so the first
+read of the world by `EN-DIM` was the physics step, `MOB-PHYSICS` -> `FLUID-TOUCHES-WATER` -> `WORLD-GET-BLOCK`. The
+other calls of `STDMOB-STEP` that can remove the row already end the step after them (`EN-USED` checks or done flags).
+`core/tests/test_mob_step_gone` reproduces both cases without other programs running beside it: before the fix it
+ended with `subscript of 'DM-MIN-Y' out of bounds: 0` at `world.cob:367` through `STDMOB-STEP` line 1844 (bee) and
+line 1848 (piglin, with the bee case fixed). Which of the two cases ended the convergence and join runs is not
+recorded in their logs.
 
 ## Source
 Found by the gate run on the first integration branch (`019-integration`), handoff `scratchpad/handoffs/integ019-1.md`.
