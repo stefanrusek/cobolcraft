@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0211
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -66,6 +66,14 @@ docs/protocol/44-residual-mob-questions-2-spawning-structures.md sections 10.8 a
 - The clean-room round (reader and three reviews; the last verdict CLEAN) is commit fe2901ea. It corrected
   36-8 section 9.4, 44-2 sections 10.8 and 10.9 and 18 section 6.11, which had said that the ordinary distance rule
   applies to the shulker and that no persistence is set for the elder guardian.
+- Run on 2026-12-04 at 1692572e (core/tests/test_struct_mob_stay.cob by hand, seed 424242): the city at
+  [384, ~, 1056] walked to at view distance 8 from 14 chunks west of its first chunk: 4 shulkers were seen with the
+  player 10 chunks west and 10 with the player 9 chunks west, made 139 to 154 blocks from the player; all 10 were
+  there with health 30 at every step and when the player stood at the city's first chunk; after the player went
+  1000 blocks away and came back the same 10 were there and no further one had been made. The elder guardian of
+  the monument at [3712, ~, 4912] was there after the player went 1000 blocks away for 20 ticks.
+- A shulker now stays in the entity table for as long as the game runs, wherever the players are: an entity does
+  not leave the table with its chunk (18 section 6.11.3 is not built).
 - Not part of this ticket (18 sections 6.11.1 to 6.11.3 state them; the code is unchanged): the despawn check
   running only for mobs in chunks within the view distance of a player; a mob leaving the level with its chunk; the
   conditional rows of 6.11.2 (cat and ocelot after 2400 ticks, chicken jockey, fish and axolotl from a bucket,
