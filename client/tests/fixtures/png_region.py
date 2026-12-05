@@ -36,6 +36,9 @@ low <= share <= high.
 Usage: png_region.py tint A.png B.png x y w h low high
 The blue tint an overlay of alpha 0.053 lays over rectangle (x, y, w, h): (blue - red of A) - 0.947 x (blue - red of B), in tenths
 of a level of 255 (A the picture with the overlay, B the same frame without it). Exit status 0 when low <= tint <= high.
+Usage: png_region.py differs A.png B.png x y w h low
+The difference of two pictures of one view over the rectangle: the sum over red, green and blue of the difference of the means, in
+tenths of a level of 255. Exit status 0 when low <= the difference.
 The rectangles are given for a picture 854 pixels wide and are scaled to the picture's width (a window on a display with a scale factor
 of 2 gives pictures twice as large). The mean is that of red + green + blue over the rectangle. Standard library only: 8-bit RGB or RGBA, not interlaced.
 """
@@ -220,7 +223,17 @@ def tint(argv):
     return 0 if int(argv[7]) <= measure <= int(argv[8]) else 1
 
 
+def differs(argv):
+    rect = [int(v) for v in argv[4:8]]
+    a, b = channels(argv[2], *rect), channels(argv[3], *rect)
+    value = round(10 * sum(abs(p - q) for p, q in zip(a, b)))
+    print("differs %s %s %d" % (argv[2], argv[3], value))
+    return 0 if int(argv[8]) <= value else 1
+
+
 def main(argv):
+    if argv[1] == "differs":
+        return differs(argv)
     if argv[1] == "tint":
         return tint(argv[1:])
     if argv[1] == "fogshare":
