@@ -324,6 +324,9 @@
                      COMPUTE WS-FSEED = EN-ID(WS-N) * 7919 + CW-TICKS
                      CALL "XORO-SEED" USING WS-FSEED XR-STATE
                      CALL "STRUCT-MOB-FINALIZE" USING XR-STATE WS-N
+*>                   the request stands for the entity the generator made and stored: it keeps the persistence of its constructor (18 section 6.11.3; 44-2 section 10.8: an
+*>                   elder guardian), which the request's PersistenceRequired 0 (no persistence call on the creation path) took off in the reader
+                     CALL "MS6-BORN-PERSIST" USING WS-N
                  END-IF
              END-PERFORM
 *>           a chunk whose requests made an entity is stored when it is released (CK-CHANGED): generated again it would ask for them again, and a mob that has moved from its place

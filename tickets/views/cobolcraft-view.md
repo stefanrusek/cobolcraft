@@ -72,6 +72,7 @@ project: CobolCraft
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
 | [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
+| [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -257,6 +258,7 @@ project: CobolCraft
 | [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
 | [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
+| [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
