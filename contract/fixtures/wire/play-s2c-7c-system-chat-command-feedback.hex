@@ -1,6 +1,7 @@
 # System Chat (command feedback)
 # Phase play, clientbound (S->C), packet id 0x7C (124)
 # Docs: 09 §3.2 row 0x7C (command feedback); 05b 0x7C; 00 §9.1; 09 §1 text encoding; 07 §1
+# CC-0217: the cobolcraft.* key carries "fallback" = its en_us text (09 §1, 00 §9.3).
 # Stated inputs: confirmation of `promote Alice` (standin §16.2 row 4): translate key
 #   `cobolcraft.command.promote.done`, arguments [`Alice`]; overlay false.
 
@@ -12,6 +13,10 @@
     00 1f 63 6f 62 6f 6c 63 72 61 66 74 2e 63 6f 6d    # value: UShort length 31, "cobolcraft.command.promote.done"
     6d 61 6e 64 2e 70 72 6f 6d 6f 74 65 2e 64 6f 6e    # (cont.)
     65                                                 # (cont.)
+    08 00 08 66 61 6c 6c 62 61 63 6b                 # entry: type 8 String, name "fallback" (09 §1 fallback for CobolCraft keys, 00 §9.3)
+    # value: UShort length 28, "%s now holds operator status" (the key's en_us text)
+    00 1c 25 73 20 6e 6f 77 20 68 6f 6c 64 73 20 6f
+    70 65 72 61 74 6f 72 20 73 74 61 74 75 73
     09 00 04 77 69 74 68                               # entry: type 9 List, name "with"
     08 00 00 00 01                                     # list element type 8 String, Int count 1
       00 05 41 6c 69 63 65                               # element 0: UShort length 5, "Alice" (literal argument)

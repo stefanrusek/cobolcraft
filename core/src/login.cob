@@ -404,7 +404,8 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEXT-JSON.
 *> USING PB-TEXT, PB-BUFFER (appended to): the JSON form of 09 §1. A plain or literal text is a
-*> JSON string; translate is {"translate":"<key>"} or {"translate":"<key>","with":["<arg>",...]}.
+*> JSON string; translate is {"translate":"<key>"} or {"translate":"<key>","with":["<arg>",...]}, with
+*> ,"fallback":"<en_us text>" after the key when the key is a CobolCraft one (PB-TEXT-FALLBACK-FIND, 00 §9.3).
 *> No whitespace; strings escaped by TEXT-JSON-STRING.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -417,12 +418,21 @@
  01 WS-BRACKET             PIC X VALUE "]".
  01 WS-BRACE               PIC X VALUE "}".
  01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-FALLBACK-NAME       PIC X(12) VALUE ',"fallback":'.
+ 01 WS-FALLBACK-NAME-LENGTH BINARY-LONG VALUE 12.
+ 01 WS-FALLBACK            PIC X(200).
+ 01 WS-FALLBACK-LENGTH     BINARY-LONG.
  LINKAGE SECTION.
  COPY PROTO.
  PROCEDURE DIVISION USING PB-TEXT PB-BUFFER.
      IF PB-TX-KIND = PB-TEXT-TRANSLATE
          CALL "PB-APPEND-BYTES" USING PB-BUFFER WS-OPEN WS-OPEN-LENGTH
          CALL "TEXT-JSON-STRING" USING PB-BUFFER PB-TX-VALUE PB-TX-LENGTH
+         CALL "PB-TEXT-FALLBACK-FIND" USING PB-TX-VALUE PB-TX-LENGTH WS-FALLBACK WS-FALLBACK-LENGTH
+         IF WS-FALLBACK-LENGTH > 0
+             CALL "PB-APPEND-BYTES" USING PB-BUFFER WS-FALLBACK-NAME WS-FALLBACK-NAME-LENGTH
+             CALL "TEXT-JSON-STRING" USING PB-BUFFER WS-FALLBACK WS-FALLBACK-LENGTH
+         END-IF
          IF PB-TX-ARG-COUNT > 0
              CALL "PB-APPEND-BYTES" USING PB-BUFFER WS-WITH WS-WITH-LENGTH
              PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > PB-TX-ARG-COUNT

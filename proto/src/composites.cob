@@ -6,7 +6,8 @@
  PROGRAM-ID. PB-PUT-TEXT.
 *> USING PB-BUFFER, PB-TEXT: a text component as network NBT (00 §9.1) in CobolCraft's fixed form
 *> (docs/protocol/09-cobolcraft-profile.md §1): plain = a bare String root; literal = Compound
-*> {text}; translate = Compound {translate, then with: List of String when there are arguments}.
+*> {text}; translate = Compound {translate, fallback for a CobolCraft key (PB-PUT-TEXT-FALLBACK), then with: List of
+*> String when there are arguments}.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-ROOT                BINARY-LONG VALUE -2.
@@ -30,6 +31,7 @@
              MOVE 9 TO WS-NAME-LENGTH
              CALL "NBT-WRITE-STRING" USING PB-BUFFER "translate" WS-NAME-LENGTH
                  PB-TX-VALUE PB-TX-LENGTH
+             CALL "PB-PUT-TEXT-FALLBACK" USING PB-BUFFER PB-TX-VALUE PB-TX-LENGTH
              IF PB-TX-ARG-COUNT > 0
                  MOVE 4 TO WS-NAME-LENGTH
                  CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER "with" WS-NAME-LENGTH
@@ -121,7 +123,8 @@
  PROGRAM-ID. PB-PUT-STYLED-TEXT.
 *> USING PB-BUFFER, PB-TEXT, PB-TEXT-STYLE: PB-PUT-TEXT plus the style entries (color, italic, underlined, click_event, extra) of the style record: a text component as network NBT (00 §9.1) in CobolCraft's fixed form
 *> (docs/protocol/09-cobolcraft-profile.md §1): plain = a bare String root; literal = Compound
-*> {text}; translate = Compound {translate, then with: List of String when there are arguments}.
+*> {text}; translate = Compound {translate, fallback for a CobolCraft key (PB-PUT-TEXT-FALLBACK), then with: List of
+*> String when there are arguments}.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-ROOT                BINARY-LONG VALUE -2.
@@ -147,6 +150,7 @@
              MOVE 9 TO WS-NAME-LENGTH
              CALL "NBT-WRITE-STRING" USING PB-BUFFER "translate" WS-NAME-LENGTH
                  PB-TX-VALUE PB-TX-LENGTH
+             CALL "PB-PUT-TEXT-FALLBACK" USING PB-BUFFER PB-TX-VALUE PB-TX-LENGTH
              IF PB-TX-ARG-COUNT > 0
                  MOVE 4 TO WS-NAME-LENGTH
                  CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER "with" WS-NAME-LENGTH
@@ -1079,3 +1083,65 @@
      END-IF
      GOBACK.
  END PROGRAM PB-GET-PLAYER-ACTION.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PB-PUT-TEXT-FALLBACK.
+*> USING PB-BUFFER, key (area), key byte length: inside the translate compound being written, the String entry
+*> "fallback" with the en_us text of a CobolCraft key (00 §9.3; 09 §1 text encoding), so a client whose language has no
+*> entry for the key, the vanilla client, shows the text instead of the key. Nothing for a key PB-TEXT-FALLBACK-FIND
+*> does not know.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-TEXT                PIC X(200).
+ 01 WS-TEXT-LENGTH         BINARY-LONG.
+ 01 WS-NAME-LENGTH         BINARY-LONG VALUE 8.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-KEY                  PIC X.
+ 01 L-KEY-LENGTH           BINARY-LONG.
+ PROCEDURE DIVISION USING PB-BUFFER L-KEY L-KEY-LENGTH.
+     CALL "PB-TEXT-FALLBACK-FIND" USING L-KEY L-KEY-LENGTH WS-TEXT WS-TEXT-LENGTH
+     IF WS-TEXT-LENGTH > 0
+         CALL "NBT-WRITE-STRING" USING PB-BUFFER "fallback" WS-NAME-LENGTH WS-TEXT WS-TEXT-LENGTH
+     END-IF
+     GOBACK.
+ END PROGRAM PB-PUT-TEXT-FALLBACK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PB-TEXT-FALLBACK-FIND.
+*> USING key (area), key byte length, text out (PIC X(200)), text byte length out (0 = none): the en_us template of a
+*> translation key that starts "cobolcraft.", from the console texts (CONSOLELANG.cpy) and then the command catalog's texts
+*> (BRLANGC.cpy), with its %s and %n$s markers as they are (the client substitutes the arguments into a fallback as into a
+*> translation, 00 §9.3.3). Standard keys get none: every client has their texts.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CONSOLELANG.
+ COPY BRLANGC.
+ 01 WS-I                   BINARY-LONG.
+ 01 B-KEY                  PIC X(1024) BASED.
+ LINKAGE SECTION.
+ 01 L-KEY                  PIC X.
+ 01 L-KEY-LENGTH           BINARY-LONG.
+ 01 L-TEXT                 PIC X(200).
+ 01 L-TEXT-LENGTH          BINARY-LONG.
+ PROCEDURE DIVISION USING L-KEY L-KEY-LENGTH L-TEXT L-TEXT-LENGTH.
+     MOVE 0 TO L-TEXT-LENGTH
+     MOVE SPACES TO L-TEXT
+     SET ADDRESS OF B-KEY TO ADDRESS OF L-KEY
+     IF L-KEY-LENGTH < 12 OR L-KEY-LENGTH > 72 OR B-KEY(1:11) NOT = "cobolcraft."
+         GOBACK
+     END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CL-COUNT OR L-TEXT-LENGTH > 0
+         IF CL-KEY-LENGTH(WS-I) = L-KEY-LENGTH AND CL-KEY(WS-I)(1:L-KEY-LENGTH) = B-KEY(1:L-KEY-LENGTH)
+             MOVE CL-TEXT(WS-I) TO L-TEXT
+             MOVE CL-TEXT-LENGTH(WS-I) TO L-TEXT-LENGTH
+         END-IF
+     END-PERFORM
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > LC-COUNT OR L-TEXT-LENGTH > 0
+         IF LC-KEY(WS-I) = B-KEY(1:L-KEY-LENGTH)
+             MOVE LC-TEXT(WS-I) TO L-TEXT
+             MOVE FUNCTION LENGTH(FUNCTION TRIM(LC-TEXT(WS-I) TRAILING)) TO L-TEXT-LENGTH
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM PB-TEXT-FALLBACK-FIND.

@@ -76,6 +76,15 @@ under this revision are listed in Open question 12.
   JSON is written with no whitespace and keys in the order shown; `"` and `\` inside strings are escaped
   as `\"` and `\\`.
 
+  **Fallback for CobolCraft keys** (CC-0217, cross-play). A `translate` whose key starts with `cobolcraft.` also carries
+  the optional `fallback` member of 00 §9.3, directly after `translate`: a String entry in the NBT form,
+  `"fallback":"<text>"` in the JSON form. Its value is the key's `en_us` text with its `%s` and `%n$s` markers (the
+  texts the server console prints, 08 §10.8). A client whose language has the key, CobolCraft's own client, shows its
+  own text and ignores the fallback; a vanilla client, which has no `cobolcraft.*` keys, shows the fallback with the
+  arguments substituted (00 §9.3.3) instead of the raw key. Standard keys carry no fallback. Example (JSON, Login
+  Disconnect): `{"translate":"cobolcraft.disconnect.name_is_host","fallback":"The name %s belongs to the host of this
+  world","with":["Alice"]}`.
+
 ## 2. Transport choices
 
 - **Network connections**: Set Compression (login 0x03) with threshold **256** immediately before Login

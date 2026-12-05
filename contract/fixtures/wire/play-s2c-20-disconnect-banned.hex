@@ -2,6 +2,7 @@
 # Phase play, clientbound (S->C), packet id 0x20 (32)
 # Docs: 09 §3.2 row 0x20 (barred); 05a 0x20 -> 03 0x02 Clientbound Disconnect (Reason:
 #   ContextFreeTextComponent); 00 §9.1; 09 §1 text encoding; standin §17
+# CC-0217: the cobolcraft.* key carries "fallback" = its en_us text (09 §1, 00 §9.3).
 # Stated inputs: translate key `cobolcraft.disconnect.barred`, arguments none.
 #   (Sent when an online player is barred, standin §16.2 row 7.)
 
@@ -12,4 +13,8 @@
     08 00 09 74 72 61 6e 73 6c 61 74 65                # entry: type 8 String, name "translate"
     00 1c 63 6f 62 6f 6c 63 72 61 66 74 2e 64 69 73    # value: UShort length 28, "cobolcraft.disconnect.barred"
     63 6f 6e 6e 65 63 74 2e 62 61 72 72 65 64          # (cont.)
+    08 00 08 66 61 6c 6c 62 61 63 6b                 # entry: type 8 String, name "fallback" (09 §1 fallback for CobolCraft keys, 00 §9.3)
+    # value: UShort length 30, "You are barred from this world" (the key's en_us text)
+    00 1e 59 6f 75 20 61 72 65 20 62 61 72 72 65 64
+    20 66 72 6f 6d 20 74 68 69 73 20 77 6f 72 6c 64
   00                                                 # End of compound

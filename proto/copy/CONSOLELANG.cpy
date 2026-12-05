@@ -1,7 +1,8 @@
 *> The en_us text of every translation key the core sends (docs/protocol/08-resource-packs.md
 *> §10.8.2 death messages, §10.8.3 command messages, §10.8.4 disconnect and refusal reasons),
-*> transcribed; used only to render the console lines of server-sent `translate` messages
-*> (contracts/operator-surface.md §3; core/src/console.cob). Each "%s" takes the next argument.
+*> transcribed; used to render the console lines of server-sent `translate` messages
+*> (contracts/operator-surface.md §3; core/src/console.cob) and, for the cobolcraft.* keys, as the `fallback` of those
+*> messages (09 §1; PB-TEXT-FALLBACK-FIND, proto/src/composites.cob). Each "%s" takes the next argument.
 *> Tested by core/tests/test_content_tables.cob.
  78 CL-COUNT                  VALUE 80.
  01 CONSOLE-LANG-DATA.

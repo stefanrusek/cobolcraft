@@ -21,7 +21,8 @@ implementation:
 ## Summary
 An unmodified vanilla 26.3 client joins a CobolCraft server or a world opened to others and stays in play. Every
 clientbound packet it gets decodes exactly as docs/protocol describes; in particular Recipe Book Add (05b 0x4B) holds
-exactly the entries its count announces, including recipes whose ingredient cells accept several items.
+exactly the entries its count announces, including recipes whose ingredient cells accept several items. Messages with CobolCraft's own keys
+(`cobolcraft.*`) are readable on a vanilla client: they carry the English text as the `fallback` of 00 §9.3.
 
 ## User Stories
 
@@ -33,11 +34,21 @@ exactly the entries its count announces, including recipes whose ingredient cell
 - Given a recipe with an ingredient cell that accepts several items (a composite SlotDisplay), when it is sent in the
   recipe book, then the composite is written before its items and the entry is not dropped.
 
+### As a Player, I want CobolCraft's own messages to be readable in the vanilla client
+- Given a world opened to others whose host is named Alice, when a vanilla client logs in as Alice, then the refusal
+  reads "The name Alice belongs to the host of this world", not the key `cobolcraft.disconnect.name_is_host`.
+- Given any server message with a `cobolcraft.*` key (disconnect, system chat, command reply), when a vanilla client
+  shows it, then it shows the English text with its arguments.
+- Given CobolCraft's own client, when it shows the same messages, then it shows its own pack text as before.
+
 ## Functional Requirements
 - FR-001: Recipe Book Add's Entries count is the number of entries the packet holds (05b 0x4B).
 - FR-002: A composite SlotDisplay node is numbered before its children, so PB-PUT-SLOT-DISPLAY-NODE writes it (05b
   SlotDisplay).
-- FR-003: A cross-play regression test drives a vanilla-shaped login over real sockets.
+- FR-003: A cross-play regression test drives a vanilla-shaped login over real sockets and reads the join packets
+  strictly per docs/protocol.
+- FR-004: A `translate` text with a `cobolcraft.*` key carries `fallback` = the key's en_us text, in the JSON and NBT
+  forms (09 §1 "Fallback for CobolCraft keys"); standard keys carry none.
 
 ## Notes
 > [!NOTE]
