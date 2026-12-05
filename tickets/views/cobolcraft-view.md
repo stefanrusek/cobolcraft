@@ -77,6 +77,7 @@ project: CobolCraft
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0217](../CC-0217-a-vanilla-client-can-join-and-stay.md) | A vanilla 26.3 client can join a CobolCraft world and stay | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -266,6 +267,7 @@ project: CobolCraft
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0217](../CC-0217-a-vanilla-client-can-join-and-stay.md) | A vanilla 26.3 client can join a CobolCraft world and stay | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

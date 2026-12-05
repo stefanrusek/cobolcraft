@@ -309,7 +309,8 @@ Network NBT differs from file NBT only in the framing of the root tag (`NbtIo.wr
 
 The byte layout is identical for all variants; they differ only in decoder limits and in whether
 registry-dependent component content can be resolved. The schema of the component tree itself (keys
-such as text, translate, extra, style) is the component codec's NBT schema and is not repeated here.
+such as text, translate, extra, style) is the component codec's NBT schema and is not repeated here,
+except for the translatable component, which §9.3 specifies.
 
 ### 9.2 JsonTextComponent
 
@@ -317,6 +318,180 @@ A few pre-configuration packets carry text as JSON instead (`ByteBufCodecs.lenie
 String(max N) containing JSON produced by Gson with HTML escaping disabled, parsed leniently
 (`LenientJsonParser`). The JSON is the same component codec rendered through `JsonOps`. Used by
 Login Disconnect (N = 262144) and inside the status response (N = 32767).
+
+### 9.3 Translatable component
+
+Read from `net.minecraft.network.chat.contents.TranslatableContents` (`MAP_CODEC`, `ARG_CODEC`,
+`PRIMITIVE_ARG_CODEC`, `decompose`, `decomposeTemplate`, `getArgument`),
+`net.minecraft.network.chat.ComponentSerialization` (`createCodec`, `bootstrap`,
+`createLegacyComponentMatcher`, `$StrictEither`, `$FuzzyCodec`), `net.minecraft.locale.Language`,
+`net.minecraft.client.resources.language.ClientLanguage` and `LanguageManager`. The codec library
+classes (`com.mojang.serialization.*`: `fieldOf`, `optionalFieldOf`, `lenientOptionalFieldOf`,
+`Codec.either`, `JsonOps`, `JavaOps`) are not in the client jar; statements about their semantics are
+marked "(recalled, not verified)".
+
+#### 9.3.1 Where a translatable sits in the component tree
+
+The component codec (`ComponentSerialization.CODEC`) accepts three root shapes, tried in this order on
+decode: a plain string (a text component with no style), a non-empty list of components (the first is
+the parent, the rest its siblings), or a map. Encoding writes the plain-string shape only for a text
+component with no style and no siblings (`Component.tryCollapseToString`); a translatable is always
+written as a map.
+
+A map holds the content members, `extra` (optional non-empty list of components, the siblings) and the
+style members (`Style$Serializer.MAP_CODEC`, not detailed here), all at the same level. The content
+kind is chosen by an optional discriminator member named `type`:
+
+| `type` present? | Decode | Encode |
+|---|---|---|
+| yes | The value (a string) selects the content codec by name. Registered names, in registration order: `text`, `translatable`, `keybind`, `score`, `selector`, `nbt`, `object`. | never written |
+| no | Each content codec is tried in the order above; the first that decodes wins (`$FuzzyCodec`). For a translatable this means: no `text` member and a string `translate` member (inferred: the `text` codec is tried first and fails without `text`). | the content's own members only; `type` is omitted (`$StrictEither.encode` always uses the type-less branch) |
+
+So a server may send `"type": "translatable"` or leave it out; the client writes none.
+
+#### 9.3.2 Translatable members
+
+| Member | Value kind | Required | Decode rule | Encode rule |
+|---|---|---|---|---|
+| `translate` | string | yes (`fieldOf`) | Absent or not a string: the translatable codec fails (the type-less branch then tries the remaining content codecs and, with none matching, fails with "No matching codec found"). | always written |
+| `fallback` | string | no (`lenientOptionalFieldOf`) | Absent: no fallback. Present and a string: stored. Present but not a string: treated as absent instead of failing the component (recalled, not verified: the "lenient" semantics are in the codec library). | written only when the component has a fallback (`Optional.ofNullable`) |
+| `with` | list of arguments | no (`optionalFieldOf`) | Absent or an empty list: no arguments. A present list whose elements do not all decode fails the component (recalled, not verified: non-lenient `optionalFieldOf` semantics). | written only when there is at least one argument (an empty argument array is encoded as absent) |
+
+The same `fallback` member is accepted in both the JSON form (§9.2) and the network NBT form (§9.1):
+both run the same `ComponentSerialization.CODEC`, only the ops differ (`JsonOps` wrapped in
+`RegistryOps` for Login Disconnect; `NbtOps`-based ops for System Chat and configuration/play
+Disconnect). In NBT, a string value is a String tag (type 8); `NbtOps.getStringValue` accepts only a
+String tag, so a numeric tag in `fallback` does not decode as a string.
+
+**Argument elements (`with`).** Each element is decoded by `ARG_CODEC`, an either of two codecs tried in
+order:
+
+1. Primitive (`PRIMITIVE_ARG_CODEC`): the element is converted to a plain Java value (`ExtraCodecs.JAVA`,
+   a conversion into `JavaOps`) and accepted only if that value is a number, a boolean or a string
+   (`isAllowedPrimitiveArgument`). Otherwise it fails with "This value needs to be parsed as component".
+2. Component: the element is decoded as a full component (`ComponentSerialization.CODEC`, any of the
+   three root shapes of §9.3.1). A decoded component that collapses to a plain string (text content, no
+   style, no siblings) is stored as that string.
+
+| Element as sent | JSON form | NBT form | Stored as | Rendered as |
+|---|---|---|---|---|
+| string | JSON string | String tag | string | the string |
+| number | JSON number | Byte, Short, Int, Long, Float or Double tag (`NbtOps.convertTo` maps each to the matching Java number) | number | the number's Java `toString` (Int 5 shows `5`; Double 1.5 shows `1.5`; for a JSON number the textual form is Gson's, recalled, not verified) |
+| boolean | JSON `true` / `false` | none: NBT has no boolean tag; `NbtOps.createBoolean` writes a Byte tag 1 / 0, which decodes as a number | boolean (JSON) / number (NBT) | `true` / `false` (JSON); `1` / `0` (NBT) (inferred from the conversions above) |
+| component | JSON object or array | Compound or List tag | component (or string, see 2 above) | the component, with its own style |
+
+Arrays of bytes or ints and other non-primitive values fall to the component codec and normally fail
+there (inferred). On encode, a component argument that collapses to a plain string is written as a plain string
+(`lambda$static$2` via `tryCollapseToString`); other components as components; primitives as
+themselves. In NBT, a `with` list mixing strings and compounds is a heterogeneous list and is written
+with the wrapper rule of 07-nbt-and-anvil.md §1 (element type Compound, non-compound elements wrapped in
+a compound with a single entry named `""`).
+
+#### 9.3.3 Rendering
+
+The text shown for a translatable is produced lazily on first display and cached per loaded language
+object (`decompose`; the cache is dropped when the language object changes, which happens on every
+resource reload, `Language.inject`).
+
+1. **Template lookup.** If the component has a fallback, the template is the language's value for the
+   key, or the fallback when the key is absent (`Language.getOrDefault(key, fallback)`). Without a
+   fallback, the template is the language's value for the key, or the key itself
+   (`getOrDefault(key)` = `getOrDefault(key, key)`). The client language is a map lookup
+   (`Map.getOrDefault`), so **when the key is present the fallback is ignored**, whatever the value.
+2. **Which keys are "present".** The client language (`ClientLanguage.loadFrom`) merges `lang/en_us.json`
+   and then, when the selected language is not `en_us`, `lang/<selected>.json`, from every namespace of
+   every loaded resource pack, later entries overwriting earlier ones (`LanguageManager.
+   onResourceManagerReload`). A key is missing only when no loaded pack's `en_us` or selected-language
+   file defines it. A vanilla client with no server resource pack has no `cobolcraft.*` keys.
+3. **Argument substitution.** The chosen template is processed the same way whether it came from the
+   language or from the fallback (or is the key itself). Placeholders match the pattern
+   `%(?:(\d+)\$)?([A-Za-z%]|$)` (`FORMAT_PATTERN`):
+
+   | Placeholder | Output |
+   |---|---|
+   | `%s` | the next argument in sequence (a counter starting at the first argument, advanced only by `%s`) |
+   | `%N$s` (N decimal, 1-based) | argument N; does not advance the `%s` counter |
+   | `%%` (exactly these two characters) | a literal `%` |
+   | any other match (`%d`, `%N$%`, a `%` at the very end of the template) | format error |
+   | a `%` not forming a match (for example `50% off`), left in literal text | format error |
+   | an argument index outside the argument list | format error |
+
+   Literal text between placeholders is emitted unchanged (unstyled, so it takes the translatable's
+   style, inferred). A string or number argument is emitted as plain text; a component argument is
+   emitted as that component, keeping its own style.
+4. **Format error.** On any format error the whole template is shown verbatim, with no substitution at
+   all (the error is caught in `decompose`, which then stores the template as a single plain part). So
+   a fallback `Name %s is taken` with no `with` list shows `Name %s is taken`.
+
+The same rules apply wherever the component is displayed (chat, disconnect screen, titles) because they
+are in the content object itself (`visit`). Server-side `resolve` (selector/score resolution in
+arguments) does not touch the fallback beyond copying it.
+
+#### 9.3.4 Limits on `fallback`
+
+The codec puts no length or character constraint on `fallback` (plain `Codec.STRING`). The only limits
+are those of the carrier:
+
+| Carrier | Limit |
+|---|---|
+| NBT String tag | encoded Modified UTF-8 length at most 65535 bytes (07-nbt-and-anvil.md §2) |
+| TextComponent (2 MiB quota) / Trusted variants (unlimited) | whole component tree within the NBT quota (§8, §9.1) |
+| Login Disconnect JSON | whole JSON text within String(max 262144) (§3.1, §9.2) |
+
+#### 9.3.5 JSON (lenient) versus NBT decoding
+
+| Aspect | Login Disconnect (JSON) | System Chat, Disconnect (NBT) |
+|---|---|---|
+| Text parse | `LenientJsonParser.parse` (Gson `JsonParser.parseString`; lenient syntax as Gson allows, recalled, not verified); a parse failure is a decoder error "Failed to parse JSON" | network NBT (§8) |
+| Codec | same `ComponentSerialization.CODEC` and the same member names | same |
+| `fallback` | must be a JSON string; whether a JSON number or boolean is coerced to a string by `JsonOps` was not traced (Open question 7) | must be a String tag |
+| Booleans in `with` | real booleans, shown `true` / `false` | only Byte 0 / 1, shown `0` / `1` |
+
+Leniency applies to the JSON text syntax only; the member schema is identical. A server that writes
+`fallback` as a string and `with` elements as strings or components gets the same result in both forms.
+
+#### 9.3.6 Worked example
+
+Key `cobolcraft.disconnect.name_is_host` (34 bytes), fallback `The name %s is reserved for the host`
+(36 bytes), one argument `Steve`.
+
+JSON form (Login Disconnect payload string; member order is not significant):
+
+```json
+{"translate":"cobolcraft.disconnect.name_is_host","fallback":"The name %s is reserved for the host","with":["Steve"]}
+```
+
+The same with the optional discriminator, also accepted on decode:
+`{"type":"translatable","translate":"cobolcraft.disconnect.name_is_host","fallback":"The name %s is reserved for the host","with":["Steve"]}`.
+
+Network NBT form (System Chat or configuration/play Disconnect; 118 bytes; entry order within the
+compound is not significant):
+
+| Bytes (hex) | Meaning |
+|---|---|
+| `0a` | root tag type Compound (no root name, §8) |
+| `08 00 09` `74 72 61 6e 73 6c 61 74 65` | String entry, name length 9, `translate` |
+| `00 22` `63 6f … 74` | value length 34, `cobolcraft.disconnect.name_is_host` |
+| `08 00 08` `66 61 6c 6c 62 61 63 6b` | String entry, name length 8, `fallback` |
+| `00 24` `54 68 65 … 74` | value length 36, `The name %s is reserved for the host` |
+| `09 00 04` `77 69 74 68` | List entry, name length 4, `with` |
+| `08` `00 00 00 01` | element type String, count 1 |
+| `00 05` `53 74 65 76 65` | `Steve` |
+| `00` | End of the root compound |
+
+Full bytes: `0a 08 00 09 74 72 61 6e 73 6c 61 74 65 00 22 63 6f 62 6f 6c 63 72 61 66 74 2e 64 69 73 63
+6f 6e 6e 65 63 74 2e 6e 61 6d 65 5f 69 73 5f 68 6f 73 74 08 00 08 66 61 6c 6c 62 61 63 6b 00 24 54 68
+65 20 6e 61 6d 65 20 25 73 20 69 73 20 72 65 73 65 72 76 65 64 20 66 6f 72 20 74 68 65 20 68 6f 73 74
+09 00 04 77 69 74 68 08 00 00 00 01 00 05 53 74 65 76 65 00`.
+
+What the client shows:
+
+| Client state | Template | Shown |
+|---|---|---|
+| vanilla client, key absent | the fallback | `The name Steve is reserved for the host` |
+| a resource pack defines the key as `%s is the host` | the pack's value; fallback ignored | `Steve is the host` |
+| key absent, component sent without `fallback` | the key | `cobolcraft.disconnect.name_is_host` (no placeholder, so the argument is not shown) |
+| key absent, fallback present, `with` omitted | the fallback; `%s` has no argument, format error | `The name %s is reserved for the host` (verbatim) |
 
 ## 10. Registry references
 
@@ -567,3 +742,12 @@ ResolvableProfile (§13).
    particles with options.
 5. The meaning of the second and third PlayerSkinPatch textures (cape / elytra) is inferred from
    position only.
+6. §9.3.2: the decode semantics of `lenientOptionalFieldOf` (a present but non-string `fallback` is
+   dropped rather than failing the component) and of `optionalFieldOf` (a malformed `with` fails the
+   component) live in the codec library, which is not in the client jar; they were not verified.
+7. §9.3.5: whether `JsonOps.getStringValue` accepts a JSON number or boolean as a string (which would
+   make `"fallback": 5` decode as `5` on the Login Disconnect path while the NBT path drops it) was not
+   traced. Servers should always send `fallback` as a JSON string / NBT String tag.
+8. §9.3.1: the iteration order of the content codecs in the type-less branch relies on
+   `HashBiMap.values()` keeping insertion order (Guava, not in the jar); it only matters for a map
+   carrying members of two content kinds (for example both `text` and `translate`).

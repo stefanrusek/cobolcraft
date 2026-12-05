@@ -2,6 +2,7 @@
 # Phase play, clientbound (S->C), packet id 0x20 (32)
 # Docs: 09 §3.2 row 0x20 (logged in from another location); 05a 0x20 -> 03 0x02 Clientbound Disconnect (Reason:
 #   ContextFreeTextComponent); 00 §9.1; 09 §1 text encoding; standin §17
+# CC-0217: the cobolcraft.* key carries "fallback" = its en_us text (09 §1, 00 §9.3).
 # Stated inputs: translate key `cobolcraft.disconnect.replaced`, arguments none.
 
 20                                                 # packet id 0x20 (VarInt)
@@ -11,4 +12,9 @@
     08 00 09 74 72 61 6e 73 6c 61 74 65                # entry: type 8 String, name "translate"
     00 1e 63 6f 62 6f 6c 63 72 61 66 74 2e 64 69 73    # value: UShort length 30, "cobolcraft.disconnect.replaced"
     63 6f 6e 6e 65 63 74 2e 72 65 70 6c 61 63 65 64    # (cont.)
+    08 00 08 66 61 6c 6c 62 61 63 6b                 # entry: type 8 String, name "fallback" (09 §1 fallback for CobolCraft keys, 00 §9.3)
+    # value: UShort length 40, "Someone joined elsewhere under your name" (the key's en_us text)
+    00 28 53 6f 6d 65 6f 6e 65 20 6a 6f 69 6e 65 64
+    20 65 6c 73 65 77 68 65 72 65 20 75 6e 64 65 72
+    20 79 6f 75 72 20 6e 61 6d 65
   00                                                 # End of compound
