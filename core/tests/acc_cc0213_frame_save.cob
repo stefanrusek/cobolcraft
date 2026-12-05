@@ -110,6 +110,16 @@
  01 WS-VHS.
     05 WS-VH               BINARY-LONG OCCURS 64 TIMES.
  01 WS-PAINT-KIND          BINARY-LONG VALUE 13.
+ 01 WS-EW                  BINARY-LONG.
+ 01 WS-EH                  BINARY-LONG.
+ 01 WS-EDIR                BINARY-LONG.
+ 01 WS-EX                  BINARY-LONG.
+ 01 WS-EY                  BINARY-LONG.
+ 01 WS-EZ                  BINARY-LONG.
+ 01 WS-EN                  BINARY-LONG.
+ 01 WS-EE                  BINARY-LONG.
+ 01 WS-EKEY                PIC X(64).
+ 01 WS-ELEN                BINARY-LONG.
  01 WS-PAINT-KEY           PIC X(112) VALUE "minecraft:painting".
  01 WS-PAINT-TYPE          BINARY-LONG.
  01 WS-DIFF                FLOAT-LONG.
@@ -267,6 +277,66 @@
      MOVE 0 TO PB-POS
      CALL "ENTITY-NBT-ONE" USING DIM-STANDARD-OVERWORLD PB-BUFFER WS-ROW-OUT WS-PASS-OUT
 
+*>   Two more paintings from entity compounds that hold no block_pos and no variant (45-9 section 8.1): facing NORTH (2D id 2) and EAST (2D id 3).
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 2
+         CALL "PB-RESET" USING PB-BUFFER
+         MOVE "id" TO WN MOVE 2 TO WL
+         MOVE "minecraft:painting" TO WS-TEXT
+         MOVE 18 TO WS-TEXT-LENGTH
+         CALL "NBT-WRITE-STRING" USING PB-BUFFER WN WL WS-TEXT WS-TEXT-LENGTH
+         MOVE "Pos" TO WN MOVE 3 TO WL
+         CALL "NBT-WRITE-LIST-BEGIN" USING PB-BUFFER WN WL WS-T-DOUBLE WS-THREE
+         COMPUTE WS-D = WS-PX + 2 * WS-I + 0.5
+         CALL "NBT-WRITE-DOUBLE" USING PB-BUFFER WN WS-ELEMENT WS-D
+         COMPUTE WS-D = WS-PY + 6.5
+         CALL "NBT-WRITE-DOUBLE" USING PB-BUFFER WN WS-ELEMENT WS-D
+         COMPUTE WS-D = WS-PZ + 0.5
+         CALL "NBT-WRITE-DOUBLE" USING PB-BUFFER WN WS-ELEMENT WS-D
+         MOVE "facing" TO WN MOVE 6 TO WL
+         COMPUTE WS-BYTE = WS-I + 1
+         CALL "NBT-WRITE-BYTE" USING PB-BUFFER WN WL WS-BYTE
+         CALL "NBT-WRITE-COMPOUND-END" USING PB-BUFFER
+         MOVE 0 TO PB-POS
+         CALL "ENTITY-NBT-ONE" USING DIM-STANDARD-OVERWORLD PB-BUFFER WS-ROW-OUT WS-PASS-OUT
+     END-PERFORM
+*>   The block position of a painting of an even width from its box centre (44 part 9 section 5.4), on the row of the last one: facing north the centre lies half a block to the
+*>   west of the block's centre line, facing west half a block to the south, facing east half a block to the north.
+     MOVE 0 TO WS-FOUND-ROW
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > EN-COUNT
+         IF EN-USED(WS-J) = 1 AND EN-TYPE(WS-J) = WS-PAINT-TYPE
+             MOVE WS-J TO WS-FOUND-ROW
+         END-IF
+     END-PERFORM
+     IF WS-FOUND-ROW > 0
+         MOVE 2 TO WS-EW
+         MOVE 1 TO WS-EH
+         MOVE 2 TO WS-EDIR
+         CALL "HANGING9-BLOCK-POS" USING WS-FOUND-ROW WS-EDIR WS-EW WS-EH WS-EX WS-EY WS-EZ
+         MOVE "acceptance CC-0213 frame save: 44-9 5.4 the block x of a painting 2 wide facing north is that of its centre moved half a block east" TO TL-CASE
+         COMPUTE TL-EXPECTED-N = FUNCTION INTEGER(EN-X(WS-FOUND-ROW) + 0.5)
+         MOVE WS-EX TO TL-OBSERVED-N
+         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+         MOVE 4 TO WS-EDIR
+         CALL "HANGING9-BLOCK-POS" USING WS-FOUND-ROW WS-EDIR WS-EW WS-EH WS-EX WS-EY WS-EZ
+         MOVE "acceptance CC-0213 frame save: 44-9 5.4 the block z of a painting 2 wide facing west is that of its centre moved half a block north" TO TL-CASE
+         COMPUTE TL-EXPECTED-N = FUNCTION INTEGER(EN-Z(WS-FOUND-ROW) - 0.5)
+         MOVE WS-EZ TO TL-OBSERVED-N
+         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+         MOVE 5 TO WS-EDIR
+         CALL "HANGING9-BLOCK-POS" USING WS-FOUND-ROW WS-EDIR WS-EW WS-EH WS-EX WS-EY WS-EZ
+         MOVE "acceptance CC-0213 frame save: 44-9 5.4 the block z of a painting 2 wide facing east is that of its centre moved half a block south" TO TL-CASE
+         COMPUTE TL-EXPECTED-N = FUNCTION INTEGER(EN-Z(WS-FOUND-ROW) + 0.5)
+         MOVE WS-EZ TO TL-OBSERVED-N
+         CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     END-IF
+*>   The key of a painting variant by its registry id: none for an id the registry does not hold.
+     MOVE 9999 TO WS-EDIR
+     CALL "PAINTING-VARIANT-KEY" USING WS-EDIR WS-EKEY WS-ELEN
+     MOVE "acceptance CC-0213 frame save: 45-9 8.1 a variant id the registry does not hold has no key (length 0)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE WS-ELEN TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
 *>   The two paintings, each at the box centre of its block position, facing and size.
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 2
          MOVE 0 TO WS-ROW
@@ -304,6 +374,7 @@
      PERFORM CHECK-FRAMES
      PERFORM CHECK-COMPONENTS
      PERFORM CHECK-PAINTINGS
+     PERFORM CHECK-EXTRA
      CALL "TEST-TICKS" USING WS-THREE
      PERFORM CHECK-SENT
      CALL "CORE-SAVE"
@@ -361,6 +432,7 @@
      PERFORM CHECK-FRAMES
      PERFORM CHECK-COMPONENTS
      PERFORM CHECK-PAINTINGS
+     PERFORM CHECK-EXTRA
      CALL "TEST-TICKS" USING WS-THREE
      PERFORM CHECK-SENT
 
@@ -375,6 +447,7 @@
      PERFORM CHECK-FRAMES
      PERFORM CHECK-COMPONENTS
      PERFORM CHECK-PAINTINGS
+     PERFORM CHECK-EXTRA
      CALL "TEST-TICKS" USING WS-THREE
      PERFORM CHECK-SENT
 
@@ -517,6 +590,30 @@
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          MOVE WS-FOUND-ROW TO WS-P-ROW(WS-I)
      END-PERFORM
+     .
+
+ CHECK-EXTRA.
+*>   The paintings made from compounds: one facing north and one facing east, each with a size.
+     MOVE 0 TO WS-EN WS-EE
+     PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > EN-COUNT
+         IF EN-USED(WS-J) = 1 AND EN-TYPE(WS-J) = WS-PAINT-TYPE AND EN-DIM(WS-J) = DIM-STANDARD-OVERWORLD
+             CALL "PJ-FIND" USING EN-ID(WS-J) WS-SLOT
+             IF WS-SLOT > 0
+                 IF PJ-I1(WS-SLOT) = 2 AND PJ-I2(WS-SLOT) > 0 AND PJ-I3(WS-SLOT) > 0
+                     ADD 1 TO WS-EN
+                 END-IF
+                 IF PJ-I1(WS-SLOT) = 5 AND PJ-I2(WS-SLOT) > 0 AND PJ-I3(WS-SLOT) > 0
+                     ADD 1 TO WS-EE
+                 END-IF
+             END-IF
+         END-IF
+     END-PERFORM
+     MOVE SPACES TO TL-CASE
+     STRING "acceptance CC-0213 frame save: " FUNCTION TRIM(WS-WHEN)
+         " the paintings of the compounds with facing 2 and 3 are there: one facing north (1) and one facing east (1)" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 11 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = WS-EN * 10 + WS-EE
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      .
 
  FIND-FRAME.
