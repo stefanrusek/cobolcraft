@@ -2,7 +2,7 @@
 spile: ticket
 id: CC-0216
 type: feature
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
@@ -41,3 +41,10 @@ A new installation of the client starts in the vibrant lighting mode. A player w
 
 > [!NOTE]
 > State before (2026-12-04, origin/019-integration 89f3d63b). The default of the option `lightingMode` was `"vanilla"` (CC-0066): the default column of row 161 of `client/copy/CLOPTS.cpy`, from which `OPTIONS-DEFAULTS` fills every option before `OPTIONS-LOAD` reads `options.txt` over it; `OPTIONS-APPLY` (`client/src/options.cob`) took any stored value other than `"beta"` and `"vibrant"` as the vanilla mode; `contract/fixtures/client/options-default.txt` (written by `tools/make_client_fixtures.py`) held `lightingMode:"vanilla"`. `options.txt` is written in full by `OPTIONS-SAVE`, which the options screen and the pack selection screen call when a value changes; a start alone writes no file.
+
+> [!NOTE]
+> State of the implementation (2026-12-04, branch 032-lane-vibrantdefault). The default column of row 161 of `client/copy/CLOPTS.cpy` is `"vibrant"`; `OPTIONS-APPLY` takes `"beta"` as mode 0, `"vanilla"` as mode 1 and any other stored value as mode 2; `contract/fixtures/client/options-default.txt` holds `lightingMode:"vibrant"` and `options-full.txt` (every value other than the default) holds `lightingMode:"vanilla"`, both written by `tools/make_client_fixtures.py`. An `options.txt` that has no `lightingMode` line (one written before CC-0066 and not written since) now starts in the vibrant mode; an `options.txt` written since CC-0066 holds the line, because `OPTIONS-SAVE` writes every option, and keeps the mode it names. The `--light-shots` path keeps and puts back the player's mode (`CL-CMP-SAVED-MODE`) whatever the default is. Tests: `client/tests/acc_cc0216_default_mode.cob` (no file, a file without the line, a line naming no mode, the three named modes, the options screen's first button, the file a new installation saves) and `client/tests/acc_cc0216_default_dimensions.cob` (a default start presents a frame with the floor in the picture in the overworld, the Nether and the End, through the real window). Before the change 12 of their 19 cases failed; after it 19 pass.
+
+> [!NOTE]
+> Tests written for the earlier default (2026-12-04). Their expected values are unchanged; they select the vanilla mode themselves: `TEST-LIGHT-VANILLA` (`client/tests/CLTEST.cpy`: the option set to `"vanilla"` and applied) is called by `TEST-PLAY`, `TEST-SP-START` and `TEST-PACK-START` after `CL-START`, and by `test_submit`, `test_mesher` and `acc_f2us16_options_screen`, which start their client themselves; `CV-CLIENT-ADD` of `tests/convergence/convharness.cob` sets and applies the same option. With the default changed and the helpers selecting the vanilla mode, 5 cases of those three test programs failed and the other 94387 client cases passed; with the three programs selecting it too, 94392 pass.
+
