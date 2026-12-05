@@ -6,6 +6,8 @@
 *>   PAINTING-VARIANTS USING count out, ids (table of 64), widths (table of 64), heights (table of 64)
 *>   PAINTING-VARIANT-OF USING key (PIC X(48), with or without minecraft:), registry id out, width out, height out (lane p49t, T39060; 21 section 8.9.1): the variant of that key; an unknown or empty key gives
 *>     the registry's first entry (id 0, VariantUtils.getAny); 1 x 1 when the registry is missing
+*>   PAINTING-VARIANT-KEY USING registry id, key out (PIC X(64), with its namespace), length out (CC-0213; 45-9 section 8.1): the key of that entry of the painting_variant registry, the
+*>     painting's saved variant; length 0 when the registry has no such entry (no variant key is written then)
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PAINTING-VARIANTS.
@@ -143,3 +145,28 @@
      END-IF
      GOBACK.
  END PROGRAM PAINTING-JSON-INT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PAINTING-VARIANT-KEY.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-REG                 PIC X(112) VALUE "painting_variant".
+ 01 WS-KEY                 PIC X(112).
+ 01 WS-PAYLOAD             PIC X(4096).
+ 01 WS-CAPACITY            BINARY-LONG VALUE 4096.
+ 01 WS-LEN                 BINARY-LONG.
+ 01 WS-STATUS              BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ID                   BINARY-LONG.
+ 01 L-KEY                  PIC X(64).
+ 01 L-LENGTH               BINARY-LONG.
+ PROCEDURE DIVISION USING L-ID L-KEY L-LENGTH.
+     MOVE SPACES TO L-KEY WS-KEY
+     MOVE 0 TO L-LENGTH
+     CALL "CONTENT-REGISTRY-ENTRY" USING WS-REG L-ID WS-KEY L-LENGTH WS-PAYLOAD WS-CAPACITY WS-LEN WS-STATUS
+     IF WS-STATUS NOT = 0 OR L-LENGTH > 64
+         MOVE 0 TO L-LENGTH
+     END-IF
+     MOVE WS-KEY(1:64) TO L-KEY
+     GOBACK.
+ END PROGRAM PAINTING-VARIANT-KEY.

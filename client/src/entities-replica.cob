@@ -91,10 +91,11 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENTITY-ATTACK-BOX.
-*> USING CLIENT-STATE, entity row, registry key (PIC X(22)), size text ("0.6 x 1.95", PIC X(15)), category (PIC X(26)): the attack box of a
-*> standard entity row (21 section 2: width x height; the box is centred on the entity's x and z, from its y up). The left button attacks a
-*> living entity (category other than MISC), a player, and the MISC entities that can be hit: boats, minecarts, armor stands, end crystals and the MISC living mobs
-*> (the villager, the golems, the mannequin: the registry gives them MISC but the game aims at them).
+*> USING CLIENT-STATE, entity row, registry key (PIC X(22)), size text ("0.6 x 1.95", PIC X(15)), category (PIC X(26)): the pick box of a
+*> standard entity row (21 section 2: width x height; the box is centred on the entity's x and z, from its y up; RAYCAST takes the box of an item frame, a glow item frame and a
+*> painting from its facing instead) and whether the crosshair picks the type (61 section 4.3). Not pickable are the types of the base default (area_effect_cloud, the three
+*> displays, evoker_fangs, experience_orb, eye_of_ender, item, lightning_bolt, marker, ominous_item_spawner), the projectiles outside the tag redirectable_projectile as shipped
+*> and the three arrow types; every other type is pickable. The ender dragon's parts are not rows of the replica: the dragon's own row is the one that is picked.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-WIDTH               PIC X(15).
@@ -111,13 +112,36 @@
      UNSTRING L-SIZE DELIMITED BY " x " INTO WS-WIDTH WS-HEIGHT
      COMPUTE EN-BOX-HALF(L-ROW) = FUNCTION NUMVAL(WS-WIDTH) / 2
      COMPUTE EN-BOX-HEIGHT(L-ROW) = FUNCTION NUMVAL(WS-HEIGHT)
-     MOVE 0 TO WS-N
-     INSPECT L-KEY TALLYING WS-N FOR ALL "boat" ALL "raft" ALL "minecart" ALL "armor_stand" ALL "end_crystal"
-         ALL "villager" ALL "_golem" ALL "mannequin"
-     MOVE 0 TO EN-BOX-ATTACK(L-ROW)
-     IF L-CATEGORY NOT = "MISC" OR L-KEY = "player" OR WS-N > 0
-         MOVE 1 TO EN-BOX-ATTACK(L-ROW)
-     END-IF
+     MOVE 1 TO EN-BOX-ATTACK(L-ROW)
+     EVALUATE L-KEY
+         WHEN "area_effect_cloud"
+         WHEN "block_display"
+         WHEN "item_display"
+         WHEN "text_display"
+         WHEN "evoker_fangs"
+         WHEN "experience_orb"
+         WHEN "eye_of_ender"
+         WHEN "item"
+         WHEN "lightning_bolt"
+         WHEN "marker"
+         WHEN "ominous_item_spawner"
+         WHEN "dragon_fireball"
+         WHEN "egg"
+         WHEN "ender_pearl"
+         WHEN "experience_bottle"
+         WHEN "firework_rocket"
+         WHEN "fishing_bobber"
+         WHEN "lingering_potion"
+         WHEN "llama_spit"
+         WHEN "small_fireball"
+         WHEN "snowball"
+         WHEN "splash_potion"
+         WHEN "wither_skull"
+         WHEN "arrow"
+         WHEN "spectral_arrow"
+         WHEN "trident"
+             MOVE 0 TO EN-BOX-ATTACK(L-ROW)
+     END-EVALUATE
      GOBACK.
  END PROGRAM ENTITY-ATTACK-BOX.
 

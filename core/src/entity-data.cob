@@ -190,6 +190,8 @@
              END-IF
          END-IF
          CALL "ENTITY8-NBT-WRITE" USING L-ROW PB-BUFFER
+*>       An item frame's or a painting's own keys (45-9 sections 7.1 and 8.1; CC-0213).
+         CALL "HANGING9-NBT-WRITE" USING L-ROW PB-BUFFER
          CALL "ENTITY-SPX-WRITE" USING L-ROW PB-BUFFER
      END-IF
      GOBACK.
@@ -466,7 +468,8 @@
  PROGRAM-ID. ENTITY-NBT-ONE.
 *> USING dimension row, PB-BUFFER (an entity compound payload at PB-POS, 07 §9.3): a ground item
 *> (GI-SPAWN with its stack, position and motion, no pickup delay, then its Age and rotation), an item
-*> frame or glow item frame (DECOR-SPAWN with its Facing, then the Item in it, 44 part 9 5.3) or a
+*> frame or glow item frame (DECOR-SPAWN with its Facing, then the Item in it with its components, ItemRotation, Fixed and Invisible, 44 part 9 5.3 and
+*> 45-9 section 7; CC-0213), a painting (its facing, block_pos and variant, 45-9 sections 6.3 and 8.1) or a
 *> mob (MOB-SPAWN with its type, position and yaw, then its health, pitch and vertical motion). An
 *> entity of another type, or a malformed one, is not created.
  DATA DIVISION.
@@ -523,6 +526,24 @@
  01 WS-FACING              BINARY-LONG.
  01 WS-IS-FRAME            BINARY-LONG.
  01 WS-SLOT                BINARY-LONG.
+*> The keys of a frame (45-9 section 7.1) and of a painting (8.1).
+ 01 WS-ITEM-ROTATION       BINARY-LONG.
+ 01 WS-FIXED               BINARY-LONG.
+ 01 WS-INVISIBLE           BINARY-LONG.
+ 01 WS-IS-PAINTING         BINARY-LONG.
+ 01 WS-PAINT-KIND          BINARY-LONG VALUE 13.
+ 01 WS-PAINT-KEY           PIC X(112) VALUE "minecraft:painting".
+ 01 WS-FACING-2D           BINARY-LONG.
+ 01 WS-CELL-CAPACITY       BINARY-LONG VALUE 3.
+ 01 WS-CELL-COUNT          BINARY-LONG.
+ 01 WS-CELL.
+    05 WS-CELL-INT         BINARY-LONG OCCURS 3 TIMES.
+ 01 WS-CELL-X              BINARY-LONG.
+ 01 WS-CELL-Y              BINARY-LONG.
+ 01 WS-CELL-Z              BINARY-LONG.
+ 01 WS-VID                 BINARY-LONG.
+ 01 WS-VW                  BINARY-LONG.
+ 01 WS-VH                  BINARY-LONG.
  COPY PROJSTATE.
  COPY ENMOBDATA.
  COPY EBDATA.
@@ -562,6 +583,7 @@
      MOVE 0 TO WS-YAW WS-PITCH WS-HEALTH WS-HEALTH-SET WS-FIRE WS-GROUND-FLAG WS-UUID-SET WS-IS-FRAME
      MOVE 300 TO WS-AIR
      MOVE 3 TO WS-FACING
+     MOVE 0 TO WS-ITEM-ROTATION WS-FIXED WS-INVISIBLE WS-IS-PAINTING WS-FACING-2D WS-CELL-COUNT
      INITIALIZE MQ-DATA
      MOVE -1 TO MQ-VARIANT-INT MQ-EGG MQ-SIZE
      PERFORM UNTIL PB-ERROR = 1
@@ -582,6 +604,8 @@
                          MOVE 1 TO WS-IS-FRAME
                      WHEN "glow_item_frame"
                          MOVE 2 TO WS-IS-FRAME
+                     WHEN "painting"
+                         MOVE 1 TO WS-IS-PAINTING
                  END-EVALUATE
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > ET-COUNT
                      IF ET-KEY(WS-I) = WS-LOCAL OR ET-KEY(WS-I) = WS-BARE
@@ -603,7 +627,23 @@
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-YAW
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-PITCH
              WHEN WN = "Facing" AND WS-TYPE = 1
+*>               A 3D legacy id: the element abs(v % 6) with the remainder that keeps the sign (45-9 section 6.1).
                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING
+                 COMPUTE WS-FACING = FUNCTION ABS(FUNCTION REM(WS-FACING, 6))
+             WHEN WN = "ItemRotation" AND WS-TYPE = 1
+*>               Stored as value % 8, the remainder that keeps the sign (45-9 section 7.2).
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-ITEM-ROTATION
+                 COMPUTE WS-ITEM-ROTATION = FUNCTION REM(WS-ITEM-ROTATION, 8)
+             WHEN WN = "Fixed" AND WS-TYPE = 1
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-FIXED
+             WHEN WN = "Invisible" AND WS-TYPE = 1
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-INVISIBLE
+             WHEN WN = "facing" AND WS-TYPE = 1
+*>               A painting's 2D legacy id: the element abs(v % 4) (45-9 section 6.1).
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING-2D
+                 COMPUTE WS-FACING-2D = FUNCTION ABS(FUNCTION REM(WS-FACING-2D, 4))
+             WHEN WN = "block_pos" AND WS-TYPE = 11
+                 CALL "NBT-READ-INT-ARRAY" USING PB-BUFFER WS-CELL-CAPACITY WS-CELL-COUNT WS-CELL
              WHEN WN = "Health" AND WS-TYPE = 5
                  CALL "PB-GET-FLOAT" USING PB-BUFFER WS-HEALTH
                  MOVE 1 TO WS-HEALTH-SET
@@ -719,19 +759,59 @@
              ELSE
                  CALL "DECOR-SPAWN" USING WS-FRAME-KIND WS-FRAME-KEY L-DIM WS-X WS-Y WS-Z WS-FACING WS-ROW
              END-IF
-*>           the frame's own state: the item in it (PJ-I2, 0 empty) and the glow flag (PJ-I4)
+*>           the frame's own state: the item in it (PJ-I2, 0 empty), its rotation (PJ-I3), the glow flag (PJ-I4), Fixed (PJ-I5) and Invisible (PJ-I6); the components of the
+*>           item stay with the row (KD-ITEM-COMP-RAW, ENTITY-KEEP-APPLY below)
              IF WS-ROW > 0
                  CALL "PJ-FIND" USING EN-ID(WS-ROW) WS-SLOT
                  IF WS-ITEM > 0 AND WS-ITEM-COUNT > 0
                      MOVE WS-ITEM TO PJ-I2(WS-SLOT)
+                 ELSE
+                     MOVE 0 TO KD-ITEM-COMP-LEN
                  END-IF
+                 MOVE WS-ITEM-ROTATION TO PJ-I3(WS-SLOT)
                  IF WS-IS-FRAME = 2
                      MOVE 1 TO PJ-I4(WS-SLOT)
+                 END-IF
+                 IF WS-FIXED NOT = 0
+                     MOVE 1 TO PJ-I5(WS-SLOT)
+                 END-IF
+                 IF WS-INVISIBLE NOT = 0
+                     MOVE 1 TO PJ-I6(WS-SLOT)
                  END-IF
              END-IF
          WHEN WS-IS-FRAME > 0
 *>           a frame that does not face a wall direction is not made (never as a mob)
              CONTINUE
+         WHEN WS-IS-PAINTING = 1
+*>           A painting (45-9 sections 6.3 and 8.1): the facing is a 2D id (SOUTH 0, WEST 1, NORTH 2, EAST 3), the variant an id of the painting_variant registry (else its first
+*>           entry), and the position derives from block_pos (the cell of Pos when the file has none), the direction and the variant's size.
+             EVALUATE WS-FACING-2D
+                 WHEN 0
+                     MOVE 3 TO WS-FACING
+                 WHEN 1
+                     MOVE 4 TO WS-FACING
+                 WHEN 2
+                     MOVE 2 TO WS-FACING
+                 WHEN OTHER
+                     MOVE 5 TO WS-FACING
+             END-EVALUATE
+             IF WS-CELL-COUNT NOT = 3
+                 COMPUTE WS-CELL-INT(1) = FUNCTION INTEGER(WS-X)
+                 COMPUTE WS-CELL-INT(2) = FUNCTION INTEGER(WS-Y)
+                 COMPUTE WS-CELL-INT(3) = FUNCTION INTEGER(WS-Z)
+             END-IF
+             CALL "PAINTING-VARIANT-OF" USING MQ-VARIANT-NAME WS-VID WS-VW WS-VH
+             MOVE WS-CELL-INT(1) TO WS-CELL-X
+             MOVE WS-CELL-INT(2) TO WS-CELL-Y
+             MOVE WS-CELL-INT(3) TO WS-CELL-Z
+             CALL "HANGING-CENTRE" USING WS-FACING WS-CELL-X WS-CELL-Y WS-CELL-Z WS-VW WS-VH WS-X WS-Y WS-Z
+             CALL "DECOR-SPAWN" USING WS-PAINT-KIND WS-PAINT-KEY L-DIM WS-X WS-Y WS-Z WS-FACING WS-ROW
+             IF WS-ROW > 0
+                 CALL "PJ-FIND" USING EN-ID(WS-ROW) WS-SLOT
+                 MOVE WS-VW TO PJ-I2(WS-SLOT)
+                 MOVE WS-VH TO PJ-I3(WS-SLOT)
+                 MOVE WS-VID TO PJ-I4(WS-SLOT)
+             END-IF
          WHEN WS-ENTITY-TYPE = CR-LOOSE-ITEM
              CALL "GI-SPAWN" USING L-DIM WS-X WS-Y WS-Z WS-VX WS-VY WS-VZ WS-ITEM WS-ITEM-COUNT
                  WS-DELAY WS-ROW
@@ -797,7 +877,7 @@
          END-IF
      END-IF
 *>   The keys of the file's compound that the core does not model are kept for the next save of a 26.3 world (07 section 10.7).
-     IF WS-ROW > 0 AND WS-IS-FRAME = 0
+     IF WS-ROW > 0 AND WS-IS-FRAME = 0 AND WS-IS-PAINTING = 0
          CALL "EXTRA-CAPTURE" USING WS-KIND-ZERO WS-ROW PB-BUFFER WS-START WS-END
          MOVE WS-ROW TO L-ROW-OUT
      END-IF

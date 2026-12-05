@@ -73,6 +73,8 @@ project: CobolCraft
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
 | [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
 | [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
+| [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
+| [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -259,6 +261,8 @@ project: CobolCraft
 | [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
 | [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
 | [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
+| [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
+| [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
