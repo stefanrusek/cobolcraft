@@ -141,6 +141,8 @@
      ELSE
          CALL "STDMOB-HEALTH" USING L-TYPE EN-HEALTH(WS-ROW)
      END-IF
+*>   the persistence of the constructor (18 section 6.11.2: elder guardian, copper golem)
+     CALL "MS6-BORN-PERSIST" USING WS-ROW
      CALL "MOB-BORN" USING WS-ROW
      CALL "ENTITY-TRACK" USING WS-ROW
      MOVE WS-ROW TO L-ROW

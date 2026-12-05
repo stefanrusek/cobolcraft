@@ -1632,7 +1632,8 @@
          AND SM-KEY(WS-S) NOT = "sulfur_cube"
          MOVE 1 TO WS-PEACEFUL
      END-IF
-     IF SM-KEY(WS-S) = "warden"
+*>   A shulker is never removed by distance (18 section 6.11.2: AbstractGolem.removeWhenFarAway is false; CC-0211).
+     IF SM-KEY(WS-S) = "warden" OR SM-KEY(WS-S) = "shulker"
          MOVE 0 TO WS-REMOVABLE
      END-IF
      IF WS-IDLE-ID(L-ROW) NOT = EN-ID(L-ROW)
@@ -1655,6 +1656,27 @@
      END-IF
      GOBACK.
  END PROGRAM MS6-DESPAWN-TICK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. MS6-BORN-PERSIST.
+*> USING entity row (BINARY-LONG): the persistence a mob has from its constructor (18 sections 6.11 and 6.11.2; CC-0211): an elder guardian and a copper golem are persistent when
+*> they are made. A compound read afterwards sets the flag from its PersistenceRequired key (ENTITY-NBT-ONE).
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY STDMOBS.
+ 01 WS-S                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     CALL "STDMOB-INDEX" USING EN-TYPE(L-ROW) WS-S
+     IF WS-S > 0
+         IF SM-KEY(WS-S) = "elder_guardian" OR SM-KEY(WS-S) = "copper_golem"
+             MOVE 1 TO EN-PERSISTENT(L-ROW)
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM MS6-BORN-PERSIST.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. MS6-SPAWNER-NEW.
