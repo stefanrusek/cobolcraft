@@ -40,6 +40,7 @@
     05 WS-L                BINARY-LONG OCCURS 8 TIMES.
  01 WS-I                   BINARY-LONG.
  01 WS-LIMIT               BINARY-LONG.
+ 01 WS-TRIMMED             PIC X(800).
  LINKAGE SECTION.
  01 L-INGREDIENT           PIC X(800).
  COPY PROTO.
@@ -52,6 +53,16 @@
      MOVE 1 TO WS-POINTER
      IF L-INGREDIENT = SPACES
          MOVE 0 TO WS-END
+     END-IF
+*>   Several keys make a composite, whose node comes before its children (05b SlotDisplay is written parent first, and
+*>   PB-PUT-SLOT-DISPLAY-NODE refuses a child numbered before its parent).
+     MOVE 0 TO WS-NODE WS-I
+     MOVE FUNCTION TRIM(L-INGREDIENT) TO WS-TRIMMED
+     INSPECT WS-TRIMMED(1:FUNCTION MAX(1, FUNCTION LENGTH(FUNCTION TRIM(L-INGREDIENT)))) TALLYING WS-I FOR ALL SPACE
+     IF WS-I > 0 AND PB-SDT-COUNT < WS-LIMIT
+         ADD 1 TO PB-SDT-COUNT
+         MOVE PB-SDT-COUNT TO WS-NODE
+         INITIALIZE PB-SDT-NODE(WS-NODE)
      END-IF
      PERFORM UNTIL WS-POINTER > WS-END OR WS-N >= 8
          MOVE SPACES TO WS-TOKEN
@@ -77,7 +88,7 @@
      EVALUATE TRUE
          WHEN WS-N = 1
              MOVE WS-L(1) TO L-NODE
-         WHEN WS-N = 0 OR PB-SDT-COUNT >= WS-LIMIT
+         WHEN WS-N = 0
              IF PB-SDT-COUNT < WS-LIMIT
                  ADD 1 TO PB-SDT-COUNT
                  INITIALIZE PB-SDT-NODE(PB-SDT-COUNT)
@@ -87,9 +98,6 @@
                  MOVE 1 TO L-NODE
              END-IF
          WHEN OTHER
-             ADD 1 TO PB-SDT-COUNT
-             MOVE PB-SDT-COUNT TO WS-NODE
-             INITIALIZE PB-SDT-NODE(WS-NODE)
              MOVE PB-SDX-COMPOSITE TO PB-SDN-TYPE(WS-NODE)
              MOVE WS-N TO PB-SDN-LIST-COUNT(WS-NODE)
              PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-N
@@ -304,12 +312,15 @@
  IDENTIFICATION DIVISION.
  PROGRAM-ID. RECBOOK-BUILD.
 *> USING player row, replace (BINARY-LONG), PB-BUFFER (initialised, appended to), entries out: the Recipe Book Add (0x4B)
-*> of RECBOOK-SEND, always built (an empty list when nothing is selected); the recipes sent are no longer pending.
+*> of RECBOOK-SEND, always built (an empty list when nothing is selected); the recipes sent are no longer pending. The
+*> entries are encoded first into a buffer of their own and counted as they encode, so the Entries count is always the
+*> number of entries the packet holds (05b 0x4B), even if PB-PUT-RECIPE-ENTRY refuses one (it then appends nothing).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CTRECIPE.
  COPY RECBOOK.
  COPY PROTO REPLACING LEADING ==PB-== BY ==WK-==.
+ COPY PROTO REPLACING LEADING ==PB-== BY ==EN-==.
  01 WS-PACKET-ID           BINARY-LONG VALUE 75.
  01 WS-K                   BINARY-LONG.
  01 WS-D                   BINARY-LONG.
@@ -318,6 +329,8 @@
  01 WS-BUILT               BINARY-LONG.
  01 WS-SEND                PIC 9.
  01 WS-REPLACE-FLAG        BINARY-LONG.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 4096.
+ 01 B-ENTRIES              PIC X(1073741824) BASED.
  LINKAGE SECTION.
  01 L-ROW                  BINARY-LONG.
  01 L-REPLACE              BINARY-LONG.
@@ -325,20 +338,7 @@
  01 L-TOTAL                BINARY-LONG.
  PROCEDURE DIVISION USING L-ROW L-REPLACE PB-BUFFER L-TOTAL.
      MOVE 0 TO L-TOTAL
-     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > RC-COUNT
-         CALL "RECBOOK-SELECTED" USING L-ROW L-REPLACE WS-K WS-SEND
-         IF WS-SEND = 1
-             CALL "RECIPE-DISPLAY-COUNT" USING WS-K WS-N
-             PERFORM VARYING WS-D FROM 0 BY 1 UNTIL WS-D >= WS-N
-                 MOVE 0 TO WS-FLAGS
-                 CALL "RECIPE-ENTRY-BUILD" USING WS-K WS-D WS-FLAGS WK-RECIPE-ENTRY WK-SLOT-DISPLAY-TABLE
-                     WS-BUILT
-                 ADD WS-BUILT TO L-TOTAL
-             END-PERFORM
-         END-IF
-     END-PERFORM
-     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
-     CALL "PB-PUT-VARINT" USING PB-BUFFER L-TOTAL
+     CALL "PB-INIT" USING EN-BUFFER WS-CAPACITY
      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > RC-COUNT
          CALL "RECBOOK-SELECTED" USING L-ROW L-REPLACE WS-K WS-SEND
          IF WS-SEND = 1
@@ -358,11 +358,18 @@
                  CALL "RECIPE-ENTRY-BUILD" USING WS-K WS-D WS-FLAGS WK-RECIPE-ENTRY WK-SLOT-DISPLAY-TABLE
                      WS-BUILT
                  IF WS-BUILT = 1
-                     CALL "PB-PUT-RECIPE-ENTRY" USING PB-BUFFER WK-RECIPE-ENTRY WK-SLOT-DISPLAY-TABLE
+                     MOVE 0 TO EN-ERROR
+                     CALL "PB-PUT-RECIPE-ENTRY" USING EN-BUFFER WK-RECIPE-ENTRY WK-SLOT-DISPLAY-TABLE
+                     COMPUTE L-TOTAL = L-TOTAL + 1 - EN-ERROR
                  END-IF
              END-PERFORM
          END-IF
      END-PERFORM
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER L-TOTAL
+     SET ADDRESS OF B-ENTRIES TO EN-ADDR
+     CALL "PB-APPEND-BYTES" USING PB-BUFFER B-ENTRIES EN-LENGTH
+     CALL "PB-FREE" USING EN-BUFFER
      MOVE L-REPLACE TO WS-REPLACE-FLAG
      CALL "PB-PUT-BOOL" USING PB-BUFFER WS-REPLACE-FLAG
      PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > RC-COUNT
