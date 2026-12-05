@@ -173,6 +173,8 @@ project: CobolCraft
 | [CC-0207](../CC-0207-an-end-city-has-its-shulkers-and-the-end-ship-its-dragon-head.md) | An end city has its shulkers and the end ship its dragon head | bug | stefanrusek |  | --- |
 | [CC-0208](../CC-0208-an-item-frame-is-drawn-gives-up-its-item-and-breaks-with-its-support.md) | An item frame is drawn, gives up its item and breaks with its support | bug | stefanrusek |  | --- |
 | [CC-0210](../CC-0210-a-structures-spawn-override-holds-for-a-chunk-read-back-from-its-region-file.md) | A structure's spawn override holds for a chunk read back from its region file | bug | stefanrusek |  | --- |
+| [CC-0214](../CC-0214-a-shulker-takes-no-knockback-and-opens-and-closes.md) | A shulker takes no knockback and opens and closes | bug | stefanrusek |  | --- |
+| [CC-0215](../CC-0215-status-effects-end-when-the-player-dies.md) | Status effects end when the player dies | bug | stefanrusek |  | --- |
 
 ### ready
 
