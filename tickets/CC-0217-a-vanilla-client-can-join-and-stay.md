@@ -2,9 +2,9 @@
 spile: ticket
 id: CC-0217
 type: bug
-status: unverified
+status: closed
 owner: stefanrusek
-resolution:
+resolution: done
 blocked_by: []
 created: 2026-12-05
 relations:
