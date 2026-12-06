@@ -180,6 +180,7 @@ project: CobolCraft
 | [CC-0210](../CC-0210-a-structures-spawn-override-holds-for-a-chunk-read-back-from-its-region-file.md) | A structure's spawn override holds for a chunk read back from its region file | bug | stefanrusek |  | --- |
 | [CC-0214](../CC-0214-a-shulker-takes-no-knockback-and-opens-and-closes.md) | A shulker takes no knockback and opens and closes | bug | stefanrusek |  | --- |
 | [CC-0215](../CC-0215-status-effects-end-when-the-player-dies.md) | Status effects end when the player dies | bug | stefanrusek |  | --- |
+| [CC-0218](../CC-0218-throwing-an-experience-bottle-works-in-the-cobolcraft-client.md) | Throwing an experience bottle works in the CobolCraft client | bug | stefanrusek |  | --- |
 
 ### ready
 
