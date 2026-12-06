@@ -22,6 +22,12 @@
  01 WS-TEXT                PIC X(16).
  01 WS-TEXT-LENGTH         BINARY-LONG.
  01 WS-INT                 BINARY-LONG.
+ 01 WS-FLOAT               FLOAT-SHORT.
+ 01 WS-A1                  PIC 9.99.
+ 01 WS-A2                  PIC 9.99.
+ 01 WS-A3                  PIC 9.99.
+ 01 WS-A4                  PIC 9.99.
+ 01 WS-A5                  PIC 9.99.
  01 WS-KEY                 PIC X(32).
  01 WS-KEY-LENGTH          BINARY-LONG.
  01 WS-IDX                 BINARY-LONG.
@@ -86,6 +92,10 @@
      MOVE "default" TO WS-TEXT
      MOVE 7 TO WS-TEXT-LENGTH
      CALL "NBT-WRITE-STRING" USING PB-BUFFER WS-KEY WS-KEY-LENGTH WS-TEXT WS-TEXT-LENGTH
+     MOVE "ambient_light" TO WS-KEY
+     MOVE 13 TO WS-KEY-LENGTH
+     MOVE 0.5 TO WS-FLOAT
+     CALL "NBT-WRITE-FLOAT" USING PB-BUFFER WS-KEY WS-KEY-LENGTH WS-FLOAT
      CALL "NBT-WRITE-COMPOUND-END" USING PB-BUFFER
      MOVE 0 TO PB-POS
      CALL "REGISTRY-READ" USING CLIENT-STATE PB-BUFFER
@@ -126,6 +136,30 @@
      MOVE SPACES TO TL-OBSERVED
      STRING RG-DIM-CARDINAL(1) " " RG-DIM-CARDINAL(2) " " RG-DIM-CARDINAL(3) " " RG-DIM-CARDINAL(4) " " RG-DIM-CARDINAL(5) " "
          RG-DIM-CARDINAL(6) DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+
+*>   ambient_light (04 section dimension_type; 12 section 3.1: overworld 0.0, nether 0.1, end 0.25): the water overlay's brightness (57-1 section 1.6a).
+     MOVE "registry dimension ambient: known overworld 0.00, known nether 0.10, known end 0.25, data without the key 0.00, data 0.50 on the nether name 0.50"
+         TO TL-CASE
+     MOVE "0.00 0.10 0.25 0.00 0.50" TO TL-EXPECTED
+     COMPUTE WS-A1 ROUNDED = RG-DIM-AMBIENT(1)
+     COMPUTE WS-A2 ROUNDED = RG-DIM-AMBIENT(2)
+     COMPUTE WS-A3 ROUNDED = RG-DIM-AMBIENT(3)
+     COMPUTE WS-A4 ROUNDED = RG-DIM-AMBIENT(4)
+     COMPUTE WS-A5 ROUNDED = RG-DIM-AMBIENT(6)
+     MOVE SPACES TO TL-OBSERVED
+     STRING WS-A1 " " WS-A2 " " WS-A3 " " WS-A4 " " WS-A5 DELIMITED BY SIZE INTO TL-OBSERVED
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "registry dimension ambient: entering a dimension of type 3 (index 2, the end) takes 0.25, of type 1 0.00" TO TL-CASE
+     MOVE "0.25 0.00" TO TL-EXPECTED
+     MOVE 2 TO PL-DIM-TYPE
+     CALL "DIMENSION-ENTER" USING CLIENT-STATE
+     COMPUTE WS-A1 ROUNDED = PL-AMBIENT
+     MOVE 0 TO PL-DIM-TYPE
+     CALL "DIMENSION-ENTER" USING CLIENT-STATE
+     COMPUTE WS-A2 ROUNDED = PL-AMBIENT
+     MOVE SPACES TO TL-OBSERVED
+     STRING WS-A1 " " WS-A2 DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
      MOVE "registry dimension cardinal: entering a dimension of type 5 (index 4) takes the nether table, of type 1 the default one"

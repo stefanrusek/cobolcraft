@@ -1,0 +1,13 @@
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_client --only test_phys_eye --only test_physics_step --only test_scaffold_physics --only test_physics_shapes client
+FAIL phys eye no content set: standing 1.6, crouching 1.25, swimming 0.4 expected=1.6000 1.2500 0.4000 observed=1.6200 1.2700 0.4000
+FAIL phys eye no content set: the box 0.7 wide at x 0.7 touches the water of the next cell expected=1 observed=0
+passed 84 failed 2
+exit status 1
+note: the two failing cases of test_phys_eye asserted the superseded box 0.7 x 1.75 and eye 1.6 / 1.25 without a content set;
+they are rewritten to the values of docs/design/standin-content.md section 3 and docs/protocol/53 section 2.1 (0.6 x 1.8, eye 1.62 / 1.27). Rerun:
+$ python3 tools/runtests.py --build build --only contract_movement_blocks_client --only test_phys_eye client
+passed 32 failed 0
+exit status 0
+$ python3 tools/runtests.py --build build --only contract_motion_engine_content --only contract_move_blocks_content content
+passed 212 failed 0
+exit status 0

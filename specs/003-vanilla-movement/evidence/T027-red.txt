@@ -1,0 +1,18 @@
+# cobc refuses the file base name contract_movement_blocks_content (32 characters, "length exceeds maximum"); the program is content/tests/contract_move_blocks_content.cob.
+$ python3 tools/runtests.py --build build/alt --only contract_move_blocks_content content
+Undefined symbols for architecture arm64:
+  "_BSH__COLL__AT", referenced from:
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      _CONTRACT__MOVE__BLOCKS__CONTENT_ in cob80292_0.o
+      ...
+ld: symbol(s) not found for architecture arm64
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/alt/content/tests/contract_move_blocks_content] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/content /Users/stefanrusek/Code/cobolcraft-move003/build/alt/content/tests/contract_move_blocks_content BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build/alt COVERAGE=0 exited
+exit status: 1

@@ -1,0 +1,13 @@
+# Fixture: Move Player Pos Rot, in the air against a wall
+# Phase: play. Direction: serverbound (C->S). Packet id 0x1F (31).
+# Feature 003 task T019. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Move Player.
+# Doc refs: 05c 0x1F, MoveFlags (0x01 on ground, 0x02 horizontal collision); 00 section 2.
+# Stated inputs: feet position (5.25, 54.5, 8.5); yaw 45.0, pitch 30.0; not on ground, horizontal collision (MoveFlags 0x02).
+
+1f                                               # packet id: VarInt 0x1F (31) Move Player Pos Rot
+40 15 00 00 00 00 00 00                          # X: Double 5.25
+40 4b 40 00 00 00 00 00                          # Y: Double 54.5
+40 21 00 00 00 00 00 00                          # Z: Double 8.5
+42 34 00 00                                      # Yaw: Float 45.0
+41 f0 00 00                                      # Pitch: Float 30.0
+02                                               # Flags: UByte 0x02 (horizontal collision, not on ground)

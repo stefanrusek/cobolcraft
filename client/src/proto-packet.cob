@@ -65,6 +65,8 @@
  01 WS-ID                  BINARY-LONG.
  01 WS-RATE                FLOAT-SHORT VALUE 9.0.
  01 WS-FLOAT               FLOAT-SHORT.
+ 01 WS-YAW-F               FLOAT-SHORT.
+ 01 WS-PITCH-F             FLOAT-SHORT.
  01 WS-I                   BINARY-LONG.
  01 WS-COUNT               BINARY-LONG.
  01 WS-BIT                 BINARY-LONG.
@@ -156,7 +158,7 @@
          WHEN WS-PHASE = PH-PLAY AND L-ID = 50
              CALL "PLAY-LOGIN-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 39
-*>           Game Event: 3 is a game mode change; 2, 7 and 8 the weather (standin §14.4: 2 stops
+*>           Game Event: 3 is a game mode change; 4 opens the end poem; 2, 7 and 8 the weather (standin §14.4: 2 stops
 *>           the rain, 7 and 8 carry the rain and thunder levels; 1 changes nothing by itself).
              CALL "PB-GET-UBYTE" USING L-PACKET WS-VALUE
              CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT
@@ -168,6 +170,10 @@
                          MOVE SCR-CONNECTING TO WS-VALUE
                          CALL "SCREEN-OPEN" USING CLIENT-STATE WS-VALUE
                      END-IF
+                 WHEN 4
+*>                   WIN_GAME: the end poem screen (39 section 7.5; docs/design/builtin-ui-art.md section 6.3)
+                     MOVE SCR-POEM TO WS-VALUE
+                     CALL "SCREEN-OPEN" USING CLIENT-STATE WS-VALUE
                  WHEN 3
                      MOVE WS-FLOAT TO PL-MODE
                      IF PL-MODE = 1
@@ -195,40 +201,12 @@
          WHEN WS-PHASE = PH-PLAY AND L-ID = 48
              CALL "PARTICLES-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 73
-*>           Player Position: CobolCraft's server sends absolute values only (relative flags 0,
-*>           09 §3.2); the position is taken and accepted.
-             CALL "PB-GET-VARINT" USING L-PACKET WS-ID
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-X
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-Y
-             CALL "PB-GET-DOUBLE" USING L-PACKET PL-Z
-             PERFORM 3 TIMES
-                 CALL "PB-GET-DOUBLE" USING L-PACKET WS-DOUBLE
-             END-PERFORM
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-YAW
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-PITCH
-             MOVE 1 TO PL-POSITIONED
-*>           A teleport is no walking: the view does not slide from the old place (smooth.cob).
-             MOVE 0 TO PL-OSET
-*>           A correction: the fall stops and the server already has this position.
-             MOVE 0 TO PL-VY
-             MOVE PL-X TO PL-SENT-X
-             MOVE PL-Y TO PL-SENT-Y
-             MOVE PL-Z TO PL-SENT-Z
-             MOVE PL-YAW TO PL-SENT-YAW
-             MOVE PL-PITCH TO PL-SENT-PITCH
-             CALL "CLP-ACCEPT-TELEPORT" USING OUT-BUFFER WS-ID PL-X PL-Y PL-Z PL-YAW PL-PITCH
-             CALL "NET-SEND" USING CLIENT-STATE L-CONN OUT-BUFFER
-*>           The first position after a finished chunk batch: the spawn area has arrived, so
-*>           Player Loaded now (05c 0x2C; CobolCraft's join sends the position after the initial
-*>           batch, which may be the only one).
-             IF PL-LOADED = 0 AND PL-WAIT = 0 AND PL-BATCHES > 0
-                 MOVE 1 TO PL-LOADED
-                 MOVE 44 TO WS-ID
-                 CALL "CLP-SEND-SIMPLE" USING CLIENT-STATE L-CONN WS-ID
-             END-IF
+*>           Player Position (59 section 13.2): player-position.cob.
+             CALL "PLAYER-POSITION-READ" USING CLIENT-STATE L-CONN L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 65
              CALL "PB-GET-BYTE" USING L-PACKET PL-ABILITIES
-             CALL "PB-GET-FLOAT" USING L-PACKET PL-FLY-SPEED
+             CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT
+             MOVE WS-FLOAT TO PL-FLY-SPEED
              CALL "PB-GET-FLOAT" USING L-PACKET PL-WALK-SPEED
 *>           Flags: 0x02 flying (the server's word on it), 0x04 may fly.
              COMPUTE WS-BIT = PL-ABILITIES / 2
@@ -269,10 +247,14 @@
              CALL "BELL-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
 *>           The same event for a shulker box's lid (31-1 section 13.3).
              CALL "SHULKER-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
+*>           The same event for a piston: the move runs on the client's own world (30 part 3 section 10.1).
+             CALL "MB-PISTON-EVENT" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE WS-COUNT
          WHEN WS-PHASE = PH-PLAY AND L-ID = 8
              CALL "PB-GET-POSITION" USING L-PACKET WS-BX WS-BY WS-BZ
              CALL "PB-GET-VARINT" USING L-PACKET WS-VALUE
              CALL "WORLD-BLOCK-SET" USING CLIENT-STATE WS-BX WS-BY WS-BZ WS-VALUE
+*>           A server block update of a cell ends its moving block record (30 part 3 section 7.4).
+             CALL "MB-UPDATE" USING CLIENT-STATE WS-BX WS-BY WS-BZ
          WHEN WS-PHASE = PH-PLAY AND L-ID = 86
              CALL "WORLD-SECTION-BLOCKS" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 49
@@ -334,6 +316,8 @@
              CALL "PB-GET-VARINT" USING L-PACKET PL-XP-TOTAL
          WHEN WS-PHASE = PH-PLAY AND L-ID = 36
              CALL "EXPLODE-READ" USING CLIENT-STATE L-PACKET
+         WHEN WS-PHASE = PH-PLAY AND L-ID = 2
+             CALL "ANIMATE-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 106
              CALL "PB-GET-FLOAT" USING L-PACKET WS-FLOAT
              CALL "HEALTH-HURT-TO" USING CLIENT-STATE WS-FLOAT
@@ -347,6 +331,9 @@
              CALL "PLAY-ATTRIBUTES-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND L-ID = 109
              CALL "PLAY-PASSENGERS-READ" USING CLIENT-STATE L-PACKET
+*>       Move Vehicle (05a 0x3A): the server's place of the boat the player steers (riding.cob; 44-8 section 16.5).
+         WHEN WS-PHASE = PH-PLAY AND L-ID = 58
+             CALL "RIDE-VEHICLE-READ" USING CLIENT-STATE L-PACKET
          WHEN WS-PHASE = PH-PLAY AND (L-ID = 25 OR L-ID = 43)
 *>           Damage Event or Hurt Animation: both start with the damaged entity's id.
              CALL "PB-GET-VARINT" USING L-PACKET WS-ID

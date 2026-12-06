@@ -2,6 +2,7 @@
 *> PROJSTATE.cpy entry (PJ-KIND). The hook is ENTITY-VIEW-UPDATE (entities.cob); a change while viewers have the entity is sent by the entity's own step.
 *>   ENTITY-EXTRA-NEEDED USING row, needed out          1 when the entity has entries to send
 *>   ENTITY-EXTRA-DATA USING row, PB-BUFFER             the Set Entity Data packet of those entries
+*> An end crystal (PJ-KIND 16, CC-0196) whose show-bottom flag PJ-I1 is off is sent entry 9 (BOOLEAN false, 21 Appendix A; CRYSTAL-DATA-BUILD, crystal-44.cob).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENTITY-EXTRA-NEEDED.
@@ -24,6 +25,11 @@
      CALL "PJ-FIND" USING EN-ID(L-ROW) WS-SLOT
      IF WS-SLOT > 0
          IF PJ-KIND(WS-SLOT) = 3 OR PJ-KIND(WS-SLOT) = 41
+             MOVE 1 TO L-NEEDED
+         END-IF
+*>       An end crystal whose show-bottom flag is off (21 Appendix A entry 9; the default true needs no entry). The flag is set once the row has its health 1 (CRYSTAL-SPAWN: the
+*>       row is tracked, and its first viewers are sent Add Entity, before the flag is stored; CRYSTAL-SPAWN sends those viewers the entry itself).
+         IF PJ-KIND(WS-SLOT) = 16 AND PJ-I1(WS-SLOT) = 0 AND EN-HEALTH(L-ROW) = 1
              MOVE 1 TO L-NEEDED
          END-IF
          IF PJ-KIND(WS-SLOT) = 10 OR PJ-KIND(WS-SLOT) = 11 OR PJ-KIND(WS-SLOT) = 12 OR PJ-KIND(WS-SLOT) = 13 OR PJ-KIND(WS-SLOT) >= 44
@@ -67,6 +73,9 @@
          END-IF
          IF PJ-KIND(WS-SLOT) = 41
              CALL "OIS-DATA-BUILD" USING L-ROW PB-BUFFER
+         END-IF
+         IF PJ-KIND(WS-SLOT) = 16
+             CALL "CRYSTAL-DATA-BUILD" USING EN-ID(L-ROW) PJ-I1(WS-SLOT) PB-BUFFER
          END-IF
          IF PJ-KIND(WS-SLOT) = 10 OR PJ-KIND(WS-SLOT) = 11 OR PJ-KIND(WS-SLOT) = 12 OR PJ-KIND(WS-SLOT) = 13 OR PJ-KIND(WS-SLOT) >= 44
              CALL "DECOR-DATA-BUILD" USING L-ROW PB-BUFFER

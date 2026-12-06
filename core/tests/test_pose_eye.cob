@@ -1,6 +1,6 @@
 *> Implementation test of the server's eye height per pose (CC-0010; docs/protocol/53 sections 2.1 and 7: the entity's own eye height is "what the server and the
-*> picking ray use"; core/src/poses.cob POSE-EYE, health.cob HEALTH-ATTACK): standing 1.62 and crouching 1.27 with a standard content set, 1.6 and 1.25 with
-*> the cobolcraft stand-in set, swimming or crawling and fall flying 0.4, sleeping 0.2; an Attack on a chicken (0.7 high) whose box edge is 3.95 blocks away
+*> picking ray use"; core/src/poses.cob POSE-EYE, health.cob HEALTH-ATTACK): standing 1.62 and crouching 1.27 with a standard content set and with
+*> the cobolcraft stand-in set (standin-content section 3: the operator uses the standard player box; PLAYER-POSE-BOX), swimming or crawling and fall flying 0.4, sleeping 0.2; an Attack on a chicken (0.7 high) whose box edge is 3.95 blocks away
 *> level with the feet is out of reach from a standing eye (1.62 above the feet) and in reach from the eye of a crawling or swimming player (0.4).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-POSE-EYE.
@@ -45,10 +45,10 @@
      MOVE CN-PLAYER(WS-CONN) TO WS-PLAYER
      MOVE PL-DIM(WS-PLAYER) TO WS-DIM
 
-*>   The stand-in set (the world opened as one): 1.6, 1.25 crouching, 0.4 swimming and fall flying, 0.2 sleeping.
+*>   The stand-in set (the world opened as one; standin-content section 3, 53 section 2.1): 1.62, 1.27 crouching, 0.4 swimming and fall flying, 0.2 sleeping.
      PERFORM EYES
-     MOVE "test pose eye: the cobolcraft stand-in set has the eye at 1.60 standing, 1.25 crouching, 0.40 swimming, 0.40 gliding, 0.20 sleeping" TO TL-CASE
-     MOVE "   1.60   1.25   0.40   0.40   0.20" TO TL-EXPECTED
+     MOVE "test pose eye: the cobolcraft stand-in set has the eye at 1.62 standing, 1.27 crouching, 0.40 swimming, 0.40 gliding, 0.20 sleeping" TO TL-CASE
+     MOVE "   1.62   1.27   0.40   0.40   0.20" TO TL-EXPECTED
      MOVE WS-SHOWS TO TL-OBSERVED
      MOVE "T" TO TL-MODE
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

@@ -44,14 +44,18 @@
      MOVE PL-FLYING TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
-*>   Two real presses within 0.3 s still toggle.
+*>   Two real presses, the second 2 ticks after the first, still toggle (docs/protocol/59 section 7.8).
      MOVE 0 TO WS-C
      MOVE CC-EV-KEY-UP TO WS-KIND
      CALL "TEST-EVENTS-MS" USING CLIENT-STATE WS-EVENT WS-ONE WS-MS
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
-     CALL "TEST-KEY" USING CLIENT-STATE WS-A
-     CALL "TEST-KEY" USING CLIENT-STATE WS-A
-     MOVE "flight repeat two presses within 0.3 s still stop the flight" TO TL-CASE
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-A WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-A WS-KIND
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-A WS-KIND
+     MOVE "flight repeat two presses 2 ticks apart still stop the flight" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE PL-FLYING TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

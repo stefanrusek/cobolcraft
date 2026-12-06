@@ -109,7 +109,9 @@
 *>     4 x 4 x 4 cell holding that block (its chunk loaded).
 *>   TEST-SP-START USING CLIENT-STATE, game directory (PIC X(64)), length: the directory removed,
 *>     then a started client (CL-INIT, name Alice, CL-START) whose single-player settings have view
-*>     distance 2 and no hostile mobs (quicker joins; the rest are SP-DEFAULTS).
+*>     distance 2 and no hostile mobs (quicker joins; the rest are SP-DEFAULTS), and whose render distance
+*>     setting is 2 (SP-OPEN takes the world's view distance from it, CC-0170).
+*>   TEST-RENDER-DISTANCE USING CLIENT-STATE, chunks (BINARY-LONG): sets the option renderDistance.
 *>   TEST-SP-JOIN USING CLIENT-STATE, joined out: CL-STEPs 50 ms apart (at most 400) until the game
 *>     connection is in play and the player loaded (PL-LOADED of an earlier join is cleared
 *>     first); joined 1 when it is.
@@ -126,6 +128,12 @@
 *>     running is stopped first. Ends the test program (status 2) when the server does not start.
 *>   TEST-TESTSRV-STOP: stops the server of TEST-TESTSRV-START (SIGTERM, waits until it has gone);
 *>     nothing when none runs. Call it before the test program ends.
+*>   TEST-LIGHT-VANILLA USING CLIENT-STATE: selects the vanilla lighting mode as a player does (the option lightingMode set to
+*>     "vanilla" and applied). The default is the vibrant mode (CC-0216); the tests written before that were written for the vanilla
+*>     mode, the default of their time, and their expected meshes, draw lists, render passes and pictures are those of that mode.
+*>     TEST-PLAY, TEST-SP-START and TEST-PACK-START (PACKTEST.cpy) call it after CL-START, so the clients they start are in the vanilla
+*>     mode; a test that starts its client itself (CL-INIT, CL-START) and was written for the vanilla mode calls it after each of the
+*>     two it calls. A test of another mode sets that mode afterwards.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-LOAD-HEX.
@@ -1030,6 +1038,7 @@
      MOVE "build/client-test-play" TO CL-GAME-DIR
      MOVE 22 TO CL-GAME-DIR-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
      CALL "NET-BUFFERS-INIT" USING CLIENT-STATE WS-CONN
      CALL "TEST-LOOPBACK" USING CLIENT-STATE WS-CONN L-SERVER
      MOVE PH-PLAY TO CN-PHASE(WS-CONN)
@@ -2013,6 +2022,7 @@
  WORKING-STORAGE SECTION.
  COPY COREAPI.
  01 WS-COMMAND             PIC X(128).
+ 01 WS-TWO                 BINARY-LONG VALUE 2.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-DIR                  PIC X(64).
@@ -2027,14 +2037,38 @@
      MOVE L-DIR TO CL-GAME-DIR
      MOVE L-LENGTH TO CL-GAME-DIR-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
 *>   The tests that start a hosted world do not look at the packs banner of the title screen.
      MOVE 0 TO CL-PACKS-STATUS
      MOVE SP-SETTINGS TO CORE-SETTINGS
      MOVE 2 TO CS-VIEW-DISTANCE
      MOVE 0 TO CS-HOSTILE-MOBS
      MOVE CORE-SETTINGS TO SP-SETTINGS
+*>   SP-OPEN takes the view distance of the world from the render distance setting (CC-0170).
+     CALL "TEST-RENDER-DISTANCE" USING CLIENT-STATE WS-TWO
      GOBACK.
  END PROGRAM TEST-SP-START.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-RENDER-DISTANCE.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-NAME                PIC X(40) VALUE "renderDistance".
+ 01 WS-VALUE               PIC X(4096).
+ 01 WS-LENGTH              BINARY-LONG.
+ 01 WS-OK                  BINARY-LONG.
+ 01 WS-EDIT                PIC Z9.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-DISTANCE             BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-DISTANCE.
+     MOVE L-DISTANCE TO WS-EDIT
+     MOVE SPACES TO WS-VALUE
+     MOVE FUNCTION TRIM(WS-EDIT) TO WS-VALUE
+     MOVE FUNCTION LENGTH(FUNCTION TRIM(WS-EDIT)) TO WS-LENGTH
+     CALL "OPTIONS-SET" USING CLIENT-STATE WS-NAME WS-VALUE WS-LENGTH WS-OK
+     GOBACK.
+ END PROGRAM TEST-RENDER-DISTANCE.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-SP-JOIN.
@@ -2361,3 +2395,19 @@
      CALL "PROTO-PACKET" USING CLIENT-STATE L-CONN PB-BUFFER WS-PACKET
      GOBACK.
  END PROGRAM TEST-MOTION.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-LIGHT-VANILLA.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-NAME                PIC X(40) VALUE "lightingMode".
+ 01 WS-VALUE               PIC X(4096) VALUE '"vanilla"'.
+ 01 WS-LENGTH              BINARY-LONG VALUE 9.
+ 01 WS-OK                  BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ PROCEDURE DIVISION USING CLIENT-STATE.
+     CALL "OPTIONS-SET" USING CLIENT-STATE WS-NAME WS-VALUE WS-LENGTH WS-OK
+     CALL "OPTIONS-APPLY" USING CLIENT-STATE
+     GOBACK.
+ END PROGRAM TEST-LIGHT-VANILLA.

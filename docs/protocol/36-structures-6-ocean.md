@@ -1255,7 +1255,7 @@ Rows 1 and 2; then for `i` 0..3 four `B` boxes: `(21+i, 13+i, 21+i)-(36-i, 13+i,
 ### 5.10 Spawning in and around the monument
 
 **Elder guardians** (`OceanMonumentPiece.spawnElder(chunkBox, x, y, z)`): `p = getWorldPos(x, y, z)` of the calling piece; if `chunkBox` contains `p` (inclusive): create an `elder_guardian` (reason `STRUCTURE`);
-if created: `heal(maxHealth)`, `snapTo(p.x + 0.5, p.y, p.z + 0.5, yaw 0, pitch 0)`, `finalizeSpawn(level, difficulty at its block, STRUCTURE, no group data)`, add it with passengers. There is no persistence call and no
+if created: `heal(maxHealth)`, `snapTo(p.x + 0.5, p.y, p.z + 0.5, yaw 0, pitch 0)`, `finalizeSpawn(level, difficulty at its block, STRUCTURE, no group data)`, add it with passengers. There is no persistence call in this method (completed in round CC-0207: the `ElderGuardian` constructor sets the persistence flag, so the generated elder guardian is saved with `PersistenceRequired` true and never despawns by distance; an elder guardian is persistent unless loaded from a compound whose `PersistenceRequired` is absent or false, 18 §6.11 and §6.11.2) and no
 "already spawned" flag: the call is made on every pass whose chunk box contains the position, which is exactly one pass (the position is one block). Callers: the penthouse at `(6, 1, 6)`; a design-0 wing at `(11, 2, 16)`;
 a design-1 wing at `(11, 5, 13)`. Because the two wings always have opposite designs (section 5.4 step 7) a monument has **exactly 3 elder guardians**: one in each wing and one in the penthouse (44 part 2 section 10.8 records the same from the spawn side).
 

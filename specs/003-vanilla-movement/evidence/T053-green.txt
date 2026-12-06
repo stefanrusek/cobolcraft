@@ -1,0 +1,11 @@
+# Sweep worktree, branch 003-lane-sweep at bd40eb3b merged with 003-lane-movement 8d125373 (157e5a4c). content/tests/test_f3_moved_cover.cob: 7 cases.
+$ python3 tools/runtests.py --build build --only test_f3_moved_cover content
+passed 7 failed 0
+exit status: 0
+$ make cover-changed SINCE=origin/main JOBS=3
+passed 140414 failed 0
+UNCOVERED content/src/motion-travel.cob:386
+UNCOVERED content/src/motion-travel.cob:647
+coverage: 1061 objects, 2 uncovered changed lines
+exit status: 2
+# No line of block-movement.cob, motion-move.cob, piston-resolve.cob or moving-blocks.cob is listed. The two lines listed are lines of slice 2 (commit 8d125373, T080-T091): 386 is run by content/tests/test_f3_slice2_cover.cob (T115), 647 is open.

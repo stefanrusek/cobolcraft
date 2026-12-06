@@ -1,0 +1,43 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_water content
+FAIL water 59 2.2 step 7: in lava the fall distance is halved (5 to 2.5), the Player in lava expected=1 observed=0
+FAIL water 59 7.4: sinking, no keys: tick  2: y displacement expected=-50000 observed=-784000
+FAIL water 59 7.4: sinking, no keys: tick  3: y displacement expected=-90000 observed=-1552320
+FAIL water 59 7.4: sinking, no keys: tick  4: y displacement expected=-122000 observed=-2305274
+FAIL water 59 7.4: sinking, no keys: tick  5: y displacement expected=-147600 observed=-3043168
+FAIL water 59 7.4: sinking, no keys: toward -0.025 a tick: tick  1: y displacement expected=-250000 observed=0
+FAIL water 59 7.4 and 6.3: jump held, deep water: tick  2: y displacement expected=670000 observed=8000
+FAIL water 59 7.4 and 6.3: jump held, deep water: tick  3: y displacement expected=886000 observed=-376160
+FAIL water 59 7.4 and 6.3: jump held, deep water: tick  4: y displacement expected=1058800 observed=-752637
+FAIL water 59 7.4 and 6.3: jump held, deep water: tick  5: y displacement expected=1197040 observed=-1121584
+FAIL water 59 7.4 and 6.3: shift held, not swimming: tick  1: y displacement expected=-400000 observed=0
+FAIL water 59 7.4 and 6.3: shift held, not swimming: tick  2: y displacement expected=-770000 observed=-784000
+FAIL water 59 7.4 and 6.3: shift held, not swimming: tick  3: y displacement expected=-1066000 observed=-1552320
+FAIL water 59 7.4 and 6.3: shift held, not swimming: tick  4: y displacement expected=-1302800 observed=-2305274
+FAIL water 59 7.4 and 6.3: shift held, not swimming: tick  5: y displacement expected=-1492240 observed=-3043168
+FAIL water 59 7.4: Slow Falling, sinking: tick  2: y displacement expected=-30000 observed=-98000
+FAIL water 59 7.4: Slow Falling, sinking: tick  3: y displacement expected=-30250 observed=-194040
+FAIL water 59 7.4: Slow Falling, sinking: tick  4: y displacement expected=-30450 observed=-288159
+FAIL water 59 7.4: Slow Falling, sinking: tick  5: y displacement expected=-30610 observed=-380396
+FAIL water 59 7.4: wading on the floor, forward, no sprint: tick  1: z displacement expected=196000 observed=980000
+FAIL water 59 7.4: wading on the floor, forward, no sprint: tick  2: z displacement expected=352800 observed=1515080
+FAIL water 59 7.4: wading on the floor, forward, no sprint: tick  3: z displacement expected=478240 observed=1807234
+FAIL water 59 7.4: wading: toward 0.098 a tick: tick  1: z displacement expected=980000 observed=2158591
+FAIL water 59 7.4: swimming with sprint, level look: tick  1: z displacement expected=196000 observed=254800
+FAIL water 59 7.4: swimming with sprint, level look: tick  2: z displacement expected=372400 observed=486668
+FAIL water 59 7.4: swimming with sprint, level look: tick  3: z displacement expected=531160 observed=697668
+FAIL water 59 7.4: swimming with sprint: toward 0.196 a tick: tick  1: z displacement expected=1960000 observed=2806168
+FAIL water 53 9.1: a level look keeps the swimmer at its height (y 15) expected=150000000 observed=99216000
+FAIL water 59 7.4: Dolphin's Grace, sprinting: tick  1: z displacement expected=196000 observed=254800
+FAIL water 59 7.4: Dolphin's Grace, sprinting: tick  2: z displacement expected=384160 observed=486668
+FAIL water 59 7.4: Dolphin's Grace, sprinting: tick  3: z displacement expected=564794 observed=697668
+FAIL water 53 9.1: swimming, looking straight down (k 0.085): -0.085, then -0.068 + (-1 + 0.068) x 0.085: tick  1: y displacement expected=-850000 observed=0
+FAIL water 53 9.1: swimming, looking straight down (k 0.085): -0.085, then -0.068 + (-1 + 0.068) x 0.085: tick  2: y displacement expected=-1472200 observed=-784000
+FAIL water 53 9.1: swimming, looking straight up under water (k 0.06): 0.06, then 0.048 + (1 - 0.048) x 0.06: tick  1: y displacement expected=600000 observed=0
+FAIL water 53 9.1: swimming, looking straight up under water (k 0.06): 0.06, then 0.048 + (1 - 0.048) x 0.06: tick  2: y displacement expected=1051200 observed=-784000
+passed 11 failed 35
+exit status 1
+Red run of T141 before T142 to T144. Cases passing in this run, because MOTION-FLUIDS (moved in the Foundational slice) already has
+the behaviour (tasks-index rule): in water and eyes in water, the water height, the fall reset in water, still water adding nothing,
+the current 0.014; and list values that are 0 or equal the air branch by coincidence.
+content/tests/MOTICK.cpy DO-TICK calls MOTION-FLUIDS first when WS-FLUIDS (MOTICKWS.cpy) is 1; the other tests leave it 0.
+Not in this test: the worked water climb-up of 59 section 7.4 (a waterlogged ladder; it needs the climbable rows of T149 and T150).

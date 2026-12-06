@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_flight content
+Undefined symbols for architecture arm64:
+  "_MOTION__FLY__INPUT", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+exit status 1

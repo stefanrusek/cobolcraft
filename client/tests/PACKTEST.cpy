@@ -61,6 +61,8 @@
      MOVE L-DIR TO CL-GAME-DIR
      MOVE L-LENGTH TO CL-GAME-DIR-LENGTH
      CALL "CL-START" USING CLIENT-STATE
+*>   The vanilla lighting mode, for which the tests of this helper were written (CC-0216; CLTEST.cpy).
+     CALL "TEST-LIGHT-VANILLA" USING CLIENT-STATE
      GOBACK.
  END PROGRAM TEST-PACK-START.
 

@@ -9,6 +9,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY CMENU.
  COPY COREAPI.
  COPY CONTENT.
@@ -88,14 +89,16 @@
      CALL "TEST-DRAIN-IDS" USING WS-BOB WS-TEXT
      CALL "TEST-ATTACK" USING WS-ALICE WS-BOB-ID
      CALL "TEST-DRAIN-IDS" USING WS-BOB WS-TEXT
-     MOVE "48 25 43 106 103" TO TL-EXPECTED
+*>   CC-0100: a charged ground sword hit is a sweep attack, which sends one more Level Particles (48, sweep_attack; 17 section 4.2a (b)).
+     MOVE "48 25 43 106 103 48" TO TL-EXPECTED
      PERFORM CHECK-TEXT
 
      MOVE "acceptance US14 Alice, who sees the hit, gets Damage Event, Hurt Animation and the Container Set Slot of the damaged sword" TO TL-CASE
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-TEXT
      MOVE "25 43 20" TO TL-EXPECTED
      MOVE WS-TEXT TO TL-OBSERVED
-     MOVE "48 25 43 20 115 48 25 43 20" TO TL-EXPECTED
+*>   CC-0100: a charged ground sword hit is a sweep attack, which sends one more Level Particles (48, sweep_attack; 17 section 4.2a (b)).
+     MOVE "48 25 43 48 20 115 48 25 43 48 20" TO TL-EXPECTED
      PERFORM CHECK-TEXT
 
      MOVE "acceptance US14 each accepted hit costs the sword 1 durability (item_damage_per_attack), two hits so far" TO TL-CASE
@@ -144,7 +147,7 @@
      CALL "TEST-HELD" USING WS-ALICE WS-SLOT
      CALL "TEST-TICKS" USING WS-TICKS
      MOVE 0 TO PL-ON-GROUND(CN-PLAYER(WS-ALICE))
-     COMPUTE PL-FALL-START(CN-PLAYER(WS-ALICE)) = PL-Y(CN-PLAYER(WS-ALICE)) + 1
+     MOVE 1 TO PM-FALL-DISTANCE(CN-PLAYER(WS-ALICE))
      CALL "TEST-DRAIN-HEALTH" USING WS-BOB WS-TEXT
      CALL "TEST-ATTACK" USING WS-ALICE WS-BOB-ID
      CALL "TEST-DRAIN-HEALTH" USING WS-BOB WS-TEXT
@@ -205,7 +208,8 @@
      MOVE PL-SLOT-COUNT(CN-PLAYER(WS-ALICE), 1) TO WS-E1
      MOVE SPACES TO TL-OBSERVED
      STRING "count " FUNCTION TRIM(WS-E1) " ids " FUNCTION TRIM(WS-TEXT) DELIMITED BY SIZE INTO TL-OBSERVED
-     MOVE "count 0 ids 48 25 43 20" TO TL-EXPECTED
+*>   CC-0100: a charged ground sword hit is a sweep attack, which sends one more Level Particles (48, sweep_attack; 17 section 4.2a (b)).
+     MOVE "count 0 ids 48 25 43 48 20" TO TL-EXPECTED
      PERFORM CHECK
      MOVE "acceptance US14 with player combat off an attack on a player does nothing" TO TL-CASE
      PERFORM PREP-HIT
@@ -248,7 +252,7 @@
      MOVE 0 TO PL-SLOT-VAR(WS-ROWNO-A, 1)
      PERFORM PREP-HIT
      MOVE 0 TO PL-ON-GROUND(WS-ROWNO-A)
-     COMPUTE PL-FALL-START(WS-ROWNO-A) = PL-Y(WS-ROWNO-A) + 1
+     MOVE 1 TO PM-FALL-DISTANCE(WS-ROWNO-A)
      CALL "TEST-ATTACK" USING WS-ALICE WS-BOB-ID
      CALL "TEST-DRAIN-HEALTH" USING WS-BOB WS-TEXT
      MOVE "damage 2 type 29 source 2 | hurt 2 | health 14 food 17" TO TL-EXPECTED

@@ -1,0 +1,2 @@
+T224 green: python3 tools/runtests.py --build build core --only acc_f3us1_server_velocity
+passed 34 failed 0

@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Covers | Closures of five client-side gaps recorded on task lines of `specs/002-client-polish/tasks.md`: the first-person fire overlay (T11106, §1: where it is drawn, when, geometry, colour, sprite and its animation, order against the other screen overlays); a verification of the walk animation of 54 §1 (T7502, §2); the piglin crossbow arm poses and the state that drives them (T9508, §3); the second (overlay) layer of dyed leather armour (T9901, §4); camera view bobbing and the hurt and death tilt of the camera, with four corrections to 12 §6.1 and one closed question of 53 (§5) |
+| Covers | Closures of five client-side gaps recorded on task lines of `specs/002-client-polish/tasks.md`: the first-person fire overlay (T11106, §1: where it is drawn, when, geometry, colour, sprite and its animation, order against the other screen overlays; §1.6a, added for CC-0146: the first-person water overlay in full: condition, colour and its float-to-int conversion, geometry, texture coordinates and scroll, texture and sampler, pipeline, order); a verification of the walk animation of 54 §1 (T7502, §2); the piglin crossbow arm poses and the state that drives them (T9508, §3); the second (overlay) layer of dyed leather armour (T9901, §4); camera view bobbing and the hurt and death tilt of the camera, with four corrections to 12 §6.1 and one closed question of 53 (§5) |
 | Source artifact | `minecraft-26.3-client.jar`, SHA-256 `4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d`, version 26.3 (the artifact recorded in README) |
 | Method | Static reading of the shipped bytecode (`javap -c -p -constants`) and of the jar's data files (`unzip -p`), with no execution; clean-room reader round "57-1" (reader only; a reviewer follows) |
 | Extends or corrects | 12 §6.1 (camera set-up: order and one wrong sentence corrected in §5), 12 §7.5 (crossbow rows: one operator corrected in §3), 34-2 §1.5 and §4.9, 43 §7.2, 53 §15 (Open questions 13 and 16 closed in §5.5), 54 §1 (one wording correction in §2), 14 §11 rules 3 and 5 (animated sprites: "ticks" and "uploaded each frame" refined in §1.4: the atlas clock is per rendered frame with a game tick due) |
@@ -62,7 +62,7 @@ Screen coverage (inferred arithmetic, vertical field of view 70 degrees, 16:9): 
 | Order | Overlay | Pass | Condition (in short) | Source |
 |---|---|---|---|---|
 | 1 | in-wall block texture | 3D hand pass | a view-blocking block at the eye (§1.6) | `ScreenEffectRenderer.submit` first branch |
-| 2 | water (`textures/misc/underwater.png`) | 3D hand pass | first person, not spectator, eyes in water (§1.6) | second branch |
+| 2 | water (`textures/misc/underwater.png`) | 3D hand pass | first person, local player not a spectator, the local player's eye flag for water (§1.6a) | second branch |
 | 3 | **fire** | 3D hand pass | §1.2 | third branch |
 | 4 | totem activation item | 3D hand pass | `itemActivation` active and HUD not hidden | after the three above |
 | 5 | vignette | GUI pass (`Hud.extractCameraOverlays`) | option `vignette` on | first statement |
@@ -75,7 +75,55 @@ So the fire is drawn **over** the water, in-wall and hand layers it shares a pas
 ### 1.6 The two overlays that share the pass (for tests of the order)
 
 - **In-wall** (`blockOverlay`): extraction runs after the sleeping check, **before** the camera-type check, so it is also built in third person. `getViewBlockingState` returns null when the player has `noPhysics`; otherwise it probes 8 points: for i = 0 to 7, x = playerX + (bit0(i) − 0.5) × bbWidth × 0.8, y = eyeY + (bit1(i) − 0.5) × 0.1 × scale, z = playerZ + (bit2(i) − 0.5) × bbWidth × 0.8, and the first block whose render shape is not invisible and for which `isViewBlocking(level, pos, nearPlaneBoundsMovedToTheEye)` holds is chosen (its rules are 51 and the block documents; not traced here, Open question 6). The quad is the block's particle sprite (the region of that sprite in its atlas), a full-screen quad x, y from −1 to 1 at z = −0.5, colour `0xFF191919` (the int −15132391: dark grey, opaque), render type `block_screen_effect` (same blend). It is submitted when the avatar exists and the player is not sleeping, in first person or not.
-- **Water** (`waterOverlay`): first person only, not spectator. Colour: alpha 0.1 and r = g = b = b0, where b0 = `Lightmap.getBrightness(dimensionType, level.getMaxLocalRawBrightness(eye block))` (the conversion of the four floats to an int is `ARGB.colorFromFloat`, not read); a full-screen quad x, y from −1 to 1 at z = −0.5 with the 16 × 16 texture `textures/misc/underwater.png` repeated 4 times in each direction (texture coordinates from (uO + 4, vO + 4) to (uO, vO)) and scrolled by uO = −yaw/64, vO = pitch/64 (the entity's own `getYRot`, `getXRot`).
+- **Water** (`waterOverlay`): completed in a later clean-room round (ticket CC-0146; same artifact, static reading of `LevelExtractor.extractPlayerState`, `ScreenEffectRenderer`, `Lightmap.getBrightness`, `ARGB`, `LevelReader`, `LevelLightEngine`, `ClientLevel`, `RenderTypes`, `RenderPipelines`, `AbstractTexture`, `ReloadableTexture`, `TextureContents`). The float-to-int conversion is now read; details in §1.6a.
+
+### 1.6a The water overlay in full (CC-0146)
+
+**When it is drawn.** Both stages must pass, every frame.
+
+| Stage | Rule (all read) |
+|---|---|
+| Extraction | a local player and a level exist; the camera entity is not a sleeping living entity; the option camera type is first person; and the **local player's** eye flag for the fluid tag `water` is set (`LocalPlayer.isEyeInFluid(water)`: the per-tick flag of 12 §3.3a and 29a §8.2, the same flag that drives water vision; it is **not** the per-frame camera test that selects the water fog, so overlay and fog can differ by a frame or, at the surface, by the inclusive bound) |
+| Draw | the camera entity is not sleeping, the player render state's "has player" flag is set (`PlayerRenderState.hasPlayer`, set by the extraction when a local player and a level exist), the avatar render state of the local player exists (non-null), `CameraRenderState.isFirstPerson` holds (Open question 12), and the local player is **not a spectator** |
+
+Every input is the local player's (eye flag, eye position, yaw, pitch), not the camera entity's: a spectating player draws nothing; nothing is drawn in third person. Creative, survival and adventure draw it alike. No effect (Water Breathing, Conduit Power, Night Vision) and no option changes it. A hidden HUD (F1) does not hide it (§1.2). There is no fade in or out: the quad appears on the first frame after the tick that set the eye flag and disappears the same way.
+
+**Colour.** One packed ARGB value for all four vertices, built from four floats by `ARGB.colorFromFloat(alpha, red, green, blue)`: each channel is floor(value × 255) (`Mth.floor`, no rounding and no clamp), then masked to 8 bits and packed as alpha << 24 | red << 16 | green << 8 | blue.
+
+- alpha = 0.1, giving floor(25.5) = 25 (`0x19`, 25 / 255 = 0.098).
+- red = green = blue = b0, giving floor(b0 × 255).
+- b0 = `Lightmap.getBrightness(dimensionType, L)` = c + a × (1 − c), with l = L / 15, c = l / (4 − 3 l) (the light curve of 12 §1.8) and a = the dimension type's float field `ambient_light` (overworld 0.0, nether 0.1, end 0.25; 12 §3.1). It is **not** a light map texture sample: no gamma option, no flicker, no Night Vision, no sky colour enter.
+- L = the raw brightness (integer 0..15) of the block cell that contains the local player's eye position of the current tick (`getEyePosition()` without partial tick): L = max(block light, sky light − skyDarken) of that cell (`LevelLightEngine.getRawBrightness`); the lookup returns 15 without consulting the light engines when the cell's x or z is below −30,000,000 or is at or above +30,000,000 (the bound is asymmetric: −30,000,000 itself is inside, +30,000,000 itself is outside). skyDarken is the level's integer, recomputed at the start of every client level tick as the truncation of 15 − the dimension value of the attribute `gameplay/sky_light_level` (default 15; the overworld day timeline multiplies it, 12 §3.2: 1.0 by day, 0.26666668 at night). The conversion is read: `Level.updateSkyBrightness` subtracts the attribute's float value from the float 15.0 and truncates the float difference to an int. The float `multiply` modifier is a single-precision multiplication of two floats (read in `FloatModifier`), and in single precision 15 × 0.26666668 is exactly 4.0 (the exact product 4.0000002 rounds to 4.0), so skyDarken is 0 by day and **11** at night; with double-precision arithmetic it would be 10. The night value assumes the track sampler hands the keyframe value 0.26666668 on unchanged between the two equal night keyframes (inferred; the sampler was not re-read in this round). The weather layers also modify this attribute (read in `WeatherAttributes`: an alpha-blend float modifier with the pair (4.0, 0.3125) in the rain layer and (4.0, 0.52734375) in the thunder layer); their effect on skyDarken was not traced (Open question 13).
+
+| L | b0 (ambient 0) | channel | packed colour |
+|---|---|---|---|
+| 15 | 1.0 | 255 | `0x19FFFFFF` |
+| 11 | 0.407407 | 103 | `0x19676767` |
+| 7 | 0.179487 | 45 | `0x192D2D2D` |
+| 0 | 0.0 | 0 | `0x19000000` |
+| 0, nether (ambient 0.1) | 0.1 | 25 | `0x19191919` |
+| 0, end (ambient 0.25) | 0.25 | 63 | `0x193F3F3F` |
+
+**Geometry.** One quad in the camera space of the hand pass (§1.1: identity pose, +x right, +y up, looking along −z): x and y from −1 to +1, z = −0.5. With the vertical field of view of 70 degrees the screen covers y = ±0.350 and x = ±0.350 × aspect at that depth, so the quad over-covers the screen for every aspect ratio up to 2.857 (inferred arithmetic).
+
+**Texture coordinates.** With uO = −yaw / 64 and vO = pitch / 64 (yaw = the local player's `getYRot()`, pitch = `getXRot()`, both in degrees, the current-tick values, no partial-tick interpolation and no wrapping of the yaw):
+
+| Vertex (in submission order) | Position (x, y) | (u, v) |
+|---|---|---|
+| 1 | (−1, −1) | (uO + 4, vO + 4) |
+| 2 | (+1, −1) | (uO, vO + 4) |
+| 3 | (+1, +1) | (uO, vO) |
+| 4 | (−1, +1) | (uO + 4, vO) |
+
+Equivalently u = uO + 2 × (1 − x) and v = vO + 2 × (1 − y): the texture repeats 4 times across the quad in each direction, u grows to the left (the image is mirrored horizontally) and v grows downwards. 64 degrees of yaw or pitch scroll the pattern by one whole repeat; there is no time term (the pattern is still while the view is still). On a 16:9 screen about 2.49 repeats are visible horizontally and 1.40 vertically (inferred arithmetic from the coverage above).
+
+**Texture.** `assets/minecraft/textures/misc/underwater.png`: 16 × 16 pixels, an indexed-colour PNG, with no `.mcmeta` beside it (one archive entry matches `misc/underwater`). It is loaded as an ordinary standalone texture, not from an atlas; its sampler is the texture's own: address mode repeat in both directions and nearest filtering, because the `texture` metadata flags `clamp` and `blur` are both false when the section is absent (read in `TextureContents` and `ReloadableTexture.setSampler`). The repeat mode is what makes coordinates outside 0..1 tile. A resource pack replaces the image by the rules of 14.
+
+**Pipeline.** Render type `block_screen_effect` (the same as the in-wall overlay; the fire uses `fire_screen_effect`, built on the same snippet): vertex format position, texture coordinate, colour; primitive quads; shader `core/position_tex_color` (texel × vertex colour, fragment discarded when the product's alpha is exactly 0, then × `ColorModulator`, Open question 5); sampler 0 = the texture above; no light map; blend `BlendFunction.TRANSLUCENT` (§1.3; re-read in this round: colour factors source alpha and one minus source alpha, alpha factors one and one minus source alpha). The sampler is the one named under "Texture": the render type binds the texture without a sampler of its own (its sampler supplier yields none), and the draw then uses the texture object's sampler (read in `RenderSetup.prepareTextures`). No fog is applied by this shader. Depth, cull and stencil state are the builder defaults (Open question 1).
+
+The result on a pixel: out = texel.rgb × b0' × α' + dst × (1 − α'), with b0' = channel / 255 and α' = texel.a × 25 / 255: the pattern is laid over the finished world and hand at a little under 10 percent opacity, tinted by the light at the eyes (black in the dark, so the overlay then only darkens).
+
+**Order in the frame.** §1.5: after the world, after the first-person hand and items, after the in-wall overlay; before the fire overlay and the totem animation; before every GUI overlay (vignette, pumpkin, powder snow, portal) and the HUD.
 
 ### 1.7 Worked examples
 
@@ -84,9 +132,13 @@ So the fire is drawn **over** the water, in-wall and hand layers it shares a pas
 3. The local player in spectator mode: the on-fire flag extracted is the **local player's** (`LocalPlayer.isOnFire`), and the spectator test is on the local player's avatar render state (`AvatarRenderState.isSpectator`), not on the camera entity; a spectating local player therefore draws neither the water nor the fire overlay, even while it is looking through a burning entity's eyes (the burning entity's fire is not the local player's fire and is never extracted for this overlay).
 4. Game frozen by `/tick freeze` (a level exists, its tick-rate manager is frozen and not stepping): the overlay stays, showing whichever frame was uploaded last (the atlas stops ticking). At 10 frames per second with 20 ticks per second, two ticks are due per frame but the atlas still advances one frame per rendered frame, i.e. 10 frames of the 32 per second.
 
+5. Water overlay, local player in survival, first person, eyes in water, overworld (ambient 0), with raw brightness L = 12 at the eye cell (an input of the example), yaw 90, pitch 30: L = 12, l = 0.8, c = 0.8 / 1.6 = 0.5, b0 = 0.5, channel floor(127.5) = 127: colour `0x197F7F7F`. uO = −90 / 64 = −1.40625, vO = 30 / 64 = 0.46875; vertex texture coordinates in order (2.59375, 4.46875), (−1.40625, 4.46875), (−1.40625, 0.46875), (2.59375, 0.46875). The screen centre samples (u, v) = (0.59375, 2.46875), i.e. texel column floor(0.59375 × 16) = 9 and row floor(0.46875 × 16) = 7 of the 16 × 16 image.
+6. The same player turning to yaw 106 (16 degrees more): uO = −1.65625, a shift of a quarter repeat (4 texels). In a cave with L = 0: colour `0x19000000`. Switching to third person, or to spectator mode, or going to sleep: no water quad. With F1: still drawn.
+7. Head just under the surface of a source below air: the eye flag needs eyeY ≤ cell y + 0.8888889; with the eye above that height in the same cell the overlay is not drawn although the eye is inside the water block's cell.
+
 ### 1.8 What is not covered
 
-The flame that a burning entity (the local player seen in third person, other players, mobs, boats) carries in the world is a different mechanism (`EntityRenderState.displayFireAnimation` = `Entity.displayFireAnimation()` = on fire and not a spectator; geometry in `FlameFeatureRenderer`, which uses the sprites `fire_0` and `fire_1`); it was not read (Open question 3, the same gap as 34-8 Open question 14).
+The water overlay is now covered in full (§1.6a). The underwater fog and the water vision value are 12 §3.3a to §3.3g. The flame that a burning entity (the local player seen in third person, other players, mobs, boats) carries in the world is a different mechanism (`EntityRenderState.displayFireAnimation` = `Entity.displayFireAnimation()` = on fire and not a spectator; geometry in `FlameFeatureRenderer`, which uses the sprites `fire_0` and `fire_1`); it was not read (Open question 3, the same gap as 34-8 Open question 14).
 
 ---
 
@@ -335,3 +387,6 @@ Applies only when the camera entity is an `AbstractClientPlayer` (`isPlayer`) an
 9. **Sign of the pitch form of the hurt tilt** (§5.3, hit from ahead or behind) was not worked out, and the clockwise and counter-clockwise statements of §5.2 are from the rotation convention, not from a rendered frame.
 10. **Fire sprite filtering.** The sampler (filter, mip) of the blocks atlas for this pass was not read; the quad is large on screen, so the magnification filter matters visually.
 11. **`/tick step` and the atlas clock.** `runGameElements` is recomputed per client tick (§1.4); how the texture clock behaves across a `/tick step` (frames in which `frozenTicksToRun` is above 0 versus the frames between steps) was derived only from that rule, not from a run, and the pause screen with a frozen level was not examined.
+12. **`CameraRenderState.isFirstPerson`** (§1.6a draw stage): where it is set and that it equals the option camera type's first-person test was not traced; the extraction stage already requires the option test.
+13. **Sky darkening for the water overlay tint** (§1.6a): the weather layers do modify `gameplay/sky_light_level` (rain: alpha-blend modifier with the constants 4.0 and 0.3125; thunder: 4.0 and 0.52734375, read), so skyDarken changes in rain and thunder; the alpha-blend formula, which constant is the target and which the alpha, and how the weather level weights the layer were not traced, so no rain or thunder value of skyDarken is given. The night value 11 is computed from the timeline keyframe and the single-precision multiply (read), with the track sampler's pass-through of the keyframe value inferred.
+

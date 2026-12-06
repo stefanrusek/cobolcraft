@@ -97,6 +97,7 @@
  01 WS-FEET-Z              FLOAT-LONG.
  01 WS-EYE-H               FLOAT-LONG.
  01 WS-SLEEPING            PIC 9.
+ 01 WS-RIDE-YAW            FLOAT-LONG.
  LINKAGE SECTION.
  COPY CLSTATE.
  01 L-YAW                  FLOAT-LONG.
@@ -112,6 +113,12 @@
      MOVE WS-FEET-Z TO L-EYE(3)
      MOVE PL-YAW TO L-YAW
      MOVE PL-PITCH TO L-PITCH
+*>   The rider of the boat it steers turns with the boat (44-8 sections 3.6 and 16.2): that part of the yaw is drawn between the previous tick and this one
+*>   (CC-0132), like the boat's model.
+     IF PL-RIDE-MODE = 1 AND CL-INTERP = 1
+         COMPUTE L-YAW = PL-YAW - (1 - CL-PARTIAL) * PL-RIDE-DYAW
+     END-IF
+     MOVE L-YAW TO WS-RIDE-YAW
      IF CL-CAM-SET = 1
          MOVE CL-CAM-X TO L-EYE(1)
          MOVE CL-CAM-Y TO L-EYE(2)
@@ -124,7 +131,7 @@
          CALL "SLEEP-CAMERA" USING CLIENT-STATE L-YAW L-PITCH L-EYE-TABLE WS-SLEEPING
      END-IF
      IF CL-CAMERA = 2
-         COMPUTE L-YAW = PL-YAW + 180
+         COMPUTE L-YAW = WS-RIDE-YAW + 180
          COMPUTE L-PITCH = 0 - PL-PITCH
      END-IF
      IF CL-CAMERA > 0

@@ -47,13 +47,13 @@
      MOVE "contract/fixtures/wire/play-s2c-01-add-entity-operator.hex" TO WS-PATH
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
-*>   Faces relative to the eye (0.5, 55.6, 0.5); the entity at (4.5, 54, 8.5) faces +X (yaw -90).
+*>   Faces relative to the eye (0.5, 55.62, 0.5: standin-content section 3 eye height 1.62); the entity at (4.5, 54, 8.5) faces +X (yaw -90).
      MOVE SPACES TO WS-TEXT
-     MOVE "front  4.34375 -0.725  8.0" TO WS-SPEC
+     MOVE "front  4.34375 -0.745  8.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "back   3.65625 -0.725  8.0" TO WS-SPEC
+     MOVE "back   3.65625 -0.745  8.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
-     MOVE "top    4.0      0.15   8.0" TO WS-SPEC
+     MOVE "top    4.0      0.13   8.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
      CALL "TEST-ENTITY-DRAWS" USING CLIENT-STATE WS-TEXT
      MOVE "acceptance US3-5 client half: given an operator entity at (4.5, 54, 8.5) with yaw -90 "
@@ -69,7 +69,7 @@
      CALL "TEST-FEED" USING CLIENT-STATE WS-CONN WS-PATH
      CALL "RENDER-LIST-BUILD" USING CLIENT-STATE
      MOVE SPACES TO WS-TEXT
-     MOVE "front  100.34375 15.275 -21.0" TO WS-SPEC
+     MOVE "front  100.34375 15.255 -21.0" TO WS-SPEC
      CALL "TEST-FIGURE-FACE" USING CLIENT-STATE WS-SPEC WS-TEXT
      MOVE "acceptance US3-5 client half: when the entity is teleported to (100.5, 70, -20.5) then "
          & "the figure is drawn there" TO TL-CASE

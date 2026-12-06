@@ -1,0 +1,5 @@
+T173 and T174 are one unit (one green run, T173-green.txt).
+Rewritten case (superseded by 59 section 12.1 step 2, the accumulation this unit adds): test_motion_examples_climb 'on a climbable the fall distance is 0' is now '... the fall distance 5 is reset; the tick's move adds 0.15' (the reset of 12.2 comes before the move).
+$ python3 tools/runtests.py --build build --only test_motion_examples_fall --only test_motion* --only contract_motion* --only test_f3* content
+passed 870 failed 0
+exit status 0

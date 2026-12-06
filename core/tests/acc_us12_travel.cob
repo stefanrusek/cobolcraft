@@ -3,7 +3,7 @@
 *> between cobolcraft:main and cobolcraft:subroutine. The arrival point is in the column (X, Z) of the
 *> pad used: on the highest block when it is a goto_pad, otherwise on a goto_pad placed above the
 *> highest block; travel that would put t + 2 above the dimension's top does not happen. The
-*> traveller keeps inventory, health, food and game mode, stops eating, has the fall start reset, and
+*> traveller keeps inventory, health, food and game mode, stops eating, has the fall distance reset, and
 *> is sent Respawn (data to keep 0x03) then the join sequence of the new dimension: abilities, held
 *> slot, inventory, Set Health, spawn position, Set Time, the weather pair, Game Event 13, the chunk
 *> batch and Player Position. A player who travelled in the last 20 ticks, or who is dead, does not.
@@ -15,6 +15,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY COREAPI.
  COPY DIMENSIONS.
  COPY WEATHER.
@@ -70,9 +71,9 @@
 
      MOVE "acceptance US12-1 then she is in cobolcraft:subroutine at (6.5, 36, 12.5) on a new "
          & "goto_pad above the slag at 34, facing as before, with the same inventory, health, food "
-         & "and game mode, not eating, fall start reset" TO TL-CASE
+         & "and game mode, not eating, fall distance reset" TO TL-CASE
      PERFORM DESCRIBE-ALICE
-     MOVE "dim 2 at 6.5 36.0 12.5 yaw -90 pitch 0 health 20 food 15 mode 0 eating 0 fall 36.0 "
+     MOVE "dim 2 at 6.5 36.0 12.5 yaw -90 pitch 0 health 20 food 15 mode 0 eating 0 fall 0.0 "
          & "inventory same pad 16 solid 1" TO TL-EXPECTED
      MOVE DIM-SUBROUTINE TO WS-DIM
      MOVE 35 TO WS-Y
@@ -196,6 +197,10 @@
 
 *> Use Item On the top face of (x, y, z).
  USE-PAD.
+*>   The client answers a teleport before it uses a block (59 section 13.2; 05c: Use Item On does nothing while one is unconfirmed).
+     IF CN-TELEPORT-ACKED(WS-ALICE) = 0
+         CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
+     END-IF
      ADD 1 TO WS-SEQUENCE
      CALL "TEST-USE-ON" USING WS-ALICE WS-X WS-Y WS-Z WS-FACE WS-SEQUENCE.
 
@@ -233,7 +238,7 @@
      MOVE PL-HEALTH(WS-ROW) TO WS-E4
      MOVE PL-FOOD(WS-ROW) TO WS-E5
      MOVE PL-EATING-ITEM(WS-ROW) TO WS-E6
-     COMPUTE WS-F4 ROUNDED = PL-FALL-START(WS-ROW)
+     COMPUTE WS-F4 ROUNDED = PM-FALL-DISTANCE(WS-ROW)
      MOVE SPACES TO WS-TEXT
      STRING "dim " FUNCTION TRIM(WS-E1) " at " FUNCTION TRIM(WS-F1) " " FUNCTION TRIM(WS-F2) " "
          FUNCTION TRIM(WS-F3) " yaw " FUNCTION TRIM(WS-E2) " pitch " FUNCTION TRIM(WS-E3)

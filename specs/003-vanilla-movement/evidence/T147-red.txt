@@ -1,0 +1,8 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_ledge content
+FAIL ledge 59 7.6: water, startY 62.45 (box bottom over 63): free, vy 0.3; the next tick rises 0.3: tick  1: stored vy expected=3000000 observed=-90000
+FAIL ledge 59 7.6: water, startY 62.45 (box bottom over 63): free, vy 0.3; the next tick rises 0.3: tick  2: y displacement expected=3000000 observed=-90000
+FAIL ledge 59 7.6: lava, startY 62.45: free, vy 0.3: tick  1: stored vy expected=3000000 observed=-225000
+passed 6 failed 3
+exit status 1
+Cases passing in this run (tasks-index rule): the cases without the assist (not free, no collision) assert the velocity the water
+and lava branches of T144 and T146 leave.

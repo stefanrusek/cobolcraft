@@ -188,7 +188,7 @@
 *>   The render list: in vibrant at tick 12000 the glow is the first sky draw (the UI pipeline, the UI atlas), before the sun; the
 *>   other modes' list starts with the sun.
      MOVE 1 TO PL-HAS-SKY
-     MOVE 0 TO PL-EYE-WATER PL-EYE-LAVA DX-SKYBOX PL-RAIN
+     MOVE 0 TO PL-EYES-WATER PL-EYES-LAVA DX-SKYBOX PL-RAIN
      MOVE 12000 TO PL-TIME
      MOVE 24000 TO PL-DAY-TICKS
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 16

@@ -1,0 +1,97 @@
+*> Implementation test of MOTION-CLEANUP (content/src/motion-travel.cob): the velocity clean-up of
+*> docs/protocol/59-player-movement-simulation.md section 4.3 on its thresholds (both worked examples; the comparisons are strict).
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-MOTION-EXAMPLES-CLEANUP.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY TESTLIB.
+ COPY CTMOTION.
+ COPY CTMWORLD.
+ 01 WS-IN-X                 FLOAT-LONG.
+ 01 WS-IN-Y                 FLOAT-LONG.
+ 01 WS-IN-Z                 FLOAT-LONG.
+ 01 WS-KEPT                 PIC X(3).
+ 01 WS-NAME                 PIC X(150).
+ PROCEDURE DIVISION.
+     INITIALIZE MO-STATE
+     MOVE "cleanup 59 4.3 worked: (0.0029, -0.0029, 0) becomes (0, 0, 0)" TO WS-NAME
+     MOVE 0.0029 TO WS-IN-X
+     MOVE -0.0029 TO WS-IN-Y
+     MOVE 0 TO WS-IN-Z
+     MOVE "NNN" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3 worked: (0.0025, 0.003, 0.0025) is unchanged (squares 1.25E-5; y is not below 0.003)" TO WS-NAME
+     MOVE 0.0025 TO WS-IN-X
+     MOVE 0.003 TO WS-IN-Y
+     MOVE 0.0025 TO WS-IN-Z
+     MOVE "YYY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: x and z are judged together: (0.0001, 0, 0.0030001) is unchanged" TO WS-NAME
+     MOVE 0.0001 TO WS-IN-X
+     MOVE 0 TO WS-IN-Y
+     MOVE 0.0030001 TO WS-IN-Z
+     MOVE "YYY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: (0.0029999, 0, 0): x cleared (squares under 9.0E-6)" TO WS-NAME
+     MOVE 0.0029999 TO WS-IN-X
+     MOVE 0 TO WS-IN-Y
+     MOVE 0 TO WS-IN-Z
+     MOVE "NYY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: (0.0030001, 0, 0): kept" TO WS-NAME
+     MOVE 0.0030001 TO WS-IN-X
+     MOVE "YYY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: (-0.002, 0.0029999, -0.002): all cleared" TO WS-NAME
+     MOVE -0.002 TO WS-IN-X
+     MOVE 0.0029999 TO WS-IN-Y
+     MOVE -0.002 TO WS-IN-Z
+     MOVE "NNN" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: the jump arc's 0.0030163 survives; a fast x with it is kept" TO WS-NAME
+     MOVE 0.2 TO WS-IN-X
+     MOVE 0.0030163 TO WS-IN-Y
+     MOVE 0 TO WS-IN-Z
+     MOVE "YYY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     MOVE "cleanup 59 4.3: (0.2, -0.0029999, 0.0001): only y cleared (z stays with a fast x)" TO WS-NAME
+     MOVE -0.0029999 TO WS-IN-Y
+     MOVE 0.0001 TO WS-IN-Z
+     MOVE "YNY" TO WS-KEPT
+     PERFORM CHECK-CLEANUP
+     STOP RUN.
+
+ CHECK-CLEANUP.
+     MOVE WS-IN-X TO MO-VX
+     MOVE WS-IN-Y TO MO-VY
+     MOVE WS-IN-Z TO MO-VZ
+     CALL "MOTION-CLEANUP" USING MO-STATE MW-WORLD
+     MOVE SPACES TO TL-CASE
+     STRING FUNCTION TRIM(WS-NAME) ": x" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     IF WS-KEPT(1:1) = "Y"
+         COMPUTE TL-EXPECTED-N ROUNDED = WS-IN-X * 1.0E10
+     END-IF
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VX * 1.0E10
+     PERFORM ASSERT-N
+     MOVE SPACES TO TL-CASE
+     STRING FUNCTION TRIM(WS-NAME) ": y" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     IF WS-KEPT(2:1) = "Y"
+         COMPUTE TL-EXPECTED-N ROUNDED = WS-IN-Y * 1.0E10
+     END-IF
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VY * 1.0E10
+     PERFORM ASSERT-N
+     MOVE SPACES TO TL-CASE
+     STRING FUNCTION TRIM(WS-NAME) ": z" DELIMITED BY SIZE INTO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     IF WS-KEPT(3:1) = "Y"
+         COMPUTE TL-EXPECTED-N ROUNDED = WS-IN-Z * 1.0E10
+     END-IF
+     COMPUTE TL-OBSERVED-N ROUNDED = MO-VZ * 1.0E10
+     PERFORM ASSERT-N.
+
+ ASSERT-N.
+     MOVE "N" TO TL-MODE
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT.
+ END PROGRAM TEST-MOTION-EXAMPLES-CLEANUP.

@@ -1,0 +1,9 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_sneak --only acc_f3us1_wall --only acc_f3us1_walk --only acc_f3us1_fly --only test_sprint_rules --only test_physics client
+passed 99 failed 0
+exit status 0
+Unit T134, T135: red run T134-red (the case as first written, wall of state 2 of the test world), green run above.
+After the red run the Given of the case was changed, the expected values were not: the shape table of the plain test world has no
+suffocating state (BSH-READY 0), and with the standard content opened by the test no state of 2 to 200 carried the suffocate bit
+until stone was made a member of minecraft:causes_suffocation (TEST-TAG-NEED of tools/testlib/TESTSTATE.cpy, as content/tests/MOTICK.cpy does).
+The case now opens the standard content, makes sure of that member, rebuilds the tables and builds the wall of stone.
+MOTION-PUSH-OUT is called for every game mode but spectator (59 section 2.2 step 14: not no-physics).

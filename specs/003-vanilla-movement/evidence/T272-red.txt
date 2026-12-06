@@ -1,0 +1,5 @@
+T272 and T273 red, one run: python3 tools/runtests.py --build build client --only contract_moving_blocks_client --only contract_motion_wire_client (neither builds: the overlay and its entries do not exist)
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+tests/contract_moving_blocks_client.cob:483: error: 'MB-MAX' is not defined
+tests/contract_moving_blocks_client.cob:484: error: 'MB-USED' is not defined
+Undefined symbols for architecture arm64:

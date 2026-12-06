@@ -4,7 +4,8 @@
 *> evaluation order of 35-1 section 8.2 (the draws: rarity_filter one float, count the provider's, in_square x then z, height_range, offset), written into the
 *> level of the chunk (FL-OPEN) by the leaf programs of end-38c.cob. The placement runtime of feat-run.cob has no leaf types for these features, so the modifiers
 *> are coded here instead of read from the placed feature data (the numbers are the table of 38 section 8). Deviations, as the Nether driver: the biome of a
-*> chunk is its own (the source answers per chunk), only blocks of this chunk are written.
+*> chunk is its own (the source answers per chunk), only blocks of this chunk are written. A pillar that crosses a chunk border is therefore built in parts:
+*> END-SPIKE-PLACE gives every chunk its own cells of each pillar that reaches into it (CC-0190).
 *>
 *> Entry point:
 *>   END-GEN-FEATURES USING world seed (BINARY-DOUBLE, signed), chunk x, chunk z, chunk memory (CELLS.cpy, made by END-GEN-CHUNK), crystal list out (ENDSPIKE.cpy: the

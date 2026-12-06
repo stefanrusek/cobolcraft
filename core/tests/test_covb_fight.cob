@@ -1,6 +1,6 @@
 *> Implementation test (lane covB; docs/protocol/21 section 6.4.5): the dragon fight controller's less common paths: a boss bar member leaving ahead of another one, the exit portal's
 *> height above a bedrock column, tryRespawn without a known portal, an aborted respawn sequence, the timed stages (2 effects, last pillar, summoning), the first scan of the saved state
-*> (known active portal, no portal, an adopted dragon) and a killed dragon's idle tick.
+*> (known active portal, no portal, an adopted and a discarded dragon; 45-9 section 3.3) and a killed dragon's idle tick.
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-COVB-FIGHT.
  DATA DIVISION.
@@ -38,7 +38,10 @@
      MOVE "N" TO TL-MODE
      MOVE PL-DIM(WS-PLAYER) TO WS-DIM
      MOVE WS-DIM TO FR-DIM
-     MOVE 1 TO FR-SCANNED
+*>   the state scan is not pending (needs_state_scanning false)
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     MOVE 0 TO EF-SCAN
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
      MOVE 0 TO CW-SEED
      MOVE "minecraft:stone" TO WS-KEY
      CALL "MS-TEST-STATE" USING WS-KEY WS-STONE
@@ -155,9 +158,9 @@
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-LEFT TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-*>   The first scan (FR-SCANNED 0), with a known portal block that is active: the dragon was killed before.
-     MOVE 0 TO FR-SCANNED
+*>   The first scan (needs_state_scanning true), with a known portal block that is active: the dragon was killed before.
      INITIALIZE END-FIGHT
+     MOVE 1 TO EF-SCAN
      MOVE 1 TO EF-HAS-PORTAL
      MOVE 0 TO EF-PORTAL(1) EF-PORTAL(3)
      MOVE 70 TO EF-PORTAL(2)
@@ -173,7 +176,11 @@
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
      MOVE "covB 21 6.4.5 the first tick scans the state: an active portal means killed before" TO TL-CASE
      MOVE 11 TO TL-EXPECTED-N
-     COMPUTE TL-OBSERVED-N = FR-SCANNED * 10 + EF-PREVIOUS
+     COMPUTE TL-OBSERVED-N = (1 - EF-SCAN) * 10 + EF-PREVIOUS
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "covB 45-9 3.3 step 2 the scan found no living dragon: dragon_killed is true" TO TL-CASE
+     MOVE 1 TO TL-EXPECTED-N
+     MOVE EF-KILLED TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 *>   A killed dragon (flag set) leaves the tick before the dragon upkeep: the unseen counter stands.
      MOVE 1 TO EF-KILLED
@@ -184,22 +191,49 @@
      MOVE 5 TO TL-EXPECTED-N
      MOVE FR-SEEN TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     MOVE "covB 45-9 3.3 tick order 1 the boss bar is not visible while the dragon is killed" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     MOVE FR-BAR TO TL-OBSERVED-N
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   An active portal one cell from the stored location (the portal layer round the pillar) and a living dragon: killed before, the dragon is adopted, not killed.
      MOVE 70 TO WS-BY
-     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-AIR
-*>   A known portal location without a portal block builds the inactive portal; an existing dragon is adopted.
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-BEDROCK
+     MOVE 1 TO WS-BX
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-PORTAL
      MOVE 0 TO DG-FIGHT
      CALL "FIGHT-NEW-DRAGON" USING WS-DIM
-     MOVE 0 TO DG-FIGHT
+     MOVE 0 TO DG-FIGHT FR-HAS-DRAGON
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
      MOVE 0 TO EF-PREVIOUS
+     MOVE 1 TO EF-KILLED EF-SCAN
      CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
      CALL "FIGHT-SCAN" USING WS-DIM
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
-     MOVE "covB 21 6.4.5 without an active portal the scan keeps previous 0 and adopts the dragon" TO TL-CASE
-     MOVE 1 TO TL-EXPECTED-N
-     MOVE 0 TO TL-OBSERVED-N
-     IF EF-PREVIOUS = 0 AND DG-FIGHT = 1
-         MOVE 1 TO TL-OBSERVED-N
-     END-IF
+     MOVE "covB 45-9 3.3 an end_portal block beside the pillar is an active portal: previous 1, the living dragon adopted, not killed, scan done" TO TL-CASE
+     MOVE 11100 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = EF-PREVIOUS * 10000 + DG-FIGHT * 1000 + FR-HAS-DRAGON * 100 + EF-KILLED * 10 + EF-SCAN
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-AIR
+     MOVE 0 TO WS-BX
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-AIR
+*>   A known portal location without a portal block builds the inactive portal; a living dragon is discarded (45-9 3.3 step 2) and the fight is not killed (step 3).
+     MOVE 1 TO EF-PREVIOUS EF-SCAN
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
+     CALL "FIGHT-SCAN" USING WS-DIM
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     CALL "DRAGON-ROW" USING WS-ROW
+     MOVE "covB 45-9 3.3 without an active portal the scan sets previous 0, discards the dragon it found and leaves the fight not killed" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = EF-PREVIOUS * 10000 + WS-ROW * 1000 + FR-HAS-DRAGON * 100 + EF-KILLED * 10 + EF-SCAN
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+*>   No active portal and no dragon, the file saying killed (a world saved with its exit portal closed again): not previously killed, so not killed (step 3).
+     MOVE 1 TO EF-PREVIOUS EF-KILLED EF-SCAN
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
+     CALL "FIGHT-SCAN" USING WS-DIM
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     MOVE "covB 45-9 3.3 no active portal and no dragon: previous 0 and dragon_killed back to false (a dragon will be made)" TO TL-CASE
+     MOVE 0 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N = EF-PREVIOUS * 100 + EF-KILLED * 10 + EF-SCAN
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      CALL "WORLD-GET-BLOCK" USING WS-DIM WS-BX WS-BY WS-BZ WS-STATE
      MOVE "covB 21 6.4.5 and the inactive portal's bedrock column stands at the stored place" TO TL-CASE

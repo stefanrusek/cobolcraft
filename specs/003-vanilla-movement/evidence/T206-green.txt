@@ -1,0 +1,11 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_attributes --only contract_wire_core_core --only test_effects --only acc_f3us1_fall_damage --only contract_movement_blocks_core --only acc_us12_drowning --only acc_us13_restore core
+passed 119 failed 0
+exit status 0
+T206, T207, T208 and T209 are one unit with one green run (this one): acc_f3us1_attributes drives all four through the tick
+(PLAYERS-TRACKER-PASS). Red: T204-red.txt (the test failed to build: PA-SAFE-FALL, PLAYER-ATTR-* missing) and T205-red.txt
+(contract_wire_core_core failed to build). Before green the test itself was corrected: the registry fixture is loaded before the
+standard tables, TEST-DRAIN-PACKET returns the id before the body, the teleport of PLAY-ARRIVE is accepted.
+T209 did not pass at once: the blend flag (set when added, clear on later updates) and the resend at arrival were added.
+The below-affecting cell of 11.4 is taken as the cell holding (x, y - 0.500001, z): the server keeps no supporting block yet (T218).
+Riding and flying cases: EN-VEHICLE and PL-FLYING are set by the test; the join/respawn/dimension case calls PLAY-ARRIVE, the
+arrival part all three send.

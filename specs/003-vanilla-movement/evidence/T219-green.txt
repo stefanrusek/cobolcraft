@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build core --only acc_f3us1_server_velocity ; content --only <test>   (same green run as T218-green.txt)
+The replay cases pass: collision response (x 0), speed factor 1 and 0.4f on soul sand, the edge clamp, the jump 0.42f, the sprint boost 0.2.
+Edge rule: 53 section 5.1 lists the move type PLAYER (the server's replay of a Move Player packet) beside SELF; T120 had applied the rule to the mover kind "own" only. MOTION-MOVE (content/src/motion-move.cob) now applies it to "own" and "replayed"; case "a sneaking player when a packet crosses the platform edge then the replayed move is clamped (53 5.1)".
+content test_motion_examples_edge: passed 35 failed 0
+content test_motion_examples_move: passed 62 failed 0
+content contract_motion_engine_content: passed 52 failed 0
+content test_motion_examples_fallserver: passed 16 failed 0

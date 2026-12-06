@@ -2,6 +2,9 @@
 *>   PT-OPEN USING skip out: 1 and nothing opened when the generated packs are missing (CC_GENERATED_DIR, default /tmp/cc-test/generated);
 *>     else a standard world with the extra dimensions on is open (the Nether on its placeholder terrain: ND-PLACEHOLDER 1, NETHERDIM.cpy; a test of the real terrain moves 0 to it) (view distance 2, creative default, no hostile mobs, no weather).
 *>   PT-OPEN-IN USING skip out, folder (PIC X(64)): PT-OPEN with the world in a folder of the test's own (see TEST-OPEN-WORLD-IN).
+*>   PT-SETTINGS USING skip out, CORE-SETTINGS out: the settings PT-OPEN opens its world with (skip 1 and nothing set when the generated packs are missing); a test that opens a
+*>     saved folder again calls it and then CORE-WORLD-OPEN.
+*>   TEST-COUNT-WIN-GAME USING connection id, count out: drains the connection and counts its Game Events 4 (WIN_GAME).
 *>   PT-STATE USING key (PIC X(48)), pairs (PIC X(160)), state out: BLOCKS-STATE-OF of a block key and "name=value" pairs.
 *>   PT-FRAME USING dim, x, y, z of the bottom-left interior cell, axis (0 X, 1 Z), width, height: the obsidian frame (corners included)
 *>     round that interior, which is cleared to air; the right direction is WEST (X) or SOUTH (Z).
@@ -22,17 +25,33 @@
  PROGRAM-ID. PT-OPEN-IN.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
- COPY CORESTATE.
  COPY COREAPI.
  COPY NETHERDIM.
+ LINKAGE SECTION.
+ 01 L-SKIP                 BINARY-LONG.
+ 01 L-FOLDER               PIC X(64).
+ PROCEDURE DIVISION USING L-SKIP L-FOLDER.
+     CALL "PT-SETTINGS" USING L-SKIP CORE-SETTINGS
+     IF L-SKIP = 1
+         GOBACK
+     END-IF
+     MOVE 1 TO ND-PLACEHOLDER
+     CALL "TEST-OPEN-WORLD-IN" USING CORE-SETTINGS L-FOLDER
+     GOBACK.
+ END PROGRAM PT-OPEN-IN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. PT-SETTINGS.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
  01 WS-DIR                 PIC X(1024).
  01 WS-ENV                 PIC X(1024).
  01 WS-FILE                PIC X(1100).
  01 WS-FILE-INFO           PIC X(16).
  LINKAGE SECTION.
  01 L-SKIP                 BINARY-LONG.
- 01 L-FOLDER               PIC X(64).
- PROCEDURE DIVISION USING L-SKIP L-FOLDER.
+ COPY COREAPI.
+ PROCEDURE DIVISION USING L-SKIP CORE-SETTINGS.
      MOVE 0 TO L-SKIP
      MOVE SPACES TO WS-ENV
      ACCEPT WS-ENV FROM ENVIRONMENT "CC_GENERATED_DIR"
@@ -54,13 +73,11 @@
      MOVE 2 TO CS-VIEW-DISTANCE
      MOVE 0 TO CS-HOSTILE-MOBS CS-WEATHER-CHANGES
      MOVE 1 TO CS-EXTRA-DIMENSIONS
-     MOVE 1 TO ND-PLACEHOLDER
 *>   A fixed seed: an empty seed text is a random seed (a different world every run), and the arenas the tests build in the standard terrain
 *>   met water or other terrain in some seeds (the pistons never extended, the dispensers' fire found water): the same world every run.
      MOVE "1" TO CS-SEED-TEXT
-     CALL "TEST-OPEN-WORLD-IN" USING CORE-SETTINGS L-FOLDER
      GOBACK.
- END PROGRAM PT-OPEN-IN.
+ END PROGRAM PT-SETTINGS.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PT-STATE.
@@ -173,3 +190,40 @@
      END-PERFORM
      GOBACK.
  END PROGRAM PT-PORTALS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. TEST-COUNT-WIN-GAME.
+*> USING connection id, count out: drains the connection and counts its Game Event packets (id 39: UByte event, Float value) whose event is 4 (WIN_GAME); the
+*> weather Game Events of a dimension change are not counted.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY PROTO.
+ COPY PROTO REPLACING LEADING ==PB-== BY ==PK-==.
+ 01 WS-CAPACITY            BINARY-LONG VALUE 65536.
+ 01 WS-CLOSE               BINARY-LONG.
+ 01 WS-THRESHOLD           BINARY-LONG VALUE -1.
+ 01 WS-PACKET-ID           BINARY-LONG.
+ 01 WS-OUTCOME             BINARY-LONG.
+ 01 WS-EVENT               BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ID                   BINARY-LONG.
+ 01 L-COUNT                BINARY-LONG.
+ PROCEDURE DIVISION USING L-ID L-COUNT.
+     MOVE 0 TO L-COUNT
+     CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
+     CALL "PB-INIT" USING PK-BUFFER WS-CAPACITY
+     CALL "TEST-DRAIN" USING L-ID PB-BUFFER WS-CLOSE
+     MOVE 0 TO WS-OUTCOME
+     PERFORM UNTIL WS-OUTCOME NOT = 0
+         CALL "TEST-NEXT-PACKET" USING PB-BUFFER PK-BUFFER WS-THRESHOLD WS-PACKET-ID WS-OUTCOME
+         IF WS-OUTCOME = 0 AND WS-PACKET-ID = 39
+             CALL "PB-GET-UBYTE" USING PK-BUFFER WS-EVENT
+             IF WS-EVENT = 4
+                 ADD 1 TO L-COUNT
+             END-IF
+         END-IF
+     END-PERFORM
+     CALL "PB-FREE" USING PB-BUFFER
+     CALL "PB-FREE" USING PK-BUFFER
+     GOBACK.
+ END PROGRAM TEST-COUNT-WIN-GAME.

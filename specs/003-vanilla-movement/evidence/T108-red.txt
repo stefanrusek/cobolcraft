@@ -1,0 +1,3 @@
+$ python3 tools/runtests.py --build build --only contract_motion_wire_client client
+tests/contract_motion_wire_client.cob:34: error: 'PL-SENT-TICKS' is not defined
+exit status 1

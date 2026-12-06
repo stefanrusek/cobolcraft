@@ -1,0 +1,49 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only acc_f3us1_effects client
+FAIL acceptance US1-16: Given Speed I, Then the movement speed is 0.12 (59 11.3) expected=1200000 observed=1000000
+FAIL acceptance US1-16: Given Speed I, When the Player walks, Then it settles at about 0.259031 a tick (59 11.3) expected=25903 observed=21586
+FAIL acceptance US1-16: Given Speed II, When the Player walks, Then it settles at 0.3022027 a tick expected=3022027 observed=0
+FAIL acceptance US1-16: Given Speed II, When it sprints, Then it settles at 0.3928635 a tick (the client's own modifier) expected=3928635 observed=0
+FAIL acceptance US1-16: Then the movement speed is 0.182 (59 11.3: Speed II, sprinting) expected=1820000 observed=1000000
+FAIL acceptance US1-16: Given Slowness I, When the Player walks, Then it settles at 0.1834802 a tick expected=1834802 observed=2806168
+FAIL acceptance US1-16: Given Slowness VI, Then the movement speed is 0.0099999 expected=99999 observed=1300000
+FAIL acceptance US1-16: Given Slowness VII, When forward is held on the ground, Then the Player does not move (clamped to 0) expected=0 observed=226730962
+FAIL acceptance US1-16: Given Soul Speed III active, When the Player walks, Then it settles at 0.3486124 a tick expected=3486124 observed=2806168
+FAIL acceptance US1-16: Then the movement efficiency is 1 expected=10000000 observed=0
+FAIL acceptance US1-16: Given Soul Speed III, Speed II and sprinting, Then the speed is (0.1 + 0.0615) x 1.4 x 1.3 = 0.29393 expected=29393 observed=10000
+FAIL acceptance US1-16: Given Swift Sneak I, When the Player sneaks forward, Then it settles at 0.0971366 a tick expected=971366 observed=647577
+FAIL acceptance US1-16: Given Swift Sneak II, Then it settles at 0.1295155 a tick expected=1295155 observed=647577
+FAIL acceptance US1-16: Given Swift Sneak III, Then it settles at 0.1618943 a tick expected=1618943 observed=647577
+FAIL acceptance US1-16: Given a steady walk, When the sprint starts on tick T, Then tick T displaces 0.2452591 expected=2452591 observed=2806168
+FAIL acceptance US1-16: When Update Attributes without the sprint modifier arrives, Then the ticks use 0.1 (59 11.5): tick  1: z displacement expected=2319115 observed=2806168
+FAIL acceptance US1-16: When Update Attributes without the sprint modifier arrives, Then the ticks use 0.1 (59 11.5): tick  2: z displacement expected=2246237 observed=2806168
+FAIL acceptance US1-16: When the update with the modifier arrives, Then the ticks use 0.13: tick  1: z displacement expected=2500446 observed=2806168
+FAIL acceptance US1-16: When the update with the modifier arrives, Then the ticks use 0.13: tick  2: z displacement expected=2639244 observed=2806168
+FAIL acceptance US1-16: Then tick T uses the walk acceleration on the kept velocity (0.2806168 x 0.546 + 0.098) expected=25122 observed=0
+FAIL acceptance US1-16: When Remove Mob Effect arrives with the sprint key held, Then the sprint starts again expected=1 observed=0
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  1: height expected=6200000 observed=4200000
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  2: height expected=11492000 observed=7532000
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  3: height expected=15894160 observed=10013360
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  4: height expected=19424278 observed=11661093
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  5: height expected=22099792 observed=12491871
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  6: height expected=23937797 observed=12522033
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  7: height expected=24955041 observed=11767593
+FAIL acceptance US1-16: Given Jump Boost II, When the Player jumps, Then it rises as 59 11.3 lists: tick  8: height expected=25167941 observed=10244241
+FAIL acceptance US1-16: Then it is in the air after tick 15 expected=0 observed=1
+FAIL acceptance US1-16: Given Levitation I of duration 3 on a standing Player, Then it rises for five ticks: tick  2: y displacement expected=98000 observed=0
+FAIL acceptance US1-16: Given Levitation I of duration 3 on a standing Player, Then it rises for five ticks: tick  3: y displacement expected=174832 observed=0
+FAIL acceptance US1-16: Given Levitation I of duration 3 on a standing Player, Then it rises for five ticks: tick  4: y displacement expected=235068 observed=0
+FAIL acceptance US1-16: Given Levitation I of duration 3 on a standing Player, Then it rises for five ticks: tick  5: y displacement expected=282294 observed=0
+FAIL acceptance US1-16: When Remove Mob Effect arrives before tick 6, Then gravity returns: tick  1: y displacement expected=319318 observed=0
+FAIL acceptance US1-16: When Remove Mob Effect arrives before tick 6, Then gravity returns: tick  2: y displacement expected=-471068 observed=0
+FAIL acceptance US1-19: Given Levitation ended, When the Player falls, Then the fall distance counts again expected=471068 observed=0
+FAIL acceptance US1-16: Given Slow Falling, When the Player jumps, Then it falls slowly from tick 7: tick  6: y displacement expected=-837352 observed=-1523352
+FAIL acceptance US1-16: Given Slow Falling, When the Player jumps, Then it falls slowly from tick 7: tick  7: y displacement expected=-918605 observed=-2276885
+FAIL acceptance US1-16: Given Slow Falling, When the Player jumps, Then it falls slowly from tick 7: tick  8: y displacement expected=-998233 observed=-3015347
+FAIL acceptance US1-19: Given Slow Falling, When the Player falls, Then the client's fall distance stays 0 expected=0 observed=7570025
+FAIL acceptance US1-16: Then it is in the air after tick 16 expected=0 observed=1
+FAIL acceptance US1-16: Given Depth Strider I, When the Player wades on the floor, Then it settles at 0.1606557 a tick expected=1606557 observed=980000
+FAIL acceptance US1-16: Given Dolphin's Grace, When the Player swims with sprint, Then it moves as 59 7.4 lists: tick  2: z displacement expected=384160 observed=372400
+FAIL acceptance US1-16: Given Dolphin's Grace, When the Player swims with sprint, Then it moves as 59 7.4 lists: tick  3: z displacement expected=564794 observed=531160
+passed 9 failed 45
+exit status 1
+First build runs failed on the test's own copybooks (CONTENT, TESTSTATE); this is the run with the test built: 39 cases failed.

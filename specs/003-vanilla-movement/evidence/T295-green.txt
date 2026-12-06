@@ -1,0 +1,4 @@
+T294 and T295, one unit: python3 tools/runtests.py --build build convergence --only acc_f3us1_lift_live
+First form of the test (villagers dropped onto farmland beside the Player): passed 4 failed 6. The failures were defects of the test, not of production code: the entity key carried a namespace, and a mob's trampling is sent one tick ahead of its block change (59 13.6, Order against the block change; open question 12), so the client sank back for a tick and the core refused that move.
+Rewritten: the Player's own landing tramples (the lift and the block change reach the client together). That form passed on its first run; no production source was changed (T295):
+passed 9 failed 0

@@ -206,7 +206,7 @@ Particles (presentation, level random): with `h = sin((tickCount + 35) * 0.1) / 
 | Field | Key | Type and default | Meaning |
 |---|---|---|---|
 | `age` | `Age` | long, 0 | ticks since placement, always written |
-| `exitPortal` | `exit_portal` | block position codec; key absent when null (`storeNullable`) | destination; on load kept only if a predicate accepts it (body not identified, Open question 4) |
+| `exitPortal` | `exit_portal` | block position codec; key absent when null (`storeNullable`) | destination; on load kept only if `Level.isInSpawnableBounds` accepts it, otherwise the field is null (section 4.4a item 1) |
 | `exactTeleport` | `ExactTeleport` | boolean, false; written only when true | teleport to exactly `exit_portal` instead of searching near it |
 | `teleportCooldown` | none | int | remaining cooldown ticks |
 
@@ -226,7 +226,7 @@ Constants: `SPAWN_TIME = 200`, `COOLDOWN_TIME = 40`, `ATTENTION_INTERVAL = 2400`
 
 `getPortalPosition(level, pos)` returns an exact bottom-centre position or null:
 
-1. When `exitPortal` is null and the level is the End: `target = findOrCreateValidTeleportPos(level, pos)` raised by 10 blocks; a gateway is generated there with `EndGatewayFeature.knownExit(pos, false)` (`spawnGatewayPortal`, with an unseeded random source); then `setExitPosition(target, exactTeleport)`.
+1. When `exitPortal` is null and the level is the End: `target = findOrCreateValidTeleportPos(level, pos)` raised by 10 blocks; a gateway is generated there with `EndGatewayFeature.knownExit(pos, false)` (`spawnGatewayPortal`, with an unseeded random source); then `setExitPosition(target, exactTeleport)`. The call then continues with step 2 (section 4.4a item 2).
 2. When `exitPortal` is non-null: the bottom centre of `exitPortal` itself when `exactTeleport`, else of `findExitPosition(level, exitPortal)`.
 3. Otherwise null; the block's `getPortalDestination` then returns the "no destination" transition result.
 
@@ -235,10 +235,10 @@ Constants: `SPAWN_TIME = 200`, `COOLDOWN_TIME = 40`, `ATTENTION_INTERVAL = 2400`
 `findOrCreateValidTeleportPos(level, gatewayPos)`:
 1. `tentative = findExitPortalXZPosTentative(level, gatewayPos)`.
 2. Get the chunk at that position (floor division by 16) and call `findValidSpawnInChunk`.
-3. When none is found: take the position `(tentative.x + 0.5, 75.0, tentative.z + 0.5)` and run the registered configured feature `end_island` there with a random source seeded by `pos.asLong()`; log "spawning an island".
-4. Return `findTallestBlock(level, thatPos, 16, true)`.
+3. When none is found: take the island block position `island = (floor(tentative.x + 0.5), 75, floor(tentative.z + 0.5))` and place the `end_island` feature (the entry of that name in the feature registry) with origin `island` and a random source seeded by the packed long of `island` (the island position, not the gateway position). The lookup, the generator and the seeding are in section 4.4a item 3.
+4. Return `findTallestBlock(level, thatPos, 16, true)`, where `thatPos` is the spawn cell of step 2 when one was found and the island position of step 3 otherwise (section 4.4a item 4).
 
-`findExitPortalXZPosTentative`: `unit` is the normalised horizontal vector `(gatewayX, 0, gatewayZ)`; `v = unit * 1024`. Step backwards by `unit * -16` while the chunk at `v` is not empty (empty means `getHighestFilledSectionIndex() == -1`), then forwards by `unit * 16` while the chunk at `v` is empty; each loop has its own counter that starts at 16 and is decremented once per passing test, so each loop runs at most 16 steps: the backward loop runs while the chunk at `v` is not empty, stepping `unit * -16`; the forward loop then runs while the chunk is empty, stepping `unit * 16`. The result is the vector `v` (not a block position). The chunk lookup is `floor(v.x / 16), floor(v.z / 16)`. The log lines are "Skipping backwards past nonempty chunk", "Skipping forward past empty chunk" and "Found chunk at".
+`findExitPortalXZPosTentative`: `unit` is the normalised horizontal vector `(gatewayX, 0, gatewayZ)`; `v = unit * 1024`. Step backwards by `unit * -16` while the chunk at `v` is not empty (empty means `getHighestFilledSectionIndex() == -1`), then forwards by `unit * 16` while the chunk at `v` is empty; each loop has its own counter that starts at 16 and is decremented once per passing test, so each loop runs at most 16 steps: the backward loop runs while the chunk at `v` is not empty, stepping `unit * -16`; the forward loop then runs while the chunk is empty, stepping `unit * 16`. The result is the vector `v` (not a block position). The arithmetic is given in section 4.4a item 5. The chunk lookup is `floor(v.x / 16), floor(v.z / 16)`. The log lines are "Skipping backwards past nonempty chunk", "Skipping forward past empty chunk" and "Found chunk at".
 
 `findValidSpawnInChunk(chunk)` scans a box with min corner `(minBlockX, 30, minBlockZ)` (the y of 30 is a constant, the same on every call) and max corner `(maxBlockX, highestSectionPosition + 16 - 1, maxBlockZ)`, iterating `BlockPos.betweenClosed` from the min to the max corner. A cell is a candidate when it is `end_stone` and the two cells above it are not full-collision blocks. The distance is `distToCenterSqr` to the world origin `(0, 0, 0)`; a candidate replaces the current best only when its distance is strictly smaller (the first candidate always becomes best). The result is null when there is none.
 
@@ -252,6 +252,69 @@ Constants: `SPAWN_TIME = 200`, `COOLDOWN_TIME = 40`, `ATTENTION_INTERVAL = 2400`
 So `findExitPosition` (flag false) skips the centre column and rejects bedrock, while `findOrCreateValidTeleportPos` step 4 (flag true, radius 16) includes the centre column and accepts bedrock.
 
 The data features are `worldgen/feature/end_gateway_return` (`type end_gateway`, `exact: true`, `exit: [100, 50, 0]`: the return gateway, placed by the placed feature of the same name around the outer islands, teleports to exactly that exit position) and `worldgen/feature/end_gateway_delayed` (`type end_gateway`, `exact: false`, no `exit`: the gateway the dragon fight spawns, 21 section 6.4.5, which searches near its target, `getPortalPosition` above). *Corrected in round R2: an earlier version of this paragraph gave the two files' `exact` values and the exit the other way round; the values above are read from the two JSON files in the jar and agree with 35 part 7 and 38 section 15 item 7.*
+
+### 4.4a Details read in round gateway-2026-12-03
+
+Everything in this subsection was read from `TheEndGatewayBlockEntity`, `EndGatewayBlock`, `EndGatewayFeature`, `Level`, `ServerChunkCache`, `LevelChunk`, `ChunkAccess`, `BlockPos`, `Vec3i`, `Vec3`, `RandomSource` and `LegacyRandomSource` in this round. It adds to section 4.4 and does not replace it.
+
+1. **Loaded exit (`loadAdditional`).** The value read from `exit_portal` is kept only when `Level.isInSpawnableBounds(pos)` is true: `-30000000 <= x < 30000000`, `-30000000 <= z < 30000000` and `-20000000 <= y < 20000000` (lower bounds inclusive, upper bounds exclusive). A rejected position is dropped without any other effect: `exitPortal` becomes null exactly as when the key is absent, `ExactTeleport` is still read as stored, and nothing is logged. A gateway in the End whose exit was rejected therefore behaves as a gateway with no exit and takes step 1 of `getPortalPosition` on its next use.
+
+2. **Order inside `getPortalPosition` (one call).** The two tests are consecutive, not alternatives. When `exitPortal` is null and the level is the End, the following happens in this order:
+   1. `found = findOrCreateValidTeleportPos(level, gatewayPos)`, where `gatewayPos` is the position of the gateway being used.
+   2. `target = found + (0, 10, 0)`.
+   3. A gateway is generated with origin `target` by an `EndGatewayFeature` whose `exit` is `gatewayPos` (the using gateway's own position) and whose `exact` is false. So the new gateway's block entity gets `exitPortal = gatewayPos`, `exactTeleport = false` (35-7 section 10.4 gives the blocks placed). The call receives the level's chunk generator and a new legacy random source with a unique (time-dependent) seed, `RandomSource.create()`; `EndGatewayFeature.place` uses neither, so the outcome has no randomness. Its boolean result is discarded.
+   4. `setExitPosition(target, exactTeleport)` on the using gateway: `exitPortal = target`, and `exactTeleport` is written with the value it already had (false for the gateways the dragon fight spawns), then `setChanged`.
+
+   Then, in the same call, the second test is made on the now non-null `exitPortal`: the result is the bottom centre `(x + 0.5, y, z + 0.5)` of `exitPortal` itself when `exactTeleport`, otherwise of `findExitPosition(level, exitPortal)`. The first user of a fresh main-island gateway is therefore sent to `findExitPosition(target)`, the same place as every later user (as long as the blocks near `target` are unchanged). Null is returned only when `exitPortal` is still null at the second test, which happens only outside the End.
+
+3. **The island step of `findOrCreateValidTeleportPos`.**
+   - Island position: `island = (floor(tentative.x + 0.5), 75, floor(tentative.z + 0.5))`, with `floor` toward negative infinity (`BlockPos.containing`, `Mth.floor`). This is round-half-up of the tentative x and z.
+   - Feature lookup: the `end_island` entry (`EndFeatures.END_ISLAND`) of the registry `Registries.FEATURE` (data file `worldgen/feature/end_island.json`, type `end_island`, no fields). When the registry or the entry is absent nothing is placed and the search continues with `island` all the same.
+   - Placement call: level, the level's chunk generator (`getChunkSource().getGenerator()`; `EndIslandFeature` does not use it), the random source below, and origin `island`. The boolean result is discarded.
+   - Random source: `RandomSource.create(seed)` is a `LegacyRandomSource` (the `java.util.Random` generator of 10 section 2.6, not Xoroshiro). The seed is `island.asLong()`, the packed long of the **island** position (not of the gateway), packing as in 00 section 4.1. The seed is applied scrambled, as `java.util.Random` does: `state = (seed xor 25214903917) and (2^48 - 1)`. Because of the 48-bit mask only the low 10 bits of the packed x field take part; z and y take part in full. The draws are those of 35-7 section 10.1, in its order (first `nextInt(3)`, then one `nextInt(2)` per layer).
+   - Each of the two cases writes one debug log line; nothing else distinguishes them.
+
+4. **Position given to the final `findTallestBlock(level, p, 16, true)`.** When `findValidSpawnInChunk` found a cell, `p` is that `end_stone` cell. Otherwise `p` is `island` (y 75). In both cases the 33 x 33 columns centred on `p` are scanned through the level, so the columns can lie in up to nine chunks, and blocks of neighbouring chunks that are higher than the found cell win. The level's y range is used: in the End `getMinY() = 0` and `getMaxY() = 255` (`dimension_type/the_end.json`: `min_y` 0, `height` 256), and a column is scanned from 255 down while `y` is above the best y so far (above 0 when there is none), so y 0 itself is never tested.
+
+5. **Chunk and block reads.**
+   - `findExitPortalXZPosTentative`, its emptiness test (`isChunkEmpty`) and `findOrCreateValidTeleportPos` all obtain the chunk with `Level.getChunk(chunkX, chunkZ)`, which requests chunk status `FULL` with creation required. On the server (`ServerChunkCache.getChunk`) this adds a ticket of type `UNKNOWN`, schedules loading or generation up to the full status and blocks the calling (main) thread, running pending chunk tasks, until the chunk is ready. It never returns null and never returns an empty stand-in; a failure raises an error. A chunk that was never generated is therefore **generated first**, up to the status `FULL` (the last stage of the ladder in 10 section 11.1, which lies after `FEATURES`; that ladder was not re-read in this round), and only then tested: "empty" means that the generated chunk has no section with a non-air block (`getHighestFilledSectionIndex() == -1`).
+   - `findValidSpawnInChunk` reads its cells from that chunk object (`LevelChunk.getBlockState`), which answers air for a y outside the chunk's sections and for a section that holds only air.
+   - `findTallestBlock` and `findExitPosition` read through the level (`Level.getBlockState`): `void_air` for a position outside the valid bounds, otherwise the block of the chunk obtained by the same `getChunk(chunkX, chunkZ)` call, so a column in a missing chunk loads or generates that chunk synchronously as well. Nothing in the search answers air for an ungenerated chunk.
+   - Consequence: one use of a fresh gateway can generate up to 33 chunks in the two stepping loops (17 emptiness tests in each loop at most, the chunk of the last test shared), plus the chunks under the 33 x 33 scan and the 11 x 11 scan of `findExitPosition`.
+   - Arithmetic of `findExitPortalXZPosTentative` (`Vec3.normalize`, `scale`, `add`), all in 64-bit doubles. The gateway's integer x and z are converted to doubles, y is 0. `len = sqrt(x*x + 0*0 + z*z)`. The unit vector is formed by **division**, component by component: `unit = (x / len, 0 / len, z / len)` (not a multiplication by a reciprocal). The start value is `v = (unit.x * 1024.0, unit.y * 1024.0, unit.z * 1024.0)`. Each step is **cumulative**: the step vector `(unit.x * s, unit.y * s, unit.z * s)` with `s = -16.0` (backward loop) or `s = 16.0` (forward loop) is computed and added component by component to the running `v`; `v` is never recomputed from the start, so rounding accumulates as in repeated double addition. The forward loop starts from the `v` the backward loop ended with. The chunk of a `v` is `(floor(v.x / 16.0), floor(v.z / 16.0))`, double division and floor toward negative infinity.
+   - `Vec3.normalize` returns the zero vector when `len` is below 9.999999747378752E-6. A gateway at x 0, z 0 therefore has `unit = (0, 0, 0)`, the tentative vector stays `(0, 0, 0)` through both loops, and the search runs in chunk (0, 0).
+
+6. **`findValidSpawnInChunk`, confirmed.** The text of section 4.4 matches the artifact. Precisions: the iteration is the two-position `betweenClosed` of 35-7 section 2.1 (x fastest, then y, then z) from `(minBlockX, 30, minBlockZ)` to `(maxBlockX, highestSectionPosition + 15, maxBlockZ)`; `highestSectionPosition` is the bottom y of the highest section that is not all air, or the chunk's min y when there is none (then the y range is 15 to 30 after the per-axis ordering of the corners, all air, and the result is null). The candidate test, in this order: the cell is `end_stone`; the cell at `y + 1` is not a full-block collision shape; the cell at `y + 2` is not a full-block collision shape (`isCollisionShapeFullBlock`, both read from the chunk). The distance is `(x + 0.5)^2 + (y + 0.5)^2 + (z + 0.5)^2`, from the centre of the cell to the point `(0, 0, 0)`, y included, in doubles. The first candidate becomes the best; a later one replaces it only when its distance is strictly smaller, so on equal distances the earlier cell in iteration order is kept.
+
+7. **No effect on other gateways.** `EndGatewayBlock.entityInside` calls `triggerCooldown` once, for the block entity at the position of the gateway that was touched. `getPortalDestination`, `getPortalPosition`, `spawnGatewayPortal` and `EndGatewayFeature.place` (which only places blocks and calls `setExitPosition` on the new block entity) start no cooldown. A generated gateway begins with `age = 0`, `exactTeleport = false` (both assigned by the block entity's constructor) and `teleportCooldown = 0` (the constructor does not assign it, so it has the zero default of an int field); `setExitPosition` then stores the exit and the flag. The gateway at or near the exit is not touched by a teleport. The transition's post action is the portal ticket only (`TeleportTransition.PLACE_PORTAL_TICKET`, 39 section 7.6). The arrival is not otherwise affected by the destination gateway. The arrival cell is the cell **above** the block `findTallestBlock(level, exit + (0, 2, 0), 5, false)` returns, not that block: when a block was accepted it is the cell on top of the tallest accepted block of the 11 x 11 columns (centre column skipped, bedrock passed over); when no block was accepted in those columns `findTallestBlock` returns its input `exit + (0, 2, 0)` (step 5 of its description), so `findExitPosition` gives `exit + (0, 3, 0)`, the cell directly above the top bedrock of a generated gateway, in mid-air when nothing else is there. For a gateway generated by step 1 of `getPortalPosition` the accepted block is terrain below and beside the gateway, because the gateway's own column is the skipped centre column and its other full blocks are bedrock (inferred from the `findTallestBlock` rule and the blocks of 35-7 section 10.4). The entity's own portal cooldown is described in 39 section 7.6.
+
+Worked examples (computed from the rules above, not read):
+
+| Tentative vector (x, z) | Island position | `asLong` (signed) | Generator state after seeding | `nextInt(3)` | Layer radii |
+|---|---|---|---|---|---|
+| (1024.0, 0.0) | (1024, 75, 0) | 281474976710731 (`0x000100000000004B`) | 25214903846 | 0 | 4.0, 2.5, 2.0, 1.5, 1.0 |
+| (-310.6, -975.7) | (-311, 75, -976) | -85212155150261 (`0xFFFFB27FFFC3004B`) | 196237612541478 | 1 | 5.0, 3.5, 2.0, 1.5, 1.0 |
+
+In the first row the x field (1024, bit 48 of the long) is removed by the 48-bit mask, so the state equals that of the seed 75. The two rows show the seeding only; their tentative vectors are given, not derived.
+
+Full test vector (computed from the rules of sections 4.4 and 4.4a and of 35-7 sections 10.1 and 10.4, not read). Assumptions: a gateway with no exit at `(96, 75, 0)` in the End, and every chunk the search touches is generated and holds only air.
+
+| Step | Value |
+|---|---|
+| `unit` | `(1.0, 0.0, 0.0)` (`len = 96.0`) |
+| start `v` | `(1024.0, 0.0, 0.0)`, chunk (64, 0) |
+| backward loop | chunk (64, 0) is empty: no step |
+| forward loop | 16 steps over the empty chunks (64, 0) to (79, 0); the counter ends the loop at `v = (1280.0, 0.0, 0.0)`, chunk (80, 0) |
+| `findValidSpawnInChunk` of chunk (80, 0) | none |
+| `island` | `(1280, 75, 0)` |
+| packed long of `island` | 351843720888395 (`0x000140000000004B`) |
+| generator state after seeding | 70393959081510 |
+| island draws | `nextInt(3)` = 2 (`r = 6.0`); layer radii 6.0, 5.5, 4.0, 2.5, 2.0, 1.5, 1.0 at y 75 down to y 69; 451 `end_stone` blocks |
+| `findTallestBlock(level, island, 16, true)` | `(1274, 75, -3)`: the first column in scan order (`dx` outer, `dz` inner) with a block at y 75; no later column is higher |
+| `target` | `(1274, 85, -3)`; the new gateway there has exit `(96, 75, 0)`, exact false; the using gateway stores exit `(1274, 85, -3)` |
+| `findTallestBlock(level, (1274, 87, -3), 5, false)` | `(1274, 75, -2)`: the first column in scan order, other than the skipped centre, that holds `end_stone` |
+| `findExitPosition` | `(1274, 76, -2)` |
+| arrival position | `(1274.5, 76.0, -1.5)` |
 
 ---
 
@@ -338,7 +401,7 @@ Other constants read: `CREAKING_ROAMING_RADIUS 32`, `PLAYER_DETECTION_RANGE 32`,
 1. The callback run through the beacon menu's level access after a successful `updateEffects` (a lambda in `BeaconMenu`); searched `BeaconMenu` for the lambda, body not captured. Probably marks the block entity changed; unverified.
 2. The `EndPortalBlock.entityInside` conditions between the dimension test and `showEndCredits` (an entity type test and a credits-seen test) were identified only by jump targets.
 3. The portal travel engine (`Entity.setAsInsidePortal`, portal delay, `changeDimension`, post-transition steps) and the `createEndPlatform` guard in `EndPortalBlock.getPortalDestination`; belong to an entity round.
-4. The predicate applied to a loaded `exit_portal` (lambda in `TheEndGatewayBlockEntity.loadAdditional`); body not decoded.
+4. Resolved in round gateway-2026-12-03: the predicate applied to a loaded `exit_portal` is `Level.isInSpawnableBounds` (section 4.4a item 1).
 5. `SpawnUtil.trySpawnMob` with strategy `ON_TOP_OF_COLLIDER_NO_LEAVES` and the Creaking mob methods (`setTransient`, `tearDown`, `playerIsStuckInYou`, `creakingDeathEffects`, `isPersistenceRequired`); owned by 44-5.
 6. The numeric `DyeColor.getTextureDiffuseColor` values and whether `ARGB.average` averages per channel (inferred, not read).
 7. `BeaconBlock`, `ConduitBlock` and `EndPortalBlock` shapes and light levels, and the item `lock` component details; owned by 24 and 31-1.

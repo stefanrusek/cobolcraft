@@ -276,6 +276,7 @@
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY PROJSTATE.
+ COPY ENKEEP.
  01 WS-SLOT                BINARY-LONG.
  01 WS-CREATIVE            BINARY-LONG.
  01 WS-ITEM                BINARY-LONG.
@@ -310,6 +311,8 @@
      MOVE PJ-I2(WS-SLOT) TO WS-ITEM
      IF L-EXPLOSION = 0 AND WS-ITEM > 0 AND PJ-I5(WS-SLOT) = 0
          MOVE 0 TO PJ-I2(WS-SLOT)
+*>       the components the item was read with (entity-data.cob) leave with it
+         MOVE 0 TO EK-ITEM-COMP-LEN(L-ROW)
          IF WS-CREATIVE = 0
              CALL "DECOR-DROP-AT-FACE" USING L-ROW WS-DIR WS-ITEM
          END-IF

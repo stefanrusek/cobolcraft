@@ -1,7 +1,7 @@
 *> Convergence acceptance test of the operator report "movement across block height differences that should not cause problems blocks
 *> movement and the screen shakes, like 2 pieces of logic are fighting; it hits a lot in villages" (try16 play; bug lane bugstep; docs/protocol/13
 *> section 1.3 and 1.4, 51 section 6). One superflat survival world made through the client's single-player host from the generated packs
-*> (CC_GENERATED_DIR; a pass without them). The core sets a village-like feature on the floor (a full block ledge, a slab, stairs, a carpet, a
+*> (CC_GENERATED_DIR; a failing case without them). The core sets a village-like feature on the floor (a full block ledge, a slab, stairs, a carpet, a
 *> dirt path, farmland, soul sand, snow, a trapdoor, a campfire, a chest, a flower pot) in front of the Player, who walks into it with W held (and
 *> in a second run also Space held, the jump) through the real controls. The client moves by its own physics and tells the core with Move Player;
 *> the core refuses a position it finds wrong with Player Position (a teleport: the shake). Counted per run: the teleports the core sent
@@ -98,9 +98,9 @@
      CALL "CBL_CHECK_FILE_EXIST" USING WS-FILE WS-FILE-INFO
      IF RETURN-CODE NOT = 0
          MOVE "N" TO TL-MODE
-         MOVE "acceptance bugstep: no generated packs here, skipped" TO TL-CASE
+         MOVE "acceptance bugstep: the generated packs are found (set CC_GENERATED_DIR to the folder that holds vanilla-data)" TO TL-CASE
          MOVE 1 TO TL-EXPECTED-N
-         MOVE 1 TO TL-OBSERVED-N
+         MOVE 0 TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          STOP RUN
      END-IF

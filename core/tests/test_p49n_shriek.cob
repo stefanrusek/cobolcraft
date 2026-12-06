@@ -71,6 +71,9 @@
  01 WS-BLOCK-ID            BINARY-LONG.
  01 WS-TYPE-BLOCK          BINARY-LONG VALUE 1.
  01 WS-WORKING             BINARY-LONG.
+ 01 WS-CLR-X               BINARY-LONG.
+ 01 WS-CLR-Y               BINARY-LONG.
+ 01 WS-CLR-Z               BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "MS-TEST-OPEN" USING WS-PLAYER
      MOVE PL-CONN(WS-PLAYER) TO WS-CONN
@@ -176,6 +179,13 @@
 *>   Two players within 16 blocks: Alex (level 2) wins over Steve (level 0): both end with (3, 200, 0).
      CALL "TEST-JOIN" USING WS-NAME2 WS-NAME2-LENGTH WS-CONN2
      MOVE CN-PLAYER(WS-CONN2) TO WS-PLAYER2
+*>   Alex joins at the spawn position, which is the shrieker's cell, and reports the ground there as a client does: the shrieker
+*>   is set off. The shrieker is put back and its block tick taken away, so that the cases of 2.3 start from a silent one.
+     CALL "WORLD-SET-BLOCK" USING WS-DIM WS-BX WS-FY WS-BZ WS-SHRIEKER
+     MOVE WS-BX TO WS-CLR-X
+     MOVE WS-FY TO WS-CLR-Y
+     MOVE WS-BZ TO WS-CLR-Z
+     CALL "BT-CLEAR-AREA" USING WS-DIM WS-BX WS-FY WS-BZ WS-CLR-X WS-CLR-Y WS-CLR-Z
      MOVE 0 TO PL-MODE(WS-PLAYER2)
      MOVE PL-DIM(WS-PLAYER) TO PL-DIM(WS-PLAYER2)
      COMPUTE PL-X(WS-PLAYER2) = WS-BX + 3.5

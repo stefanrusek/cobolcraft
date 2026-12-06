@@ -39,6 +39,45 @@ project: CobolCraft
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 | [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
+| [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0099](../CC-0099-fireflies-rise-from-firefly-bushes.md) | Fireflies rise from firefly bushes | feature | stefanrusek |  | --- |
+| [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
+| [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
+| [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
+| [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
+| [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
+| [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
+| [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
+| [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
+| [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
+| [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
+| [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
+| [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
+| [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
+| [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
+| [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
+| [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
+| [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
+| [CC-0190](../CC-0190-the-ends-obsidian-towers-are-whole-across-chunk-borders.md) | The End's obsidian towers are whole across chunk borders | bug | stefanrusek |  | --- |
+| [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
+| [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
+| [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
+| [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
+| [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
+| [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
+| [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
+| [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
+| [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0217](../CC-0217-a-vanilla-client-can-join-and-stay.md) | A vanilla 26.3 client can join a CobolCraft world and stay | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -77,6 +116,14 @@ project: CobolCraft
 | [CC-0054](../CC-0054-steady-client-frame-rate.md) | The client holds a steady frame rate at the agreed target in a standard world | bug | stefanrusek |  |  |
 | [CC-0055](../CC-0055-keep-alive-across-finish-configuration.md) | A keep-alive due while Finish Configuration is on its way is still answered | bug | stefanrusek |  |  |
 | [CC-0056](../CC-0056-registry-data-is-network-nbt.md) | Registry Data of a standard world is network NBT for every registry | bug | stefanrusek |  | --- |
+| [CC-0057](../CC-0057-entity-and-hook-pushes.md) | Crowding entities, boats, minecarts and fishing hooks push the Player | feature | stefanrusek |  |  |
+| [CC-0058](../CC-0058-auto-jump-option.md) | The Auto-Jump option makes the Player jump up obstacles | feature | stefanrusek |  |  |
+| [CC-0059](../CC-0059-spectator-passes-through-blocks.md) | A spectator flies through blocks | bug | stefanrusek |  |  |
+| [CC-0060](../CC-0060-movement-and-fall-sources-outside-003.md) | Weapons, commands and teleports change movement and fall damage as in Minecraft | feature | stefanrusek |  |  |
+| [CC-0061](../CC-0061-client-ticks-at-low-frame-rate.md) | The Player moves at full speed when the frame rate is low | bug | stefanrusek |  |  |
+| [CC-0062](../CC-0062-non-player-pushes-by-moving-blocks.md) | Mobs, items and other entities are moved by pistons, shulker boxes and growing blocks as in Minecraft | bug | stefanrusek |  |  |
+| [CC-0063](../CC-0063-moving-piston-blocks-drawn.md) | The Player sees pistons and the blocks they push move | feature | stefanrusek |  |  |
+| [CC-0065](../CC-0065-blocks-that-grow-taller.md) | Farmland, paths, mud, snow and sculk change into taller blocks as in Minecraft | bug | stefanrusek |  |  |
 | [CC-0072](../CC-0072-readme-screenshots-and-own-title-panorama.md) | README screenshots and an own title-screen panorama | feature | stefanrusek |  | --- |
 | [CC-0073](../CC-0073-no-stalled-frame-at-join-in-process-mode.md) | Joining a single-player world has no stalled frame while the client builds its block shape tables | bug | stefanrusek |  | --- |
 | [CC-0075](../CC-0075-mobs-stay-inside-a-fence-pen.md) | Mobs stay inside a pen of fences | bug | stefanrusek |  | --- |
@@ -93,6 +140,47 @@ project: CobolCraft
 | [CC-0095](../CC-0095-render-distance-fog-measures-height-along-world-up.md) | The render-distance fog measures height along the world's up direction | bug | stefanrusek |  | --- |
 | [CC-0096](../CC-0096-vibrant-no-lit-line-where-shadow-edge-meets-wall-front-edge.md) | Vibrant shows no lit line on a wall where a shadow edge meets the wall's front edge | bug | stefanrusek |  | --- |
 | [CC-0097](../CC-0097-vibrant-water-mirrors-every-level-surface-from-the-first-frame.md) | Vibrant water shows the mirrored world on every level water surface in view, from the first frame | bug | stefanrusek |  | --- |
+| [CC-0103](../CC-0103-entities-turn-and-ride-as-the-reference-client-draws-them.md) | Entities turn and ride as the reference client draws them | bug | stefanrusek |  | --- |
+| [CC-0110](../CC-0110-an-end-crystal-explodes-from-any-damage.md) | An end crystal explodes from any damage | bug | stefanrusek |  | --- |
+| [CC-0111](../CC-0111-setblock-updates-the-neighbours.md) | The setblock command updates the neighbours | bug | stefanrusek |  | --- |
+| [CC-0112](../CC-0112-summon-tnt-takes-the-fuse-tag.md) | A summoned TNT takes the fuse of its tag | bug | stefanrusek |  | --- |
+| [CC-0113](../CC-0113-fire-lights-tnt.md) | Fire lights TNT | feature | stefanrusek |  | --- |
+| [CC-0114](../CC-0114-a-creative-player-lands-critical-hits.md) | A creative player lands critical hits | bug | stefanrusek |  | --- |
+| [CC-0115](../CC-0115-the-enchant-command-works-in-a-hosted-world.md) | The enchant command works in a hosted world | bug | stefanrusek |  | --- |
+| [CC-0116](../CC-0116-the-docs-state-the-sky-darkness-of-the-client-level.md) | The docs state the sky darkness of the client level | feature | stefanrusek |  | --- |
+| [CC-0119](../CC-0119-a-drawn-bow-shows-its-pulling-pictures.md) | A drawn bow shows its pulling pictures | feature | stefanrusek |  | --- |
+| [CC-0120](../CC-0120-stalagmite-damage-type-for-dripstone-landings.md) | Stalagmite damage type for a landing on an upward dripstone tip | feature | stefanrusek |  | --- |
+| [CC-0121](../CC-0121-server-geyser-launch-of-a-player.md) | The server's geyser launch of a player (MOTION-GEYSER in the block entity phase) | feature | stefanrusek |  | --- |
+| [CC-0122](../CC-0122-build-limit-overlay-for-use-item-on-while-a-teleport-is-unconfirmed.md) | The build limit overlay for a Use Item On while a teleport is unconfirmed | feature | stefanrusek |  | --- |
+| [CC-0123](../CC-0123-sounds-drops-and-break-effect-of-a-piston-move-on-the-client.md) | Sounds, item drops and the break effect of a piston move on the client | feature | stefanrusek |  | --- |
+| [CC-0133](../CC-0133-the-local-player-rides-minecarts-and-mounts.md) | The local player rides minecarts and mounts | feature | stefanrusek |  | --- |
+| [CC-0150](../CC-0150-a-shulker-lid-record-ends-when-the-client-removes-its-block.md) | A shulker lid record ends when the client itself removes the box's block | bug | stefanrusek |  | --- |
+| [CC-0151](../CC-0151-a-moving-piston-entry-with-an-invalid-property-carries-the-default-state.md) | A moving piston entry of a chunk with an invalid property carries the block's default state | bug | stefanrusek |  | --- |
+| [CC-0152](../CC-0152-shulkers-and-happy-ghasts-are-solid-for-players.md) | Shulkers and happy ghasts are solid for players | feature | stefanrusek |  | --- |
+| [CC-0153](../CC-0153-a-moving-boat-is-stopped-by-entities.md) | A moving boat is stopped by entities | feature | stefanrusek |  | --- |
+| [CC-0154](../CC-0154-water-is-drawn-without-lines-at-chunk-corners.md) | Water is drawn without lines at chunk corners | bug | stefanrusek |  | --- |
+| [CC-0156](../CC-0156-elytra-flight-rocket-wall-collision-and-landing.md) | Elytra flight: rocket use, wall collision and landing | bug | stefanrusek |  | --- |
+| [CC-0159](../CC-0159-a-vehicle-with-a-long-save-goes-into-its-riders-file.md) | A vehicle with a long save goes into its rider's file | bug | stefanrusek |  | --- |
+| [CC-0161](../CC-0161-a-press-on-a-boat-with-a-throwable-item-in-hand-follows-the-documented-rule.md) | A press of the use button on a boat with a throwable item in hand follows the documented rule | bug | stefanrusek |  | --- |
+| [CC-0165](../CC-0165-a-player-reading-the-end-poem-is-out-of-the-end.md) | A player reading the end poem is out of the End | bug | stefanrusek |  | --- |
+| [CC-0171](../CC-0171-a-render-distance-above-16-chunks-up-to-the-settings-32.md) | A render distance above 16 chunks, up to the setting's 32 | feature | stefanrusek |  | --- |
+| [CC-0172](../CC-0172-a-render-distance-change-reaches-the-open-single-player-world.md) | A render distance change reaches the open single-player world | feature | stefanrusek |  | --- |
+| [CC-0173](../CC-0173-chunks-of-a-single-player-world-load-faster.md) | The chunks of a single-player world load faster | bug | stefanrusek |  | --- |
+| [CC-0174](../CC-0174-a-chorus-plant-breaks-when-its-support-is-broken.md) | A chorus plant breaks when its support is broken | bug | stefanrusek |  | --- |
+| [CC-0176](../CC-0176-locate-structure-in-the-nether-searches-the-nethers-structures.md) | `/locate structure` in the Nether searches the Nether's structures | bug | stefanrusek |  | --- |
+| [CC-0181](../CC-0181-a-living-ender-dragon-is-the-fights-dragon-again-after-the-world-is-opened-again.md) | A living ender dragon is the fight's dragon again after the world is opened again | bug | stefanrusek |  | --- |
+| [CC-0182](../CC-0182-opening-another-world-starts-every-features-running-state-again.md) | Opening another world starts every feature's running state again | bug | stefanrusek |  | --- |
+| [CC-0185](../CC-0185-the-ender-dragon-deals-and-takes-the-damage-of-26-3.md) | The ender dragon deals and takes the damage of 26.3 | bug | stefanrusek |  | --- |
+| [CC-0186](../CC-0186-the-dragons-death-rays-are-blended-additively.md) | The dragon's death rays are blended additively | feature | stefanrusek |  | --- |
+| [CC-0187](../CC-0187-the-dying-dragon-dissolves.md) | The dying dragon dissolves | feature | stefanrusek |  | --- |
+| [CC-0188](../CC-0188-the-client-ticks-a-dragons-death-only-within-the-simulation-distance.md) | The client ticks a dragon's death only within the simulation distance | feature | stefanrusek |  | --- |
+| [CC-0206](../CC-0206-the-view-left-by-a-teleport-is-written-after-the-arrival-is-served.md) | The view left by a teleport is written after the arrival is served | bug | stefanrusek |  | --- |
+| [CC-0207](../CC-0207-an-end-city-has-its-shulkers-and-the-end-ship-its-dragon-head.md) | An end city has its shulkers and the end ship its dragon head | bug | stefanrusek |  | --- |
+| [CC-0208](../CC-0208-an-item-frame-is-drawn-gives-up-its-item-and-breaks-with-its-support.md) | An item frame is drawn, gives up its item and breaks with its support | bug | stefanrusek |  | --- |
+| [CC-0210](../CC-0210-a-structures-spawn-override-holds-for-a-chunk-read-back-from-its-region-file.md) | A structure's spawn override holds for a chunk read back from its region file | bug | stefanrusek |  | --- |
+| [CC-0214](../CC-0214-a-shulker-takes-no-knockback-and-opens-and-closes.md) | A shulker takes no knockback and opens and closes | bug | stefanrusek |  | --- |
+| [CC-0215](../CC-0215-status-effects-end-when-the-player-dies.md) | Status effects end when the player dies | bug | stefanrusek |  | --- |
+| [CC-0218](../CC-0218-throwing-an-experience-bottle-works-in-the-cobolcraft-client.md) | Throwing an experience bottle works in the CobolCraft client | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -142,6 +230,45 @@ project: CobolCraft
 | [CC-0080](../CC-0080-test-world-templates.md) | Test programs reuse a world template instead of generating the same world again | feature | stefanrusek |  | --- |
 | [CC-0089](../CC-0089-leaves-shed-falling-leaf-particles.md) | Leaves shed falling leaf particles | feature | stefanrusek |  | --- |
 | [CC-0091](../CC-0091-ice-faces-beside-flowing-water-render-correctly.md) | Ice surfaces beside flowing water render correctly | bug | stefanrusek |  | --- |
+| [CC-0098](../CC-0098-mobs-move-in-every-frame.md) | Mobs move in every frame | bug | stefanrusek |  | --- |
+| [CC-0099](../CC-0099-fireflies-rise-from-firefly-bushes.md) | Fireflies rise from firefly bushes | feature | stefanrusek |  | --- |
+| [CC-0100](../CC-0100-attacks-show-their-particles.md) | Attacks show their particles | feature | stefanrusek |  | --- |
+| [CC-0101](../CC-0101-critical-hits-show-their-particles.md) | Critical hits show their particles | feature | stefanrusek |  | --- |
+| [CC-0102](../CC-0102-explosions-show-their-particles.md) | Explosions show their particles | feature | stefanrusek |  | --- |
+| [CC-0104](../CC-0104-mobs-turn-their-head-to-look.md) | Mobs turn their head to look | bug | stefanrusek |  | --- |
+| [CC-0105](../CC-0105-a-mobs-body-is-drawn-at-its-body-yaw.md) | A mob's body is drawn at its body yaw | bug | stefanrusek |  | --- |
+| [CC-0117](../CC-0117-skeletons-carry-a-bow-raise-it-and-draw-before-they-fire.md) | Skeletons carry a bow, raise it and draw before they fire | bug | stefanrusek |  | --- |
+| [CC-0118](../CC-0118-zombies-hold-their-arms-as-the-reference-shows-and-swing-when-they-attack.md) | Zombies hold their arms as the reference shows and swing when they attack | bug | stefanrusek |  | --- |
+| [CC-0125](../CC-0125-render-list-upload-table-overrun-after-a-respawn.md) | The render list's upload table holds every frame's uploads after a respawn | bug | stefanrusek |  | --- |
+| [CC-0126](../CC-0126-render-list-draw-table-holds-a-frame-full-of-section-draws.md) | The render list's draw table holds a frame with more section draws than it has entries | bug | stefanrusek |  | --- |
+| [CC-0130](../CC-0130-no-water-is-drawn-inside-a-boat.md) | No water is drawn inside a boat | bug | stefanrusek |  | --- |
+| [CC-0131](../CC-0131-the-player-rides-a-boat.md) | The player rides a boat | bug | stefanrusek |  | --- |
+| [CC-0132](../CC-0132-the-boat-i-steer-turns-in-every-frame.md) | The boat I steer turns in every frame | bug | stefanrusek |  | --- |
+| [CC-0134](../CC-0134-players-stand-on-boats.md) | Players stand on boats | bug | stefanrusek |  | --- |
+| [CC-0135](../CC-0135-water-mirror-while-the-view-bobs.md) | The water's mirror image while the view bobs | bug | stefanrusek |  | --- |
+| [CC-0140](../CC-0140-bees-parrots-and-allays-fly-at-the-documented-speed.md) | Bees, parrots and allays fly at the documented speed | bug | stefanrusek |  | --- |
+| [CC-0145](../CC-0145-water-fog-end-distance-follows-the-water-vision.md) | The water fog's end distance follows the player's water vision | bug | stefanrusek |  | --- |
+| [CC-0146](../CC-0146-the-water-overlay-with-the-eyes-under-water.md) | The water overlay with the eyes under water | feature | stefanrusek |  | --- |
+| [CC-0155](../CC-0155-boats-and-their-rider-are-as-they-were-after-a-world-is-loaded.md) | Boats and their rider are as they were after a world is loaded | bug | stefanrusek |  | --- |
+| [CC-0157](../CC-0157-the-ender-dragon-fight.md) | The ender dragon fight | bug | stefanrusek |  | --- |
+| [CC-0158](../CC-0158-the-end-poem.md) | The end poem | bug | stefanrusek |  | --- |
+| [CC-0160](../CC-0160-every-line-of-the-boat-riding-code-is-run-by-a-test.md) | Every line of the boat riding code is run by a test | bug | stefanrusek |  | --- |
+| [CC-0162](../CC-0162-the-death-frames-test-does-not-depend-on-how-fast-the-machine-is.md) | The death frames test does not depend on how fast the machine is | bug | stefanrusek |  | --- |
+| [CC-0163](../CC-0163-a-mob-step-never-reads-the-world-with-dimension-0.md) | A mob step never reads the world with dimension 0 | bug | stefanrusek |  | --- |
+| [CC-0170](../CC-0170-the-render-distance-setting-is-the-view-distance-of-a-single-player-world.md) | The render distance setting is the view distance of a single-player world | bug | stefanrusek |  | --- |
+| [CC-0175](../CC-0175-locate-structure-in-the-end-searches-the-ends-structures.md) | `/locate structure` in the End searches the End's structures | bug | stefanrusek |  | --- |
+| [CC-0180](../CC-0180-the-open-exit-portal-of-the-end-stays-open-after-the-world-is-opened-again.md) | The open exit portal of the End stays open after the world is opened again | bug | stefanrusek |  | --- |
+| [CC-0190](../CC-0190-the-ends-obsidian-towers-are-whole-across-chunk-borders.md) | The End's obsidian towers are whole across chunk borders | bug | stefanrusek |  | --- |
+| [CC-0195](../CC-0195-an-end-crystal-is-drawn-with-the-pose-of-its-renderer.md) | An end crystal is drawn with the pose of its renderer | bug | stefanrusek |  | --- |
+| [CC-0196](../CC-0196-a-crystal-placed-by-a-player-has-no-base-slab.md) | A crystal placed by a player has no base slab | bug | stefanrusek |  | --- |
+| [CC-0200](../CC-0200-an-end-gateway-of-the-main-island-takes-its-user-to-the-outer-islands.md) | An end gateway of the main island takes its user to the outer islands | bug | stefanrusek |  | --- |
+| [CC-0205](../CC-0205-the-arrival-chunk-of-a-teleport-comes-first.md) | The arrival chunk of a teleport comes first | bug | stefanrusek |  | --- |
+| [CC-0209](../CC-0209-a-mob-read-from-entity-data-without-a-health-key-has-its-maximum-health.md) | A mob read from entity data without a Health key has its maximum health | bug | stefanrusek |  | --- |
+| [CC-0211](../CC-0211-a-shulker-and-an-elder-guardian-are-not-removed-for-distance.md) | A shulker and an elder guardian are not removed for distance | bug | stefanrusek |  | --- |
+| [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
+| [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
+| [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0217](../CC-0217-a-vanilla-client-can-join-and-stay.md) | A vanilla 26.3 client can join a CobolCraft world and stay | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

@@ -30,6 +30,7 @@
  78 SCR-PACK-PROMPT         VALUE 17.  *> a server's pack offer (US18-6; screens/pack-prompt.cob)
  78 SCR-FLAT-EDIT           VALUE 26.  *> the superflat customization screen (56 6.2, minimal: layers, Presets, Done, Cancel; screens/flat-world.cob)
  78 SCR-FLAT-PRESETS        VALUE 27.  *> its preset screen (56 6.3; screens/flat-world.cob)
+ 78 SCR-POEM                VALUE 28.  *> the end poem (Game Event 4 WIN_GAME; docs/design/builtin-ui-art.md section 6.3; screens/poem.cob)
 
 *> The create-world screen's world type besides the CT-TYPE-* words of CONTENT.cpy: superflat is a standard-content world
 *> of its own type (world-types.md 12); SP-CREATE-TYPE only, never a content-set type.
@@ -239,12 +240,16 @@
  78 MESH-SLOT-HAND-ARM      VALUE 65019.
 *> The first-person fire overlay (one mesh, view space, texture 0, translucent; fire-overlay.cob). 65020 is MESH-SLOT-SIGNS (CLSIGN.cpy).
  78 MESH-SLOT-HAND-FIRE     VALUE 65021.
+*> The first-person water overlay (one mesh, view space, texture 7, the UI pipeline; water-overlay.cob).
+ 78 MESH-SLOT-HAND-WATER    VALUE 65026.    *> 65025 is the water mask of the boats (MESH-SLOT-WATER-MASK)
 *> The glint of the items that mobs hold (one mesh, eye-relative, texture 5, glint pipeline; item-held.cob).
  78 MESH-SLOT-GLINT-HELD    VALUE 65022.
 *> The player-model preview of the inventory screens (one mesh, screen space like the UI, texture 1, UI pipeline; preview.cob; 49 section 4).
  78 MESH-SLOT-PREVIEW       VALUE 65023.
 *> The vibrant mode's glow of the sky round a low sun (one fan in the sun's frame, texture 2, UI pipeline; sky-render.cob SKY-GLOW-MESH; CC-0071).
  78 MESH-SLOT-GLOW          VALUE 65024.
+*> The water mask of the boats (water-mask.cob; CC-0130): one mesh, eye-relative, drawn depth-only (CC-PIPE-DEPTH) on the UI atlas's white swatch.
+ 78 MESH-SLOT-WATER-MASK    VALUE 65025.
  78 CL-SWING-MS             VALUE 300.  *> the hand's swing, milliseconds
 
 *> Weather kinds (standin-content §14.1), from the Game Event pair (rain level, thunder level).
@@ -273,6 +278,7 @@
  78 CL-GUEST-OUT            VALUE 65536.   *> each guest's outbound buffer, bytes
  78 CL-MAX-WIDGETS          VALUE 512.
  78 CL-MAX-CHUNKS           VALUE 1089.
+ 78 CL-VIEW-MAX             VALUE 16.   *> the largest view distance of a hosted world (SP-VIEW-DISTANCE): CL-MAX-CHUNKS is its 33 x 33 chunks (CC-0170, CC-0171)
  78 CL-MAX-SECTIONS         VALUE 24.   *> CE-MAX-SECTIONS: the tallest dimension (384 / 16)
  78 CL-MAX-LANG             VALUE 12000.
  78 CL-MAX-SPRITES          VALUE 4096. *> block and item atlas sprites (Faithful alone has 1,297 block sprites)
@@ -286,8 +292,13 @@
  78 CL-MAX-SHADOW-DRAWS     VALUE 2048. *> draws of the shadow pass (CC-0071)
 *> Uploads and draws every frame may list after the section meshes: entities, ground items, weather,
 *> highlight, UI, icons and UI text (RENDER-LIST-BUILD keeps this many entries of each list free).
- 78 CL-UPLOAD-RESERVE       VALUE 7.
- 78 CL-DRAW-RESERVE         VALUE 7.
+*> The uploads after the section meshes are 23 at most (CC-0125): the entity mesh, the UI mesh and the 21 meshes of RENDER-MESH-ADD
+*> (the water mask of the boats, CC-0130, is the twentieth; the water overlay, CC-0146, the twenty-first: RENDER-LIST-BUILD has two
+*> calls for it, one a frame by the lighting mode).
+ 78 CL-UPLOAD-RESERVE       VALUE 23.
+*> The draws after the section meshes are 24 at most (CC-0126): the entity mesh, the hand's depth clear, the UI mesh and the 21 meshes of
+*> RENDER-MESH-ADD.
+ 78 CL-DRAW-RESERVE         VALUE 24.
  78 CL-MAX-DIM-TYPES        VALUE 8.
  78 CL-MAX-LEVELS           VALUE 8.
  78 CL-MAX-NODES            VALUE 4096.   *> the tree of a dedicated server's operator has 2396 nodes (57-client-closures-4 section 5.1)
@@ -304,7 +315,10 @@
  78 CL-MAX-UI-VERTICES      VALUE 24576.
  78 CL-MAX-ENTITIES         VALUE 256.
  78 CL-MAX-PLAYER-INFO      VALUE 64.
+ 78 MB-MAX                  VALUE 256.    *> records of the moving-block overlay (MB-BLOCK of CLSTATE.cpy)
  78 CL-MAX-ENTITY-VERTICES  VALUE 49152.
+ 78 CL-BAKE-CUBOIDS         VALUE 65.     *> boxes of one baked model mesh (ENTITY-MODEL-EMIT): the most of the model table, the ender dragon's (34-7 8.3; CC-0157)
+ 78 CL-BAKE-VERTICES        VALUE 2340.   *> CL-BAKE-CUBOIDS x 36
  78 CL-MAX-GI-VERTICES      VALUE 6144.
  78 CL-MAX-BIOMES           VALUE 255.  *> biome ids are one byte; 255 is none known
  78 CL-MAX-PAINTINGS       VALUE 64.   *> painting_variant registry entries kept (51 in the standard set)

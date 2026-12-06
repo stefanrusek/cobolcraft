@@ -1,0 +1,32 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_motion_examples_lava content
+FAIL lava 59 7.5: deep lava, forward: tick  2: z displacement expected=294000 observed=374360
+FAIL lava 59 7.5: deep lava, forward: tick  3: z displacement expected=343000 observed=536668
+FAIL lava 59 7.5: deep lava, forward: toward 0.0392 a tick: tick  1: z displacement expected=392000 observed=2158591
+FAIL lava 59 7.5: deep lava, no keys: tick  2: y displacement expected=-200000 observed=-784000
+FAIL lava 59 7.5: deep lava, no keys: tick  3: y displacement expected=-300000 observed=-1552320
+FAIL lava 59 7.5: deep lava, no keys: tick  4: y displacement expected=-350000 observed=-2305274
+FAIL lava 59 7.5: deep lava, no keys: toward -0.04 a tick: tick  1: y displacement expected=-400000 observed=0
+FAIL lava 59 7.5: deep lava, jump held (0.04 a tick, stored 0): tick  1: stored vy expected=0 observed=-392000
+FAIL lava 59 7.5: deep lava, jump held (0.04 a tick, stored 0): tick  2: y displacement expected=400000 observed=8000
+FAIL lava 59 7.5: deep lava, jump held (0.04 a tick, stored 0): tick  2: stored vy expected=0 observed=-776160
+FAIL lava 59 7.5: deep lava, jump held (0.04 a tick, stored 0): tick  3: y displacement expected=400000 observed=-376160
+FAIL lava 59 7.5: deep lava, jump held (0.04 a tick, stored 0): tick  3: stored vy expected=0 observed=-1152637
+FAIL lava 59 7.5: deep lava, shift held (the sneak sink is water only): tick  2: y displacement expected=-200000 observed=-784000
+FAIL lava 59 7.5: deep lava, shift held (the sneak sink is water only): tick  3: y displacement expected=-300000 observed=-1552320
+FAIL lava 59 7.5: deep lava, shift held (the sneak sink is water only): tick  4: y displacement expected=-350000 observed=-2305274
+FAIL lava 59 7.5: shallow lava, falling free, no keys: tick  2: y displacement expected=-250000 observed=-784000
+FAIL lava 59 7.5: shallow lava, falling free, no keys: tick  3: y displacement expected=-450000 observed=-1552320
+FAIL lava 59 7.5: shallow lava, falling free, no keys: tick  4: y displacement expected=-610000 observed=-2305274
+FAIL lava 59 7.5: shallow lava on the floor, forward: tick  1: z displacement expected=196000 observed=980000
+FAIL lava 59 7.5: shallow lava on the floor, forward: tick  2: z displacement expected=294000 observed=1515080
+FAIL lava 59 7.5: shallow lava on the floor, forward: tick  3: z displacement expected=343000 observed=1807234
+FAIL lava 59 7.5: shallow lava on the floor, forward: toward 0.0392 a tick: tick  1: z displacement expected=392000 observed=2158591
+FAIL lava 59 7.5: lava current 0.0023333 twice a tick, the first lifted to 0.0045: tick  1: stored vz expected=34167 observed=40950
+FAIL lava 59 7.5: lava current 0.0023333 twice a tick, the first lifted to 0.0045: tick  2: z displacement expected=57500 observed=64283
+FAIL lava 59 7.5: lava current 0.0023333 twice a tick, the first lifted to 0.0045: tick  2: stored vz expected=40417 observed=58498
+FAIL lava 59 7.5: lava current 0.0023333 twice a tick, the first lifted to 0.0045: tick  3: z displacement expected=63750 observed=81831
+FAIL lava 59 7.5: lava current 0.0023333 twice a tick, the first lifted to 0.0045: tick  4: z displacement expected=66875 observed=68013
+FAIL lava 29a 8.3: fast lava current 0.007 twice a tick: tick  2: z displacement expected=140000 observed=133700
+FAIL lava 29a 8.3: fast lava current 0.007 twice a tick: tick  3: z displacement expected=175000 observed=191667
+passed 11 failed 29
+exit status 1

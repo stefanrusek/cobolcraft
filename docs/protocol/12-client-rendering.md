@@ -23,7 +23,7 @@ Conventions in this document:
   the form the 26.3 data files give them. A CobolCraft server decides what it sends; a CobolCraft client decides what
   it implements. Section 3.1 says which attributes exist and how they combine so either side can choose its own values.
 
-Sections: 0 Resolved: the rules apply to both world types. 1 Block lighting. 2 Texture atlas sampling. 3 Sky, fog and clouds. 4 Block-break crack overlay.
+Sections: 0 Resolved: the rules apply to both world types. 1 Block lighting. 2 Texture atlas sampling. 3 Sky, fog and clouds (3.3a to 3.3g: the underwater fog and the local player's water vision). 4 Block-break crack overlay.
 5 The GUI. 6 First-person hand and item (6.7 to 6.14: the complete matrix chain, the item mesh, the hand pass projection and
 render state, shading, block items, the shield, use-animation dispatch, and a checklist of what makes a naive client look
 scrambled). 7 Third-person camera and the player model. 8 Item and block-in-hand
@@ -309,7 +309,7 @@ Extracted each frame by `LightmapRenderStateExtractor.extract` (values re-extrac
 | SkyLightColor | attribute `visual/sky_light_color`, default `#ffffff` |
 | AmbientColor | attribute `visual/ambient_light_color`, default `#000000` |
 | NightVisionColor | attribute `visual/night_vision_color`, default `#999999` |
-| NightVisionFactor | the player's Night Vision effect: `nightVisionScale` = 1.0 while the effect has more than 200 ticks left, else 0.7 + 0.3 × sin((remainingTicks − partialTick) × π × 0.2) (a flash during the last 10 seconds); else the player's "water vision" value when the player has Conduit Power and water vision > 0; else 0 |
+| NightVisionFactor | the player's Night Vision effect: `nightVisionScale` = 1.0 while the effect has more than 200 ticks left, else 0.7 + 0.3 × sin((remainingTicks − partialTick) × π × 0.2) (a flash during the last 10 seconds); else the local player's "water vision" value (a float 0..1, defined in 3.3b) when the player has Conduit Power and water vision > 0; else 0. Re-read and confirmed in the round of 3.3a to 3.3g; all three tests are on the local player, not on the camera entity |
 | BrightnessFactor | max(0, gamma − B), where B = (the player's Darkness effect blend factor) × (the option `darknessEffectScale`) |
 | DarknessScale | max(0, cos((tickCount − partialTick) × π × 0.025) × 0.45 × B) × (the option `darknessEffectScale`). B already contains the option once (it is the value passed into the helper `calculateDarknessScale`, which multiplies it by 0.45), and the helper's result is multiplied by the option again; so the option enters this term twice (read from `LightmapRenderStateExtractor.extract`: the same local, blend × option, is the argument of the helper and of the `BrightnessFactor` subtraction, and the helper's result is then multiplied by the option) |
 | BossOverlayWorldDarkeningFactor | lerp of the boss-bar world-darkening value from the previous to the current frame (0 with no darkening boss bar) |
@@ -427,7 +427,7 @@ Source: `SkyRenderer`, `FogRenderer`, `FogData`, fog environments (`AtmosphericF
 
 Sky, fog and cloud values are *environment attributes* (04 §EnvironmentAttributeMap). A value at the camera is the result
 of applying **layers in this order** to the attribute's default: (1) the dimension type's `attributes`; (2) the biome
-`attributes`, spatially blended around the camera (the `biomeBlendRadius` option, Gaussian); (3) every timeline listed in the
+`attributes`, spatially blended around the camera (a fixed Gaussian kernel over the surrounding biome cells, 3.3e; the `biomeBlendRadius` option is not an input of this blend); (3) every timeline listed in the
 dimension type's `timelines`, in order, sampled at the clock time; (4) the weather layers when the dimension can have
 weather. Each layer's value is combined with the running value by its modifier: `override` (replace; the default),
 `multiply` (componentwise for colours and numbers), `add`, `subtract`, `alpha_blend` (lerp by the layer's alpha),
@@ -442,9 +442,9 @@ Attribute defaults used by rendering (`EnvironmentAttributes`):
 | `visual/fog_end_distance` | float | 1024 | |
 | `visual/sky_fog_end_distance` | float | 512 | |
 | `visual/cloud_fog_end_distance` | float | 2048 | |
-| `visual/water_fog_color` | RGB | `#050533` | biomes override (e.g. `#041633`, `#5db7ef`) |
-| `visual/water_fog_start_distance` | float | −8 | |
-| `visual/water_fog_end_distance` | float | 96 | |
+| `visual/water_fog_color` | RGB | `#050533` | nine biomes override it; table in 3.3f |
+| `visual/water_fog_start_distance` | float | −8 | no shipped override (3.3f) |
+| `visual/water_fog_end_distance` | float | 96 | × 0.85 in the two swamp biomes (3.3f) |
 | `visual/sky_color` | RGB | `#000000` | |
 | `visual/sunrise_sunset_color` | ARGB | `#00000000` | alpha is the strength of the sunrise glow |
 | `visual/cloud_color` | ARGB | `#00000000` | |
@@ -531,7 +531,7 @@ the default render distance of 12 chunks: end 192, start 172.8.
 | Powdered snow | camera in powder snow | spectator: −8; else 0 | spectator: 0.5 × R; else 2.0 | = envEnd |
 | Blindness | the camera entity has Blindness (no colour of its own) | 0.25 × L | L | 0.8 × L |
 | Darkness | the camera entity has Darkness (no colour of its own) | 0.75 × L | L | L |
-| Water | camera in water | `visual/water_fog_start_distance` | `visual/water_fog_end_distance`, times max(0.25, waterVision) for the local player | = envEnd |
+| Water | camera in water (the camera-position test of 3.3a) | `visual/water_fog_start_distance` (no other factor) | `visual/water_fog_end_distance`, times max(0.25, waterVision) when the camera entity is the local player (3.3b, 3.3c) | = envEnd |
 | Atmospheric | otherwise | `visual/fog_start_distance` − 160 × rainMul | max(min(96, E), E − 256 × rainMul) with E = `visual/fog_end_distance` | skyEnd = min(`visual/sky_fog_end_distance`, R); cloudEnd = min(cloudRange × 16, `visual/cloud_fog_end_distance`) |
 
 R = the render distance in blocks (chunks × 16). For Blindness, x = 5.0 when the effect is infinite, else min(1, remaining ticks / 20), and
@@ -548,7 +548,7 @@ shown, envStart = min(envStart, 10), envEnd = min(envEnd, 96), skyEnd = cloudEnd
 1. Base colour from the colour-providing environment:
    - lava: `#991900`.
    - powdered snow: `#9fbbcc`.
-   - water: `visual/water_fog_color`.
+   - water: `visual/water_fog_color` (3.3d to 3.3f).
    - atmospheric: `visual/fog_color`; then (only when the render distance ≥ 4 chunks) if the camera looks towards the sun (dot of the camera
      forward vector with (±1, 0, 0), sign chosen by the sign of sin(sunAngle), is > 0) and the sunrise/sunset alpha α > 0:
      colour = lerp(dot × α, colour, sunriseRGB). Then colour = lerp(k, colour, weatherDarkenedSkyColor) where
@@ -556,11 +556,181 @@ shown, envStart = min(envStart, 10), envEnd = min(envEnd, 96), skyEnd = cloudEnd
      towards the sky colour more strongly for larger render distances). The sky colour used is `visual/sky_color` with weather darkening: if rain > 0 multiply (r, g, b) by (1 − 0.5·rain, 1 − 0.5·rain, 1 − 0.4·rain); if thunder > 0 multiply all channels by (1 − 0.5·thunder) (channel assignment inferred).
 2. Void darkness: v = clamp((onset + minY − cameraY) / onset, 0, 1), onset = 32 (1 on flat worlds); the darkness environment may change v. When v > 0 and the camera is not in lava or powder snow, multiply the colour by (1 − v)².
 3. If the boss overlay darkens the world (factor d > 0): colour = lerp(d, colour, colour × (0.7, 0.6, 0.6)).
-4. Night vision or water vision lift: w = the player's water vision when in water; else the night-vision scale when the entity has Night Vision and not Darkness; else 0. If all three channels are nonzero, colour = lerp(w, colour, colour / max(r, g, b)) (brighten to full intensity).
+4. Night vision or water vision lift: when the fog type is water (3.3a), w = the local player's water vision (3.3b) if the camera entity is the local player, and 1 for any other camera entity; otherwise w = the night-vision scale when the camera entity is a living entity with Night Vision and without Darkness; else 0. If all three channels are nonzero, colour = lerp(w, colour, colour / max(r, g, b)) (brighten to full intensity); with a zero channel the colour is unchanged.
 
 The colour constants are lava `#991900` and powdered snow `#9fbbcc`.
 
 **Clear colour.** `GameRenderer` passes the final `FogData.color` to `LevelRenderer.render`, which clears the main colour target to (fog colour r, g, b, alpha 0) and the depth target to 0.0 (a reversed-Z depth buffer; the `GREATER_THAN_OR_EQUAL` depth tests in this document are in that convention) at the start of the level pass. Anything not covered by the sky disc (for example the far side of the disc when the camera is far above it) therefore shows the fog colour.
+
+#### 3.3a Underwater fog: which test selects the Water row
+
+Subsections 3.3a to 3.3g were read in a later clean-room round (tickets CC-0145 and CC-0067) from the same artifact (the one recorded in [README.md](README.md)): the classes `LocalPlayer`, `Camera`, `FogRenderer`, `WaterFogEnvironment`, `EntityFluidInteraction`, `FluidState`, `EnvironmentAttributeProbe`, `GaussianSampler`, `SpatialAttributeInterpolator`, `EnvironmentAttributeSystem`, `EnvironmentAttributes`, `AttributeTypes`, `LerpFunction`, `LightmapRenderStateExtractor`, `ClientPacketListener`, the shader include `fog.glsl` and the 67 biome files.
+
+Three different "in water" tests exist, and they are not interchangeable.
+
+| Test | Used for | Rule (all read) |
+|---|---|---|
+| **Camera in water** (`Camera.getFluidInCamera`) | the choice of the Water fog row and of the water colour (3.3) | Evaluated every frame at the **camera position** (in third person this is the detached camera, not the eye). With B the block cell that contains the camera position and F the fluid state of B: the result is water when F is in the fluid tag `water` **and** cameraY < B.y + cameraHeight(F) (strict). `cameraHeight` is the camera height of 29a §1.3: 1.0 when F is a source and the block above has a sturdy DOWN face, otherwise the fluid height (1.0 when the same fluid is above, else amount / 9, so 0.8888889 for a source under air). The test returns "none" before the camera is initialised. Only when the water test fails are lava and powder snow tested (at five points of the near plane), so a camera position that passes the water test is water even if a near-plane corner is in lava. |
+| **Eyes in water** (`Entity.isEyeInFluid(water)`) | the water vision counter and its reading (3.3b), the water screen overlay (57-1 §1.6) | A per-tick flag of the entity, set by the fluid pass of `baseTick` (29a §8.2): true when a fluid cell in the entity's block column (cell x, z = the entity's block x, z) inside the fluid interaction box has eyeY ≥ cell y and eyeY ≤ cell y + cameraHeight (both inclusive) and that fluid is in the tag `water`. It is computed once per tick from the tick position; it is not re-evaluated per frame. |
+| Body in water (`isInWater`) | not used by fog, water vision or the overlay | 29a §8.3 |
+
+Consequences: in first person the two tests agree except for the partial-tick motion of the eye between ticks and the strict/inclusive bound; in third person the camera can be in water while the eyes are not (Water row with water vision 0) or the reverse (Atmospheric row while the counter keeps running).
+
+There is no interpolation of the fog type: the switch between the Atmospheric and the Water row happens on the frame in which the camera position crosses the surface (3.3e).
+
+#### 3.3b Water vision of the local player
+
+**State.** One 32-bit signed integer per local player object, `LocalPlayer.waterVisionTime`, range 0 to 600, initial value 0. It exists only on the client, is not sent or received in any packet and is not saved (no other class reads or writes the field; other code reads only the derived float below). Remote players and other entities have no such value.
+
+**Update, once per client tick** (in the local player's `aiStep`, after the fluid pass of the same tick has set the eye flag (`Entity.baseTick`, reached through `Entity.tick` before `LivingEntity.tick` calls `aiStep`) and before the call to the inherited `aiStep` that performs that tick's movement (re-checked: the counter update precedes that call in the method body); `LocalPlayer.tick` returns at once while `ClientPacketListener.hasClientLoaded` is false; that is the "client loaded" flag of 50 §7.3, which Login and every Respawn clear and which is set when Player Loaded is sent at the end of the wait of 50 §7):
+
+| Eye flag of this tick (3.3a) | Change |
+|---|---|
+| eyes in water | counter = clamp(counter + step, 0, 600), step = 10 when the player is a spectator, else 1 |
+| eyes not in water and counter > 0 | counter = clamp(counter − 10, 0, 600) |
+| eyes not in water and counter = 0 | no change |
+
+So the counter needs 600 ticks (30 s) under water to reach its cap (60 ticks, 3 s, for a spectator), and it drains 10 per tick after the eyes leave the water (from 600 to 0 in 60 ticks, 3 s). The drain is gradual in the counter, but the value read is 0 at once (below). After k ticks with the eyes out the counter is max(0, counter − 10 k); the first tick back in water adds its step to that before the value is next read.
+
+**Value read** (`getWaterVision`, a float in 0..1, no partial-tick argument and no interpolation between ticks):
+
+- 0 when the eye flag is false, whatever the counter holds;
+- 1 when counter ≥ 600;
+- otherwise 0.6 × a + 0.39999998 × b, with a = clamp(counter / 100, 0, 1) and b = 0 when counter < 100, else clamp((counter − 100) / 500, 0, 1).
+
+That is two linear stages: 0 → 0.6 over the first 100 ticks (0.006 per tick), then 0.6 → 1.0 over the next 500 ticks (0.0008 per tick). There is no other threshold.
+
+**What changes it.**
+
+| Event | Effect (read unless marked) |
+|---|---|
+| Eyes leave the water | value read becomes 0 on that tick; counter drains 10 per tick |
+| Respawn packet (after death, and on every dimension change) | `ClientPacketListener.handleRespawn` builds a **new** local player object; the counter is not among the fields copied over, so it restarts at 0 |
+| Death | no reset of its own (read: nothing but the update above writes the counter). The update is in `aiStep`, which `LivingEntity.tick` calls while the entity is not removed, so the counter of a dead but not yet respawned player keeps following the eye flag (inferred: that a dying local player still ticks was not traced, Open question 38) |
+| Game mode | only spectator changes it (step 10 instead of 1). Creative, survival and adventure are the same |
+| Conduit Power, Water Breathing, Night Vision, Blindness, Darkness | none of them changes the counter or the value read. Conduit Power and Night Vision only change how the value is **used** by the light map (1.8b); Blindness and Darkness take the fog distances before the Water row is reached (3.3) |
+| Teleport, sleeping, riding, the pause screen | no code touches the counter in these states (read: the field has no other writer). It changes only in a tick in which the local player's `aiStep` runs, following the eye flag of that tick (inferred: whether the local player's tick and `aiStep` run while it sleeps, rides or the game is paused was not traced, Open question 38) |
+
+**Where the value is used** (the only three readers):
+
+1. Fog end distance: 3.3c.
+2. Fog colour lift: 3.3 step 4 and 3.3d.
+3. Light map `NightVisionFactor` (1.8b): verified as written there. The value is read from the local player (not the camera entity); it is used only when the player has no Night Vision effect, the value is > 0 and the player has Conduit Power.
+
+Worked values (float arithmetic as above; "ticks" = ticks with the eyes in water, starting from 0, not a spectator):
+
+| Ticks | Counter | Water vision | max(0.25, value) |
+|---|---|---|---|
+| 0 (not yet ticked in water) | 0 | 0 | 0.25 |
+| 1 | 1 | 0.006 | 0.25 |
+| 10 | 10 | 0.06 | 0.25 |
+| 41 | 41 | 0.246 | 0.25 |
+| 42 | 42 | 0.252 | 0.252 |
+| 50 | 50 | 0.3 | 0.3 |
+| 100 | 100 | 0.6 | 0.6 |
+| 150 | 150 | 0.64 | 0.64 |
+| 200 | 200 | 0.68 | 0.68 |
+| 350 | 350 | 0.8 | 0.8 |
+| 599 | 599 | 0.9992 | 0.9992 |
+| 600 and more | 600 | 1.0 | 1.0 |
+
+A spectator reaches counter 600 after 60 ticks (counter 10 per tick: 0.6 after 10 ticks, 0.68 after 20). Leaving the water at counter 600: after 25 ticks with the eyes out the counter stands at 350. The first tick with the eyes in water again adds 1 before anything reads it, so the first value read after the return is that of counter 351, 0.6 + 0.4 × 251 / 500 = 0.8008. After 60 or more ticks out the counter is 0 and the first value read is that of counter 1 (0.006).
+
+#### 3.3c Underwater fog distances
+
+When the Water row is the first applicable environment (3.3: lava, powder snow, Blindness and Darkness are tested before it; with Blindness or Darkness on the camera entity those rows set the distances and only the colour is the water colour):
+
+| Output | Value |
+|---|---|
+| envStart | the attribute `visual/water_fog_start_distance` at the camera (3.3e). **No water vision factor, no other multiplier.** |
+| envEnd | the attribute `visual/water_fog_end_distance` at the camera (3.3e), multiplied by max(0.25, waterVision) **only when the camera entity is the local player**. For any other camera entity (a spectator looking through a mob) there is no factor. |
+| skyEnd, cloudEnd | = envEnd (after the factor) |
+
+No biome tag, biome id or dimension is tested in code: every per-biome difference is data (3.3f). There is no clamp of envStart or envEnd against the render distance and no minimum distance between them. The render distance acts only through the separate render-distance fog of 3.3 (`rdStart`, `rdEnd`), which is computed the same way under water; the shader takes the **larger** of the two fog values, so under water a fragment is fully fogged at spherical distance ≥ envEnd or at cylindrical distance ≥ rdEnd, whichever comes first.
+
+Shape: the environmental term uses the **spherical** distance (length of the camera-relative position) and is linear: 0 at d ≤ envStart, 1 at d ≥ envEnd, (d − envStart) / (envEnd − envStart) between. With the shipped start of −8 the fog value at the camera itself is already 8 / (envEnd + 8) (0.25 for envEnd 24, 0.0769 for envEnd 96). The render-distance term uses the cylindrical distance. Both are as in `fog.glsl` (re-read; 3.3 is correct).
+
+The value changes in steps, once per tick (the water vision value is not interpolated); the attribute values are interpolated per frame (3.3e).
+
+#### 3.3d Underwater fog colour
+
+The steps of 3.3 "Fog colour" apply with these specifics (verified in `FogRenderer.computeFogColor`; the order base colour, void darkness, boss darkening, lift is as 3.3 gives it):
+
+1. Base = the attribute `visual/water_fog_color` at the camera (3.3e, 3.3f), an RGB triple of floats (each channel = the 8-bit value / 255). There is no light, brightness, time-of-day or depth term in the base colour: the day timeline and the weather layers do not touch the water fog attributes (3.3f).
+2. Void darkness and 3. boss darkening: unchanged (3.3 steps 2 and 3; both apply under water).
+4. Lift weight w for the Water row: the local player's water vision (3.3b) when the camera entity is the local player, **1.0 for any other camera entity**. Night Vision is not consulted when the fog type is water. If r, g and b are each different from 0: s = 1 / max(r, g, b) and each channel c becomes c + w × (c × s − c). If any channel is exactly 0 the colour is left unchanged.
+
+The alpha of the fog colour is 1. Because w is 0 whenever the local player's eyes are not in water (3.3b), a third-person camera that is under water while the eyes are not gets the unlifted base colour.
+
+#### 3.3e The attribute value at the camera: blending across biomes and over time
+
+The three water fog attributes are read through the camera's attribute probe (`Camera.attributeProbe`, `EnvironmentAttributeProbe`), not directly. All three are declared "spatially interpolated" and "syncable"; `visual/water_fog_end_distance` has the range "non-negative", the other two have no range.
+
+**Per camera tick** (`Camera.tick`, once per client tick while a level and a camera entity exist) the probe:
+
+1. stores the camera position p of that moment;
+2. for every attribute probe that was read since the previous tick, moves its "new" value to "last" and clears "new"; a probe that was **not** read since the previous tick is discarded;
+3. rebuilds the biome weights around p (below).
+
+**Biome weights** (`GaussianSampler`, fixed; the `biomeBlendRadius` option is **not** an input here, correcting the earlier wording of 3.1). Let q = p × 0.25 − (0.5, 0.5, 0.5) (biome-cell coordinates, 4 blocks per cell, shifted by half a cell), c = floor(q) per axis and f = q − c. On each axis the six cells c − 2 … c + 3 (index i = 0 … 5) get the weight
+
+w(i) = K[i + 1] + f × (K[i] − K[i + 1]), K = (0, 1, 4, 6, 4, 1, 0),
+
+that is (1 − f, 4 − 3 f, 6 − 2 f, 4 + 2 f, 1 + 3 f, f); the six weights sum to 16. The weight of a cell is the product of its x, y and z weights (6 × 6 × 6 = 216 cells, total 4096; computed in double precision). The biome of each cell is `BiomeManager.getNoiseBiomeAtQuart(cx, cy, cz)` (the biome stored for that 4 × 4 × 4 cell; Open question 37). Weights of cells with the same biome attribute map are added. The blend is three-dimensional: biomes above and below the camera count.
+
+**Value at a tick** (`EnvironmentAttributeSystem$ValueSampler`, `SpatialAttributeInterpolator.applyAttributeLayer`): starting from base = the attribute default with the dimension type's entry applied (3.1 layer 1), each biome in the weight set yields v_k = that biome's entry applied to base (its modifier and argument; base itself when the biome has no entry). The biome layer's result is the weighted mean of the v_k: with one biome it is v_1; otherwise a running blend in the set's order, result = v_1, then for each further k: result = lerp(W_k / (W_1 + … + W_k), result, v_k), which equals Σ W_k v_k / Σ W_k up to float rounding. The lerp is the ordinary linear one for floats (`Mth.lerp`) and, for RGB, the componentwise linear one (read: `LerpFunction.ofColorVec3` is a reference to `ARGB.srgbLerp` on two float triples, whose body is one linear vector lerp with no transfer function; see the conventions). The same two functions serve as the spatial and the partial-tick lerp of these attribute types. Then the timeline and weather layers follow (3.1 layers 3 and 4); none of them has an entry for the water fog attributes, so the biome layer's result is the value. Last, the result of all layers is passed through the attribute's value-range sanitiser before it is returned (`EnvironmentAttribute.sanitizeValue`, called at the end of both the positional and the non-positional path of the sampler): for a float attribute with a range the value is clamped into the range (`visual/water_fog_end_distance`: "non-negative", so a negative result becomes 0; the upper bound of that range was not read); `visual/water_fog_start_distance` and `visual/water_fog_color` have no range and pass unchanged. The sanitiser acts on the per-tick value, before the partial-tick lerp below.
+
+Note that a `multiply` entry is applied per biome before the blend: at a border the end distance is the weighted mean of 96 and 81.6, not 96 times a blended factor (the two are equal here, but the rule matters for other modifiers).
+
+**Value at a frame.** A read with partial tick pt (the game-time partial tick, `DeltaTracker.getGameTimeDeltaPartialTick(false)`) returns lerp(pt, last, new), where "new" is computed on the first read after a camera tick from the position and weights stored at that tick, and "last" is the "new" of the previous tick. A probe created by a read (the attribute was not read during the previous tick interval) starts with last = new = the current value. While the camera's probe holds no level or no stored position (before its first tick, and after a reset), "the current value" is the attribute's **default** (`ValueProbe.getValueFromLevel`: −8, 96 and `#050533` for the three water fog attributes), not a value from the level. `EnvironmentAttributeProbe.reset` clears the level, the position, the biome weights and every value probe; it is called from `Camera.reset`, which `GameRenderer.resetData` calls, which `Minecraft.disconnect` and `Minecraft.clearClientLevel` call (read). A change of level through Respawn goes through `Minecraft.updateLevelInEngines` and `GameRenderer.setLevel`, which only replaces the camera's level field and does **not** reset the probe (read; that no other path resets it on Respawn was not traced, Open question 39), so (inferred from the probe rules above) a value probe read in the old dimension still holds its old value as "last" for the first tick interval in the new one. Consequences:
+
+- Over time the colour and the two distances are interpolated **only across one tick** (50 ms), between the values of the last two camera ticks. There is no longer fade, and no clock other than the client tick and its partial tick.
+- On the first frame under water after a time above water the water attributes have no history (their probes were discarded, since the Atmospheric row does not read them): they start at the current value with no blend from anything.
+- Moving through a biome border changes the value smoothly in space (the kernel spans about 12 blocks on each side of the camera) and therefore smoothly in time as the camera moves.
+
+**The transition at the surface.** Nothing is interpolated between the atmospheric and the water fog: on the frame the camera passes the test of 3.3a the fog colour, envStart, envEnd, skyEnd and cloudEnd are those of the Water row; on the frame it fails, those of the Atmospheric row. On entry the visible change after that is the growth of water vision (3.3b): envEnd starts at 0.25 × the attribute and the colour starts unlifted. On exit water vision is 0 at once.
+
+#### 3.3f The shipped water fog data
+
+Where the data lives: the attribute defaults are code constants (`EnvironmentAttributes`); overrides are entries of the `attributes` map of a biome file `data/minecraft/worldgen/biome/<id>.json` (schema: 23 and 43 §5), of a dimension type, or of a timeline track. Counted and scanned from the archive: 67 biome files, 9 of them with a water fog entry; no dimension type file, no timeline file and no weather layer (`WeatherAttributes`) has one. An entry is either a bare value (modifier `override`) or an object with `modifier` and `argument`, for example:
+
+`"minecraft:visual/water_fog_end_distance": { "modifier": "multiply", "argument": 0.85 }`
+
+| Attribute | Default (code) | Shipped overrides |
+|---|---|---|
+| `visual/water_fog_start_distance` | −8.0 | none: −8.0 in every biome and dimension |
+| `visual/water_fog_end_distance` | 96.0 | `swamp` and `mangrove_swamp`: multiply by 0.85, giving 81.6. All other biomes: 96.0 |
+| `visual/water_fog_color` | `#050533` (read this round: the int −16448205 = `0xFF050533` in the attribute's registration) | the nine biomes below (all `override`); the other 58 biomes, including every Nether and End biome, use the default |
+
+| Biome | `visual/water_fog_color` | End distance |
+|---|---|---|
+| `cherry_grove` | `#5db7ef` | 96 |
+| `dappled_forest` | `#375154` | 96 |
+| `deep_lukewarm_ocean` | `#041633` | 96 |
+| `lukewarm_ocean` | `#041633` | 96 |
+| `mangrove_swamp` | `#4d7a60` | 81.6 |
+| `pale_garden` | `#556980` | 96 |
+| `sulfur_caves` | `#17543c` | 96 |
+| `swamp` | `#232317` | 81.6 |
+| `warm_ocean` | `#041f33` | 96 |
+| every other biome | `#050533` | 96 |
+
+The 0.85 factor of the two swamps is this data entry; there is no code path that shortens the water fog by biome or tag. On a server the values a client uses are the ones of the synchronised biome registry (04), these being the vanilla ones.
+
+#### 3.3g Worked examples (underwater fog)
+
+All with the camera entity = the local player in first person, no Blindness or Darkness, no boss bar, camera well above the void, one biome around the camera unless stated.
+
+1. **Just submerged, plains (default data).** Counter 1, water vision 0.006. envStart = −8; envEnd = 96 × max(0.25, 0.006) = 24; skyEnd = cloudEnd = 24. A fragment at spherical distance 10 has fog value (10 + 8) / (24 + 8) = 0.5625; at 24 or more it is the fog colour. Colour: base (5, 5, 51) / 255 = (0.019608, 0.019608, 0.2); s = 5; lift w = 0.006 gives c × (1 + 0.006 × 4) = (0.020078, 0.020078, 0.2048).
+2. **After 100 ticks.** Water vision 0.6: envEnd = 57.6; colour = c × (1 + 0.6 × 4) = c × 3.4 = (0.066667, 0.066667, 0.68), about `#1111ad`.
+3. **After 200 ticks.** Water vision 0.68: envEnd = 65.28; colour = c × 3.72 = (0.072941, 0.072941, 0.744).
+4. **After 600 ticks.** Water vision 1: envEnd = 96; colour = c × 5 = (0.098039, 0.098039, 1.0) = `#1919ff`. Fog value at distance 10: 18 / 104 = 0.1731.
+5. **Swamp.** envEnd = 81.6 × max(0.25, v): 20.4 on entry, 48.96 after 100 ticks, 55.488 after 200, 81.6 after 600. Base colour (35, 35, 23) / 255; s = 255 / 35; at water vision 1 the colour is (1, 1, 0.657143), about `#ffffa7`; at 0.6 it is c × (1 + 0.6 × (7.2857 − 1)) = c × 4.7714 = (0.6549, 0.6549, 0.4304).
+6. **Biome border.** Camera where the weights are half `swamp` and half `river`: end attribute = (81.6 + 96) / 2 = 88.8, colour = the mean of `#232317` and `#050533` = (20, 20, 37) / 255 before the lift.
+7. **Render distance 2 chunks, water vision 1, plains.** envEnd = 96 but rdEnd = 32 and rdStart = 32 − clamp(3.2, 4, 64) = 28: a fragment at cylindrical distance 30 and spherical distance 30 has max((30 + 8) / 104, (30 − 28) / 4) = max(0.365, 0.5) = 0.5.
+8. **Third person, camera under water, eyes above.** Water row; water vision reads 0: envEnd = 24 (plains), colour unlifted `#050533`, however long the camera stays there.
+9. **Spectating a mob under water** (camera entity is not the local player): envEnd = 96 at once (no factor), lift w = 1, colour `#1919ff`.
+10. **Biome weights.** Camera at x = 10.0: q = 2.0, c = 2, f = 0: the x weights of cells 0 … 5 are (1, 4, 6, 4, 1, 0), i.e. blocks 0 to 19 contribute and the cell of blocks 8 to 11 weighs most. At x = 12.0: q = 2.5, f = 0.5: weights (0.5, 2.5, 5, 5, 2.5, 0.5).
 
 ### 3.4 Sky drawing order (`SkyRenderer.render`)
 
@@ -1807,3 +1977,12 @@ Open questions of 6.7 to 6.14, 8.5, 8.6 and V21 to V26:
 34. **Not traced in 5.11.** The vignette alpha of `extractVignette` (5.11 row 1: world-border warning distance and `vignetteBrightness`), the unlisted screens that override `extractBackground` (a search of `client/gui/screens` found those named in 5.11 and the container screens, which call the base method) and the menu-list background texture (`menu_list_background.png`, `inworld_menu_list_background.png`, used by list widgets) were not read. The gradient colours of the error screen were read (5.11).
 35. **Rotation convention of the display transform (8.1, 8.1.1).** The order in which `rotationXYZ` composes the three rotations (taken as Rx after Ry after Rz on a vertex, i.e. z applied first) and the handedness of a positive angle come from the maths library, which is not in the artifact; the left and right faces of the GUI cube (EAST left, NORTH right at yaw 225) follow from them. The stairs' own yaw choice (135 to show the WEST profile) is consistent with it. The pixel positions of the worked examples assume it too.
 36. **Advances outside printable ASCII (5.10).** The advances of the accented, non-Latin-European and unifont glyphs, and of the ASCII control range, were not tabulated; only `ascii.png` was decoded.
+
+Open questions of 3.3a to 3.3g (underwater fog and water vision):
+
+37. **Biome of a blend cell.** 3.3e samples `BiomeManager.getNoiseBiomeAtQuart(x, y, z)`; that this is the biome stored for the 4 × 4 × 4 cell of the chunk data (06), with no position fuzz and with the vertical clamp of the stored sections, was taken from the name and not traced. The iteration order of the weight set (z outermost, then x, then y, first occurrence of each biome) affects only float rounding.
+38. **States in which the local player may not tick.** That the local player's `aiStep` still runs between death and the Respawn packet (so the counter keeps following the eye flag) is inferred from `LivingEntity.tick` (it calls `aiStep` unless the entity is removed); the death path was not traced. Likewise not traced: whether the local player's tick and `aiStep` run while it sleeps, while it rides a vehicle, and while a single-player game is paused (3.3b rows "Death" and "Teleport, sleeping, riding, the pause screen").
+39. **Probe timing.** The order of `Camera.tick` against the player's tick inside one client tick, and which frame's camera position the probe therefore stores, were not traced (3.3e uses "the camera position of that moment"). Also not traced: whether any path other than `Minecraft.disconnect` and `Minecraft.clearClientLevel` resets the camera's attribute probe (in particular on Respawn), and the upper bound of the "non-negative" float range used by the sanitiser.
+40. **Fog buffers.** `FogRenderer.getBuffer(FogMode)`, the debug fog toggle (`fogEnabled`) and which draws use the world fog buffer under water (hand, sky, clouds, particles) were not read in this round; 3.3c gives only the values written into `FogData`.
+41. **Field of view and other underwater effects.** The fluid field-of-view change (53 §8.2), underwater particles and sounds (59) are outside 3.3a to 3.3g and were not re-read.
+

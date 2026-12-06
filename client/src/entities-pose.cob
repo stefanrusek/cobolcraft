@@ -9,7 +9,7 @@
 *> USING model (EMM-MODEL), row key (X(20)), state (16 FLOAT-LONG: 1 pitch, 2 head yaw relative to the body, 3 walk position, 4 walk speed; 15 1 when an aquatic mob is out
 *> of water (a turtle: on land), 16 a squid's tentacle angle or a guardian's spikes animation, 14 a guardian's tail animation, 13 an iron golem's attack tick, 12 its offer-flower tick; a copper
 *> golem: 5 its state (0 idle, 1 getting item, 2 getting no item, 3 dropping item, 4 dropping no item), 6 the tick that state started at (-2147483648 stopped), 7 and 8 1 when the right and
-*> the left hand hold an item; the rest 0), age in ticks.
+*> the left hand hold an item; an end crystal: 5 its show-bottom flag (1 the base slab is visible); the rest 0), age in ticks.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-STOP                FLOAT-LONG VALUE -2147483648.
@@ -303,8 +303,9 @@
              MOVE L-AGE TO L-I(3)
              CALL "EF7-WITHER-ANIM" USING EMM-MODEL L-IN
          WHEN "end_crystal"
+*>           The state of EF7-CRYSTAL-ANIM: 1 ageInTicks, 2 showsBottom (the replica's flag, input 5: Set Entity Data entry 9, true until told; CC-0196).
              MOVE L-AGE TO L-I(1)
-             MOVE 1 TO L-I(2)
+             MOVE WS-AXS TO L-I(2)
              CALL "EF7-CRYSTAL-ANIM" USING EMM-MODEL L-IN
          WHEN "creaking"
              MOVE L-AGE TO L-I(5)

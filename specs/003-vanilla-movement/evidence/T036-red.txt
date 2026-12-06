@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build --only contract_motion_engine_client client
+Undefined symbols for architecture arm64:
+  "_PHYS__WORLD__FILL", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/client/tests/contract_motion_engine_client] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/client /Users/stefanrusek/Code/cobolcraft-move003/build/client/tests/contract_motion_engine_client BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status: 1

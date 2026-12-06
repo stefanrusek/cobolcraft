@@ -2,7 +2,7 @@
 *> frame's clear colour (the sky), projection and view matrices, the draws and the uploads. The
 *> world is drawn on the world screen and behind every screen of the game (SCREEN-WORLD-BEHIND: the pause
 *> menu, the inventory, the containers, chat...; UI-RENDER dims it with the gradient of 12 section 5.6): the camera is the local player's
-*> eye (1.6 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
+*> eye (1.62 above the feet, standin-content §3) turned by yaw (0 faces +Z, 90 faces -X) and pitch
 *> (positive looks down); the projection is a 70 degree vertical perspective into Vulkan clip space
 *> (y down, depth 0 to 1, near 0.05, far 512). The draws start with the sun, the moon and the stars of a
 *> dimension with sky light (SKY-RENDER-BEHIND, UI pipeline, no depth); the clouds (SKY-RENDER-CLOUDS) come after the
@@ -36,6 +36,12 @@
  01 WS-SG-CAPACITY         BINARY-LONG VALUE SGR-MAX-VERTICES.
  01 WS-SG-AREA.
     05 WS-SG-VERTEX        PIC X(44) OCCURS SGR-MAX-VERTICES TIMES.
+*> The water mask of the boats (water-mask.cob; CC-0130): 36 vertices a boat, and the count last uploaded.
+ 01 WS-WM-COUNT            BINARY-LONG.
+ 01 WS-WM-UPLOADED         BINARY-LONG.
+ 01 WS-WM-CAPACITY         BINARY-LONG VALUE 2304.
+ 01 WS-WM-AREA.
+    05 WS-WM-VERTEX        PIC X(44) OCCURS 2304 TIMES.
  01 WS-ATTRIBUTE           PIC X(64).
  01 WS-FOG                 BINARY-DOUBLE.
  01 WS-FOG-Q               BINARY-DOUBLE.
@@ -69,6 +75,10 @@
  01 WS-FWD                 FLOAT-LONG OCCURS 3 TIMES.
  01 WS-RIGHT               FLOAT-LONG OCCURS 3 TIMES.
  01 WS-UP                  FLOAT-LONG OCCURS 3 TIMES.
+ 01 WS-FOG-X                FLOAT-LONG.
+ 01 WS-FOG-Y                FLOAT-LONG.
+ 01 WS-FOG-Z                FLOAT-LONG.
+ 01 WS-FOG-EYE              FLOAT-LONG.
  01 WS-EYE-TABLE.
     05 WS-EYE              FLOAT-LONG OCCURS 3 TIMES.
  01 WS-PV-TABLE.
@@ -144,6 +154,9 @@
  01 WS-HAND-PROJ-TABLE.
     05 WS-HAND-PROJ        FLOAT-LONG OCCURS 16 TIMES.
  01 WS-VIEW-YAW            FLOAT-LONG.
+ 01 WS-VISION              FLOAT-LONG.
+ 01 WS-FOG-TOP             FLOAT-LONG.
+ 01 WS-FOG-C               FLOAT-LONG.
  01 WS-VM.
     05 WS-VMV              FLOAT-LONG OCCURS 12 TIMES.
  01 WS-NV-TABLE.
@@ -164,19 +177,22 @@
      MOVE SK-B TO RL-CLEAR(3)
      MOVE 1 TO RL-CLEAR(4)
 *>   An eye in a fluid clears to its fog colour (12 section 3.3): lava #991900, water the water fog colour (#050533 unless a
-*>   biome overrides it).
+*>   biome overrides it) lifted by the local player's water vision (section 3.3d step 4).
      EVALUATE TRUE
-         WHEN PL-EYE-LAVA = 1
+         WHEN PL-EYES-LAVA = 1
              COMPUTE RL-CLEAR(1) = 153 / 255
              COMPUTE RL-CLEAR(2) = 25 / 255
              MOVE 0 TO RL-CLEAR(3)
-         WHEN PL-EYE-WATER = 1
+         WHEN PL-EYES-WATER = 1
              MOVE "minecraft:visual/water_fog_color" TO WS-ATTRIBUTE
              CALL "TINT-ATTRIBUTE-DEFAULT" USING WS-ATTRIBUTE WS-FOG
 *>           The biome under the eye overrides the colour and multiplies the end distance (43 section 5).
-             COMPUTE WS-EX = FUNCTION INTEGER(PL-X)
-             COMPUTE WS-EY = FUNCTION INTEGER(PL-Y + 1.6)
-             COMPUTE WS-EZ = FUNCTION INTEGER(PL-Z)
+*>           The attribute is the value at the camera (12 section 3.1): the cell of the eye, the feet plus the smoothed eye
+*>           height the camera uses (53 section 7).
+             CALL "SMOOTH-PLAYER" USING CLIENT-STATE WS-FOG-X WS-FOG-Y WS-FOG-Z WS-FOG-EYE
+             COMPUTE WS-EX = FUNCTION INTEGER(WS-FOG-X)
+             COMPUTE WS-EY = FUNCTION INTEGER(WS-FOG-Y + WS-FOG-EYE)
+             COMPUTE WS-EZ = FUNCTION INTEGER(WS-FOG-Z)
              CALL "TINT-BIOME-AT" USING CLIENT-STATE WS-EX WS-EY WS-EZ WS-BIOME
              COMPUTE WS-BIOME = WS-BIOME + 1
              IF TB-FOG(WS-BIOME) > 0
@@ -191,9 +207,20 @@
              DIVIDE WS-FOG BY 256 GIVING WS-FOG-Q
              COMPUTE RL-CLEAR(2) = FUNCTION MOD(WS-FOG-Q, 256) / 255
              COMPUTE RL-CLEAR(3) = FUNCTION MOD(WS-FOG, 256) / 255
+*>           The lift: with no channel at 0, each channel c becomes c + w x (c / max(r, g, b) - c), w the water vision (0 to 1).
+             CALL "WATER-VISION" USING CLIENT-STATE WS-VISION
+             IF RL-CLEAR(1) NOT = 0 AND RL-CLEAR(2) NOT = 0 AND RL-CLEAR(3) NOT = 0
+                 COMPUTE WS-FOG-TOP = FUNCTION MAX(RL-CLEAR(1), RL-CLEAR(2), RL-CLEAR(3))
+                 PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 3
+                     MOVE RL-CLEAR(WS-I) TO WS-FOG-C
+                     COMPUTE RL-CLEAR(WS-I) = WS-FOG-C + WS-VISION * (WS-FOG-C / WS-FOG-TOP - WS-FOG-C)
+                 END-PERFORM
+             END-IF
+*>           The end distance is the attribute times max(0.25, water vision) (section 3.3c).
+             COMPUTE WS-FOG-MUL = WS-FOG-MUL * FUNCTION MAX(0.25, WS-VISION)
      END-EVALUATE
 *>   A dimension with its own atmospheric fog (DIMFX-ENV: the Nether, the End) clears to its fog colour when the eye is in no fluid.
-     IF DX-FOG-SET = 1 AND PL-EYE-LAVA = 0 AND PL-EYE-WATER = 0
+     IF DX-FOG-SET = 1 AND PL-EYES-LAVA = 0 AND PL-EYES-WATER = 0
          MOVE DX-FOG-R TO RL-CLEAR(1)
          MOVE DX-FOG-G TO RL-CLEAR(2)
          MOVE DX-FOG-B TO RL-CLEAR(3)
@@ -222,7 +249,8 @@
      MOVE -1 TO RL-PROJ(12)
      COMPUTE RL-PROJ(15) = WS-NEAR * WS-FAR / (WS-NEAR - WS-FAR)
 *>   The fog of an eye in a fluid (12 section 3.3 environments; cc_vk_fog): the fog colour is the clear colour set above, strength 1, lava
-*>   from 0.25 to 1.0 blocks (no Fire Resistance), water from -8 to 96 (water vision 1); the focal terms of the projection.
+*>   from 0.25 to 1.0 blocks (no Fire Resistance), water from -8 to 96 x the biome's multiplier x max(0.25, water vision) (section 3.3c);
+*>   the focal terms of the projection.
      MOVE 0 TO RL-FOG(1) RL-FOG(2) RL-FOG(3) RL-FOG(4)
      MOVE 1000000000 TO RL-FOG(5)
      MOVE 2000000000 TO RL-FOG(6)
@@ -240,7 +268,7 @@
          MOVE 1 TO RL-FOG(4)
      END-IF
 *>   The environmental fog of such a dimension: its colour, strength 1 and the start and end distances it sets (the Nether 10 to 96).
-     IF DX-FOG-SET = 1 AND PL-EYE-LAVA = 0 AND PL-EYE-WATER = 0
+     IF DX-FOG-SET = 1 AND PL-EYES-LAVA = 0 AND PL-EYES-WATER = 0
          MOVE RL-CLEAR(1) TO RL-FOG(1)
          MOVE RL-CLEAR(2) TO RL-FOG(2)
          MOVE RL-CLEAR(3) TO RL-FOG(3)
@@ -252,14 +280,14 @@
      END-IF
      MOVE RL-PROJ(1) TO RL-FOG(7)
      MOVE RL-PROJ(6) TO RL-FOG(8)
-     IF PL-EYE-LAVA = 1 OR PL-EYE-WATER = 1
+     IF PL-EYES-LAVA = 1 OR PL-EYES-WATER = 1
          MOVE RL-CLEAR(1) TO RL-FOG(1)
          MOVE RL-CLEAR(2) TO RL-FOG(2)
          MOVE RL-CLEAR(3) TO RL-FOG(3)
          MOVE 1 TO RL-FOG(4)
          MOVE -8 TO RL-FOG(5)
          COMPUTE RL-FOG(6) = 96 * WS-FOG-MUL
-         IF PL-EYE-LAVA = 1
+         IF PL-EYES-LAVA = 1
              MOVE 0.25 TO RL-FOG(5)
              MOVE 1 TO RL-FOG(6)
          END-IF
@@ -307,6 +335,13 @@
              MOVE RL-VIEW(WS-I + 1) TO WS-UP(WS-C)
              COMPUTE WS-FWD(WS-C) = 0 - RL-VIEW(WS-I + 2)
          END-PERFORM
+     END-IF
+*>   The vibrant mode's shaders mirror and light in the view as it is drawn (CC-0135): there the world's up direction is that of the view
+*>   with the tilt and the bob (the view matrix's second column now). The beta and the vanilla mode keep the direction set above.
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE RL-VIEW(5) TO RL-FOG(9)
+         MOVE RL-VIEW(6) TO RL-FOG(10)
+         MOVE RL-VIEW(7) TO RL-FOG(11)
      END-IF
 *>   Projection x view.
      PERFORM VARYING WS-C FROM 0 BY 1 UNTIL WS-C > 3
@@ -372,9 +407,10 @@
 *>   Uploads of changed meshes; opaque draws; translucent candidates.
      MOVE 0 TO WS-TCOUNT
      PERFORM VARYING WS-R FROM 1 BY 1 UNTIL WS-R > WR-COUNT
-*>       A forgotten chunk: every mesh slot of its row is freed (an upload with no vertices).
+*>       A forgotten chunk: every mesh slot of its row is freed (an upload with no vertices): two uploads for each of its CL-MAX-SECTIONS
+*>       sections, in a frame whose list still has room for all of them (CC-0125).
          IF WR-RELEASE(WS-R) = 1
-                 AND RL-UPLOAD-COUNT <= CL-MAX-UPLOADS - CL-UPLOAD-RESERVE - 32
+                 AND RL-UPLOAD-COUNT <= CL-MAX-UPLOADS - CL-UPLOAD-RESERVE - 2 * CL-MAX-SECTIONS
              PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > CL-MAX-SECTIONS
                  COMPUTE WS-SLOT = MESH-SLOT-BASE + ((WS-R - 1) * CL-MAX-SECTIONS + WS-S - 1) * 2
                  MOVE 0 TO WR-OP-COUNT(WS-R, WS-S) WR-TR-COUNT(WS-R, WS-S)
@@ -529,11 +565,24 @@
      MOVE 0 TO RL-EP-COUNT
      IF WS-WORLD = 1
          CALL "PORTAL-MESH" USING CLIENT-STATE WS-EYE-TABLE WS-PV-TABLE
+*>       The rays of a dying ender dragon (34-7 8.6; entities-dragon.cob) go to the mesh of the coloured beams.
+         CALL "ENTITY-DRAGON-RAYS" USING CLIENT-STATE WS-EYE-TABLE
      END-IF
      MOVE MESH-SLOT-PORTAL TO WS-SLOT
      MOVE CC-PIPE-OPAQUE TO WS-PIPE
      MOVE CC-TEX-UI TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-EP-VERTEX(1) RL-EP-COUNT RL-EP-UPLOADED
+         WS-PIPE WS-TEX WS-PV-TABLE
+*>   The water mask of the boats (34-8 section 7.4 step 7; CC-0130), after the figures and before the water: it writes depth and no colour, so the
+*>   translucent sections that follow are not drawn inside a boat's hull.
+     MOVE 0 TO WS-WM-COUNT
+     IF WS-WORLD = 1
+         CALL "WATER-MASK-MESH" USING CLIENT-STATE WS-EYE-TABLE WS-WM-VERTEX(1) WS-WM-CAPACITY WS-WM-COUNT
+     END-IF
+     MOVE MESH-SLOT-WATER-MASK TO WS-SLOT
+     MOVE CC-PIPE-DEPTH TO WS-PIPE
+     MOVE CC-TEX-UI TO WS-TEX
+     CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT WS-WM-VERTEX(1) WS-WM-COUNT WS-WM-UPLOADED
          WS-PIPE WS-TEX WS-PV-TABLE
 *>   Translucent sections back to front (insertion sort, farthest first).
      PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-TCOUNT
@@ -696,6 +745,8 @@
      CALL "LIT-FLUSH-HAND" USING CLIENT-STATE
 *>   The first-person fire overlay of a burning local player (57-1 section 1): in the same pass, after the hand and the arm.
      CALL "FIRE-OVERLAY-MESH" USING CLIENT-STATE
+*>   The first-person water overlay with the eyes in water (57-1 section 1.6a).
+     CALL "WATER-OVERLAY-MESH" USING CLIENT-STATE WS-WORLD
      IF RL-HAND-COUNT > 0 OR RL-HA-COUNT > 0 OR RL-HF-COUNT > 0
          ADD 1 TO RL-DRAW-COUNT
          MOVE -1 TO RL-D-SLOT(RL-DRAW-COUNT)
@@ -728,12 +779,29 @@
      MOVE CC-TEX-ENTITIES TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HA-VERTEX(1) RL-HA-COUNT RL-HA-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+*>   The water overlay (57-1 sections 1.5 and 1.6a): one quad of texture 7 over the world and the hand, the same projection, the UI pipeline (texel x colour,
+*>   alpha blended, no depth test, no fog). The beta and the vanilla mode draw it here, under the flames. The vibrant mode draws it after the flames, as the
+*>   first draw of its final pass (SUBMIT-FRAME): over the tone-mapped picture, where the colours are those the screen shows.
+     IF CL-LIGHT-MODE NOT = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
 *>   The flames of a burning local player (57-1 section 1.3): two translucent quads of fire_1 of the block atlas, over the hand and the arm, the same projection.
      MOVE MESH-SLOT-HAND-FIRE TO WS-SLOT
      MOVE CC-PIPE-TRANSLUCENT TO WS-PIPE
      MOVE CC-TEX-BLOCKS TO WS-TEX
      CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HF-VERTEX(1) RL-HF-COUNT RL-HF-UPLOADED
          WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     IF CL-LIGHT-MODE = CC-LIGHT-VIBRANT
+         MOVE MESH-SLOT-HAND-WATER TO WS-SLOT
+         MOVE CC-PIPE-UI TO WS-PIPE
+         MOVE CC-TEX-SCREEN TO WS-TEX
+         CALL "RENDER-MESH-ADD" USING CLIENT-STATE WS-SLOT RL-HW-VERTEX(1) RL-HW-COUNT RL-HW-UPLOADED
+             WS-PIPE WS-TEX WS-HAND-PROJ-TABLE
+     END-IF
      ADD 1 TO RL-UPLOAD-COUNT
      MOVE MESH-SLOT-UI TO RL-U-SLOT(RL-UPLOAD-COUNT)
      SET RL-U-ADDR(RL-UPLOAD-COUNT) TO ADDRESS OF RL-UI-VERTEX(1)

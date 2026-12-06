@@ -1,0 +1,55 @@
+$ python3 tools/runtests.py --build build --only contract_move_blocks_content content
+passed 73 failed 53 (exit status 1). The failing cases, shortened:
+FAIL standard set, slime_block : friction, restitution, step slow-down, slime landing (59 8.2, 10.3, 12.4) exp
+FAIL standard set, white_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/75
+FAIL standard set, orange_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/7
+FAIL standard set, magenta_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/
+FAIL standard set, light_blue_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0
+FAIL standard set, yellow_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/7
+FAIL standard set, lime_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750
+FAIL standard set, pink_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750
+FAIL standard set, gray_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750
+FAIL standard set, light_gray_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0
+FAIL standard set, cyan_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750
+FAIL standard set, purple_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/7
+FAIL standard set, blue_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750
+FAIL standard set, brown_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/75
+FAIL standard set, green_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/75
+FAIL standard set, red_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750/
+FAIL standard set, black_bed part=foot: restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/75
+FAIL standard set, shelf_mushroom : restitution 0.75, half fall distance (59 10.1, 12.4) expected=0/0/0/750/0/
+FAIL standard set, straw_bed part=foot: the straw bed has neither (59 10.1) expected=0/0/0/0/0/0/0/0/0/0 obser
+FAIL standard set, soul_sand : speed 0.4 (59 8.3) expected=0/400/0/0/0/0/0/0/0/0 observed=0/0/0/0/0/0/0/0/0/0
+FAIL standard set, honey_block : speed 0.4, jump 0.5, slide, fall multiplier 0.2 (59 8.3, 8.4, 10.4, 12.4) exp
+FAIL standard set, hay_block axis=y: fall multiplier 0.2 (59 12.4) expected=0/0/0/0/0/0/0/0/2/0 observed=0/0/0
+FAIL standard set, pointed_dripstone thickness=tip,vertical_direction=up,waterlogged=false: upward tip (59 12.
+FAIL standard set, cobweb : stuck (59 10.2) expected=0/0/0/0/0/0/1/0/0/0 observed=0/0/0/0/0/0/0/0/0/0
+FAIL standard set, sweet_berry_bush age=0: stuck (59 10.2) expected=0/0/0/0/0/0/2/0/0/0 observed=0/0/0/0/0/0/0
+FAIL standard set, powder_snow : stuck, no fall damage, shape by the entity (59 10.2, 10.6, 12.4) expected=0/0
+FAIL standard set, bubble_column drag=false: column up (59 10.2) expected=0/0/0/0/0/0/5/0/0/0 observed=0/0/0/0
+FAIL standard set, bubble_column drag=true: column down (59 10.2) expected=0/0/0/0/0/0/6/0/0/0 observed=0/0/0/
+FAIL standard set, ladder facing=north,waterlogged=false: ladder (59 7.3) expected=0/0/0/0/3/1/0/0/0/0 observe
+FAIL standard set, ladder facing=south,waterlogged=false: ladder (59 7.3) expected=0/0/0/0/3/2/0/0/0/0 observe
+FAIL standard set, ladder facing=west,waterlogged=false: ladder (59 7.3) expected=0/0/0/0/3/3/0/0/0/0 observed
+FAIL standard set, ladder facing=east,waterlogged=false: ladder (59 7.3) expected=0/0/0/0/3/4/0/0/0/0 observed
+FAIL standard set, scaffolding bottom=false,distance=0,waterlogged=false: scaffolding, no sneak hold (59 7.3, 
+FAIL standard set, oak_trapdoor facing=south,half=bottom,open=true,powered=false,waterlogged=false: open trapd
+FAIL standard set, oak_trapdoor facing=east,half=bottom,open=false,powered=false,waterlogged=false: a closed t
+FAIL standard set, moving_piston facing=north,type=normal: shape of its record (59 10.5) expected=0/0/0/0/0/0/
+FAIL standard set, shulker_box facing=up: lid shape of its record (59 10.5) expected=0/0/0/0/0/0/0/0/0/7 obser
+FAIL standard set, white_shulker_box facing=up: lid shape of its record (59 10.5) expected=0/0/0/0/0/0/0/0/0/7
+FAIL standard set, honey_block : bit 1 of BSH-FLAGS, suppresses bounce (59 8.2: tag suppresses_bounce) expecte
+FAIL standard set, stone : bit 2 of BSH-FLAGS, suffocating: in tag causes_suffocation and a full cube (24 part
+FAIL standard set, stone : bit 4 of BSH-FLAGS, solid for fluid flow: a full cube (29a section 1.4 step 3) expe
+FAIL standard set, cobweb : bit 8 of BSH-FLAGS, resets a fall in the clip (59 12.3: tag fall_damage_resetting)
+FAIL standard set, ladder facing=north,waterlogged=false: bit 8 of BSH-FLAGS, resets a fall in the clip (59 12
+FAIL standard set, oak_fence : bit 16 of BSH-FLAGS, a fence is a supporting block of the legacy cell (30 part 
+FAIL standard set, cobblestone_wall : bit 16 of BSH-FLAGS, a wall likewise expected=1 observed=0
+FAIL standard set, oak_fence_gate : bit 16 of BSH-FLAGS, a fence gate likewise expected=1 observed=0
+FAIL standard set, potent_sulfur potent_sulfur_state=erupting: bit 32 of BSH-FLAGS, an erupting geyser (31 par
+FAIL standard set, potent_sulfur potent_sulfur_state=continuous: bit 32 of BSH-FLAGS, a continuous geyser expe
+FAIL standard set, air : bit 64 of BSH-FLAGS, geyser-passable: air (31 part 8 section 9.5) expected=1 observed
+FAIL standard set, water level=0: bit 64 of BSH-FLAGS, geyser-passable: the water block expected=1 observed=0
+FAIL standard set, torch : bit 64 of BSH-FLAGS, geyser-passable: an empty collision shape expected=1 observed=
+FAIL cobolcraft set, cobolcraft:greystone : bit 4 of BSH-FLAGS, solid for fluid flow: a full cube expected=1 o
+FAIL cobolcraft set, cobolcraft:greystone : a member of the open set's climbable tag climbs (59 7.3) expected=

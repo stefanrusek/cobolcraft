@@ -313,6 +313,24 @@
  END PROGRAM OPTIONS-GET.
 
  IDENTIFICATION DIVISION.
+ PROGRAM-ID. OPTIONS-RENDER-DISTANCE.
+*> USING CLIENT-STATE, chunks out (BINARY-LONG): the option renderDistance (13 section 7.2: 2 to 32, default 12) as a number.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-NAME                PIC X(40) VALUE "renderDistance".
+ 01 WS-VALUE               PIC X(64).
+ 01 WS-LENGTH              BINARY-LONG.
+ 01 WS-FOUND               BINARY-LONG.
+ LINKAGE SECTION.
+ COPY CLSTATE.
+ 01 L-CHUNKS               BINARY-LONG.
+ PROCEDURE DIVISION USING CLIENT-STATE L-CHUNKS.
+     CALL "OPTIONS-GET" USING CLIENT-STATE WS-NAME WS-VALUE WS-LENGTH WS-FOUND
+     COMPUTE L-CHUNKS = FUNCTION NUMVAL(WS-VALUE)
+     GOBACK.
+ END PROGRAM OPTIONS-RENDER-DISTANCE.
+
+ IDENTIFICATION DIVISION.
  PROGRAM-ID. OPTIONS-KEY-CODE.
 *> USING CLIENT-STATE, key mapping name such as "key.forward" (PIC X(40)), code out: the GLFW key code of the key bound to it
 *> (mouse buttons 1000 + the button: left 1000, right 1001, middle 1002); 0 when unbound or unknown.
@@ -706,15 +724,16 @@
      MOVE "gamma" TO WS-KEY
      CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
      COMPUTE CL-GAMMA ROUNDED = FUNCTION MAX(0, FUNCTION MIN(1, FUNCTION NUMVAL(WS-VALUE(1:WS-LENGTH)))) * 1000
-*>   lightingMode (CC-0066): beta, vanilla or vibrant; a change meshes every loaded section again (the old meshes draw until then).
+*>   lightingMode (CC-0066): beta, vanilla or vibrant (the default, CC-0216); a change meshes every loaded section again (the old
+*>   meshes draw until then).
      MOVE "lightingMode" TO WS-KEY
      CALL "OPTIONS-GET" USING CLIENT-STATE WS-KEY WS-VALUE WS-LENGTH WS-FOUND
-     MOVE 1 TO WS-MODE
+     MOVE 2 TO WS-MODE
      IF WS-VALUE(1:6) = '"beta"'
          MOVE 0 TO WS-MODE
      END-IF
-     IF WS-VALUE(1:9) = '"vibrant"'
-         MOVE 2 TO WS-MODE
+     IF WS-VALUE(1:9) = '"vanilla"'
+         MOVE 1 TO WS-MODE
      END-IF
      IF WS-MODE NOT = CL-LIGHT-MODE
          MOVE WS-MODE TO CL-LIGHT-MODE

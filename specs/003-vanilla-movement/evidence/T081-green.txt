@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_input content
+passed 35 failed 1
+exit status 1
+(first run: 35 passed 1 failed, a fault of the test: the float entry was compared to more digits than a float holds; the case now compares 7 digits)
+$ python3 tools/runtests.py --build build --only test_motion_examples_input content
+passed 36 failed 0
+exit status 0

@@ -56,6 +56,10 @@
      PERFORM UNTIL WS-FY <= 101.1
          COMPUTE WS-FY = WS-FY - 0.5
          CALL "TEST-MOVE" USING WS-ALICE WS-MOVE WS-FX WS-FY WS-FZ WS-YAW WS-PITCH WS-FLAGS
+*>       One Move Player a tick, as a client sends them: the climbable reset of the fall distance runs in the player's own tick
+*>       (59 section 12.2: on a climbable, 0 each tick).
+         MOVE 1 TO WS-TICKS
+         CALL "TEST-TICKS" USING WS-TICKS
      END-PERFORM
      MOVE 101 TO WS-FY
      MOVE 1 TO WS-FLAGS

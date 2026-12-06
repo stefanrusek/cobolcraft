@@ -1,0 +1,10 @@
+$ make -C tools/probe run
+probe_contract.cob:18: error: CTBSCTX: No such file or directory
+   16 |  COPY CTBSHAPE.
+   17 |  01 PR-CTX.
+   18 >     COPY CTBSCTX.
+   19 |  01 PR-MOTION.
+   20 |     COPY CTMOTION.
+probe_contract.cob:20: error: CTMOTION: No such file or directory
+   18 |     COPY CTBSCTX.
+exit status: 2

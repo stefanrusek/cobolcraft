@@ -87,6 +87,7 @@
 *>  ---- screenshot (screenshot.cob; --screenshot-after-frames N, --screenshot-then-exit, CC_SCREENSHOT_AT_FRAME, CC_SCREENSHOT_THEN_EXIT) ----
     05 CL-CMD-AT             BINARY-DOUBLE.   *> the frame from which CL-CMD-TEXT (console commands separated by ;, CC_COMMANDS) runs once (0 = none)
     05 CL-CMD-TEXT           PIC X(1024).
+    05 CL-ATK-AT             BINARY-DOUBLE.   *> the frame from which the attack button counts as pressed for one frame on the world screen (CC_ATTACK_AT_FRAME; 0 = none; CC-0102)
     05 CL-SHOT-AT            BINARY-DOUBLE.   *> the frame number at which one screenshot is taken by itself (0 = none)
     05 CL-SHOT-EXIT          PIC 9.           *> 1 = the run ends once that screenshot is served
     05 CL-CAM-SET            PIC 9.           *> 1 = --camera / CC_CAMERA fixes the view: eye (CL-CAM-X, -Y, -Z), yaw and pitch in degrees
@@ -186,6 +187,7 @@
        10 SM-MESSAGE-LENGTH  BINARY-LONG.
        10 SM-DEATH-CAUSE     PIC X(512).     *> death screen: the Player Combat Kill message, rendered
        10 SM-DEATH-CAUSE-LENGTH BINARY-LONG.
+       10 SM-POEM-START      BINARY-DOUBLE.  *> end poem screen: CL-NOW-MS when it opened (the scroll counts from here, builtin-ui-art 6.3)
        10 SM-CX-TITLE        PIC X(64).      *> container screen: the Open Screen title, rendered
        10 SM-CX-TITLE-LENGTH BINARY-LONG.
 *>  ---- server list (client-surface §2 servers.dat; US2-1, US2-2) ----
@@ -288,12 +290,13 @@
           15 WL-TYPE         PIC X(16).      *> level.dat WorldType (cobolcraft when absent)
 *>  ---- local player and the joined world (05a Login, 03 registries) ----
     05 PL-STATE.
+*>     The motion state of the motion engine (contract/copy/CTMOTION.cpy; specs/003-vanilla-movement/data-model.md section 1) under the
+*>     PL- names: position, the one velocity, the collided displacement of the last move, the input, modes, attributes, effects,
+*>     collision results, supporting block, fall, block state, jump delay and fluids. PL-MOTION is the record the engine entries take.
+       07 PL-MOTION.
+       COPY CTMOTION REPLACING ==01 MO-STATE.== BY ==== LEADING ==MO-== BY ==PL-==.
+       07 PL-OTHER.
        10 PL-ENTITY-ID       BINARY-LONG.
-       10 PL-X               FLOAT-LONG.
-       10 PL-Y               FLOAT-LONG.
-       10 PL-Z               FLOAT-LONG.
-       10 PL-YAW             FLOAT-SHORT.
-       10 PL-PITCH           FLOAT-SHORT.
        10 PL-MODE            BINARY-LONG.
        10 PL-PERM            BINARY-LONG.    *> the permission level 0 to 4 (Entity Event 24 + level for the local player; 40-9 section 2.2)
        10 PL-HELD            BINARY-LONG.
@@ -353,10 +356,6 @@
        10 PL-XP-LEVEL        BINARY-LONG.    *> the player's experience level (Set Experience 05b 0x69)
        10 PL-XP-PROGRESS     FLOAT-LONG.     *> its progress 0 to 1 and the total points (002-lane-mobs2)
        10 PL-XP-TOTAL        BINARY-LONG.
-       10 PL-KB-X            FLOAT-LONG.     *> the horizontal push of an Explode packet's knockback, decaying each tick (physics.cob)
-       10 PL-KB-Z            FLOAT-LONG.
-       10 PL-SLIP-X          FLOAT-LONG.     *> the horizontal velocity kept on slippery ground (ice) and in the air after it, decaying by friction x 0.91 a tick (physics.cob)
-       10 PL-SLIP-Z          FLOAT-LONG.
        10 BM-DATA            BINARY-LONG OCCURS 16 TIMES.  *> the data slots of the open menu (Container Set Data 0x13; 40-1 section 4.3)
 *>     The container screen's pointer (screens/pointer.cob; 40-1 section 5.5): the drag in progress (button, type 0 charitable, 1 greedy,
 *>     2 clone, the slots it has visited), the release the press already acted on, the last click (slot and time) for the double click.
@@ -551,7 +550,6 @@
        10 PL-CARRIED-ITEM    BINARY-LONG.
        10 PL-INV-STATE-ID    BINARY-LONG.    *> container 0's state id (Container Set Content/Slot)
        10 PL-ABILITIES       BINARY-LONG.
-       10 PL-FLY-SPEED       FLOAT-SHORT.
        10 PL-WALK-SPEED      FLOAT-SHORT.
        10 PL-SPAWN-X         BINARY-LONG.
        10 PL-SPAWN-Y         BINARY-LONG.
@@ -565,6 +563,7 @@
        10 PL-HEIGHT          BINARY-LONG.
        10 PL-HAS-SKY         PIC 9.
        10 PL-CARDINAL        PIC 9.          *> the dimension type's cardinal_light (DIMENSION-ENTER; 12 section 1.1): 0 default, 1 nether (the face table of the vanilla and vibrant modes)
+       10 PL-AMBIENT         FLOAT-SHORT.    *> the dimension type's ambient_light (DIMENSION-ENTER): the water overlay's brightness (57-1 section 1.6a)
        10 PL-FLAT            PIC 9.          *> the spawn info's Is flat flag (05b; 56 5.3): 1 on a superflat world
        10 PL-TIME            BINARY-DOUBLE.  *> time of day 0 to 29999 (standin-content §4.8)
        10 PL-GAME-TIME       BINARY-DOUBLE.  *> the world's game time: the first field of Set Time, plus 1 each client tick (the clock of entity timers such as the wolf's anger end time)
@@ -587,7 +586,6 @@
 *>     Hunger (US8; standin-content §11; controls.cob): sprinting as last told to the server
 *>     (Player Command), and eating: 1 from the Use Item of a food item until the button is
 *>     released or Entity Event 9 (eating finished) for the local player; the clock of that Use Item.
-       10 PL-SPRINTING       PIC 9.
        10 PL-EATING          PIC 9.
        10 PL-EAT-START       BINARY-DOUBLE.
 *>     The use of a bow, crossbow, trident or shield (use-item.cob; 12 section 6.6, 17 sections 3.6, 3.9, 3.10): PL-USE-KIND the HAND-ARM pose kind (0 none, 2 bow, 3 crossbow
@@ -610,34 +608,18 @@
 *>     ground and horizontal-collision flags of the last tick, flying, a Space press not yet
 *>     used by a tick, the clock of the last Space press (fly toggle; 0 none), and what the
 *>     server last got (Move Player or the accepted Player Position).
-       10 PL-VY              FLOAT-LONG.
-       10 PL-ON-GROUND       PIC 9.
-       10 PL-COLLIDED        PIC 9.
 *>     Fluids (29a section 8; client/src/physics-fluid.cob): the box touches water or lava, the eye is inside one, the fluid's
 *>     height above the feet (0 none), and the horizontal speed in blocks per tick kept while in a fluid.
-       10 PL-IN-WATER        PIC 9.
-       10 PL-IN-LAVA         PIC 9.
-       10 PL-EYE-WATER       PIC 9.
-       10 PL-EYE-LAVA        PIC 9.
-       10 PL-WATER-H         FLOAT-LONG.
-       10 PL-LAVA-H          FLOAT-LONG.
-       10 PL-VX              FLOAT-LONG.
-       10 PL-VZ              FLOAT-LONG.
-       10 PL-PUSH-X          FLOAT-LONG.    *> the current's push of this tick (29a section 8.3)
-       10 PL-PUSH-Z          FLOAT-LONG.
-       10 PL-FLYING          PIC 9.
        10 PL-GLIDING         PIC 9.          *> elytra gliding (17 section 3.13; physics-glide.cob): PL-VX, PL-VY, PL-VZ then hold the glider's velocity in blocks per tick
-       10 PL-MOVE-X          FLOAT-LONG.     *> the horizontal step of the last walking tick: the velocity a glide starts with
-       10 PL-MOVE-Z          FLOAT-LONG.
        10 PL-JUMP            PIC 9.
-       10 PL-SPACE-MS        BINARY-DOUBLE.
+       10 PL-FLY-TRIG        BINARY-LONG.    *> the flight-toggle counter in ticks (59 section 7.8, 13 section 1.4: 7 at the first jump press, counted down each tick)
        10 PL-SENT-X          FLOAT-LONG.
        10 PL-SENT-Y          FLOAT-LONG.
        10 PL-SENT-Z          FLOAT-LONG.
        10 PL-SENT-YAW        FLOAT-SHORT.
        10 PL-SENT-PITCH      FLOAT-SHORT.
        10 PL-SENT-FLAGS      BINARY-LONG.
-       10 PL-POSE            BINARY-LONG.    *> the Pose enum id (docs/protocol/53 section 1): 0 standing, 3 swimming (also crawling), 5 crouching
+       10 PL-SENT-TICKS      BINARY-LONG.    *> the reminder counter of the Move Player send rule (05c): calls since the last sent position
        10 PL-EYE             FLOAT-LONG.     *> the camera's eye height above the feet (53 section 7: half the gap to the pose's eye height a tick; 0 = not set)
 *>     The state one client tick ago (SMOOTH-STORE, smooth.cob): position, eye height and field of view modifier, lerped by CL-PARTIAL for the frame's
 *>     view (53 section 7, 12 section 7.2: lerp(partialTick, old, current)). PL-OSET 0 = no old state (a join, respawn or teleport): the frame uses the current one.
@@ -668,14 +650,16 @@
        10 PL-ANIM-OY         FLOAT-LONG.
        10 PL-ANIM-OZ         FLOAT-LONG.
        10 PL-ANIM-AGE        FLOAT-LONG.
-       10 PL-SWIMMING        PIC 9.          *> the swimming flag (53 section 4): sprinting in water, entered with the eyes under water
        10 PL-SNEAK-FLAG      PIC 9.          *> the client's crouching flag (53 section 3.3): from the keys of the tick before
        10 PL-CTX-Y           FLOAT-LONG.     *> the Player's y when the tick's collision context was built (51 section 1.8.2: entityBottom), read by the scaffolding rule
        10 PL-CTX-DESC        PIC 9.          *> 1 when the shift key was down in that tick (the context's descending flag)
        10 PL-FOV-MOD         FLOAT-LONG.     *> the camera's field of view modifier (53 section 8: 1, 1.15 while sprinting; 0 = not set)
-       10 PL-TAP-MS          BINARY-DOUBLE.  *> CL-NOW-MS of the last press of forward that may be the first of a double tap (0 none)
-       10 PL-FWD-PREV        PIC 9.          *> forward was down in the frame before
-       10 PL-SPRINT-KEY      PIC 9.          *> 1 when the sprint was started with the sprint key (it ends when the key is released), 0 by a double tap
+       10 PL-SPRINT-TRIG     BINARY-LONG.    *> the sprint-trigger counter in ticks (59 section 5.2: set to the window of 7 by a press of forward, counted down each tick)
+       10 PL-OLD-FWD         PIC 9.          *> the keys of the tick before had a forward impulse (59 section 2.2 step 10)
+       10 PL-OLD-SHIFT       PIC 9.          *> the shift key of the tick before
+       10 PL-OLD-JUMP        PIC 9.          *> the jump key of the tick before
+       10 PL-UNDER-WATER     PIC 9.          *> "under water" of the tick (59 section 2.2 step 3): the eyes were in water in the fluid update before this tick's
+       10 PL-SENT-SPRINT     PIC 9.          *> the sprint state the server was last told (Player Command, 53 section 10.1)
        10 RG-DIM-COUNT       BINARY-LONG.    *> dimension_type registry entries received
        10 RG-DIM OCCURS 8 TIMES.
           15 RG-DIM-NAME     PIC X(64).
@@ -683,6 +667,7 @@
           15 RG-DIM-HEIGHT   BINARY-LONG.
           15 RG-DIM-HAS-SKY  PIC 9.
           15 RG-DIM-CARDINAL PIC 9.          *> cardinal_light (04 section dimension_type): 0 default, 1 nether
+          15 RG-DIM-AMBIENT  FLOAT-SHORT.    *> ambient_light (04 section dimension_type; 12 section 3.1: overworld 0.0, nether 0.1, end 0.25)
        10 RG-REGISTRIES      BINARY-LONG.    *> Registry Data packets received
        10 RG-BIOMES          BINARY-LONG.    *> worldgen/biome registry entries
        10 RG-BIOME-PRECIP    PIC 9 OCCURS 255 TIMES.   *> biome id + 1: has_precipitation
@@ -712,14 +697,52 @@
        10 HB-RNG             BINARY-DOUBLE.  *> the random source of the frame (a 48-bit Java LCG state)
        10 PL-MAX-HEALTH      FLOAT-SHORT.    *> max_health attribute value
        10 PL-ARMOR           BINARY-LONG.    *> armor attribute value
+*>     The attribute map of the local player's movement attributes (specs/003-vanilla-movement/data-model.md section 4; 59 sections
+*>     11.3 and 11.5): row 1 movement_efficiency (25), 2 movement_speed (26), 3 safe_fall_distance (29), 4 sneaking_speed (31),
+*>     5 water_movement_efficiency (37). Update Attributes replaces a listed row's base and modifiers (PLAY-ATTRIBUTES-READ); the
+*>     client adds and removes minecraft:sprinting on row 2 when PL-SPRINTING differs from PL-SPRINT-SEEN (PHYS-ATTRIBUTES).
+       10 PL-SPRINT-SEEN     BINARY-LONG.
+       10 PL-INFO-MODE       BINARY-LONG.    *> the receiver's own game mode as Player Info Update last gave it (05a 0x47 UPDATE_GAME_MODE; 59 section 2.4)
+       10 AM-ATTR OCCURS 5 TIMES.
+          15 AM-BASE         FLOAT-LONG.
+          15 AM-MOD-COUNT    BINARY-LONG.
+          15 AM-MOD OCCURS 8 TIMES.
+             20 AM-MOD-ID    PIC X(64).
+             20 AM-MOD-AMOUNT FLOAT-LONG.
+             20 AM-MOD-OP    BINARY-LONG.    *> 0 add, 1 multiply base, 2 multiply total
        10 PL-ABSORPTION      FLOAT-SHORT.
        10 PL-AIR             BINARY-LONG.
        10 PL-ON-FIRE         PIC 9.          *> the on-fire bit (entry 0 bit 0 of Set Entity Data for the local player's entity id, 18 section 1.4): flames in the third-person view
        10 PL-MAX-AIR         BINARY-LONG.
-       10 PL-EYES-WATER      PIC 9.
        10 PL-TICKS-FROZEN    BINARY-LONG.
+       10 PL-WATER-VISION-TIME BINARY-LONG.   *> the water vision counter, 0 to 600 client ticks with the eyes in water (12 section 3.3b; water-vision.cob)
        10 PL-HARDCORE        PIC 9.
        10 PL-VEHICLE         BINARY-LONG.    *> entity id of the vehicle ridden, -1 none
+*>     The ride in a boat or raft (riding.cob; 44-8 section 16; CC-0131). PL-RIDE-MODE 0 no boat ride (also the ride of another vehicle), 1 the local player is the
+*>     boat's first passenger and steers it (the boat is simulated here and reported with Move Vehicle), 2 a passenger who does not steer. PL-RIDE-SEAT the place in
+*>     the passenger list (1 the first) and PL-RIDE-COUNT its length. The steered boat: velocity, deltaRotation in degrees a tick, the status of 44-8 section 3.3 (-1 not
+*>     known yet), the water level, lastYd, the land friction, the on-ground flag, the inputs the rider's last tick handed over (setInput) and the paddle states.
+       10 PL-RIDE-MODE       BINARY-LONG.
+       10 PL-RIDE-SEAT       BINARY-LONG.
+       10 PL-RIDE-COUNT      BINARY-LONG.
+       10 PL-RIDE-VX         FLOAT-LONG.
+       10 PL-RIDE-VY         FLOAT-LONG.
+       10 PL-RIDE-VZ         FLOAT-LONG.
+       10 PL-RIDE-DROT       FLOAT-LONG.
+       10 PL-RIDE-STATUS     BINARY-LONG.
+       10 PL-RIDE-WLEVEL     FLOAT-LONG.
+       10 PL-RIDE-LASTYD     FLOAT-LONG.
+       10 PL-RIDE-FRICTION   FLOAT-LONG.
+       10 PL-RIDE-GROUND     BINARY-LONG.
+       10 PL-RIDE-LEFT       BINARY-LONG.
+       10 PL-RIDE-RIGHT      BINARY-LONG.
+       10 PL-RIDE-UP         BINARY-LONG.
+       10 PL-RIDE-DOWN       BINARY-LONG.
+       10 PL-RIDE-PADDLE-L   BINARY-LONG.
+       10 PL-RIDE-PADDLE-R   BINARY-LONG.
+*>     The yaw the last ride tick added to the player's with the boat's deltaRotation: a frame's view is that much short of PL-YAW at the start of the tick
+*>     and reaches it at its end (CAMERA-PLACE; CC-0132).
+       10 PL-RIDE-DYAW       FLOAT-LONG.
        10 PL-MOUNT-HEARTS    BINARY-LONG.
        10 PL-MOUNT-HEALTH    BINARY-LONG.
        10 LL-REASON          BINARY-LONG.    *> level-loading reason of the last Respawn: 0 none, 1 Nether portal, 2 End portal, 3 other (39 section 8.4)
@@ -877,6 +900,58 @@
           15 EN-OYAW         FLOAT-SHORT.
           15 EN-OPITCH       FLOAT-SHORT.
           15 EN-OHEAD        FLOAT-SHORT.
+*>        The interpolation handler of the row (docs/protocol/44-8 section 15; entities-lerp.cob): EN-IP-KIND 0 none (a received position and rotation apply at once),
+*>        1 linear (15.4: boats, rafts, minecarts, experience orbs, fishing hooks), 2 stepped (15.5: every living entity but the shulker); EN-IP-S the step count
+*>        (15.1.1: 3, or 2 for the allay, the mannequin and the player). EN-CB-* is the base of the position codec (05a VecDelta: the end position of the last
+*>        movement packet), EN-IP-T* the interpolation target (the end of the last request; it stays after the interpolation ends), EN-IP-REMAIN the linear
+*>        handler's remaining steps. The stepped handler: EN-IP-QN queued steps (EN-IP-Q: position, yaw, pitch, tick offset), EN-IP-L* where the current segment
+*>        starts, EN-IP-CUR the playback inside it (currentStepTicks), EN-IP-LEFT the ticks still queued (remainingTicks), EN-IP-SPEED the playback speed.
+*>        EN-IP-HEAD and EN-IP-HEAD-N are the head yaw target and the steps left of Rotate Head (15.6.1).
+          15 EN-IP-KIND      BINARY-LONG.
+          15 EN-IP-S         BINARY-LONG.
+          15 EN-CB-POS.
+             20 EN-CB-X      FLOAT-LONG.
+             20 EN-CB-Y      FLOAT-LONG.
+             20 EN-CB-Z      FLOAT-LONG.
+          15 EN-IP-TARGET.
+             20 EN-IP-TPOS.
+                25 EN-IP-TX  FLOAT-LONG.
+                25 EN-IP-TY  FLOAT-LONG.
+                25 EN-IP-TZ  FLOAT-LONG.
+             20 EN-IP-TROT.
+                25 EN-IP-TYAW FLOAT-SHORT.
+                25 EN-IP-TPITCH FLOAT-SHORT.
+          15 EN-IP-REMAIN    BINARY-LONG.
+          15 EN-IP-QN        BINARY-LONG.
+          15 EN-IP-Q OCCURS 8 TIMES.
+             20 EN-IP-QX     FLOAT-LONG.
+             20 EN-IP-QY     FLOAT-LONG.
+             20 EN-IP-QZ     FLOAT-LONG.
+             20 EN-IP-QYAW   FLOAT-SHORT.
+             20 EN-IP-QPITCH FLOAT-SHORT.
+             20 EN-IP-QOFF   BINARY-LONG.
+          15 EN-IP-LAST.
+             20 EN-IP-LX     FLOAT-LONG.
+             20 EN-IP-LY     FLOAT-LONG.
+             20 EN-IP-LZ     FLOAT-LONG.
+             20 EN-IP-LYAW   FLOAT-SHORT.
+             20 EN-IP-LPITCH FLOAT-SHORT.
+          15 EN-IP-CUR       FLOAT-SHORT.
+          15 EN-IP-LEFT      FLOAT-SHORT.
+          15 EN-IP-SPEED     FLOAT-SHORT.
+          15 EN-IP-HEAD      FLOAT-SHORT.
+          15 EN-IP-HEAD-N    BINARY-LONG.
+*>        The body yaw of a living entity of a standard world (CC-0105; 44-8 sections 15.7 and 15.11; ENTITY-BODY-TICK in entities-lerp.cob): EN-BODY-RULE 0 = the
+*>        body is the entity yaw (no rule: a cobolcraft world, the local figure, a non-living entity, the armour stand), 1 = the default body rotation rule of a
+*>        mob (15.11.2), 2 = the rule of a living entity that is no mob (15.7 steps 1 to 4: the player, the mannequin), 3 = the phantom (15.11.1). EN-BODY-YAW is
+*>        the body yaw and EN-OBODY the one of the previous client tick (the model is drawn at their rotLerp, smooth.cob), EN-BODY-M the head limit of the mob
+*>        (15.11.3), EN-BODY-STABLE the rule's counter (headStableTime) and EN-BODY-LAST its remembered head yaw (lastStableYHeadRot).
+          15 EN-BODY-RULE    BINARY-LONG.
+          15 EN-BODY-YAW     FLOAT-SHORT.
+          15 EN-OBODY        FLOAT-SHORT.
+          15 EN-BODY-M       FLOAT-SHORT.
+          15 EN-BODY-STABLE  BINARY-LONG.
+          15 EN-BODY-LAST    FLOAT-SHORT.
           15 EN-MOB-FLAGS    BINARY-LONG.
           15 EN-BABY         PIC 9.
           15 EN-DARK         BINARY-LONG.   *> a glow squid's dark ticks remaining (entry 18, INT) when it was set at the clock EN-DARK-MS: the counter falls 1 a tick (34-8 section 2.2)
@@ -930,10 +1005,15 @@
           15 EN-HP           FLOAT-LONG.
           15 EN-DD           BINARY-LONG.
           15 EN-NCI          BINARY-LONG.
+*>        The ender dragon's phase (21 section 6.4: entry 16, VarInt; 9 is dying; 0 until told) and the client ticks spent in it (EN-DPT; ENTITY-DRAGON-PHASE-SET, CC-0157).
+          15 EN-DPH          BINARY-LONG.
+          15 EN-DPT          BINARY-LONG.
           15 EN-BP           BINARY-LONG.
           15 EN-BX           BINARY-LONG.
           15 EN-BY           BINARY-LONG.
           15 EN-BZ           BINARY-LONG.
+*>        An end crystal's show-bottom flag (entry 9, BOOLEAN; 34-7 section 7.2: true until told): 1 the base slab is drawn (ENTITY-CRYSTAL-SET, entities-crystal.cob).
+          15 EN-SB           BINARY-LONG.
 *>        An item frame (34-9 section 10): the direction (entry 8, DIRECTION: 0 down, 1 up, 2 north, 3 south, 4 west, 5 east; north until told) and the rotation of the item (entry 10, 0 to 7).
 *>        The block state id of the data field of Add Entity (a falling block, 34-9 13.1; entry 9 of a tnt is not kept).
           15 EN-BSTATE       BINARY-LONG.
@@ -1051,6 +1131,27 @@
           15 SB-STATUS       BINARY-LONG.
           15 SB-T            BINARY-LONG.
           15 SB-TOLD         BINARY-LONG.
+*>     The moving-block overlay (specs/003-vanilla-movement data-model section 6; contracts/moving-blocks.md section 1;
+*>     moving-blocks-client.cob): the records of the moving pistons and shulker lids of the replica, not drawn. MB-REC has the
+*>     members of CTMOVING.cpy in its order (a group move to and from MV-RECORD); MB-DEATH the lingering ticks of a finished
+*>     piston record (30 part 3 section 7.2).
+       10 MB-BLOCK OCCURS 256 TIMES.
+          15 MB-USED         BINARY-LONG.
+          15 MB-DEATH        BINARY-LONG.
+          15 MB-REC.
+             20 MB-KIND      BINARY-LONG.
+             20 MB-HANDLE    BINARY-LONG.
+             20 MB-X         BINARY-LONG.
+             20 MB-Y         BINARY-LONG.
+             20 MB-Z         BINARY-LONG.
+             20 MB-MOVED     BINARY-LONG.
+             20 MB-FACING    BINARY-LONG.
+             20 MB-EXTENDING BINARY-LONG.
+             20 MB-SOURCE    BINARY-LONG.
+             20 MB-PROGRESS  FLOAT-SHORT.
+             20 MB-PROGRESS-OLD FLOAT-SHORT.
+             20 MB-STATUS    BINARY-LONG.
+             20 MB-OPEN-COUNT BINARY-LONG.
 *>  ---- chat (US6; client-surface §4; screens/chat.cob, screens/hud.cob): the line being typed
 *>       (UTF-8), the messages scrolled back while chat is open, and the messages received this
 *>       session, oldest first (the clock when each arrived, its rendered text) ----
@@ -1317,7 +1418,7 @@
           15 GS-BT           BINARY-LONG.
           15 GS-BR           BINARY-LONG.
           15 GS-BB           BINARY-LONG.
-       10 AT-UPLOAD          PIC 9 OCCURS 7 TIMES.   *> texture id + 1 to be uploaded
+       10 AT-UPLOAD          PIC 9 OCCURS 8 TIMES.   *> texture id + 1 to be uploaded
 *>     The enchantment glint textures (textures 5 and 6, repeat wrapping; glint.cob GLINT-TEXTURES-BUILD; 54 section 19.3): the item glint and the armour glint,
 *>     RGBA, width and height 0 and the address NULL when the stack has no such image (nothing is drawn with the glint then).
        10 GT-ITEM-W          BINARY-LONG.
@@ -1326,6 +1427,11 @@
        10 GT-ARMOR-W         BINARY-LONG.
        10 GT-ARMOR-H         BINARY-LONG.
        10 GT-ARMOR-ADDR      USAGE POINTER.
+*>     The water overlay's texture (texture 7, CC-TEX-SCREEN, repeat wrapping; water-overlay.cob WATER-OVERLAY-TEXTURE-BUILD; 57-1 section 1.6a):
+*>     textures/misc/underwater.png of the pack stack, RGBA; width and height 0 and the address NULL when the stack has no such image (no overlay then).
+       10 UW-W               BINARY-LONG.
+       10 UW-H               BINARY-LONG.
+       10 UW-ADDR            USAGE POINTER.
 *>     Entity atlas (texture 1; 08 §10.11): the entity images stacked from the top, left-aligned;
 *>     for entity type t row t + 1 its image's rectangle (loose_item, row 2, has none).
        10 EA-W               BINARY-LONG.
@@ -1927,6 +2033,21 @@
           15 RL-HF-R         FLOAT-SHORT.
           15 RL-HF-G         FLOAT-SHORT.
           15 RL-HF-BLUE      FLOAT-SHORT.
+*>     The first-person water overlay (view space, texture 7, the hand's projection, the UI pipeline; water-overlay.cob; 57-1 section 1.6a): one quad.
+       10 RL-HW-COUNT        BINARY-LONG.
+       10 RL-HW-UPLOADED     BINARY-LONG.
+       10 RL-HW-VERTEX OCCURS 6 TIMES.
+          15 RL-HW-X         FLOAT-SHORT.
+          15 RL-HW-Y         FLOAT-SHORT.
+          15 RL-HW-Z         FLOAT-SHORT.
+          15 RL-HW-U         FLOAT-SHORT.
+          15 RL-HW-V         FLOAT-SHORT.
+          15 RL-HW-B         FLOAT-SHORT.
+          15 RL-HW-A         FLOAT-SHORT.
+          15 RL-HW-SKY       FLOAT-SHORT.
+          15 RL-HW-R         FLOAT-SHORT.
+          15 RL-HW-G         FLOAT-SHORT.
+          15 RL-HW-BLUE      FLOAT-SHORT.
 *>     The weather quads (eye-relative, texture 3; weather-render.cob).
        10 RL-WX-COUNT        BINARY-LONG.
        10 RL-WX-UPLOADED     BINARY-LONG.

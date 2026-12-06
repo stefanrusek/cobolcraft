@@ -1,0 +1,6 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_sneak --only contract_motion_wire_client client
+FAIL acceptance US1-8: Given a swimming Player in water, When shift is held, Then the crouching flag stays 0 expected=0 observed=1
+passed 19 failed 1
+exit status 1
+(T124 and T125 in one run. One case fails: the crouching flag of a swimming Player. The other cases pass in this first run, saved here by the tasks-index rule:
+the sneaking speed came with PHYS-MOVE-INPUT of T104 reading the crouching flag PHYS-POSE keeps, the edge rule with T120, and Player Input on change is sent by CONTROLS-SNEAK before the tick of the frame.)

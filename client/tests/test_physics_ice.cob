@@ -1,6 +1,7 @@
-*> Implementation test of the slippery ground of client/src/physics.cob (lane fixa A3; 18 section 3.2, 13 section 1.3): over a block of friction
-*> F above 0.6 (ice 0.98: BSH-SLIP, thousandths) the walk accelerates by speed x 0.21600002 / F^3 and keeps its velocity with a drag of F x 0.91 a
-*> tick, so a player who lets go of W glides on; over a default block (0.6) the horizontal move stops at once, as before.
+*> Implementation test of the slippery ground of the client tick (client/src/physics.cob; docs/protocol/59-player-movement-simulation.md section
+*> 7.2): over a block of friction F (ice 0.98: BSH-SLIP, thousandths) the walk accelerates by speed x 0.21600002 / F^3 and keeps its velocity with
+*> a drag of F x 0.91 a tick, so a player who lets go of W glides on; over a default block (0.6) the release from the steady walk moves 0.2558461
+*> more blocks ("Worked: start, stop, sprint on ordinary ground").
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-PHYSICS-ICE.
  DATA DIVISION.
@@ -28,15 +29,21 @@
      MOVE "N" TO TL-MODE
      MOVE CC-KEY-W TO WS-KEY
      MOVE 0 TO PL-YAW
-*>   Default ground: W for 20 ticks, released: the next 10 ticks move nothing.
+*>   Default ground: W for 21 ticks (steady), released: the Player moves 0.2558461 more and stands (59 section 7.2).
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
      CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-DOWN
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TWENTY
-     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
-     CALL "TEST-TICKS" USING CLIENT-STATE WS-ONE
      MOVE PL-Z TO WS-Z1
+     CALL "TEST-KEY-TICK" USING CLIENT-STATE WS-KEY WS-UP
      CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
-     COMPUTE WS-GLIDE = (PL-Z - WS-Z1) * 1000
-     MOVE "ice: on a default block the player stops when W is released (glide in thousandths)" TO TL-CASE
+     MOVE PL-Z TO WS-Z2
+     CALL "TEST-TICKS" USING CLIENT-STATE WS-TEN
+     MOVE "ice: on a default block the player moves 0.2558 more after W is released (ten-thousandths)" TO TL-CASE
+     MOVE 2558 TO TL-EXPECTED-N
+     COMPUTE TL-OBSERVED-N ROUNDED = (PL-Z - WS-Z1) * 10000
+     CALL "TEST-ASSERT" USING TESTLIB-ASSERT
+     COMPUTE WS-GLIDE = (PL-Z - WS-Z2) * 1000
+     MOVE "ice: on a default block the player stands ten ticks after the release (thousandths in the next ten)" TO TL-CASE
      MOVE 0 TO TL-EXPECTED-N
      MOVE WS-GLIDE TO TL-OBSERVED-N
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT

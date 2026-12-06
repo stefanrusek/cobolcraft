@@ -1360,13 +1360,27 @@ survey (GAP-27). The screen names follow the screen model of data-model §13. Ke
 | `cobolcraft.screen.open_to_others.operators` | `Yes` or `No` text | Guests may use operator commands: %s |
 | `cobolcraft.screen.open_to_others.start` | — | Open the World |
 | `cobolcraft.screen.open_to_others.address` | address and port | Others can join at %s |
+| `cobolcraft.screen.end_poem.line.01` | — | You came through the dark door, and the sky let you pass. |
+| `cobolcraft.screen.end_poem.line.02` | — | The work is finished. Put down the sword. |
+| `cobolcraft.screen.end_poem.line.03` | — | Every stone here was counted before you touched it. |
+| `cobolcraft.screen.end_poem.line.04` | — | Every wave on the water was written out by hand, |
+| `cobolcraft.screen.end_poem.line.05` | — | line after line, in a language older than you, |
+| `cobolcraft.screen.end_poem.line.06` | — | a language made for ledgers, that learned to hold a sunrise. |
+| `cobolcraft.screen.end_poem.line.07` | — | Someone read the world closely, to write it down again. |
+| `cobolcraft.screen.end_poem.line.08` | — | Someone else checked the reading. |
+| `cobolcraft.screen.end_poem.line.09` | — | Then it was built from the words alone. |
+| `cobolcraft.screen.end_poem.line.10` | — | You walked in it. That was the last step, |
+| `cobolcraft.screen.end_poem.line.11` | — | the one that no one could write for you. |
+| `cobolcraft.screen.end_poem.line.12` | — | Go back up. The morning is still there. |
+| `cobolcraft.screen.end_poem.line.13` | — | Build something. |
 | `cobolcraft.hud.health` | current health, maximum health | Health %s/%s |
 | `cobolcraft.hud.food` | current food, maximum food | Food %s/%s |
 | `cobolcraft.hud.crosshair` | — | + |
 
 A "game mode name" argument is the text of `cobolcraft.gamemode.survival` or `cobolcraft.gamemode.creative`
 (10.8.1). A "`Yes` or `No` text" argument is the text of `cobolcraft.screen.common.yes` or `.no`. The death
-screen uses the standard keys (10.8.2 was removed). Three HUD parts of data-model §13 carry no fixed text. The hotbar shows item
+screen uses the standard keys (10.8.2 was removed). The 13 `cobolcraft.screen.end_poem.line.*` keys are the lines of the end poem screen; docs/design/builtin-ui-art.md
+section 6.3 owns the text and the screen, and this table repeats the lines. Three HUD parts of data-model §13 carry no fixed text. The hotbar shows item
 icons and each stack count as decimal digits. The chat lines show the received messages. The target
 highlight is an outline. The world screen has no labels apart from the HUD.
 

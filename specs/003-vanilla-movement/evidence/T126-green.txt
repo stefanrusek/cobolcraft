@@ -1,0 +1,6 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_sneak --only contract_motion_wire_client --only test_sneak --only test_swim --only test_pose_target client
+passed 57 failed 0
+exit status 0
+(T126: the crouching flag stays where PHYS-POSE sets it at the end of a tick, with that tick's shift as the next tick's old shift, and gains "not swimming" (59 section 2.2 step 11);
+the modifier of 59 section 3.2 is in PHYS-MOVE-INPUT of physics-input.cob since T104; Player Input is sent by CONTROLS-SNEAK, unchanged.
+T138 in the same run: test_sneak passes; its case "ten ticks of W" asserts 0.5698800 (59 section 3.2: acceleration 0.0294, drag 0.546) where it asserted 0.6; no case removed.)

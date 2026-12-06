@@ -3,8 +3,12 @@
 *> mechanism, not game behaviour: it changes when a chunk exists, not what it holds); the queue is served
 *> nearest first, by the distance of the chunk to the nearest alive player of its dimension.
 *> GQ-GENERATED counts the chunks the queue has generated since the world was opened.
+*> GQ-SAVED of an entry is 1 when the save held the chunk at the time it was queued (PERSIST-CHUNK-SAVED): such a chunk is read from the save by the tick
+*> (GEN-QUEUE-SAVED, at most GQ-SAVED-BUDGET a tick, nearest first) and never handed to a generation worker or started as a job, whose work the save would
+*> replace; 0 when it has to be generated (CC-0205).
  78 GQ-CAPACITY            VALUE 1024.
  78 GQ-BUDGET              VALUE 2.
+ 78 GQ-SAVED-BUDGET        VALUE 1.
  01 GEN-QUEUE EXTERNAL.
     05 GQ-COUNT             BINARY-LONG.
     05 GQ-GENERATED         BINARY-DOUBLE.
@@ -12,6 +16,7 @@
        10 GQ-DIM            BINARY-LONG.
        10 GQ-X              BINARY-LONG.
        10 GQ-Z              BINARY-LONG.
+       10 GQ-SAVED          BINARY-LONG.
 *> The resumable generation (research R12, GENJOB.cpy): GQ-STEP-BUDGET is the number of generation steps CORE-TICK may run per
 *> tick for a standard-pipeline chunk (the steps of GENSTEPS.cpy; a hosting mechanism like GQ-BUDGET), GQ-MS-HUNDREDTHS the most
 *> wall time in hundredths of a second it lets one tick spend on them (checked between steps, 0 = no limit; the steps decide
@@ -47,6 +52,9 @@
        10 GW-CZ             BINARY-LONG.
        10 GW-GOT            BINARY-LONG.
        10 GW-ADDR           USAGE POINTER.
+*>   GQ-ARRIVAL is 1 from a teleport (CHUNK-FEED-ARRIVE) until no chunk of an arrival (a fed player's chunk and the ring round it) is queued or with a worker: meanwhile the pool
+*>   is the loading pool GQ-LOAD-WORKERS when that is larger (CC-0205), so the arrival chunk and its ring are made side by side; the workers above the pool are stopped afterwards.
+    05 GQ-ARRIVAL           BINARY-LONG.
 *> The asynchronous initial spawn search and the spawn area (core/src/worldsim-33c.cob; docs/protocol/50): GQ-SP-STATE 1 while the search runs, 2 while the
 *> spawn area (the 7 x 7 square of chunks around the spawn chunk, 50 section 5.1) is made, 0 otherwise; a joining player is held in both. The spiral chunk the
 *> search is on (GQ-SP-CHUNK, 1 to 121), the next column of that chunk (GQ-SP-COLUMN) and the chunks done (GQ-SP-DONE); the spawn chunk (GQ-SP-FX, GQ-SP-FZ)

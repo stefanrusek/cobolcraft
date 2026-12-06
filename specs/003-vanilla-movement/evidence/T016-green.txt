@@ -1,0 +1,10 @@
+$ git diff --stat -- docs/protocol/09-cobolcraft-profile.md
+ docs/protocol/09-cobolcraft-profile.md | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+$ grep -n "^### 3.6\|^| Update Attributes (S→C 0x86 (134)) with\|^| Set Entity Motion (S→C 0x67 (103)) with\|^| Explode\|^| Player Position (S→C 0x49 (73))," docs/protocol/09-cobolcraft-profile.md | cut -c1-110
+500:### 3.6 Packets the server newly sends a player about itself (feature 003)
+508:| Update Attributes (S→C 0x86 (134)) with the receiving player's own entity id | at the next time the enti
+509:| Set Entity Motion (S→C 0x67 (103)) with the receiving player's own entity id | only for the "velocity ch
+510:| Explode (S→C 0x24 (36)) with a player knockback | immediately, to players within 64 blocks of the explos
+511:| Player Position (S→C 0x49 (73)), re-sent for an unconfirmed teleport | when a Move Player or Move Vehicl
+512:| Player Position (S→C 0x49 (73)), the lift by a growing block | at once, while the block change is still 

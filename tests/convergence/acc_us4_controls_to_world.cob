@@ -26,6 +26,7 @@
  01 WS-N                   BINARY-LONG.
  01 WS-I                   BINARY-LONG.
  01 WS-KEY                 BINARY-LONG.
+ 01 WS-KIND                BINARY-LONG.
  01 WS-BUTTON              BINARY-LONG.
  01 WS-DOWN                BINARY-LONG.
  01 WS-ACTION              BINARY-LONG.
@@ -84,8 +85,16 @@
 
 *>   US7-2: in survival a double Space does not make the Player fly.
      MOVE CC-KEY-SPACE TO WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
+*>   Each press is held over a frame (one client tick): the flight toggle counts the rising edges of the jump key that a tick
+*>   sees (59 section 7.8), so a press and release inside one frame is no press.
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
      MOVE 20 TO WS-N
      CALL "CV-STEPS" USING CONVH WS-N
      CALL "F2C4-CORE-FLYING" USING WS-NAME WS-E1
@@ -93,7 +102,7 @@
          & "then they do not fly, in the client and in the world" TO TL-CASE
      MOVE "client 0 core 0" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
-     STRING "client " PL-FLYING " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "client " FUNCTION CHAR(PL-FLYING + 49) " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
 *>   US4-2: greystone (slot 0) placed on the turf top at (6, 53, 8).
@@ -346,8 +355,16 @@
 *>   US7-1 and US7-2 (13 section 1.4): in creative a double Space (two frames apart) turns flying on in the
 *>   client and in the world; the survival Player's double Space (before) did not.
      MOVE CC-KEY-SPACE TO WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
-     CALL "CV-KEY" USING CONVH WS-ALICE WS-KEY
+*>   Each press is held over a frame (one client tick): the flight toggle counts the rising edges of the jump key that a tick
+*>   sees (59 section 7.8), so a press and release inside one frame is no press.
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-DOWN TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
+     MOVE CC-EV-KEY-UP TO WS-KIND
+     CALL "CV-KEY-SET" USING CONVH WS-ALICE WS-KEY WS-KIND
      MOVE 5 TO WS-N
      CALL "CV-STEPS" USING CONVH WS-N
      CALL "F2C4-CORE-FLYING" USING WS-NAME WS-E1
@@ -355,7 +372,7 @@
          & "then they fly, in the client and in the world" TO TL-CASE
      MOVE "client 1 core 1" TO TL-EXPECTED
      MOVE SPACES TO TL-OBSERVED
-     STRING "client " PL-FLYING " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
+     STRING "client " FUNCTION CHAR(PL-FLYING + 49) " core " FUNCTION TRIM(WS-E1) DELIMITED BY SIZE INTO TL-OBSERVED
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      STOP RUN.
 

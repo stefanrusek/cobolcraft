@@ -11,6 +11,7 @@
  WORKING-STORAGE SECTION.
  COPY TESTLIB.
  COPY CORESTATE.
+ COPY PLMOTION.
  COPY COREAPI.
  01 WS-NAME                PIC X(16) VALUE "Alice".
  01 WS-NAME-LENGTH         BINARY-LONG VALUE 5.
@@ -80,8 +81,8 @@
      PERFORM CHECK
 
      MOVE "acceptance US7-2 given a player in the air when it falls (lower feet y) with on-ground "
-         & "1 claimed then the position is taken, the claim is not ground and the fall start "
-         & "stays the highest y" TO TL-CASE
+         & "1 claimed then the position is taken, the claim is not ground and the fall distance "
+         & "has grown by the 0.5 (59 12.1)" TO TL-CASE
      CALL "TEST-ACCEPT-TELEPORT" USING WS-ALICE
      MOVE 102 TO WS-FY
      MOVE 0 TO WS-FLAGS
@@ -90,11 +91,11 @@
      MOVE 1 TO WS-FLAGS
      PERFORM MOVE-ALICE
      CALL "TEST-DRAIN-IDS" USING WS-ALICE WS-IDS
-     COMPUTE WS-MILLI = PL-FALL-START(WS-ROW) * 1000
+     COMPUTE WS-MILLI = PM-FALL-DISTANCE(WS-ROW) * 1000
      MOVE WS-MILLI TO WS-EDIT
      MOVE SPACES TO WS-TEXT
-     STRING "start " FUNCTION TRIM(WS-EDIT) DELIMITED BY SIZE INTO WS-TEXT
-     MOVE "start 102000" TO TL-EXPECTED
+     STRING "fall " FUNCTION TRIM(WS-EDIT) DELIMITED BY SIZE INTO WS-TEXT
+     MOVE "fall 500" TO TL-EXPECTED
      MOVE "T" TO TL-MODE
      MOVE SPACES TO TL-OBSERVED
      MOVE WS-TEXT TO TL-OBSERVED

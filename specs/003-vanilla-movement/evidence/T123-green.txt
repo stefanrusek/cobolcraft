@@ -1,0 +1,4 @@
+$ python3 tools/runtests.py --build build --only test_motion_examples_* --only contract_motion_engine_content content
+passed 510 failed 0
+exit status 0
+(the vertical input of 59 section 6.4 and the fall reset of step 21 are the program MOTION-FLY-INPUT of motion-travel.cob, called before the clean-up as steps 20 and 21 come before step 23; the flight branch is in MOTION-TRAVEL. MOTICK.cpy DO-TICK calls it for a flying state.)

@@ -1,0 +1,77 @@
+# Terminal gate, sweep worktree, branch 003-lane-sweep at c9cf4350; CC_GENERATED_DIR=/Users/stefanrusek/Code/cobolcraft/scratchpad/integ2/gen exported;
+# tmp/ holds file links to the client jar and the Faithful zip. One command at a time, exit status read directly. FPFAST default (1).
+$ df -h .
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   926Gi   821Gi    71Gi    93%    9.8M  741M    1%   /System/Volumes/Data
+$ make build
+make[1]: Nothing to be done for `lib'.
+make[1]: Nothing to be done for `bin'.
+exit status: 0
+$ make lint
+lint: 60 files, 0 failed
+lint: 24 files, 0 failed
+lint: 43 files, 0 failed
+lint: 170 files, 0 failed
+lint: 27 files, 0 failed
+lint: 2831 files, 0 failed
+lint: 32 files, 0 failed
+lint: 970 files, 0 failed
+lint: 53 files, 0 failed
+lint: 62 files, 0 failed
+exit status: 0
+$ python3 tools/gen/gen_contract.py --check
+contract cases: 4 seams, 17 rows, 0 problems
+exit status: 0
+$ make gate
+  (make lint; make build; make coverage: python3 tools/runtests.py --coverage --build build/coverage shim formats proto content extract core server client convergence; python3 tools/coverage.py ...; make -C tools tests)
+lint: 2831 files, 0 failed
+lint: 32 files, 0 failed
+lint: 970 files, 0 failed
+python3 lint.py -I testlib contract_check.py coverage.py lint.py make_client_fixtures.py make_extract_fixtures.py make_fixtures.py make_format_fixtures.py runtests.py tasks.py validate_world.py wire_catalog_commands.py wire_catalog_entities
+lint: 53 files, 0 failed
+lint: 62 files, 0 failed
+  tests/convergence/acc_f2us1_real_data: FATAL real data: packs check status 0001 for build/extract-real/generated
+  tests/convergence/acc_f2us1_real_data: FATAL real data: packs check status 0001 for build/extract-real/generated
+FAIL tests/convergence/acc_f2us1_real_data expected=exit 0 observed=exit 1
+passed 147897 failed 1
+make[1]: *** [coverage] Error 1
+make: *** [gate] Error 2
+exit status: 2
+# make stopped at the test run of 'make coverage': one failing case, tests/convergence/acc_f2us1_real_data, which needs build/extract-real/generated;
+# no worktree has that folder. The two recipe lines make did not reach were then run by hand on the same instrumented build:
+$ python3 tools/coverage.py --build build/coverage shim formats proto content extract core server client
+coverage: 1131 objects, 0 uncovered lines
+exit status: 0
+$ make -C tools tests
+Ran 257 tests in 11.473s
+OK
+Ran 4 tests in 185.017s
+OK
+Ran 8 tests in 2.986s
+OK
+Ran 23 tests in 1.742s
+OK
+exit status: 0
+$ make cover-changed SINCE=origin/main JOBS=3
+passed 142403 failed 0
+coverage: 1070 objects, 0 uncovered changed lines
+exit status: 0
+
+# No load-sensitive test of the lane rules failed, so none was rerun alone.
+# Result: make build, make lint, gen_contract --check and cover-changed exit 0 (0 failed, 0 uncovered changed lines); make gate exits 2 with
+# 147897 passed and 1 failed (acc_f2us1_real_data). The task is not marked done.
+
+# 2026-12-03, operator's decision (relayed by the coordinator): this task counts as passed with tests/convergence/acc_f2us1_real_data
+# (environment: build/extract-real/generated absent) as the only remaining failing case. The task is marked done by that decision.
+# Gate numbers on branch 019-integration (the integration branch that holds this feature; logs /Users/stefanrusek/Code/gatefast-logs/integ019/):
+# At 4b758fe5 (closing pass r2/close2), before the digest literal of test_render_list_digest was updated by the operator's decision:
+#   make build 0; make lint 0 (0 failed); gen_contract --check 0; gen_tables --check 0; contract_check 0; probe passed 155 failed 0
+#   make cover-changed SINCE=origin/main JOBS=3: exit 2, passed 145715 failed 1 (test_render_list_digest, stale literal), 0 uncovered changed lines
+#   server tests: passed 167 failed 0; convergence: passed 567 failed 1 (acc_f2us1_real_data); make -C tools tests: 0
+#   make gate: exit 2, passed 149301 failed 2 (test_render_list_digest, acc_f2us1_real_data)
+#   python3 tools/coverage.py --build build/coverage shim formats proto content extract core server client (by hand): 1151 objects, 0 uncovered lines
+#   make gate-contract 0; make gate-content 0 (passed 7494 failed 0, 0 uncovered lines); make gate-core 0 (passed 41990 failed 0, 0 uncovered lines)
+# At 27ece141 (the literal updated; only client/tests/test_render_list_digest.cob differs from 4b758fe5; log r3/client):
+#   make gate-client: exit 2, passed 94214 failed 0; coverage 313 objects, 121 uncovered lines (sp-proc.cob 108, sp-host.cob 10,
+#   screens/connecting.cob 2, screenshot.cob 1: the same counts make gate-client gives on origin/main 72ccdb8e, handoff integ019-1.md)
+# make gate, cover-changed and convergence were not run again at 27ece141.

@@ -124,9 +124,10 @@
                  MOVE WS-GNUM(1) TO WS-EX
                  MOVE WS-GNUM(2) TO WS-EY
                  MOVE WS-GNUM(3) TO WS-EZ
-                 CALL "END-GATEWAY-SET" USING L-DIM GB-X(WS-I) GB-Y(WS-I) GB-Z(WS-I) WS-FLAGS WS-EX WS-EY WS-EZ
-*>               The block entity of the chunk too (type 22: its Age tag): a client creates the entity only from the chunk packet's list, and draws the gateway from it (52 section 8.1).
+*>               The block entity of the chunk too (type 22): a client creates the entity only from the chunk packet's list, and draws the gateway from it (52 section 8.1).
+*>               It is made first: END-GATEWAY-SET keeps the exit and the exact flag in it, so that the chunk saves them (CC-0200).
                  CALL "BE-BLOCK-SET" USING L-DIM GB-X(WS-I) GB-Y(WS-I) GB-Z(WS-I) WS-AIR WS-STATE
+                 CALL "END-GATEWAY-SET" USING L-DIM GB-X(WS-I) GB-Y(WS-I) GB-Z(WS-I) WS-FLAGS WS-EX WS-EY WS-EZ
                  MOVE 0 TO WS-INDEX
              WHEN 5
 *>               kind 5: a scheduled fluid tick (delay 0) of the fluid now at the position, the second tick of the lava well (36 part 8 5.7); none for a cell that holds no fluid

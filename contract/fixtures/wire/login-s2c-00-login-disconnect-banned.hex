@@ -2,12 +2,16 @@
 # Variant: banned (standin §17 barred key).
 # Docs: 09 §1 message rule + text encoding (JSON column: Login Disconnect), 09 §3.1 row "Login Disconnect";
 #       02 "0x00 (0) Clientbound Login Disconnect" (JSON String(262144), not NBT); 00 §9.2, §3.1.
+# CC-0217: the cobolcraft.* key carries "fallback" = its en_us text (09 §1, 00 §9.3).
 # Stated inputs: translate key "cobolcraft.disconnect.barred", arguments none.
-#   JSON (no whitespace, keys in 09 §1 order): {"translate":"cobolcraft.disconnect.barred"}
+#   JSON (no whitespace, keys in 09 §1 order): {"translate":"cobolcraft.disconnect.barred","fallback":"You are barred from this world"}
 
 00                                               # packet id: VarInt 0x00 (Login Disconnect)
-2c                                               # reason JSON length: VarInt 44 (UTF-8 bytes)
-# reason JSON (UTF-8): {"translate":"cobolcraft.disconnect.barred"}
+58                                               # reason JSON length: VarInt 88 (UTF-8 bytes)
+# reason JSON (UTF-8): {"translate":"cobolcraft.disconnect.barred","fallback":"You are barred from this world"}
 7b 22 74 72 61 6e 73 6c 61 74 65 22 3a 22 63 6f
 62 6f 6c 63 72 61 66 74 2e 64 69 73 63 6f 6e 6e
-65 63 74 2e 62 61 72 72 65 64 22 7d
+65 63 74 2e 62 61 72 72 65 64 22 2c 22 66 61 6c
+6c 62 61 63 6b 22 3a 22 59 6f 75 20 61 72 65 20
+62 61 72 72 65 64 20 66 72 6f 6d 20 74 68 69 73
+20 77 6f 72 6c 64 22 7d

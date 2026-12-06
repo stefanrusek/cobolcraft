@@ -1,0 +1,27 @@
+$ python3 tools/runtests.py --build build --only contract_motion_engine_content content
+Undefined symbols for architecture arm64:
+  "_MOTION__FLUIDS", referenced from:
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+  "_MOTION__MOVE", referenced from:
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      _CONTRACT__MOTION__ENGINE__CONTENT_ in cob77386_0.o
+      ...
+ld: symbol(s) not found for architecture arm64
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/content/tests/contract_motion_engine_content] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/content /Users/stefanrusek/Code/cobolcraft-move003/build/content/tests/contract_motion_engine_content BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status: 1

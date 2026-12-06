@@ -1,0 +1,20 @@
+$ CC_GENERATED_DIR=... python3 tools/runtests.py --build build --only test_physics_fluid client
+passed 21 failed 0
+exit status 0
+Rewritten in client/tests/test_physics_fluid.cob (no case removed, one added):
+- Space held in deep water: 7.8942 -> 7.7982 (59 section 7.4 step 8: the falling adjustment 0.005 also while rising; row "jump held").
+- forward in water: 1.3075 -> 1.2913 (59 section 3: the impulse is 0.98; row "wading": 0.0196 a tick).
+- shallow water ground jump: stored 0.3360 -> 0.3310 (59 section 7.4 steps 7 and 8).
+- the ledge from y 9.4: 0.3 -> no lift, vy -0.005 (59 section 7.6: a cell the raised box touches holds water); new case from y 9.45: 0.3.
+- sprinting in water: 0.0180 -> 0.0176 (the impulse 0.98).
+Subset run before the rewrite: evidence/T155-before.txt (693 cases of the client programs on physics, fluids, climbing, poses,
+flight, falls: 6 failing, the 5 above and the knockback case of test_motion_local, slice 8). test_swim needed no change.
+The whole client suite was not run by the lane.
+
+# Sweep worktree, branch 003-lane-sweep at 5f6636e6 (pass of 2026-12-02 to 2026-12-03).
+$ make cover-changed SINCE=origin/main JOBS=3
+  (it runs: python3 tools/runtests.py --coverage --build build/coverage content core client; python3 tools/coverage.py --build build/coverage --changed-since origin/main content core client)
+passed 142333 failed 0
+coverage: 1069 objects, 0 uncovered changed lines
+exit status: 0
+# The whole client suite at the end of the feature: no failing case (the knockback case of test_motion_local of slice 8 included).

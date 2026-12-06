@@ -218,7 +218,7 @@
  01 WS-B                   BINARY-LONG.
  01 WS-A                   BINARY-LONG.
  01 WS-T                   BINARY-LONG.
- 01 WS-SAVED               PIC X(1024).
+ 01 WS-SAVED               PIC X(2048).
  01 WS-SAVED-MODEL         BINARY-LONG.
  01 WS-ADULT-MODEL         BINARY-LONG.
  01 WS-SEEN                BINARY-LONG.
@@ -288,6 +288,10 @@
              END-IF
          END-IF
          IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "end_crystal" AND EN-BP(WS-R) = 1
+             MOVE 1 TO WS-SEEN
+         END-IF
+*>       The ender dragon is not culled by the view (34-7 8.5, 34-1 7.5.2.1 item 2: affectedByCulling is false): its wings, neck and tail reach far from its position.
+         IF EN-USED(WS-R) = 1 AND EN-KEY(WS-R) = "ender_dragon"
              MOVE 1 TO WS-SEEN
          END-IF
          MOVE EN-MODEL(WS-R) TO WS-ADULT-MODEL

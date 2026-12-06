@@ -1,0 +1,15 @@
+# Fixture: Accept Teleportation, the answer to the lift by a growing block
+# Phase: play. Direction: serverbound (C->S). Packet id 0x00 (0).
+# Feature 003 task T291. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 2, row Accept Teleportation.
+# Doc refs: 05c 0x00; 59 section 13.6 (the worked example "farmland turns to dirt under a standing player", step 3: the
+#   client answers with the id and the position it now has); 00 section 2.
+# Stated inputs: teleport id 2 (the id of play-s2c-49-player-position-lift.hex); position (10.5, 64.0, 20.5), the feet
+#   (10.5, 63.9375, 20.5) raised by the lift 0.0625; yaw 0.0, pitch 0.0 (the fixture's choice).
+
+00                                               # packet id: VarInt 0x00 (0) Accept Teleportation
+02                                               # Teleport id: VarInt 2
+40 25 00 00 00 00 00 00                          # X: Double 10.5 (IEEE-754 binary64 4025000000000000)
+40 50 00 00 00 00 00 00                          # Y: Double 64.0 (IEEE-754 binary64 4050000000000000)
+40 34 80 00 00 00 00 00                          # Z: Double 20.5 (IEEE-754 binary64 4034800000000000)
+00 00 00 00                                      # Yaw: Float 0.0
+00 00 00 00                                      # Pitch: Float 0.0

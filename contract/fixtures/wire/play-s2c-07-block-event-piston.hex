@@ -1,0 +1,12 @@
+# Fixture: Block Event of a piston that extends
+# Phase: play. Direction: clientbound (S->C). Packet id 0x07 (7).
+# Feature 003 task T018. Contract specs/003-vanilla-movement/contracts/player-motion-wire.md section 1, row Block Event.
+# Doc refs: 05a 0x07; 00 section 4.1 (Position); 30 part 3 section 2.3 (type 0 extend, data the facing's value: EAST 5);
+#   24 part 2 (block piston, block id 149).
+# Stated inputs: location (10, 64, 20); param 0 = 0 (extend); param 1 = 5 (east); block registry id 149 (piston).
+
+07                                               # packet id: VarInt 0x07 (7) Block Event
+00 00 02 80 00 01 40 40                          # Location: Position (10, 64, 20)
+00                                               # Param 0: UByte 0 (event type 0, extend)
+05                                               # Param 1: UByte 5 (facing EAST)
+95 01                                            # Block: VarInt 149 (piston)

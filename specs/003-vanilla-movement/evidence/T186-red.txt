@@ -1,0 +1,5 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_fall_damage --only contract_movement_blocks_core core
+tests/acc_f3us1_fall_damage.cob:15: error: PLMOTION: No such file or directory
+tests/acc_f3us1_fall_damage.cob:77: error: 'PM-FALL-DISTANCE' is not defined
+tests/acc_f3us1_fall_damage.cob:205: error: 'PM-VY' is not defined
+exit status 1

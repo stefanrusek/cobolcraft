@@ -1,0 +1,9 @@
+T300 and T301, one unit: python3 tools/runtests.py --build build client --only acc_f3us1_start_stop_turn
+First run:
+FAIL acceptance US1-14: walking: Given the steady walk, When the Player turns a quarter, Then the old axis winds down: tick  8: z displacement expected=0 observed=17050
+FAIL acceptance US1-14: sprinting: Given the steady sprint, When the Player turns a quarter, Then the old axis winds down: tick  8: z displacement expected=0 observed=22164
+FAIL acceptance US1-14: on ice: Given rest, When forward is held, Then the speed builds up (derived): tick  5: z displacement expected=906118 observed=906120
+FAIL acceptance US1-14: on ice: Given rest, When forward is held, Then the speed builds up (derived): tick  6: z displacement expected=1032982 observed=1032984
+passed 126 failed 4
+The 4 failing cases were defects of the test's expected values, not of production code: a quarter turn does not clear the old axis at 0.003, because the two horizontal axes are judged together (59 section 3: vx^2 + vz^2 < 9.0E-6), and the derived ice list was computed from the rounded acceleration. Both were corrected from the doc's rule; all other cases passed on the first run. No production source was changed (T301). Run after the correction:
+passed 130 failed 0

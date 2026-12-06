@@ -4,9 +4,11 @@
 *>   CRYSTAL-HURT USING row, attacker is the dragon, damage is an explosion, attacker player row, done out: ignored when the dragon hits it or it is invulnerable; otherwise the crystal is removed and, unless
 *>     the damage already is an explosion, explodes with power 6.0 (blocks are destroyed)
 *>   CRYSTAL-PLACE USING player row, clicked x, y, z (BINARY-LONG), placed out: EndCrystalItem.useOn (11.1): obsidian or bedrock below, air above, the 2 high cell free of solid blocks; one item is used
+*>   CRYSTAL-DATA-BUILD USING entity id, show bottom, PB-BUFFER: Set Entity Data 0x65 with the one entry 9 (DATA_SHOW_BOTTOM, BOOLEAN; 21 Appendix A), sent to a viewer after Add Entity when
+*>     the flag is off (ENTITY-EXTRA-NEEDED / ENTITY-EXTRA-DATA, entity-extra.cob; CC-0196)
 *> Gaps: the crystal tick (nothing calls CRYSTAL-FIRE: whether the level has a dragon fight is the End dimension, the call is not wired into the tick), the beam target (metadata 8, healing the dragon),
 *> EnderDragonFight.onCrystalDestroyed and the dragon fight respawn (tryRespawn) which need the dragon (T9014 PARTIAL), entity collision of the placement box, the attacker attribution of the
-*> explosion, creative attackers, the metadata 8 and 9, and the respawn pillars' permanent invulnerability is only the flag.
+*> explosion, creative attackers, the metadata 8, and the respawn pillars' permanent invulnerability is only the flag.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CRYSTAL-SPAWN.
@@ -21,6 +23,8 @@
  01 WS-ZERO3               FLOAT-LONG VALUE 0.
  01 WS-NONE                BINARY-LONG VALUE 0.
  01 WS-SLOT                BINARY-LONG.
+ 01 WS-INDEX-9             BINARY-LONG VALUE 9.
+ 01 WS-BOOLEAN             BINARY-LONG VALUE 8.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-X                    FLOAT-LONG.
@@ -34,6 +38,10 @@
          MOVE 1 TO EN-HEALTH(L-ROW)
          CALL "PJ-FIND" USING EN-ID(L-ROW) WS-SLOT
          MOVE L-BOTTOM TO PJ-I1(WS-SLOT)
+*>       The viewers the row got when it was tracked have Add Entity only: a crystal without the base tells them entry 9 false (CC-0196).
+         IF L-BOTTOM = 0
+             CALL "AQUA-META-SEND" USING L-ROW WS-INDEX-9 WS-BOOLEAN WS-NONE
+         END-IF
      END-IF
      GOBACK.
  END PROGRAM CRYSTAL-SPAWN.
@@ -163,3 +171,26 @@
      END-IF
      GOBACK.
  END PROGRAM CRYSTAL-PLACE.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CRYSTAL-DATA-BUILD.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY PROTO REPLACING LEADING ==PB-== BY ==MD-==.
+ 01 WS-PACKET-ID           BINARY-LONG VALUE 101.
+ LINKAGE SECTION.
+ COPY PROTO.
+ 01 L-ENTITY-ID            BINARY-LONG.
+ 01 L-BOTTOM               BINARY-LONG.
+ PROCEDURE DIVISION USING L-ENTITY-ID L-BOTTOM PB-BUFFER.
+     CALL "PB-PUT-VARINT" USING PB-BUFFER WS-PACKET-ID
+     CALL "PB-PUT-VARINT" USING PB-BUFFER L-ENTITY-ID
+     INITIALIZE MD-METADATA-ENTRY
+     MOVE 9 TO MD-MD-INDEX
+     MOVE MD-MDS-BOOLEAN TO MD-MD-SERIALIZER
+     MOVE L-BOTTOM TO MD-MD-INT
+     CALL "PB-PUT-ENTITY-METADATA" USING PB-BUFFER MD-METADATA-ENTRY
+     MOVE MD-MD-END TO MD-MD-INDEX
+     CALL "PB-PUT-ENTITY-METADATA" USING PB-BUFFER MD-METADATA-ENTRY
+     GOBACK.
+ END PROGRAM CRYSTAL-DATA-BUILD.

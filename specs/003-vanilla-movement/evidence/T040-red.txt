@@ -1,0 +1,7 @@
+$ python3 tools/runtests.py --build build --only contract_motion_engine_core core
+Undefined symbols for architecture arm64:
+  "_PLAYER__MOTION__WORLD", referenced from:
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+make: *** [/Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/contract_motion_engine_core] Error 1
+ERROR build: make -j 14 -C /Users/stefanrusek/Code/cobolcraft-move003/core /Users/stefanrusek/Code/cobolcraft-move003/build/core/tests/contract_motion_engine_core BUILD=/Users/stefanrusek/Code/cobolcraft-move003/build COVERAGE=0 exited 2
+exit status: 1

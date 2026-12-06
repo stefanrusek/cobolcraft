@@ -1,0 +1,6 @@
+$ python3 tools/runtests.py --build build --only acc_f3us1_walk --only acc_f3us1_stop --only acc_f3us1_onto_ice --only acc_f3us1_ice_slide --only acc_f3us1_air_steer --only acc_f3us1_landing --only acc_f3us1_wall --only acc_f3us1_leave_ice --only contract_motion_engine_client --only acc_f3us1_jump --only acc_f3us1_sprint_jump client
+passed 138 failed 0
+exit status 0
+(T104, T105 and T106 are one unit: one red run, evidence/T092-T102-red.txt (37 passed, 101 failed), and this green run. `make -C client lib` exit status 0.
+acc_f3us1_air_steer: the Given "in the air" now clears PL-ON-GROUND with the position it sets; with the flag left 1 the first tick used the ground friction of 59 section 7.2 (observed 0.1365 on tick 2).
+The latch of T106 is PL-JUMP, set by PHYS-INPUT in the frames and read and cleared by PHYS-KEYS of physics-input.cob; controls.cob needed no change.)
