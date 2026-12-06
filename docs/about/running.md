@@ -311,16 +311,22 @@ executed. Production code is everything under `shim/src`, `proto/src`, `core/src
 | Directory | Contents |
 |---|---|
 | `shim/` | The C layer, built into `build/shim/libccshim.a`; shaders in `shim/shaders/` |
+| `formats/` | File-format readers (COBOL): JSON, PNG, ZIP, CRC-32, SHA-256, regular expressions |
 | `proto/` | The network protocol codec (COBOL), `build/proto/libproto.a` |
+| `content/` | Registries and game data (COBOL); generated registry copybooks in `content/copy/gen/` |
+| `extract/` | The extraction tool `cobolcraft-extract` (COBOL) |
 | `core/` | The game itself (COBOL), shared by server and client, `build/core/libcore.a` |
 | `server/` | The server program |
 | `client/` | The client program |
-| `contract/` | Shared interface definitions: C header, COBOL copybooks, wire fixtures |
-| `tools/` | Build and test tooling: test runner, coverage, lint, bootstrap, test libraries |
-| `docs/` | Protocol and game design documents |
+| `contract/` | Shared interface definitions: C header, COBOL copybooks, wire fixtures, contract case tables |
+| `tests/convergence/` | Cross-package acceptance tests (Convergence) |
+| `tools/` | Build and test tooling: test runner, coverage, lint, bootstrap, generators, test libraries |
+| `docs/` | Protocol and game design documents, and these project documents (`docs/about/`) |
+| `specs/` | Spec-driven development features: spec, plan, contracts and tasks of each |
+| `tickets/` | The Spile ticket tracker (prefix `CC`) |
 
 Every package has its own `Makefile` with the targets `lib`, `tests` and `lint` (and `bin` for
-`server` and `client`), and its tests in `<package>/tests/`.
+`server`, `client` and `extract`), and its tests in `<package>/tests/`.
 
 ## Writing tests
 
