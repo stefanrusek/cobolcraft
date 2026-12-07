@@ -10,10 +10,16 @@ CobolCraft is an independent, unofficial project. It is not affiliated with or e
 It ships no Mojang code or assets: to play Minecraft content you need your own copy of the Minecraft 26.3 client jar,
 from which CobolCraft builds its data on your machine.
 
-<!-- Screenshots: the operator fills these in. -->
-<!-- ![A forest and lake in the vibrant lighting mode](docs/about/images/TODO.png) -->
-<!-- ![The three lighting modes side by side](docs/about/images/TODO.png) -->
-<!-- ![A vanilla client and CobolCraft in the same world](docs/about/images/TODO.png) -->
+![A village at sunrise, with light shafts through the trees, in the vibrant lighting mode](docs/about/images/village-sunrise.jpg)
+
+| | |
+|---|---|
+| ![A village farm with the sky reflected in its water channel](docs/about/images/farm-reflection.jpg) | ![The sun setting over snowy peaks](docs/about/images/mountain-sunset.jpg) |
+| ![Light shafts over a frozen lake in a snowy forest](docs/about/images/frozen-lake-light-shafts.jpg) | ![An activated End portal in a stronghold](docs/about/images/end-portal.jpg) |
+
+![The Ender Dragon circling the End's towers, with a caged end crystal](docs/about/images/end-dragon-crystal.jpg)
+
+All screenshots are from the CobolCraft client, v0.3.0 release build, taken in play.
 
 ## What is unusual about it
 
