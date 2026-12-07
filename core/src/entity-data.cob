@@ -941,191 +941,44 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. PERSIST-ENTITIES-SAVE.
-*> USING dimension row: replaces the dimension's entities/ region files: every region file there is
-*> deleted, then each chunk that holds mobs or ground items gets its payload (ENTITY-NBT-WRITE). A
-*> chunk whose entities all left or vanished therefore holds none after the save.
+*> USING dimension row: the entities/ payload of every chunk of the dimension whose entities are in the table (the set of ENTCHUNKS.cpy) is written from the table
+*> when the table holds an entity there or the chunk has a payload (ENTITY-CHUNK-WRITE: a chunk whose entities all left or vanished then holds none of them). An
+*> entity of the table whose chunk is not in the set first brings its chunk in (ENTITY-CHUNK-RESTORE), so the payload keeps what it stored. The payloads of the
+*> chunks outside the set hold entities that are not in the table (18 section 6.11.3): they are kept as they are.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- COPY PROTO.
- 01 WS-READY               PIC 9 VALUE 0.
- 01 WS-CAPACITY            BINARY-LONG VALUE 65536.
- 01 WS-ENTITIES            PIC X(8) VALUE "entities".
- 01 WS-DIR                 PIC X(1024).
- 01 WS-DIRZ                PIC X(1025).
- 01 WS-LENGTH              BINARY-LONG.
- 01 WS-OUTCOME             BINARY-LONG.
- 01 WS-PATH                PIC X(1100).
- 01 WS-LIST                PIC X(65536).
- 01 WS-LIST-CAPACITY       BINARY-LONG VALUE 65536.
- 01 WS-LIST-COUNT          BINARY-LONG.
- 01 WS-RC                  BINARY-LONG.
- 01 WS-PTR                 BINARY-LONG.
- 01 WS-ENTRY               PIC X(256).
- 01 WS-I                   BINARY-LONG.
+ COPY ENTCHUNKS.
+ 01 WS-DIM                 BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
- 01 WS-K                   BINARY-LONG.
+ 01 WS-I                   BINARY-LONG.
  01 WS-CX                  BINARY-LONG.
  01 WS-CZ                  BINARY-LONG.
- 01 WS-SEEN                BINARY-LONG.
- 01 WS-CHUNKS.
-    05 WS-CHUNK OCCURS 4096 TIMES.
-       10 WS-CHUNK-X       BINARY-LONG.
-       10 WS-CHUNK-Z       BINARY-LONG.
- 01 WS-CHUNK-COUNT         BINARY-LONG.
- 01 WS-PARTS.
-    05 WS-PART             PIC X(32) OCCURS 4 TIMES.
- 01 WS-RX                  BINARY-LONG.
- 01 WS-RZ                  BINARY-LONG.
- 01 WS-OLD-FOUND           BINARY-LONG.
- 01 WS-FRAMING             BINARY-LONG VALUE 1.
- 01 WS-TYPE                BINARY-LONG.
- COPY PROTO REPLACING LEADING ==PB-== BY ==WK-==.
+ 01 WS-AT                  BINARY-LONG.
+ 01 WS-MARKS.
+    05 WS-HAS              PIC X OCCURS 16384 TIMES.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
-     IF WS-READY = 0
-         CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-         CALL "PB-INIT" USING WK-BUFFER WS-CAPACITY
-         MOVE 1 TO WS-READY
-     END-IF
-     CALL "PERSIST-DIM-DIR" USING L-DIM WS-ENTITIES WS-DIR WS-LENGTH
-     MOVE LOW-VALUES TO WS-DIRZ
-     MOVE WS-DIR(1:WS-LENGTH) TO WS-DIRZ(1:WS-LENGTH)
-     MOVE 0 TO WS-LIST-COUNT WS-CHUNK-COUNT
-     CALL STATIC "cc_fs_list" USING BY REFERENCE WS-DIRZ BY REFERENCE WS-LIST
-         BY VALUE WS-LIST-CAPACITY BY REFERENCE WS-LIST-COUNT RETURNING WS-RC
-     MOVE 1 TO WS-PTR
-     PERFORM WS-LIST-COUNT TIMES
-         MOVE SPACES TO WS-ENTRY
-         UNSTRING WS-LIST DELIMITED BY X"0A" INTO WS-ENTRY WITH POINTER WS-PTR
-         MOVE SPACES TO WS-PATH
-         STRING WS-DIR(1:WS-LENGTH) "/" WS-ENTRY(2:255) DELIMITED BY SIZE INTO WS-PATH
-         IF CW-LAYOUT = 0
-             CALL "CBL_DELETE_FILE" USING WS-PATH
-         ELSE
-*>           A world of the 26.3 layout keeps its files; the chunks that have a payload there are rewritten below.
-             MOVE SPACES TO WS-PART(1) WS-PART(2) WS-PART(3) WS-PART(4)
-             UNSTRING WS-ENTRY(2:255) DELIMITED BY "." INTO WS-PART(1) WS-PART(2) WS-PART(3) WS-PART(4)
-             COMPUTE WS-RX = FUNCTION NUMVAL(WS-PART(2))
-             COMPUTE WS-RZ = FUNCTION NUMVAL(WS-PART(3))
-             PERFORM VARYING WS-CZ FROM 0 BY 1 UNTIL WS-CZ > 31
-                 PERFORM VARYING WS-CX FROM 0 BY 1 UNTIL WS-CX > 31
-                     COMPUTE WS-K = WS-RX * 32 + WS-CX
-                     COMPUTE WS-I = WS-RZ * 32 + WS-CZ
-                     CALL "REGION-READ" USING WS-DIR WS-LENGTH WS-K WS-I WK-BUFFER WS-OUTCOME
-                     IF WS-OUTCOME = 0 AND WS-CHUNK-COUNT < 4096
-                         ADD 1 TO WS-CHUNK-COUNT
-                         MOVE WS-K TO WS-CHUNK-X(WS-CHUNK-COUNT)
-                         MOVE WS-I TO WS-CHUNK-Z(WS-CHUNK-COUNT)
-                     END-IF
-                 END-PERFORM
-             END-PERFORM
+     MOVE L-DIM TO WS-DIM
+     MOVE ALL "0" TO WS-MARKS
+     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > EN-COUNT
+         IF EN-USED(WS-ROW) = 1 AND EN-PLAYER(WS-ROW) = 0 AND EN-DIM(WS-ROW) = WS-DIM
+             COMPUTE WS-CX = FUNCTION INTEGER(EN-X(WS-ROW) / 16)
+             COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(WS-ROW) / 16)
+             CALL "ENTITY-CHUNK-RESTORE" USING WS-DIM WS-CX WS-CZ
+             CALL "EC-FIND" USING WS-DIM WS-CX WS-CZ WS-AT
+             MOVE "1" TO WS-HAS(WS-AT)
          END-IF
      END-PERFORM
      MOVE 0 TO RETURN-CODE
-     PERFORM VARYING WS-ROW FROM 1 BY 1 UNTIL WS-ROW > EN-COUNT
-         IF EN-USED(WS-ROW) = 1 AND EN-PLAYER(WS-ROW) = 0 AND EN-DIM(WS-ROW) = L-DIM
-             COMPUTE WS-CX = FUNCTION INTEGER(EN-X(WS-ROW) / 16)
-             COMPUTE WS-CZ = FUNCTION INTEGER(EN-Z(WS-ROW) / 16)
-             MOVE 0 TO WS-SEEN
-             PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CHUNK-COUNT
-                 IF WS-CHUNK-X(WS-K) = WS-CX AND WS-CHUNK-Z(WS-K) = WS-CZ
-                     MOVE 1 TO WS-SEEN
-                 END-IF
-             END-PERFORM
-             IF WS-SEEN = 0
-                 ADD 1 TO WS-CHUNK-COUNT
-                 MOVE WS-CX TO WS-CHUNK-X(WS-CHUNK-COUNT)
-                 MOVE WS-CZ TO WS-CHUNK-Z(WS-CHUNK-COUNT)
-             END-IF
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EC-COUNT
+         IF EC-DIM(WS-I) = WS-DIM AND (WS-HAS(WS-I) = "1" OR EC-STORED(WS-I) = 1)
+             CALL "ENTITY-CHUNK-WRITE" USING WS-I
          END-IF
-     END-PERFORM
-     MOVE WS-DIR TO WS-PATH
-     PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CHUNK-COUNT
-         CALL "PB-RESET" USING PB-BUFFER
-         MOVE 0 TO WS-OLD-FOUND
-         IF CW-LAYOUT = 1
-             CALL "REGION-READ" USING WS-DIR WS-LENGTH WS-CHUNK-X(WS-K) WS-CHUNK-Z(WS-K) WK-BUFFER
-                 WS-OUTCOME
-             IF WS-OUTCOME = 0
-                 CALL "NBT-READ-ROOT" USING WK-BUFFER WS-FRAMING WS-TYPE
-                 MOVE 1 TO WS-OLD-FOUND
-             END-IF
-         END-IF
-         CALL "ENTITY-NBT-WRITE-MERGE" USING L-DIM WS-CHUNK-X(WS-K) WS-CHUNK-Z(WS-K) PB-BUFFER
-             WK-BUFFER WS-OLD-FOUND
-         CALL "REGION-WRITE" USING WS-DIR WS-LENGTH WS-CHUNK-X(WS-K) WS-CHUNK-Z(WS-K) PB-BUFFER
-             WS-OUTCOME
-         CALL "PERSIST-WRITE-CHECK" USING WS-OUTCOME WS-PATH WS-LENGTH
      END-PERFORM
      GOBACK.
  END PROGRAM PERSIST-ENTITIES-SAVE.
-
- IDENTIFICATION DIVISION.
- PROGRAM-ID. PERSIST-ENTITIES-LOAD.
-*> USING dimension row: every chunk payload of every entities/ region file of the dimension
-*> (r.<rx>.<rz>.mca, 32 x 32 chunks each) enters the world (ENTITY-NBT-READ). The entity tracker
-*> holds every entity of the world, so they are all loaded when the world opens.
- DATA DIVISION.
- WORKING-STORAGE SECTION.
- COPY CORESTATE.
- COPY PROTO.
- 01 WS-READY               PIC 9 VALUE 0.
- 01 WS-CAPACITY            BINARY-LONG VALUE 65536.
- 01 WS-ENTITIES            PIC X(8) VALUE "entities".
- 01 WS-DIR                 PIC X(1024).
- 01 WS-DIRZ                PIC X(1025).
- 01 WS-LENGTH              BINARY-LONG.
- 01 WS-OUTCOME             BINARY-LONG.
- 01 WS-LIST                PIC X(65536).
- 01 WS-LIST-CAPACITY       BINARY-LONG VALUE 65536.
- 01 WS-LIST-COUNT          BINARY-LONG.
- 01 WS-RC                  BINARY-LONG.
- 01 WS-PTR                 BINARY-LONG.
- 01 WS-ENTRY               PIC X(256).
- 01 WS-PARTS.
-    05 WS-PART             PIC X(32) OCCURS 4 TIMES.
- 01 WS-ABS-X               BINARY-LONG.
- 01 WS-ABS-Z               BINARY-LONG.
- 01 WS-RX                  BINARY-LONG.
- 01 WS-RZ                  BINARY-LONG.
- 01 WS-CX                  BINARY-LONG.
- 01 WS-CZ                  BINARY-LONG.
- LINKAGE SECTION.
- 01 L-DIM                  BINARY-LONG.
- PROCEDURE DIVISION USING L-DIM.
-     IF WS-READY = 0
-         CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
-         MOVE 1 TO WS-READY
-     END-IF
-     CALL "PERSIST-DIM-DIR" USING L-DIM WS-ENTITIES WS-DIR WS-LENGTH
-     MOVE LOW-VALUES TO WS-DIRZ
-     MOVE WS-DIR(1:WS-LENGTH) TO WS-DIRZ(1:WS-LENGTH)
-     MOVE 0 TO WS-LIST-COUNT
-     CALL STATIC "cc_fs_list" USING BY REFERENCE WS-DIRZ BY REFERENCE WS-LIST
-         BY VALUE WS-LIST-CAPACITY BY REFERENCE WS-LIST-COUNT RETURNING WS-RC
-     MOVE 1 TO WS-PTR
-     PERFORM WS-LIST-COUNT TIMES
-         MOVE SPACES TO WS-ENTRY WS-PART(1) WS-PART(2) WS-PART(3) WS-PART(4)
-         UNSTRING WS-LIST DELIMITED BY X"0A" INTO WS-ENTRY WITH POINTER WS-PTR
-         UNSTRING WS-ENTRY(2:255) DELIMITED BY "." INTO WS-PART(1) WS-PART(2) WS-PART(3)
-             WS-PART(4)
-         COMPUTE WS-RX = FUNCTION NUMVAL(WS-PART(2))
-         COMPUTE WS-RZ = FUNCTION NUMVAL(WS-PART(3))
-         PERFORM VARYING WS-CZ FROM 0 BY 1 UNTIL WS-CZ > 31
-             PERFORM VARYING WS-CX FROM 0 BY 1 UNTIL WS-CX > 31
-                 COMPUTE WS-ABS-X = WS-RX * 32 + WS-CX
-                 COMPUTE WS-ABS-Z = WS-RZ * 32 + WS-CZ
-                 CALL "REGION-READ" USING WS-DIR WS-LENGTH WS-ABS-X WS-ABS-Z PB-BUFFER WS-OUTCOME
-                 IF WS-OUTCOME = 0
-                     CALL "ENTITY-NBT-READ" USING L-DIM PB-BUFFER WS-OUTCOME
-                 END-IF
-             END-PERFORM
-         END-PERFORM
-     END-PERFORM
-     GOBACK.
- END PROGRAM PERSIST-ENTITIES-LOAD.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. ENTITY-UUID-INTS.

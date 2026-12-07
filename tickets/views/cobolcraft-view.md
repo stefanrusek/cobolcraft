@@ -64,6 +64,7 @@ project: CobolCraft
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -167,6 +168,8 @@ project: CobolCraft
 | [CC-0214](../CC-0214-a-shulker-takes-no-knockback-and-opens-and-closes.md) | A shulker takes no knockback and opens and closes | bug | stefanrusek |  | --- |
 | [CC-0215](../CC-0215-status-effects-end-when-the-player-dies.md) | Status effects end when the player dies | bug | stefanrusek |  | --- |
 | [CC-0218](../CC-0218-throwing-an-experience-bottle-works-in-the-cobolcraft-client.md) | Throwing an experience bottle works in the CobolCraft client | bug | stefanrusek |  | --- |
+| [CC-0220](../CC-0220-the-game-keeps-running-when-it-cannot-add-an-entity.md) | The game keeps running when it cannot add an entity | bug | stefanrusek |  | --- |
+| [CC-0222](../CC-0222-villagers-do-not-summon-a-golem-while-one-is-near.md) | Villagers do not summon an iron golem while one is near | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -184,7 +187,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -242,6 +244,7 @@ project: CobolCraft
 | [CC-0212](../CC-0212-a-player-aims-at-an-item-frame-and-acts-on-it.md) | A player aims at an item frame and acts on it | bug | stefanrusek |  | --- |
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
+| [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

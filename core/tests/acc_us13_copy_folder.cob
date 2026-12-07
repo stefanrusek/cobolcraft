@@ -44,6 +44,18 @@
  01 WS-BLOCKS-BEFORE       PIC X(256).
  01 WS-BLOCKS              PIC X(256).
  01 WS-EDIT                PIC -(9)9.
+ 01 WS-EC-N                BINARY-LONG VALUE 0.
+ 01 WS-EC-I                BINARY-LONG.
+ 01 WS-EC-ROW              BINARY-LONG.
+ 01 WS-EC-SEEN             BINARY-LONG.
+ 01 WS-EC-CX               BINARY-LONG.
+ 01 WS-EC-CZ               BINARY-LONG.
+*> the chunks that hold the world's mobs and ground items before the save (CC-0219: stored entities enter the table when their chunk is loaded, 18 section 6.11.3)
+ 01 WS-EC-CHUNKS.
+    05 WS-EC OCCURS 64 TIMES.
+       10 WS-EC-DIM        BINARY-LONG.
+       10 WS-EC-X          BINARY-LONG.
+       10 WS-EC-Z          BINARY-LONG.
  PROCEDURE DIVISION.
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
      MOVE 0 TO CS-HOSTILE-MOBS CS-WEATHER-CHANGES
@@ -81,6 +93,7 @@
      PERFORM DESCRIBE-BLOCKS
      MOVE WS-BLOCKS TO WS-BLOCKS-BEFORE
      CALL "TEST-WORLD-SNAPSHOT" USING WS-WORLD-BEFORE
+     PERFORM NOTE-ENTITY-CHUNKS
      CALL "CORE-SAVE"
      CALL "SYSTEM" USING WS-COPY
      CALL "SYSTEM" USING WS-REMOVE
@@ -101,6 +114,7 @@
      PERFORM CHECK
 
      MOVE "acceptance US13-5 the copied world has the same mobs and ground items" TO TL-CASE
+     PERFORM LOAD-ENTITY-CHUNKS
      CALL "TEST-WORLD-SNAPSHOT" USING WS-TEXT
      MOVE WS-WORLD-BEFORE TO TL-EXPECTED
      PERFORM CHECK
@@ -128,6 +142,33 @@
      CALL "WORLD-GET-BLOCK" USING WS-DIM WS-X WS-Y WS-Z WS-STATE
      MOVE WS-STATE TO WS-EDIT
      STRING FUNCTION TRIM(WS-BLOCKS) " " FUNCTION TRIM(WS-EDIT) DELIMITED BY SIZE INTO WS-BLOCKS.
+
+*> WS-EC: every chunk (dimension, x, z) that holds a mob or a ground item of the table.
+ NOTE-ENTITY-CHUNKS.
+     PERFORM VARYING WS-EC-ROW FROM 1 BY 1 UNTIL WS-EC-ROW > EN-COUNT
+         IF EN-USED(WS-EC-ROW) = 1 AND EN-PLAYER(WS-EC-ROW) = 0
+             COMPUTE WS-EC-CX = FUNCTION INTEGER(EN-X(WS-EC-ROW) / 16)
+             COMPUTE WS-EC-CZ = FUNCTION INTEGER(EN-Z(WS-EC-ROW) / 16)
+             MOVE 0 TO WS-EC-SEEN
+             PERFORM VARYING WS-EC-I FROM 1 BY 1 UNTIL WS-EC-I > WS-EC-N
+                 IF WS-EC-DIM(WS-EC-I) = EN-DIM(WS-EC-ROW) AND WS-EC-X(WS-EC-I) = WS-EC-CX AND WS-EC-Z(WS-EC-I) = WS-EC-CZ
+                     MOVE 1 TO WS-EC-SEEN
+                 END-IF
+             END-PERFORM
+             IF WS-EC-SEEN = 0
+                 ADD 1 TO WS-EC-N
+                 MOVE EN-DIM(WS-EC-ROW) TO WS-EC-DIM(WS-EC-N)
+                 MOVE WS-EC-CX TO WS-EC-X(WS-EC-N)
+                 MOVE WS-EC-CZ TO WS-EC-Z(WS-EC-N)
+             END-IF
+         END-IF
+     END-PERFORM.
+
+*> Every chunk of WS-EC is loaded: its stored entities enter the table (18 section 6.11.3).
+ LOAD-ENTITY-CHUNKS.
+     PERFORM VARYING WS-EC-I FROM 1 BY 1 UNTIL WS-EC-I > WS-EC-N
+         CALL "WORLD-CHUNK-LOAD" USING WS-EC-DIM(WS-EC-I) WS-EC-X(WS-EC-I) WS-EC-Z(WS-EC-I) WS-EC-ROW
+     END-PERFORM.
 
  CHECK.
      MOVE "T" TO TL-MODE

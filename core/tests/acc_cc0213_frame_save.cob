@@ -154,6 +154,10 @@
  01 WS-MZ                  BINARY-LONG.
  01 WS-FACE                BINARY-LONG.
  01 WS-STATE               BINARY-LONG.
+ 01 WS-PC-DIM              BINARY-LONG VALUE DIM-STANDARD-OVERWORLD.
+ 01 WS-PC-X                BINARY-LONG.
+ 01 WS-PC-Z                BINARY-LONG.
+ 01 WS-PC-ROW              BINARY-LONG.
  01 WS-SET-KEY             PIC X(80) VALUE "minecraft:end_cities".
  01 WS-LX                  BINARY-LONG VALUE 6.
  01 WS-LZ                  BINARY-LONG VALUE 7.
@@ -431,6 +435,7 @@
      MOVE "Then, after the reload," TO WS-WHEN
      PERFORM CHECK-FRAMES
      PERFORM CHECK-COMPONENTS
+     PERFORM LOAD-PAINTING-CHUNKS
      PERFORM CHECK-PAINTINGS
      PERFORM CHECK-EXTRA
      CALL "TEST-TICKS" USING WS-THREE
@@ -446,6 +451,7 @@
      MOVE "Then, after a second save and reopen," TO WS-WHEN
      PERFORM CHECK-FRAMES
      PERFORM CHECK-COMPONENTS
+     PERFORM LOAD-PAINTING-CHUNKS
      PERFORM CHECK-PAINTINGS
      PERFORM CHECK-EXTRA
      CALL "TEST-TICKS" USING WS-THREE
@@ -561,6 +567,14 @@
          ADD 0.5 TO WS-P-Z(2)
      END-IF
      .
+
+*> The chunks of the two paintings are loaded: their stored entities enter the table with them (CC-0219, 18 section 6.11.3).
+ LOAD-PAINTING-CHUNKS.
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 2
+         COMPUTE WS-PC-X = FUNCTION INTEGER(WS-P-X(WS-I) / 16)
+         COMPUTE WS-PC-Z = FUNCTION INTEGER(WS-P-Z(WS-I) / 16)
+         CALL "WORLD-CHUNK-LOAD" USING WS-PC-DIM WS-PC-X WS-PC-Z WS-PC-ROW
+     END-PERFORM.
 
  CHECK-PAINTINGS.
 *>   The painting rows at painting WS-I's box centre: how many, and of the last one the facing, the size and the variant.

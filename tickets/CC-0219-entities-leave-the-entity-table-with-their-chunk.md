@@ -2,14 +2,14 @@
 spile: ticket
 id: CC-0219
 type: bug
-status: implementing
+status: unverified
 owner: stefanrusek
 resolution:
 blocked_by: []
 created: 2026-12-07
 relations:
   depends_on: []
-  relates_to: [CC-0209, CC-0210, CC-0211]
+  relates_to: [CC-0209, CC-0210, CC-0211, CC-0220, CC-0222]
   supersedes: []
 implementation:
   branch: 038-lane-entfull
@@ -45,7 +45,9 @@ flying round a village in creative mode, leaving and coming back never fills it.
 - When a chunk leaves the view of every player in its dimension, every entity saved at that chunk (ENTITY-SAVED-HERE:
   no player, no passenger, no vehicle kept in a player's file), with its passengers, is written to the chunk's
   `entities/` payload and its row is freed (18 section 6.11.3).
-- When a chunk is loaded, the entities its `entities/` payload holds enter the world, once.
+- When a chunk is loaded, the entities its `entities/` payload holds enter the world, once, each with a new network id
+  and its UUID (operator decision of 2026-12-07, as the game does).
+- A world opens without loading its stored entities; they enter with their chunks (operator decision of 2026-12-07).
 - A save writes the payload of every chunk whose entities are in the table, and keeps the payload of every chunk whose
   entities are stored.
 
@@ -71,3 +73,6 @@ flying round a village in creative mode, leaving and coming back never fills it.
 - The failure mode (a full table ends the process) is a separate question: docs/protocol and docs/design say nothing
   about a game that cannot add an entity, except docs/design/world-types.md (worldgen requests: "a nearly full entity
   table makes none").
+- Operator decisions of 2026-12-07: build 18 section 6.11.3 (entities leave and return with their chunk; no bulk load at
+  open); a reloaded entity gets a new network id and keeps its UUID; a full entity table stays FATAL for now (CC-0220);
+  the side finding about iron golems is CC-0222.

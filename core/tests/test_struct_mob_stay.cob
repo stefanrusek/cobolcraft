@@ -99,12 +99,12 @@
  01 WS-SHOW-D              PIC -(9)9.
  01 WS-SHOW-E              PIC -(9)9.
  01 WS-SHOW-F              PIC -(9)9.
-*> every shulker seen in the End: its entity id, where it was first seen, the tick and the phase of that, the player's distance then; the tick and the phase it was last missing at
+*> every shulker seen in the End: its UUID (a shulker that comes back with its chunk has a new entity id, 18 6.11.3), where it was first seen, the tick and the phase of that, the player's distance then; the tick and the phase it was last missing at
 *> (0 while it is there), the player's distance then and whether its chunk was loaded then
  01 WS-SHULKERS.
     05 SH-COUNT            BINARY-LONG VALUE 0.
     05 SH-E                OCCURS 512 TIMES.
-       10 SH-ID            BINARY-LONG.
+       10 SH-UUID          PIC X(16).
        10 SH-X             FLOAT-LONG.
        10 SH-Y             FLOAT-LONG.
        10 SH-Z             FLOAT-LONG.
@@ -388,14 +388,16 @@
          IF EN-USED(WS-I) = 1 AND EN-PLAYER(WS-I) = 0 AND EN-TYPE(WS-I) = WS-SHULKER-TYPE AND EN-DIM(WS-I) = WS-END
              MOVE 0 TO WS-AT
              PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
-                 IF SH-ID(WS-S) = EN-ID(WS-I) AND SH-GONE(WS-S) = 0
+*>               by UUID, a shulker that went with its chunk's entities and came back too (it is back: no longer missing)
+                 IF SH-UUID(WS-S) = EN-UUID(WS-I)
                      MOVE WS-S TO WS-AT
+                     MOVE 0 TO SH-GONE(WS-S)
                  END-IF
              END-PERFORM
              IF WS-AT = 0 AND SH-COUNT < 512
                  ADD 1 TO SH-COUNT
                  MOVE SH-COUNT TO WS-AT
-                 MOVE EN-ID(WS-I) TO SH-ID(WS-AT)
+                 MOVE EN-UUID(WS-I) TO SH-UUID(WS-AT)
                  MOVE EN-X(WS-I) TO SH-X(WS-AT) WS-DX
                  MOVE EN-Y(WS-I) TO SH-Y(WS-AT) WS-DY
                  MOVE EN-Z(WS-I) TO SH-Z(WS-AT) WS-DZ

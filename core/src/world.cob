@@ -171,6 +171,9 @@
 *>   the overflow of the neighbours waiting for this chunk is written into it, and what this chunk's features wrote outside it goes to theirs (gen-overflow.cob)
      CALL "OV-TAKE" USING L-ROW
      CALL "OV-ROUTE" USING L-DIM
+*>   the entities the chunk's entities/ payload stores enter the table, once (18 section 6.11.3; entity-chunks.cob): before the structures' entities, so the position
+*>   guard of GENT-APPLY sees them
+     CALL "ENTITY-CHUNK-RESTORE" USING L-DIM L-CX L-CZ
 *>   the block entities the structures of this chunk asked for (gen-be.cob)
      CALL "GBE-APPLY" USING L-DIM L-ROW
 *>   the entities the structures of this chunk asked for, made once on this thread (gen-ent.cob)

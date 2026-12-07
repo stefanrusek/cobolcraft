@@ -466,11 +466,13 @@
 *> outside the view square (Chebyshev distance <= the view distance from the chunk cache center) of
 *> every player in its dimension leaves the chunk cache: a changed chunk is first written to its
 *> region file (PERSIST-CHUNK-SAVE, 07 §9.5), so it reads back the same when next used; an
-*> unchanged one is generated again then (WORLD-CHUNK-LOAD).
+*> unchanged one is generated again then (WORLD-CHUNK-LOAD). The entities of the chunks that are now more than the view distance + 2 chunks from every player
+*> leave the table in the next tick (EC-DUE, ENTITY-CHUNKS-UNLOAD; 18 section 6.11.3).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
  COPY DIMENSIONS.
+ COPY ENTCHUNKS.
  01 WS-ROW                 BINARY-LONG.
  01 WS-REACH               BINARY-LONG.
  01 WS-PLAYER              BINARY-LONG.
@@ -503,5 +505,6 @@
              END-IF
          END-IF
      END-PERFORM
+     MOVE 1 TO EC-DUE
      GOBACK.
  END PROGRAM CHUNKS-UNLOAD.
