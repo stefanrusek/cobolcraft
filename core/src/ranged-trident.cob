@@ -256,6 +256,10 @@
  01 WS-SUMMON              BINARY-LONG.
  01 WS-NOT-VISUAL          BINARY-LONG VALUE 0.
  01 WS-BOLT                BINARY-LONG.
+ 01 WS-CRYSTAL             BINARY-LONG.
+ 01 WS-NOT-DRAGON          BINARY-LONG VALUE 0.
+ 01 WS-NOT-BLAST           BINARY-LONG VALUE 0.
+ 01 WS-HURT                BINARY-LONG.
  LINKAGE SECTION.
  01 L-TRIDENT              BINARY-LONG.
  01 L-ENTITY               BINARY-LONG.
@@ -264,7 +268,8 @@
 *>   Base damage 8.0; Impaling adds 2.5 a level against the mobs that are sensitive to it (17 section 6.3).
      MOVE 8000 TO WS-AMOUNT
      MOVE 0 TO WS-SENSITIVE
-     IF L-PLAYER = 0
+     CALL "CRYSTAL-ROW-IS" USING L-ENTITY WS-CRYSTAL
+     IF L-PLAYER = 0 AND WS-CRYSTAL = 0
          CALL "MOB-SPECIES-KEY" USING L-ENTITY WS-KEY
          IF WS-KEY = "turtle" OR "axolotl" OR "guardian" OR "elder_guardian" OR "cod" OR "pufferfish" OR "salmon"
                  OR "tropical_fish" OR "dolphin" OR "squid" OR "glow_squid" OR "tadpole"
@@ -287,10 +292,18 @@
          CALL "HEALTH-HURT" USING L-PLAYER WS-AMOUNT WS-CAUSE WS-OWNER-ID WS-OWNER-PLAYER WS-RESULT
          MOVE PL-ENTITY-ID(L-PLAYER) TO WS-HIT-ID
      ELSE
-         COMPUTE WS-POINTS = FUNCTION INTEGER(WS-AMOUNT / 1000 + 0.5)
-         MOVE 0 TO EN-HURT(L-ENTITY)
-         CALL "HEALTH-MOB-DAMAGE" USING L-ENTITY WS-POINTS WS-CAUSE WS-OWNER-PLAYER
          MOVE EN-ID(L-ENTITY) TO WS-HIT-ID
+         MOVE EN-X(L-ENTITY) TO WS-X
+         MOVE EN-Y(L-ENTITY) TO WS-Y
+         MOVE EN-Z(L-ENTITY) TO WS-Z
+*>       An end crystal (CC-0221; 21 section 6.3) is destroyed by the hit with its explosion, the thrower the attacker; the deflection below follows either way (44 part 8 section 10, thrown trident).
+         IF WS-CRYSTAL = 1
+             CALL "CRYSTAL-HURT" USING L-ENTITY WS-NOT-DRAGON WS-NOT-BLAST WS-OWNER-PLAYER WS-HURT
+         ELSE
+             COMPUTE WS-POINTS = FUNCTION INTEGER(WS-AMOUNT / 1000 + 0.5)
+             MOVE 0 TO EN-HURT(L-ENTITY)
+             CALL "HEALTH-MOB-DAMAGE" USING L-ENTITY WS-POINTS WS-CAUSE WS-OWNER-PLAYER
+         END-IF
      END-IF
 *>   Channeling (17 section 6.3): in a thunderstorm, with open sky over the victim, a lightning bolt strikes where it stands.
      MOVE "minecraft:channeling" TO WS-LEVEL-KEY
@@ -300,10 +313,6 @@
              MOVE PL-X(L-PLAYER) TO WS-X
              MOVE PL-Y(L-PLAYER) TO WS-Y
              MOVE PL-Z(L-PLAYER) TO WS-Z
-         ELSE
-             MOVE EN-X(L-ENTITY) TO WS-X
-             MOVE EN-Y(L-ENTITY) TO WS-Y
-             MOVE EN-Z(L-ENTITY) TO WS-Z
          END-IF
          CALL "WEATHER-THUNDERING" USING EN-DIM(L-TRIDENT) WS-THUNDER
          CALL "WEATHER-EXPOSED" USING EN-DIM(L-TRIDENT) WS-X WS-Y WS-Z WS-HEIGHT WS-SKY

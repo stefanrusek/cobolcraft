@@ -4,8 +4,8 @@
 *> EN-COOLDOWN its tick count; EN-WAY-X, EN-FLEE-X and EN-WAY-Z hold the position the viewers were last told (as the orbs of xp.cob).
 *> A tick (ARROW-STEP): stuck arrows only age; a flying one moves by its velocity, the segment tested in steps of at most 0.1 block against solid
 *> cells (it stops at the last free point and sticks) and against the boxes of players and standard mobs other than its owner (inflated by the
-*> margin max(0, min(0.3, (tick - 2) / 20)) of 44 section 7.3); a hit does ceil(speed x base damage) (a player through HEALTH-HURT with CAUSE-ARROW, a
-*> mob in whole points) and removes the arrow; then drag 0.99 and gravity 0.05.
+*> margin max(0, min(0.3, (tick - 2) / 20)) of 44 section 7.3), then end crystals (CRYSTAL-ON-PATH, CC-0221); a hit does ceil(speed x base damage) (a player through
+*> HEALTH-HURT with CAUSE-ARROW, a mob in whole points; a crystal is destroyed by CRYSTAL-HURT, or deflects the arrow when invulnerable) and removes the arrow; then drag 0.99 and gravity 0.05.
 *> A stray, bogged or parched arrow carries its effect in EN-VARIANT of the arrow row (STDMOB-ARROW-KIND) and a player it hits gets it (STDMOB-ARROW-APPLY, 20 section 5).
 *> A critical arrow (EN-ARR-CRIT) adds nextInt(damage / 2 + 2); Punch (EN-ARR-PUNCH) pushes the victim along the flight (ARROW-PUNCH); a piercing arrow (EN-ARR-PIERCE)
 *> flies on, remembering the entities it hit (EN-ARR-HIT), until it has hit pierce + 1 of them; a stuck arrow is picked up by a player (ARROW-PICKUP).
@@ -233,6 +233,11 @@
  01 WS-NO-STATE            BINARY-LONG VALUE -1.
  01 WS-LEFT                BINARY-LONG.
  01 WS-BLOCKED             BINARY-LONG.
+ 01 WS-CRYSTAL             BINARY-LONG.
+ 01 WS-CRYSTAL-ID          BINARY-LONG.
+ 01 WS-NOT-DRAGON          BINARY-LONG VALUE 0.
+ 01 WS-NOT-BLAST           BINARY-LONG VALUE 0.
+ 01 WS-HURT                BINARY-LONG.
  LINKAGE SECTION.
  01 L-ARROW                BINARY-LONG.
  01 L-ENTITY               BINARY-LONG.
@@ -274,6 +279,7 @@
              MOVE WS-O TO WS-OWNER-PLAYER
          END-IF
      END-PERFORM
+     CALL "CRYSTAL-ROW-IS" USING L-ENTITY WS-CRYSTAL
      IF L-PLAYER > 0
          MOVE SPACES TO PL-KILLER-NAME(L-PLAYER)
          MOVE 0 TO PL-KILLER-LENGTH(L-PLAYER)
@@ -285,7 +291,19 @@
          COMPUTE WS-MILLI = WS-DAMAGE * 1000
          CALL "HEALTH-HURT" USING L-PLAYER WS-MILLI WS-CAUSE WS-OWNER-ID WS-OWNER-PLAYER WS-RESULT
          CALL "STDMOB-ARROW-APPLY" USING L-PLAYER EN-VARIANT(L-ARROW)
-     ELSE
+     END-IF
+*>   An end crystal (CC-0221; 21 section 6.3): the hurt removes it with its explosion, the shooter the attacker; a refused hurt (permanently invulnerable) deflects the
+*>   arrow like a shield (44 section 7.3 step 9). The crystal is not living and fire immune: no stuck arrow, no fire, no Punch.
+     IF WS-CRYSTAL = 1
+         MOVE EN-ID(L-ENTITY) TO WS-CRYSTAL-ID
+         CALL "CRYSTAL-HURT" USING L-ENTITY WS-NOT-DRAGON WS-NOT-BLAST WS-OWNER-PLAYER WS-HURT
+         IF WS-HURT = 0
+             CALL "ARROW-BOUNCE" USING L-ARROW
+             CALL "GAME-EVENT" USING EN-DIM(L-ARROW) EN-X(L-ARROW) EN-Y(L-ARROW) EN-Z(L-ARROW) WS-EV-LAND L-ARROW WS-NO-STATE
+             GOBACK
+         END-IF
+     END-IF
+     IF L-PLAYER = 0 AND WS-CRYSTAL = 0
          MOVE 0 TO EN-HURT(L-ENTITY)
          COMPUTE WS-BEFORE = EN-HEALTH(L-ENTITY) * 1000 - EN-HEALTH-MILLI(L-ENTITY)
          CALL "HEALTH-MOB-DAMAGE" USING L-ENTITY WS-DAMAGE WS-CAUSE WS-OWNER-PLAYER
@@ -296,7 +314,7 @@
          END-IF
      END-IF
 *>   A burning arrow (a flaming arrow, 17 section 3.9: Flame) sets what it hits alight for five seconds (AbstractArrow.onHitEntity).
-     IF EN-BURN(L-ARROW) > 0
+     IF EN-BURN(L-ARROW) > 0 AND WS-CRYSTAL = 0
          MOVE 100 TO WS-FIRE-TICKS
          IF L-PLAYER > 0
              CALL "PLAYER-IGNITE" USING L-PLAYER WS-FIRE-TICKS
@@ -313,15 +331,18 @@
          CALL "GAME-EVENT-SHOOT" USING L-ARROW WS-OWNER-ID
      END-IF
 *>   Punch pushes the victim along the arrow's flight (17 section 3.9: knockback x 0.6 on the horizontal).
-     IF EN-ARR-PUNCH(L-ARROW) > 0
+     IF EN-ARR-PUNCH(L-ARROW) > 0 AND WS-CRYSTAL = 0
          CALL "ARROW-PUNCH" USING L-ARROW L-ENTITY L-PLAYER
      END-IF
 *>   A piercing arrow remembers who it hit and flies on until it has hit pierce + 1 entities (then it is gone).
-     IF L-PLAYER > 0
-         MOVE PL-ENTITY-ID(L-PLAYER) TO WS-HIT-ID
-     ELSE
-         MOVE EN-ID(L-ENTITY) TO WS-HIT-ID
-     END-IF
+     EVALUATE TRUE
+         WHEN L-PLAYER > 0
+             MOVE PL-ENTITY-ID(L-PLAYER) TO WS-HIT-ID
+         WHEN WS-CRYSTAL = 1
+             MOVE WS-CRYSTAL-ID TO WS-HIT-ID
+         WHEN OTHER
+             MOVE EN-ID(L-ENTITY) TO WS-HIT-ID
+     END-EVALUATE
      ADD 1 TO EN-ARR-NHIT(L-ARROW)
      IF EN-ARR-NHIT(L-ARROW) <= 8
          MOVE WS-HIT-ID TO EN-ARR-HIT(L-ARROW, EN-ARR-NHIT(L-ARROW))
@@ -557,6 +578,10 @@
              MOVE 1 TO WS-DONE
          ELSE
              CALL "ARROW-FIND-HIT" USING L-ROW WS-QX WS-QY WS-QZ WS-ENTITY WS-PLAYER
+*>           An end crystal is pickable, so an arrow or a trident hits it too (CC-0221).
+             IF WS-ENTITY = 0 AND WS-PLAYER = 0
+                 CALL "CRYSTAL-ON-PATH" USING L-ROW WS-QX WS-QY WS-QZ WS-ENTITY
+             END-IF
              IF WS-ENTITY > 0 OR WS-PLAYER > 0
                  MOVE 2 TO WS-DONE
              ELSE
