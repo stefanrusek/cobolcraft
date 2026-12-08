@@ -279,6 +279,8 @@
  01 WS-STEP                BINARY-LONG.
  01 WS-COUNT               BINARY-LONG.
  01 WS-FEED                BINARY-LONG.
+ 01 WS-REACH               BINARY-LONG.
+ 01 WS-ROW                 BINARY-LONG.
  COPY PROTO.
  LINKAGE SECTION.
  COPY COREAPI.
@@ -295,6 +297,19 @@
      COMPUTE WS-Z = FUNCTION INTEGER(PL-Z(WS-PLAYER))
      COMPUTE WS-CX = (WS-X - FUNCTION MOD(WS-X, 16)) / 16
      COMPUTE WS-CZ = (WS-Z - FUNCTION MOD(WS-Z, 16)) / 16
+*>   a chunk that stayed in the chunk cache while its entities were stored (the dimension was left and is entered again) takes them back now, within the view
+*>   distance + 2 of the arrival: its load, which restores them, does not run again (18 section 6.11.3; CC-0224)
+     COMPUTE WS-REACH = CS-VIEW-DISTANCE + 2
+     PERFORM VARYING WS-DX FROM -1 BY 1 UNTIL WS-DX > WS-REACH * 2 - 1
+         PERFORM VARYING WS-DZ FROM -1 BY 1 UNTIL WS-DZ > WS-REACH * 2 - 1
+             COMPUTE WS-X = WS-CX + WS-DX + 1 - WS-REACH
+             COMPUTE WS-Z = WS-CZ + WS-DZ + 1 - WS-REACH
+             CALL "WORLD-FIND" USING WS-DIM WS-X WS-Z WS-ROW
+             IF WS-ROW > 0
+                 CALL "ENTITY-CHUNK-RESTORE" USING WS-DIM WS-X WS-Z
+             END-IF
+         END-PERFORM
+     END-PERFORM
      CALL "PB-RESET" USING PB-BUFFER
      CALL "CHUNK-CACHE-CENTER-BUILD" USING WS-CX WS-CZ PB-BUFFER
      CALL "CORE-SEND" USING L-ID PB-BUFFER

@@ -44,3 +44,5 @@
        10 DG-PART-Y         FLOAT-LONG.
        10 DG-PART-Z         FLOAT-LONG.
     05 DG-FIGHT             BINARY-LONG.
+*>   1 while the path nodes' heights are still to be read (a dragon loaded with its chunk: the heights read the surface, which cannot load chunks during a chunk load; DRAGON-STEP reads them)
+    05 DG-NODES-DUE         BINARY-LONG.

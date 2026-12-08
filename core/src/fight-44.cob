@@ -3,7 +3,7 @@
 *> state scan, the respawn sequence if one runs, else the unseen counter (a dragon is made after 1200 ticks), the crystal count (every 100 ticks) and the bar progress.
 *> The bar is own Boss Event packets (05a 0x09, uuid 15 zero bytes and 0xFE, translate entity.minecraft.ender_dragon, pink, progress, flags 0x06 play boss music + create world fog).
 *> A fresh End (nothing saved, no portal, never killed) makes its dragon on the first fight tick whose player scan (ticks 1, 21, 41, ...: 38 section 9.1 item 3) finds a player (item 7); a fight that has known a dragon
-*> (FR-HAS-DRAGON) makes a new one after 1200 ticks unseen. Gaps: the arena chunk ticket and the isArenaLoaded test (38 9.1 item 5: the row of 17 chunks at z = 8 and the 3 x 3 entity chunks; the core has no tickets); crystal beam targets (entity data 8); the gateway's exit block entity; the fight's dragon UUID; the pillar box height range (height to height + 10, inferred); old pillar crystals
+*> (FR-HAS-DRAGON) makes a new one after 1200 ticks unseen. Gaps: the arena chunk ticket and the isArenaLoaded test (38 9.1 item 5: the row of 17 chunks at z = 8 and the 3 x 3 entity chunks; the core has no tickets); crystal beam targets (entity data 8); the gateway's exit block entity; the pillar box height range (height to height + 10, inferred); old pillar crystals
 *> are discarded when a pillar is regenerated; the respawn explosion's random positions; the summoned-entity criterion; the 3001 and 3000 world events are sent with no extra data; a player is not pushed.
 *>
 *> The state scan (45-9 section 3.3) runs once per saved fight: needs_state_scanning (EF-SCAN) is cleared by it and saved, so a world opened again does not scan (CC-0180). Its gaps: an active exit portal
@@ -15,6 +15,10 @@
 *>   FIGHT-KILLED USING dim                   setDragonKilled: bar hidden, exit portal active, new gateway, egg on the first kill
 *>   FIGHT-RESPAWN-TRY USING dim              tryRespawn (called after an end crystal was placed)
 *>   FIGHT-NEW-DRAGON USING dim               createNewDragon at (0, 128, 0)
+*>   FIGHT-DRAGON-UUID USING row              the fight's dragon_uuid is the row's UUID (createNewDragon, an adopted dragon; 45-9 section 3.1)
+*>
+*> The fight knows its dragon by UUID (dragon_uuid, saved; CC-0224): a dragon that comes back with its chunk has a new network id and is the core's dragon again (DRAGON-LOAD), and
+*> DRAGON-FIGHT-LINK makes it the fight's when its UUID is dragon_uuid (45-9 section 2.4). A fight with a dragon UUID never makes a dragon before 1200 ticks unseen (38 9.1 item 7).
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. FIGHT-RESET.
@@ -359,6 +363,7 @@
          CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
          MOVE 0 TO EF-KILLED
          CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
+         CALL "FIGHT-DRAGON-UUID" USING WS-ROW
          MOVE 1 TO FR-BAR
          MOVE 1000 TO FR-PROG
          CALL "FIGHT-BAR-PACKET" USING WS-OP-ADD WS-ALL
@@ -833,14 +838,20 @@
      IF WS-ROW > 0
          MOVE 0 TO FR-SEEN
          MOVE 1 TO FR-HAS-DRAGON
+*>       findOrCreateDragon adopts a living dragon when the fight has no dragon UUID (38 9.1 item 7)
+         IF EF-HAS-UUID = 0
+             MOVE 1 TO DG-FIGHT
+             CALL "FIGHT-DRAGON-UUID" USING WS-ROW
+         END-IF
          COMPUTE WS-PROG = FUNCTION INTEGER(DG-HP * 1000 / 200)
          IF WS-PROG NOT = FR-PROG
              MOVE WS-PROG TO FR-PROG
              CALL "FIGHT-BAR-PACKET" USING WS-OP-PROGRESS WS-ALL
          END-IF
      ELSE
-*>       findOrCreateDragon (38 9.1 item 7): a fight that knows no dragon makes one on this very tick (the first with a player on the bar); one that does counts the ticks unseen and makes it at 1200
-         IF FR-HAS-DRAGON = 0
+*>       findOrCreateDragon (38 9.1 item 7): a fight that knows no dragon makes one on this very tick (the first with a player on the bar); one that does (a saved dragon_uuid, whose dragon
+*>       may be in a chunk not loaded yet) counts the ticks unseen and makes it at 1200
+         IF FR-HAS-DRAGON = 0 AND EF-HAS-UUID = 0
              CALL "FIGHT-NEW-DRAGON" USING WS-DIM
          ELSE
              ADD 1 TO FR-SEEN
@@ -879,6 +890,8 @@
  01 WS-Y                   BINARY-LONG.
  01 WS-Z                   BINARY-LONG.
  01 WS-ROW                 BINARY-LONG.
+ 01 WS-UUID-INTS.
+    05 WS-UUID-INT         BINARY-LONG OCCURS 4 TIMES.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
@@ -909,8 +922,14 @@
          MOVE 0 TO EF-KILLED
          IF WS-ACTIVE = 1
              MOVE 1 TO DG-FIGHT FR-HAS-DRAGON
+             MOVE 1 TO EF-HAS-UUID
+             CALL "ENTITY-UUID-INTS" USING EN-UUID(WS-ROW) WS-UUID-INTS
+             MOVE WS-UUID-INT(1) TO EF-UUID(1)
+             MOVE WS-UUID-INT(2) TO EF-UUID(2)
+             MOVE WS-UUID-INT(3) TO EF-UUID(3)
+             MOVE WS-UUID-INT(4) TO EF-UUID(4)
          ELSE
-             MOVE 0 TO DG-ENT FR-HAS-DRAGON
+             MOVE 0 TO DG-ENT FR-HAS-DRAGON EF-HAS-UUID
              CALL "PJ-DROP" USING WS-ROW
          END-IF
      END-IF
@@ -923,3 +942,27 @@
      END-IF
      GOBACK.
  END PROGRAM FIGHT-SCAN.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. FIGHT-DRAGON-UUID.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY ENDFIGHT.
+ 01 WS-GET                 BINARY-LONG VALUE 3.
+ 01 WS-SET                 BINARY-LONG VALUE 4.
+ 01 WS-UUID-INTS.
+    05 WS-UUID-INT         BINARY-LONG OCCURS 4 TIMES.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     CALL "ENTITY-UUID-INTS" USING EN-UUID(L-ROW) WS-UUID-INTS
+     MOVE 1 TO EF-HAS-UUID
+     MOVE WS-UUID-INT(1) TO EF-UUID(1)
+     MOVE WS-UUID-INT(2) TO EF-UUID(2)
+     MOVE WS-UUID-INT(3) TO EF-UUID(3)
+     MOVE WS-UUID-INT(4) TO EF-UUID(4)
+     CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
+     GOBACK.
+ END PROGRAM FIGHT-DRAGON-UUID.

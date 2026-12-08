@@ -185,6 +185,8 @@
              IF WS-LIVING = 1
                  CALL "MOB-NBT-WRITE" USING L-ROW PB-BUFFER
                  CALL "MOBKEEP-NBT-WRITE" USING L-ROW PB-BUFFER
+*>               the ender dragon's own keys (45-9 section 2.1; CC-0224)
+                 CALL "DRAGON9-NBT-WRITE" USING L-ROW PB-BUFFER
              ELSE
                  CALL "ARMORSTAND9-NBT-WRITE" USING L-ROW PB-BUFFER
              END-IF
@@ -192,6 +194,8 @@
          CALL "ENTITY8-NBT-WRITE" USING L-ROW PB-BUFFER
 *>       An item frame's or a painting's own keys (45-9 sections 7.1 and 8.1; CC-0213).
          CALL "HANGING9-NBT-WRITE" USING L-ROW PB-BUFFER
+*>       An end crystal's ShowBottom (45-8; CC-0223).
+         CALL "CRYSTAL-NBT-WRITE" USING L-ROW PB-BUFFER
          CALL "ENTITY-SPX-WRITE" USING L-ROW PB-BUFFER
      END-IF
      GOBACK.
@@ -468,6 +472,8 @@
  PROGRAM-ID. ENTITY-NBT-ONE.
 *> USING dimension row, PB-BUFFER (an entity compound payload at PB-POS, 07 §9.3): a ground item
 *> (GI-SPAWN with its stack, position and motion, no pickup delay, then its Age and rotation), an item
+*> end crystal (CRYSTAL-SPAWN with its ShowBottom and yaw; 45-8, CC-0223), the ender dragon (DRAGON-LOAD, when the core has no dragon: its health and its keys of 45-9 section 2.1; CC-0224;
+*> a second one stays a plain row), an item
 *> frame or glow item frame (DECOR-SPAWN with its Facing, then the Item in it with its components, ItemRotation, Fixed and Invisible, 44 part 9 5.3 and
 *> 45-9 section 7; CC-0213), a painting (its facing, block_pos and variant, 45-9 sections 6.3 and 8.1) or a
 *> mob (MOB-SPAWN with its type, position and yaw, then its health, pitch and vertical motion). An
@@ -562,6 +568,14 @@
  01 WS-OTHER               BINARY-LONG.
  01 WS-ENTITY-ID           PIC X(64).
  01 WS-BOAT                BINARY-LONG.
+*> An end crystal's ShowBottom (default true) and the ender dragon's keys (45-9 section 2.1).
+ 01 WS-IS-CRYSTAL          BINARY-LONG.
+ 01 WS-SHOW-BOTTOM         BINARY-LONG.
+ 01 WS-IS-DRAGON           BINARY-LONG.
+ 01 WS-PHASE-SET           BINARY-LONG.
+ 01 WS-PHASE               BINARY-LONG.
+ 01 WS-DEATH-TIME          BINARY-LONG.
+ 01 WS-SIT-DAMAGE          FLOAT-SHORT.
  LINKAGE SECTION.
  COPY PROTO.
  01 L-DIM                  BINARY-LONG.
@@ -584,6 +598,8 @@
      MOVE 300 TO WS-AIR
      MOVE 3 TO WS-FACING
      MOVE 0 TO WS-ITEM-ROTATION WS-FIXED WS-INVISIBLE WS-IS-PAINTING WS-FACING-2D WS-CELL-COUNT
+     MOVE 0 TO WS-IS-CRYSTAL WS-IS-DRAGON WS-PHASE-SET WS-PHASE WS-DEATH-TIME WS-SIT-DAMAGE
+     MOVE 1 TO WS-SHOW-BOTTOM
      INITIALIZE MQ-DATA
      MOVE -1 TO MQ-VARIANT-INT MQ-EGG MQ-SIZE
      PERFORM UNTIL PB-ERROR = 1
@@ -606,6 +622,10 @@
                          MOVE 2 TO WS-IS-FRAME
                      WHEN "painting"
                          MOVE 1 TO WS-IS-PAINTING
+                     WHEN "end_crystal"
+                         MOVE 1 TO WS-IS-CRYSTAL
+                     WHEN "ender_dragon"
+                         MOVE 1 TO WS-IS-DRAGON
                  END-EVALUATE
                  PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > ET-COUNT
                      IF ET-KEY(WS-I) = WS-LOCAL OR ET-KEY(WS-I) = WS-BARE
@@ -642,6 +662,18 @@
 *>               A painting's 2D legacy id: the element abs(v % 4) (45-9 section 6.1).
                  CALL "PB-GET-BYTE" USING PB-BUFFER WS-FACING-2D
                  COMPUTE WS-FACING-2D = FUNCTION ABS(FUNCTION REM(WS-FACING-2D, 4))
+             WHEN WN = "ShowBottom" AND WS-TYPE = 1
+                 CALL "PB-GET-BYTE" USING PB-BUFFER WS-SHOW-BOTTOM
+                 IF WS-SHOW-BOTTOM NOT = 0
+                     MOVE 1 TO WS-SHOW-BOTTOM
+                 END-IF
+             WHEN WN = "DragonPhase" AND WS-TYPE = 3
+                 CALL "PB-GET-INT" USING PB-BUFFER WS-PHASE
+                 MOVE 1 TO WS-PHASE-SET
+             WHEN WN = "DragonDeathTime" AND WS-TYPE = 3
+                 CALL "PB-GET-INT" USING PB-BUFFER WS-DEATH-TIME
+             WHEN WN = "sitting_damage_received" AND WS-TYPE = 5
+                 CALL "PB-GET-FLOAT" USING PB-BUFFER WS-SIT-DAMAGE
              WHEN WN = "block_pos" AND WS-TYPE = 11
                  CALL "NBT-READ-INT-ARRAY" USING PB-BUFFER WS-CELL-CAPACITY WS-CELL-COUNT WS-CELL
              WHEN WN = "Health" AND WS-TYPE = 5
@@ -743,9 +775,24 @@
      IF PB-ERROR = 0 AND WS-VALID = 1 AND WS-ENTITY-TYPE >= MOB-FIRST-TYPE
          CALL "BOAT-LOAD" USING L-DIM WS-X WS-Y WS-Z WS-YAW WS-ENTITY-ID WS-BOAT
      END-IF
+*>   The core runs one ender dragon (DG-STATE): a dragon loaded while it has one stays a plain row (CC-0224).
+     IF WS-IS-DRAGON = 1
+         CALL "DRAGON-ROW" USING WS-OTHER
+         IF WS-OTHER > 0
+             MOVE 0 TO WS-IS-DRAGON
+         END-IF
+     END-IF
      EVALUATE TRUE
          WHEN PB-ERROR = 1 OR WS-VALID = 0
              CONTINUE
+         WHEN WS-IS-CRYSTAL = 1
+             CALL "CRYSTAL-SPAWN" USING L-DIM WS-X WS-Y WS-Z WS-SHOW-BOTTOM WS-ROW
+             IF WS-ROW > 0
+                 MOVE WS-YAW TO EN-YAW(WS-ROW)
+                 MOVE WS-PITCH TO EN-PITCH(WS-ROW)
+             END-IF
+         WHEN WS-IS-DRAGON = 1
+             CALL "DRAGON-LOAD" USING L-DIM WS-X WS-Y WS-Z WS-YAW WS-HEALTH-SET WS-HEALTH WS-PHASE-SET WS-PHASE WS-DEATH-TIME WS-SIT-DAMAGE WS-ROW
          WHEN WS-BOAT > 0
              MOVE WS-BOAT TO WS-ROW
              MOVE WS-PITCH TO EN-PITCH(WS-ROW)

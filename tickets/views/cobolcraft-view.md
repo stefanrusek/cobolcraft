@@ -66,6 +66,8 @@ project: CobolCraft
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
+| [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
+| [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -171,6 +173,7 @@ project: CobolCraft
 | [CC-0218](../CC-0218-throwing-an-experience-bottle-works-in-the-cobolcraft-client.md) | Throwing an experience bottle works in the CobolCraft client | bug | stefanrusek |  | --- |
 | [CC-0220](../CC-0220-the-game-keeps-running-when-it-cannot-add-an-entity.md) | The game keeps running when it cannot add an entity | bug | stefanrusek |  | --- |
 | [CC-0222](../CC-0222-villagers-do-not-summon-a-golem-while-one-is-near.md) | Villagers do not summon an iron golem while one is near | bug | stefanrusek |  | --- |
+| [CC-0225](../CC-0225-saved-entities-come-back-as-what-they-were.md) | Saved entities come back as what they were | bug | stefanrusek |  | --- |
 
 ### ready
 
@@ -247,6 +250,8 @@ project: CobolCraft
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
+| [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
+| [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 

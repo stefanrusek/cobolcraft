@@ -257,6 +257,8 @@
      CALL "FIGHT-PORTAL" USING WS-A WS-STATUS
      CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
      MOVE 1 TO EF-SCAN
+*>   That version never wrote a dragon_uuid (CC-0224), so the faked save holds none.
+     MOVE 0 TO EF-HAS-UUID
      CALL "END-FIGHT-IO" USING WS-SET END-FIGHT
      CALL "ES-PORTAL-COUNT" USING WS-P WS-COUNT
      MOVE "acceptance CC-0180 end reload: Given a world saved by the earlier version in the broken state (portal closed, killed 1, previously killed 1, scan pending)" TO TL-CASE
