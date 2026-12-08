@@ -66,6 +66,8 @@ project: CobolCraft
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
+| [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
+| [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -189,8 +191,6 @@ project: CobolCraft
 | [CC-0067](../CC-0067-vanilla-lighting-mode.md) | Vanilla lighting mode | feature | stefanrusek |  | --- |
 | [CC-0092](../CC-0092-core-test-helpers-are-compiled-once.md) | Core test helpers are compiled once per build tree | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
 | [CC-0093](../CC-0093-optional-ccache-for-the-c-compile.md) | Optional ccache for the C compile, shared across worktrees | feature | stefanrusek |  | https://github.com/stefanrusek/cobolcraft/pull/13 |
-| [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
-| [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
 
 ### unverified
 
@@ -250,6 +250,8 @@ project: CobolCraft
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
+| [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
+| [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
