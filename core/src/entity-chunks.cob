@@ -104,7 +104,8 @@
 *> USING set index (BINARY-LONG): the chunk's entities/ payload is written from the table (ENTITY-NBT-WRITE-MERGE: the entities saved at the chunk, then the entities
 *> of the old payload the core cannot hold, 07 section 10.7). When that is no entity at all the chunk's entry is emptied instead (REGION-CLEAR: the game stores an
 *> empty entry, not an empty Entities list, 07 section 10.6), and the chunk has no payload any more. The callers write a chunk only when the table holds an entity
-*> there or the chunk has a payload.
+*> there or the chunk has a payload. Only a world of the 26.3 layout (CW-LAYOUT 1) keeps the old payload's entities (07 section 10.7 item 3, the round trip of section 10);
+*> in the CobolCraft layout (07 section 9.3) the payload is exactly what the table holds, and with nothing there the chunk reads as absent.
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -148,7 +149,7 @@
      END-IF
      CALL "PERSIST-DIM-DIR" USING WS-DIM WS-ENTITIES WS-DIR WS-LENGTH
      MOVE 0 TO WS-FOUND
-     IF EC-STORED(WS-AT) = 1
+     IF EC-STORED(WS-AT) = 1 AND CW-LAYOUT = 1
          CALL "PB-RESET" USING WK-BUFFER
          CALL "REGION-READ" USING WS-DIR WS-LENGTH WS-CX WS-CZ WK-BUFFER WS-OUTCOME
          IF WS-OUTCOME = 0
