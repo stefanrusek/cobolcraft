@@ -1,7 +1,9 @@
 *> The End's seam to the dimension plumbing (docs/protocol/38-end.md sections 2, 8 and 12): the real generator (END-GEN-CHUNK and the decoration driver END-GEN-FEATURES
 *> of end-38.cob and end-38e.cob, seeded by the level seed) when the open world's block table holds the blocks it places and its biome table the End's, else the placeholder
 *> island (nether-gen-placeholder.cob WORLDGEN-END-CHUNK). The switch ND-PLACEHOLDER (NETHERDIM.cpy) of the Nether keeps the placeholder for both. WORLDGEN-DIM-CHUNK and
-*> WORLDGEN-DIM-BIOMES call these. The end crystals that the pillars ask for (CRYSTAL-LIST) are spawned as tracker rows of the entity type end_crystal in the dimension.
+*> WORLDGEN-DIM-BIOMES call these. The end crystals that the pillars ask for (CRYSTAL-LIST) are requests of the worldgen entity channel (GENT-ADD, gen-ent.cob; CC-0223): the chunk load
+*> makes them (GENT-APPLY, end crystals of crystal-44.cob through the entity loader) after the chunk's stored entities came back, so a chunk generated again does not add a second crystal
+*> beside the one its first generation made.
 *> Not done (open items): the crystal's beam target (entity data 8; the bottom flag, entry 9, is sent by crystal-44.cob and entity-extra.cob), the cage of a guarded spike is in the blocks only.
 
  IDENTIFICATION DIVISION.
@@ -59,8 +61,8 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. END-CRYSTAL-SPAWN.
-*> USING dimension row, crystal list (ENDSPIKE.cpy CRYSTAL-LIST): one end_crystal tracker row per listed crystal, at (x + 0.5, y, z + 0.5) with the listed yaw (38 section
-*> 8.2); nothing when the open set has no end_crystal entity type.
+*> USING dimension row, crystal list (ENDSPIKE.cpy CRYSTAL-LIST): one end_crystal request of the worldgen entity channel per listed crystal (GENT-ADD: the compound {id: "minecraft:end_crystal"},
+*> at (x + 0.5, y, z + 0.5) with the listed yaw; 38 section 8.2, 35-7 the spike's crystal); nothing when the open set has no end_crystal entity type. The chunk load makes them (GENT-APPLY).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -68,12 +70,16 @@
  01 WS-TYPE                BINARY-LONG.
  01 WS-ROW-TEXT            PIC X(66).
  01 WS-STATUS              BINARY-LONG.
- 01 WS-ROW                 BINARY-LONG.
  01 WS-I                   BINARY-LONG.
  01 WS-X                   FLOAT-LONG.
  01 WS-Y                   FLOAT-LONG.
  01 WS-Z                   FLOAT-LONG.
- 01 WS-ONE                 BINARY-LONG VALUE 1.
+ 01 WS-YAW                 FLOAT-SHORT.
+*> {id: "minecraft:end_crystal"} as the payload of a compound: String "id" (21 characters), End
+ 01 WS-NBT                 PIC X(1344).
+ 01 WS-POINTER             BINARY-LONG.
+ 01 WS-LEN                 BINARY-LONG.
+ 01 WS-CODE                PIC X.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  01 L-CRYSTALS.
@@ -88,14 +94,17 @@
      IF WS-STATUS NOT = 0
          GOBACK
      END-IF
+     MOVE FUNCTION CHAR(22) TO WS-CODE
+     MOVE SPACES TO WS-NBT
+     MOVE 1 TO WS-POINTER
+     STRING X"080002" "id" X"00" WS-CODE "minecraft:end_crystal" X"00" DELIMITED BY SIZE INTO WS-NBT WITH POINTER WS-POINTER
+     COMPUTE WS-LEN = WS-POINTER - 1
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > L-EC-COUNT
          COMPUTE WS-X = L-EC-X(WS-I) + 0.5
          MOVE L-EC-Y(WS-I) TO WS-Y
          COMPUTE WS-Z = L-EC-Z(WS-I) + 0.5
-         CALL "CRYSTAL-SPAWN" USING L-DIM WS-X WS-Y WS-Z WS-ONE WS-ROW
-         IF WS-ROW > 0
-             MOVE L-EC-YAW(WS-I) TO EN-YAW(WS-ROW)
-         END-IF
+         MOVE L-EC-YAW(WS-I) TO WS-YAW
+         CALL "GENT-ADD" USING WS-X WS-Y WS-Z WS-YAW WS-LEN WS-NBT
      END-PERFORM
      GOBACK.
  END PROGRAM END-CRYSTAL-SPAWN.
@@ -122,8 +131,8 @@
          CALL "END-GEN-CHUNK" USING CW-SEED L-CX L-CZ L-CHUNK L-MARKER-Y
          CALL "END-GEN-FEATURES" USING CW-SEED L-CX L-CZ L-CHUNK CRYSTAL-LIST WS-PLACED
          CALL "END-GEN-STRUCTURES" USING L-CX L-CZ L-CHUNK
-         CALL "NETHER-BE-PUBLISH"
          CALL "END-CRYSTAL-SPAWN" USING L-DIM CRYSTAL-LIST
+         CALL "NETHER-BE-PUBLISH"
      ELSE
          CALL "WORLDGEN-END-CHUNK" USING L-CX L-CZ L-CHUNK L-MARKER-Y
      END-IF

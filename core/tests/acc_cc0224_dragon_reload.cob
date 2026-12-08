@@ -43,6 +43,7 @@
  01 WS-FIVE                BINARY-LONG VALUE 5.
  01 WS-TWENTY              BINARY-LONG VALUE 20.
  01 WS-FORTY               BINARY-LONG VALUE 40.
+ 01 WS-HUNDRED             BINARY-LONG VALUE 100.
  01 WS-FX                  FLOAT-LONG.
  01 WS-FY                  FLOAT-LONG.
  01 WS-FZ                  FLOAT-LONG.
@@ -143,7 +144,7 @@
          MOVE WS-DRAGONS TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
          PERFORM RETURN-ALICE
-         CALL "TEST-TICKS" USING WS-FORTY
+         CALL "TEST-TICKS" USING WS-HUNDRED
          MOVE "Alice left and re-entered the End" TO WS-WHEN
          PERFORM CHECK-WORLD
      END-PERFORM
@@ -160,7 +161,7 @@
          MOVE 5 TO TL-EXPECTED-N
          MOVE PL-DIM(WS-ROW-A) TO TL-OBSERVED-N
          CALL "TEST-ASSERT" USING TESTLIB-ASSERT
-         CALL "TEST-TICKS" USING WS-FORTY
+         CALL "TEST-TICKS" USING WS-HUNDRED
          MOVE "the world was saved and opened again" TO WS-WHEN
          PERFORM CHECK-WORLD
      END-PERFORM

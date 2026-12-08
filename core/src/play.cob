@@ -130,6 +130,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
+ COPY ENTCHUNKS.
  COPY PROTO.
  01 WS-CAPACITY            BINARY-LONG VALUE 256.
  01 WS-ROW                 BINARY-LONG.
@@ -153,6 +154,8 @@
      CALL "PLAY-GAME-EVENT-BUILD" USING WS-EVENT WS-VALUE PB-BUFFER
      CALL "CORE-SEND" USING L-ID PB-BUFFER
      CALL "CHUNKS-INITIAL-BATCH" USING L-ID
+*>   the entity set is checked in the next tick (ENTITY-CHUNKS-UNLOAD): a cached chunk round the arrival whose entities were stored takes them back (CC-0224)
+     MOVE 1 TO EC-DUE
      CALL "PLAYER-TELEPORT-HERE" USING WS-ROW
      CALL "PB-FREE" USING PB-BUFFER
 *>   59 section 11.5: one Update Mob Effect per active effect at a join, a respawn and a change of dimension.

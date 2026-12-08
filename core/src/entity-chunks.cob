@@ -284,7 +284,7 @@
  PROGRAM-ID. ENTITY-CHUNKS-UNLOAD.
 *> No parameters (CORE-TICK, after the entity and block entity passes): when a chunk cache center moved since the last pass (EC-DUE), every HIDDEN chunk (EC-FAR)
 *> where the table holds an entity saved at the chunk (in the set or not: an entity that went there) and every other HIDDEN chunk of the set is stored
-*> (ENTITY-CHUNK-STORE).
+*> (ENTITY-CHUNK-STORE); then every cached chunk near a player that is not in the set takes its stored entities back (ENTITY-CHUNK-RESTORE).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
@@ -343,6 +343,19 @@
          MOVE WS-C-Z(WS-K) TO WS-CZ
          MOVE WS-C-HAS(WS-K) TO WS-HAS
          CALL "ENTITY-CHUNK-STORE" USING WS-DIM WS-CX WS-CZ WS-HAS
+     END-PERFORM
+*>   a chunk that stayed in the chunk cache while its entities were stored (its dimension was left, then entered again) takes them back once it is near a player again: its
+*>   load does not run again (CC-0224)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > CK-COUNT
+         IF CK-USED(WS-I) = 1
+             MOVE CK-DIM(WS-I) TO WS-DIM
+             MOVE CK-X(WS-I) TO WS-CX
+             MOVE CK-Z(WS-I) TO WS-CZ
+             CALL "EC-FAR" USING WS-DIM WS-CX WS-CZ WS-FAR
+             IF WS-FAR = 0
+                 CALL "ENTITY-CHUNK-RESTORE" USING WS-DIM WS-CX WS-CZ
+             END-IF
+         END-IF
      END-PERFORM
      GO TO MAIN-EXIT.
 

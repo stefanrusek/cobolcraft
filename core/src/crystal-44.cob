@@ -11,6 +11,8 @@
 *>     pickable (61 section 4) and so passes the projectile base rule (44 part 8 section 6.1): its box, inflated by the arrow's margin max(0, min(0.3, (tick - 2) / 20)) (7.3), holds
 *>     the point; a crystal whose real box holds the arrow's start of the tick is not hit (getManyEntityHitResult with "include an entity whose box contains the start" false);
 *>     a trident that has dealt its damage hits nothing.
+*>   CRYSTAL-NBT-WRITE USING row, PB-BUFFER: the crystal's own key ShowBottom (45-8 end_crystal: a Byte, always written; beam_target is left out, the core has no beam target) when the row is
+*>     an end crystal; a saved crystal comes back as an end crystal through the entity loader (ENTITY-NBT-ONE, CRYSTAL-SPAWN with its ShowBottom; CC-0223).
 *> Gaps: the crystal tick (nothing calls CRYSTAL-FIRE: whether the level has a dragon fight is the End dimension, the call is not wired into the tick), the beam target (metadata 8, healing the dragon),
 *> EnderDragonFight.onCrystalDestroyed and the dragon fight respawn (tryRespawn) which need the dragon (T9014 PARTIAL), entity collision of the placement box, the attacker attribution of the
 *> explosion, creative attackers, the metadata 8, and the respawn pillars' permanent invulnerability is only the flag.
@@ -85,6 +87,7 @@
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  01 WS-NO-FIRE             BINARY-LONG VALUE 0.
+ 01 WS-NO-SOURCE           BINARY-LONG VALUE 0.
  COPY CORESTATE.
  COPY PROJSTATE.
  01 WS-SLOT                BINARY-LONG.
@@ -117,7 +120,8 @@
      MOVE EN-ID(L-ROW) TO WS-ID
      CALL "PJ-DROP" USING L-ROW
      IF L-EXPLOSION = 0
-         CALL "EXPLODE-RUN" USING WS-DIM WS-X WS-Y WS-Z WS-POWER WS-DESTROY WS-ATTACKER WS-NO-FIRE
+*>       the explosion's source is a tracker row (an entity it leaves out); the attacker is a player row, so it is not passed (attribution is a gap; CC-0223)
+         CALL "EXPLODE-RUN" USING WS-DIM WS-X WS-Y WS-Z WS-POWER WS-DESTROY WS-NO-SOURCE WS-NO-FIRE
      END-IF
      CALL "DRAGON-CRYSTAL-DESTROYED" USING WS-ID WS-ATTACKER WS-X WS-Y WS-Z
      GOBACK.
@@ -274,3 +278,27 @@
      END-PERFORM
      GOBACK.
  END PROGRAM CRYSTAL-ON-PATH.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CRYSTAL-NBT-WRITE.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PROJSTATE.
+ 01 WN                     PIC X(32).
+ 01 WL                     BINARY-LONG.
+ 01 WS-SLOT                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ COPY PROTO.
+ PROCEDURE DIVISION USING L-ROW PB-BUFFER.
+     CALL "PJ-FIND" USING EN-ID(L-ROW) WS-SLOT
+     IF WS-SLOT = 0
+         GOBACK
+     END-IF
+     IF PJ-KIND(WS-SLOT) = 16
+         MOVE "ShowBottom" TO WN MOVE 10 TO WL
+         CALL "NBT-WRITE-BYTE" USING PB-BUFFER WN WL PJ-I1(WS-SLOT)
+     END-IF
+     GOBACK.
+ END PROGRAM CRYSTAL-NBT-WRITE.

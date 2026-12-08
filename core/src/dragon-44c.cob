@@ -1,6 +1,11 @@
 *> The ender dragon entity (docs/protocol/21 section 6.4, 44 part 9 section 1; lane 002-lane-mobsb8, T9703): the spawn, the tick, the damage rules, the death sequence and the crystal hook.
 *>
 *>   DRAGON-SPAWN USING dim, x, y, z (FLOAT-LONG), row out (0 when it cannot be made)
+*>   DRAGON-LOAD USING dim, x, y, z (FLOAT-LONG), yaw (FLOAT-SHORT), health set, health (FLOAT-SHORT), phase set, phase, death time (BINARY-LONG), sitting damage (FLOAT-SHORT), row out:
+*>     a saved dragon that comes back with its chunk (45-9 section 2; CC-0224) is the dragon of the core (DG-STATE) again: its health, DragonPhase (absent: HOVERING; outside 0 to 10:
+*>     HOLDING_PATTERN), DragonDeathTime and sitting_damage_received. Its UUID is applied by the loader; the fight links it by that UUID (DRAGON-FIGHT-LINK).
+*>   DRAGON-FIGHT-LINK USING row: 45-9 section 2.4: a dragon without its fight whose UUID is the fight's dragon_uuid is the fight's dragon (DG-FIGHT 1).
+*>   DRAGON9-NBT-WRITE USING row, PB-BUFFER: the dragon's own keys (45-9 section 2.1: DragonPhase, DragonDeathTime, sitting_damage_received) when the row is the core's dragon.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. DRAGON-SPAWN.
@@ -507,6 +512,11 @@
          GOBACK
      END-IF
      ADD 1 TO DG-TICK
+     CALL "DRAGON-FIGHT-LINK" USING L-ROW
+     IF DG-NODES-DUE = 1
+         CALL "DRAGON-NODES-INIT" USING EN-DIM(L-ROW)
+         MOVE 0 TO DG-NODES-DUE
+     END-IF
      IF DG-HP <= 0
          MOVE 0 TO EN-HEALTH(L-ROW)
          CALL "STDMOB-HP-SYNC" USING L-ROW
@@ -523,3 +533,121 @@
      CALL "THROWN-SYNC" USING L-ROW
      GOBACK.
  END PROGRAM DRAGON-STEP.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. DRAGON-LOAD.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY DRAGSTATE.
+ 01 WS-PHASE               BINARY-LONG.
+ 01 WS-KEY                 PIC X(112) VALUE "minecraft:ender_dragon".
+ 01 WS-KIND                BINARY-LONG VALUE 17.
+ 01 WS-ZERO                FLOAT-LONG VALUE 0.
+ 01 WS-ZERO2               FLOAT-LONG VALUE 0.
+ 01 WS-ZERO3               FLOAT-LONG VALUE 0.
+ 01 WS-NONE                BINARY-LONG VALUE 0.
+ 01 WS-I                   BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-DIM                  BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-YAW                  FLOAT-SHORT.
+ 01 L-HEALTH-SET           BINARY-LONG.
+ 01 L-HEALTH               FLOAT-SHORT.
+ 01 L-PHASE-SET            BINARY-LONG.
+ 01 L-PHASE                BINARY-LONG.
+ 01 L-DEATH                BINARY-LONG.
+ 01 L-SIT                  FLOAT-SHORT.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-YAW L-HEALTH-SET L-HEALTH L-PHASE-SET L-PHASE L-DEATH L-SIT L-ROW.
+*>   DRAGON-SPAWN without the path nodes, which are read by the first DRAGON-STEP (DG-NODES-DUE: the loader runs inside a chunk load)
+     CALL "THROWN-SPAWN" USING WS-KIND WS-KEY L-DIM L-X L-Y L-Z WS-ZERO WS-ZERO2 WS-ZERO3 WS-NONE L-ROW
+     IF L-ROW = 0
+         GOBACK
+     END-IF
+     MOVE 200 TO EN-HEALTH(L-ROW)
+     INITIALIZE DG-STATE
+     MOVE EN-ID(L-ROW) TO DG-ENT
+     MOVE 200 TO DG-HP
+     MOVE L-YAW TO EN-YAW(L-ROW)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 64
+         MOVE L-Y TO DG-HIST-Y(WS-I)
+         MOVE EN-YAW(L-ROW) TO DG-HIST-YAW(WS-I)
+     END-PERFORM
+     MOVE 1 TO DG-NODES-DUE
+     IF L-HEALTH-SET = 1
+         MOVE L-HEALTH TO DG-HP
+         CALL "DRAGON-HEALTH-SYNC" USING L-ROW
+     END-IF
+     MOVE L-DEATH TO DG-DEATH-T
+     MOVE L-SIT TO DG-SIT-DMG
+*>   EnderDragonPhaseManager: the constructor's phase is HOVERING; a saved id is set (getById: outside 0 to 10 HOLDING_PATTERN).
+     MOVE 10 TO WS-PHASE
+     IF L-PHASE-SET = 1
+         MOVE L-PHASE TO WS-PHASE
+         IF L-PHASE < 0 OR L-PHASE > 10
+             MOVE 0 TO WS-PHASE
+         END-IF
+     END-IF
+     CALL "DRAGON-SET-PHASE" USING L-ROW WS-PHASE
+     GOBACK.
+ END PROGRAM DRAGON-LOAD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. DRAGON-FIGHT-LINK.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY DRAGSTATE.
+ COPY ENDFIGHT.
+ 01 WS-GET                 BINARY-LONG VALUE 3.
+ 01 WS-INTS.
+    05 WS-INT              BINARY-LONG OCCURS 4 TIMES.
+ 01 WS-UUID                PIC X(16).
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     IF DG-FIGHT = 1
+         GOBACK
+     END-IF
+     CALL "END-FIGHT-IO" USING WS-GET END-FIGHT
+     IF EF-HAS-UUID = 1
+         MOVE EF-UUID(1) TO WS-INT(1)
+         MOVE EF-UUID(2) TO WS-INT(2)
+         MOVE EF-UUID(3) TO WS-INT(3)
+         MOVE EF-UUID(4) TO WS-INT(4)
+         CALL "ENTITY-UUID-BYTES" USING WS-INTS WS-UUID
+         IF EN-UUID(L-ROW) = WS-UUID
+             MOVE 1 TO DG-FIGHT
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM DRAGON-FIGHT-LINK.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. DRAGON9-NBT-WRITE.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY DRAGSTATE.
+ 01 WN                     PIC X(32).
+ 01 WL                     BINARY-LONG.
+ 01 WS-FLOAT               FLOAT-SHORT.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ COPY PROTO.
+ PROCEDURE DIVISION USING L-ROW PB-BUFFER.
+     IF DG-ENT = 0 OR EN-ID(L-ROW) NOT = DG-ENT
+         GOBACK
+     END-IF
+     MOVE "DragonPhase" TO WN MOVE 11 TO WL
+     CALL "NBT-WRITE-INT" USING PB-BUFFER WN WL DG-PHASE
+     MOVE "DragonDeathTime" TO WN MOVE 15 TO WL
+     CALL "NBT-WRITE-INT" USING PB-BUFFER WN WL DG-DEATH-T
+     MOVE DG-SIT-DMG TO WS-FLOAT
+     MOVE "sitting_damage_received" TO WN MOVE 23 TO WL
+     CALL "NBT-WRITE-FLOAT" USING PB-BUFFER WN WL WS-FLOAT
+     GOBACK.
+ END PROGRAM DRAGON9-NBT-WRITE.
