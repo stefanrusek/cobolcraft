@@ -61,3 +61,12 @@ Other links held by network id, checked: riders and vehicles are saved nested (P
 a leash is the mob's own `EN-LEASH-KNOT`; the arrow owner (`EN-TARGET-ID`) and `DG-CRYSTAL` are network ids of
 entities that do not outlive a chunk unload in a useful way (the dragon rescans its crystal). `FR-RC` (the respawn
 crystals) is held by network id while the docs store `respawn_crystals` by UUID: left as CC-0225.
+
+> [!WARNING]
+> Open (042-lane-dragonfix, needs an operator decision): with dragon_uuid recorded, `acc_cc0180_end_reload`'s last
+> part fails (2 cases: "the fight ... has made one dragon" expected 1 observed 0, and the portal case after it). That
+> part fakes a world "saved by the earlier version" from the current run's state, which now carries the killed
+> dragon's dragon_uuid; with a UUID the fight waits 1200 ticks unseen before it makes a dragon (38 9.1 item 7; 45-9
+> 3.3 step 2 keeps the UUID when the scan finds no dragon), so no dragon after 40 ticks. A one-line Given
+> (`MOVE 0 TO EF-HAS-UUID`: the earlier version wrote no dragon_uuid) would keep its expected values; it was not made,
+> because existing tests are not to be changed without approval.

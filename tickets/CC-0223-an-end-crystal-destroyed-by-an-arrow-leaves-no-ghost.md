@@ -62,5 +62,8 @@ section 4.2, 35-7 the spike's crystal, 18 section 6.11.3).
 > Red run of `acc_cc0224_dragon_reload`: 7 plain rows and 7 doubles after the first re-entry, 3 crystal entities
 > left at the shot crystal's place.
 
-The arrow and trident paths of CC-0221 pass the right row to CRYSTAL-HURT (the same call as a melee hit); they need
-no change.
+The arrow and trident paths of CC-0221 pass the right crystal row to CRYSTAL-HURT (the same call as a melee hit).
+The "explosion credit index" bug was in CRYSTAL-HURT itself, shared by every path: it passed the attacker's player
+row to EXPLODE-RUN as the explosion's source tracker row, so the blast left out whatever entity had that row number
+(and named it as the killer). The source is now 0 (attribution stays a gap); `acc_cc0223_crystal_blast` was red on
+it (the pig beside the crystal kept its health).
