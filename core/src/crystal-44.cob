@@ -6,6 +6,11 @@
 *>   CRYSTAL-PLACE USING player row, clicked x, y, z (BINARY-LONG), placed out: EndCrystalItem.useOn (11.1): obsidian or bedrock below, air above, the 2 high cell free of solid blocks; one item is used
 *>   CRYSTAL-DATA-BUILD USING entity id, show bottom, PB-BUFFER: Set Entity Data 0x65 with the one entry 9 (DATA_SHOW_BOTTOM, BOOLEAN; 21 Appendix A), sent to a viewer after Add Entity when
 *>     the flag is off (ENTITY-EXTRA-NEEDED / ENTITY-EXTRA-DATA, entity-extra.cob; CC-0196)
+*>   CRYSTAL-ROW-IS USING tracker row (0 allowed), is a crystal out (1 or 0)
+*>   CRYSTAL-ON-PATH USING arrow row, x, y, z (FLOAT-LONG, the sample point), crystal row out (0 none): the crystal an arrow or a thrown trident hits there (CC-0221). The crystal is
+*>     pickable (61 section 4) and so passes the projectile base rule (44 part 8 section 6.1): its box, inflated by the arrow's margin max(0, min(0.3, (tick - 2) / 20)) (7.3), holds
+*>     the point; a crystal whose real box holds the arrow's start of the tick is not hit (getManyEntityHitResult with "include an entity whose box contains the start" false);
+*>     a trident that has dealt its damage hits nothing.
 *> Gaps: the crystal tick (nothing calls CRYSTAL-FIRE: whether the level has a dragon fight is the End dimension, the call is not wired into the tick), the beam target (metadata 8, healing the dragon),
 *> EnderDragonFight.onCrystalDestroyed and the dragon fight respawn (tryRespawn) which need the dragon (T9014 PARTIAL), entity collision of the placement box, the attacker attribution of the
 *> explosion, creative attackers, the metadata 8, and the respawn pillars' permanent invulnerability is only the flag.
@@ -194,3 +199,78 @@
      CALL "PB-PUT-ENTITY-METADATA" USING PB-BUFFER MD-METADATA-ENTRY
      GOBACK.
  END PROGRAM CRYSTAL-DATA-BUILD.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CRYSTAL-ROW-IS.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PROJSTATE.
+ 01 WS-SLOT                BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ 01 L-IS                   BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW L-IS.
+     MOVE 0 TO L-IS
+     IF L-ROW > 0
+         CALL "PJ-FIND" USING EN-ID(L-ROW) WS-SLOT
+         IF WS-SLOT > 0
+             IF PJ-KIND(WS-SLOT) = 16
+                 MOVE 1 TO L-IS
+             END-IF
+         END-IF
+     END-IF
+     GOBACK.
+ END PROGRAM CRYSTAL-ROW-IS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CRYSTAL-ON-PATH.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY CITEMS.
+ COPY PROJSTATE.
+ 01 WS-MARGIN              FLOAT-LONG.
+ 01 WS-I                   BINARY-LONG.
+ 01 WS-K                   BINARY-LONG.
+ 01 WS-E                   BINARY-LONG.
+ 01 WS-W                   FLOAT-LONG.
+ 01 WS-H                   FLOAT-LONG.
+ 01 WS-INSIDE              BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ARROW                BINARY-LONG.
+ 01 L-X                    FLOAT-LONG.
+ 01 L-Y                    FLOAT-LONG.
+ 01 L-Z                    FLOAT-LONG.
+ 01 L-CRYSTAL              BINARY-LONG.
+ PROCEDURE DIVISION USING L-ARROW L-X L-Y L-Z L-CRYSTAL.
+     MOVE 0 TO L-CRYSTAL
+     IF EN-IS-TRIDENT(L-ARROW) = 1 AND EN-TR-DEALT(L-ARROW) = 1
+         GOBACK
+     END-IF
+     COMPUTE WS-MARGIN = FUNCTION MAX(0, FUNCTION MIN(0.3, (EN-COOLDOWN(L-ARROW) - 2) / 20))
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > PJ-MAX OR L-CRYSTAL > 0
+         IF PJ-ENT(WS-I) > 0 AND PJ-KIND(WS-I) = 16
+             MOVE 0 TO WS-E
+             PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > EN-COUNT OR WS-E > 0
+                 IF EN-USED(WS-K) = 1 AND EN-ID(WS-K) = PJ-ENT(WS-I) AND EN-DIM(WS-K) = EN-DIM(L-ARROW)
+                     MOVE WS-K TO WS-E
+                 END-IF
+             END-PERFORM
+             IF WS-E > 0
+                 COMPUTE WS-W = ET-WIDTH-MILLI(EN-TYPE(WS-E) + 1) / 2000
+                 COMPUTE WS-H = ET-HEIGHT-MILLI(EN-TYPE(WS-E) + 1) / 1000
+                 MOVE 0 TO WS-INSIDE
+                 IF FUNCTION ABS(EN-X(L-ARROW) - EN-X(WS-E)) < WS-W AND FUNCTION ABS(EN-Z(L-ARROW) - EN-Z(WS-E)) < WS-W
+                         AND EN-Y(L-ARROW) > EN-Y(WS-E) AND EN-Y(L-ARROW) < EN-Y(WS-E) + WS-H
+                     MOVE 1 TO WS-INSIDE
+                 END-IF
+                 IF WS-INSIDE = 0 AND FUNCTION ABS(L-X - EN-X(WS-E)) <= WS-W + WS-MARGIN AND FUNCTION ABS(L-Z - EN-Z(WS-E)) <= WS-W + WS-MARGIN
+                         AND L-Y >= EN-Y(WS-E) - WS-MARGIN AND L-Y <= EN-Y(WS-E) + WS-H + WS-MARGIN
+                     MOVE WS-E TO L-CRYSTAL
+                 END-IF
+             END-IF
+         END-IF
+     END-PERFORM
+     GOBACK.
+ END PROGRAM CRYSTAL-ON-PATH.

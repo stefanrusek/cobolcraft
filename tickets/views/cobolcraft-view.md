@@ -65,6 +65,7 @@ project: CobolCraft
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
+| [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -245,6 +246,7 @@ project: CobolCraft
 | [CC-0213](../CC-0213-an-item-frame-keeps-its-facing-item-and-rotation-across-save-and-load.md) | An item frame keeps its facing, item and rotation across save and load | bug | stefanrusek |  | --- |
 | [CC-0216](../CC-0216-vibrant-lighting-mode-is-the-default.md) | Vibrant lighting mode is the default | feature | stefanrusek |  | --- |
 | [CC-0219](../CC-0219-entities-leave-the-entity-table-with-their-chunk.md) | Entities leave the entity table with their chunk, so play near a village keeps the game running | bug | stefanrusek |  | --- |
+| [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
