@@ -27,6 +27,11 @@
  01 WS-ATTACH-INTS.
     05 WS-ATTACH-INT       BINARY-LONG OCCURS 4 TIMES.
  01 WS-DIR                 PIC X(1024).
+ 01 WS-VC-NOTED            BINARY-LONG.
+ 01 WS-VC-DIM              BINARY-LONG.
+ 01 WS-VC-X                BINARY-LONG.
+ 01 WS-VC-Z                BINARY-LONG.
+ 01 WS-VC-ROW              BINARY-LONG.
  01 WS-ENV                 PIC X(1024).
  01 WS-FILE                PIC X(1100).
  01 WS-FILE-INFO           PIC X(16).
@@ -442,6 +447,15 @@
 
 *> The quit-world control of the client (SP-QUIT: CORE-STOP saves with the player in play, then the connection closes), then the world opened as the client opens a saved one.
  LEAVE-AND-REOPEN.
+*>   the chunk of the vehicle (WS-U1) before the stop: loaded after the open, so its stored entities enter the table (CC-0219, 18 section 6.11.3)
+     PERFORM FIND-BOAT
+     MOVE 0 TO WS-VC-NOTED
+     IF WS-B > 0
+         MOVE 1 TO WS-VC-NOTED
+         MOVE EN-DIM(WS-B) TO WS-VC-DIM
+         COMPUTE WS-VC-X = FUNCTION INTEGER(EN-X(WS-B) / 16)
+         COMPUTE WS-VC-Z = FUNCTION INTEGER(EN-Z(WS-B) / 16)
+     END-IF
      CALL "CORE-STOP" USING WS-REASON
      CALL "CORE-CONN-CLOSED" USING WS-CONN
      CALL "TEST-SETTINGS" USING CORE-SETTINGS
@@ -450,7 +464,10 @@
      MOVE 0 TO CS-DEFAULT-MODE
      MOVE 2 TO CS-VIEW-DISTANCE
      MOVE 0 TO CS-HOSTILE-MOBS
-     CALL "CORE-WORLD-OPEN" USING WS-WORLD CORE-SETTINGS WS-CREATED.
+     CALL "CORE-WORLD-OPEN" USING WS-WORLD CORE-SETTINGS WS-CREATED
+     IF WS-VC-NOTED = 1
+         CALL "WORLD-CHUNK-LOAD" USING WS-VC-DIM WS-VC-X WS-VC-Z WS-VC-ROW
+     END-IF.
 
 *> WS-B: the tracker row with the boat's UUID (0 none); WS-BOATS: how many rows have it.
  FIND-BOAT.

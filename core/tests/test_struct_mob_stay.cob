@@ -4,8 +4,9 @@
 *>    client's default) 14 chunks west of the first chunk of the city `locate` names and goes east a chunk at a time, so the city's chunks are generated while the player is
 *>    still far away. Every shulker that was made is there when the player stands at the city's first chunk, with health 30; at least one of them was made more than 128 blocks
 *>    from the player. The player then goes 1000 blocks away and comes back: the same shulkers are there and no further one was made.
-*> E. An elder guardian of an ocean monument (18 section 6.11.2 and 44-2 section 10.8: persistent from its constructor, the compound stored at generation carries the flag): it is
-*>    there after the player went 1000 blocks away for 20 ticks.
+*> E. An elder guardian of an ocean monument (18 section 6.11.2 and 44-2 section 10.8: persistent from its constructor, the compound stored at generation carries the flag): the
+*>    player goes 1000 blocks away for 20 ticks (its chunk's entities leave the table, 18 section 6.11.3) and comes back: the same guardian (same UUID; it comes back with a new
+*>    entity id) is there, alive, with the health it had when it was made.
 *> Every wait is on a condition (a mob seen, the feed of the view complete, a tick count from an observed tick).
  IDENTIFICATION DIVISION.
  PROGRAM-ID. TEST-STRUCT-MOB-STAY.
@@ -88,6 +89,8 @@
  01 WS-M-PERSIST           BINARY-LONG.
  01 WS-MOB                 BINARY-LONG.
  01 WS-MOB-ID              BINARY-LONG.
+ 01 WS-MOB-UUID            PIC X(16).
+ 01 WS-MOB-HEALTH          BINARY-LONG.
  01 WS-MOB-FIRST           BINARY-DOUBLE.
  01 WS-REF                 BINARY-LONG.
  01 WS-REF-HEALTH          BINARY-LONG.
@@ -99,12 +102,12 @@
  01 WS-SHOW-D              PIC -(9)9.
  01 WS-SHOW-E              PIC -(9)9.
  01 WS-SHOW-F              PIC -(9)9.
-*> every shulker seen in the End: its entity id, where it was first seen, the tick and the phase of that, the player's distance then; the tick and the phase it was last missing at
+*> every shulker seen in the End: its UUID (a shulker that comes back with its chunk has a new entity id, 18 6.11.3), where it was first seen, the tick and the phase of that, the player's distance then; the tick and the phase it was last missing at
 *> (0 while it is there), the player's distance then and whether its chunk was loaded then
  01 WS-SHULKERS.
     05 SH-COUNT            BINARY-LONG VALUE 0.
     05 SH-E                OCCURS 512 TIMES.
-       10 SH-ID            BINARY-LONG.
+       10 SH-UUID          PIC X(16).
        10 SH-X             FLOAT-LONG.
        10 SH-Y             FLOAT-LONG.
        10 SH-Z             FLOAT-LONG.
@@ -203,17 +206,33 @@
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
      IF WS-MOB > 0
+         MOVE EN-UUID(WS-MOB) TO WS-MOB-UUID
+         MOVE EN-HEALTH(WS-MOB) TO WS-MOB-HEALTH
          COMPUTE WS-TX = WS-AX + 8.5 + 1000
          CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-OVER WS-TX WS-TY WS-TZ
          MOVE 20 TO WS-CAP
          PERFORM RUN-TICKS
-         PERFORM FIND-MOB
+*>       the player comes back; the guardian is looked for by its UUID until its chunk's entities are back
+         COMPUTE WS-TX = WS-AX + 8.5
+         CALL "CMD-MOVE-PLAYER" USING WS-ROW WS-OVER WS-TX WS-TY WS-TZ
+         MOVE 0 TO WS-TICKS
+         PERFORM FIND-MOB-UUID
+         PERFORM UNTIL WS-MOB > 0 OR WS-TICKS > 12000
+             PERFORM TICK-ONCE
+             CALL "C$SLEEP" USING WS-SLEEP
+             ADD 1 TO WS-TICKS
+             PERFORM FIND-MOB-UUID
+         END-PERFORM
+         MOVE WS-TICKS TO WS-SHOW-A
+         DISPLAY "MEASURED the elder guardian found again " FUNCTION TRIM(WS-SHOW-A) " ticks after the return"
      END-IF
-     MOVE "test struct mob stay: the elder guardian is there after the player went 1000 blocks away for 20 ticks (18 6.11.2: persistent)" TO TL-CASE
+     MOVE "test struct mob stay: the elder guardian is there after the player went 1000 blocks away for 20 ticks and came back (18 6.11.2: persistent)" TO TL-CASE
      MOVE 1 TO TL-EXPECTED-N
      MOVE 0 TO TL-OBSERVED-N
      IF WS-MOB > 0 AND WS-MOB-ID > 0
-         MOVE 1 TO TL-OBSERVED-N
+         IF EN-HEALTH(WS-MOB) = WS-MOB-HEALTH AND EN-HEALTH(WS-MOB) > 0
+             MOVE 1 TO TL-OBSERVED-N
+         END-IF
      END-IF
      CALL "TEST-ASSERT" USING TESTLIB-ASSERT
 
@@ -326,6 +345,16 @@
          END-IF
      END-PERFORM.
 
+*> WS-MOB: the row of the elder guardian with the UUID WS-MOB-UUID in the overworld (a guardian that came back with its chunk has a new entity id, 18 6.11.3); 0 when none.
+ FIND-MOB-UUID.
+     MOVE 0 TO WS-MOB
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > EN-COUNT
+         IF EN-USED(WS-I) = 1 AND EN-PLAYER(WS-I) = 0 AND EN-TYPE(WS-I) = WS-M-TYPE AND EN-DIM(WS-I) = WS-OVER
+             AND EN-UUID(WS-I) = WS-MOB-UUID
+             MOVE WS-I TO WS-MOB
+         END-IF
+     END-PERFORM.
+
 *> One tick; what the connection was sent is dropped.
  TICK-ONCE.
      CALL "TEST-TICKS" USING WS-ONE
@@ -388,14 +417,16 @@
          IF EN-USED(WS-I) = 1 AND EN-PLAYER(WS-I) = 0 AND EN-TYPE(WS-I) = WS-SHULKER-TYPE AND EN-DIM(WS-I) = WS-END
              MOVE 0 TO WS-AT
              PERFORM VARYING WS-S FROM 1 BY 1 UNTIL WS-S > SH-COUNT
-                 IF SH-ID(WS-S) = EN-ID(WS-I) AND SH-GONE(WS-S) = 0
+*>               by UUID, a shulker that went with its chunk's entities and came back too (it is back: no longer missing)
+                 IF SH-UUID(WS-S) = EN-UUID(WS-I)
                      MOVE WS-S TO WS-AT
+                     MOVE 0 TO SH-GONE(WS-S)
                  END-IF
              END-PERFORM
              IF WS-AT = 0 AND SH-COUNT < 512
                  ADD 1 TO SH-COUNT
                  MOVE SH-COUNT TO WS-AT
-                 MOVE EN-ID(WS-I) TO SH-ID(WS-AT)
+                 MOVE EN-UUID(WS-I) TO SH-UUID(WS-AT)
                  MOVE EN-X(WS-I) TO SH-X(WS-AT) WS-DX
                  MOVE EN-Y(WS-I) TO SH-Y(WS-AT) WS-DY
                  MOVE EN-Z(WS-I) TO SH-Z(WS-AT) WS-DZ

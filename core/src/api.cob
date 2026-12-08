@@ -12,8 +12,8 @@
 *> §15.1), in table (Login) order; the spawn point (standin-content §5.2), time 0 (§4.8) and the
 *> starting weather (§14.3, WEATHER-INIT), the access state of a new world (ACCESS-RESET) and the
 *> settings' game mode as its GameMode; created-flag 1. A folder with level.dat is an existing
-*> world (created-flag 0): WORLD-LOAD reads its level.dat, access.dat and entities over those
-*> defaults; the settings never overwrite them (US13 edge case). Either way the world's folders are
+*> world (created-flag 0): WORLD-LOAD reads its level.dat and access.dat over those
+*> defaults (its stored entities enter the table with their chunks, 18 section 6.11.3); the settings never overwrite them (US13 edge case). Either way the world's folders are
 *> created when missing (PERSIST-DIRS, 07 §9.1).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
@@ -25,6 +25,7 @@
  COPY DIMENSIONS.
  COPY CONTENT.
  COPY PROTO.
+ COPY ENTCHUNKS.
  01 WS-I                   BINARY-LONG.
  01 WS-STATUS              BINARY-LONG.
  01 WS-FILE                PIC X(1040).
@@ -44,7 +45,7 @@
          CALL "PB-FREE" USING PB-BUFFER
      END-IF
      INITIALIZE CORE-WORLD CORE-CONNS CORE-PLAYERS CORE-CHUNKS CORE-ENTITIES CORE-VIEWS
-         CORE-KNOWN CORE-KNOWN-EXTRA CORE-ACCESS CORE-EXTRA PORTAL-POI PORTAL-PLAYERS CORE-MAPS
+         CORE-KNOWN CORE-KNOWN-EXTRA CORE-ACCESS CORE-EXTRA PORTAL-POI PORTAL-PLAYERS CORE-MAPS ENT-CHUNKS
      MOVE "Y" TO CW-OPEN
      MOVE CORE-SETTINGS TO CW-SETTINGS
 *>   The command tree depends on the host kind (dedicated or hosted: 57-client-closures-4 section 3.4): built again for this world.
@@ -283,6 +284,8 @@
      CALL "FB-TICK"
      CALL "BOAT-TICK"
      CALL "BE-TICK-ALL"
+*>   the entities of the chunks no player is near any more go to their chunks' storage (18 section 6.11.3: the entity manager's tick after the entity pass)
+     CALL "ENTITY-CHUNKS-UNLOAD"
      CALL "PLAYERS-OWN-TICK"
      CALL "MENU-DATA-TICK"
      CALL "GEN-QUEUE-TICK"

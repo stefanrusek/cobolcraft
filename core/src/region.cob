@@ -391,3 +391,47 @@
      MOVE 0 TO RETURN-CODE
      GOBACK.
  END PROGRAM REGION-HAS.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. REGION-CLEAR.
+*> USING folder (any area), folder length (BINARY-LONG), chunk x, chunk z (BINARY-LONG), outcome out (BINARY-LONG: 0 done or nothing to do, 1 the entry could not be
+*> written): the chunk's location entry of the region file becomes 0, so the chunk reads as absent (07 section 6.2; the empty entry the game stores for a chunk with no
+*> entities, 07 section 10.6, IOWorker.STORE_EMPTY). The payload's sectors are left as they are. Nothing is done when the file does not exist.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ 01 WS-DIR                 PIC X(1024).
+ 01 WS-NAME                PIC X(1100).
+ 01 WS-INDEX               BINARY-LONG.
+ 01 WS-ACCESS              PIC X COMP-X VALUE 3.
+ 01 WS-DENY                PIC X COMP-X VALUE 0.
+ 01 WS-DEVICE              PIC X COMP-X VALUE 0.
+ 01 WS-HANDLE              PIC X(4).
+ 01 WS-OFFSET              PIC X(8) COMP-X.
+ 01 WS-COUNT               PIC X(4) COMP-X.
+ 01 WS-FLAGS               BINARY-CHAR UNSIGNED VALUE 0.
+ 01 WS-ZERO                PIC X(4) VALUE LOW-VALUES.
+ 01 WS-RC                  BINARY-LONG.
+ 01 B-DIR                  PIC X(1024) BASED.
+ LINKAGE SECTION.
+ 01 L-DIR                  PIC X.
+ 01 L-DIR-LENGTH           BINARY-LONG.
+ 01 L-CX                   BINARY-LONG.
+ 01 L-CZ                   BINARY-LONG.
+ 01 L-OUTCOME              BINARY-LONG.
+ PROCEDURE DIVISION USING L-DIR L-DIR-LENGTH L-CX L-CZ L-OUTCOME.
+     SET ADDRESS OF B-DIR TO ADDRESS OF L-DIR
+     MOVE SPACES TO WS-DIR
+     MOVE B-DIR(1:L-DIR-LENGTH) TO WS-DIR
+     CALL "REGION-FILE-NAME" USING WS-DIR L-DIR-LENGTH L-CX L-CZ WS-NAME WS-INDEX
+     MOVE 0 TO L-OUTCOME
+     CALL "CBL_OPEN_FILE" USING WS-NAME WS-ACCESS WS-DENY WS-DEVICE WS-HANDLE RETURNING WS-RC
+     IF WS-RC = 0
+         COMPUTE WS-OFFSET = WS-INDEX * 4
+         MOVE 4 TO WS-COUNT
+         CALL "CBL_WRITE_FILE" USING WS-HANDLE WS-OFFSET WS-COUNT WS-FLAGS WS-ZERO RETURNING WS-RC
+         MOVE FUNCTION MIN(1, FUNCTION ABS(WS-RC)) TO L-OUTCOME
+         CALL "CBL_CLOSE_FILE" USING WS-HANDLE
+     END-IF
+     MOVE 0 TO RETURN-CODE
+     GOBACK.
+ END PROGRAM REGION-CLEAR.

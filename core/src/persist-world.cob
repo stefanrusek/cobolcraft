@@ -139,13 +139,12 @@
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. WORLD-LOAD.
-*> No parameters: reads an existing world folder (CORE-WORLD-OPEN, created flag 0): level.dat,
-*> access.dat and the entities of every enabled dimension. Chunks are read from the region files
-*> when first used (WORLD-CHUNK-LOAD), player files when the player joins (PLAYER-CREATE).
+*> No parameters: reads an existing world folder (CORE-WORLD-OPEN, created flag 0): level.dat and
+*> access.dat. Chunks are read from the region files when first used (WORLD-CHUNK-LOAD), the entities
+*> of a chunk with it (ENTITY-CHUNK-RESTORE, 18 section 6.11.3), player files when the player joins (PLAYER-CREATE).
  DATA DIVISION.
  WORKING-STORAGE SECTION.
  COPY CORESTATE.
- 01 WS-D                   BINARY-LONG.
  01 WS-FILE                PIC X(1100).
  01 WS-INFO                PIC X(16).
  01 WS-FIGHT-LOAD          BINARY-LONG VALUE 1.
@@ -161,9 +160,6 @@
          CALL "ACCESS-DAT-READ"
      END-IF
      MOVE 0 TO RETURN-CODE
-     PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > CW-DIM-COUNT
-         CALL "PERSIST-ENTITIES-LOAD" USING CW-DIM(WS-D)
-     END-PERFORM
      CALL "RAID-IO" USING WS-RAID-LOAD
      CALL "END-FIGHT-IO" USING WS-FIGHT-LOAD WS-FIGHT-RECORD
      GOBACK.

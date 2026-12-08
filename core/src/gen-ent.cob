@@ -266,6 +266,8 @@
  01 WS-FSEED               BINARY-DOUBLE UNSIGNED.
  01 WS-FIRST-NEW-ONE       BINARY-LONG.
  01 WS-N                   BINARY-LONG.
+ 01 WS-RCX                 BINARY-LONG.
+ 01 WS-RCZ                 BINARY-LONG.
  COPY XORO.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
@@ -284,6 +286,13 @@
          CALL "PB-INIT" USING PB-BUFFER WS-CAPACITY
          MOVE 1 TO WS-READY
      END-IF
+*>   the chunk each request's entity stands in takes in its stored entities first (18 section 6.11.3; entity-chunks.cob), so the guard below sees an entity an earlier
+*>   generation made that went to that chunk's storage (a piece of this chunk can put its entity in a neighbour)
+     PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GE-COUNT
+         COMPUTE WS-RCX = FUNCTION INTEGER(GE-X(WS-I) / 16)
+         COMPUTE WS-RCZ = FUNCTION INTEGER(GE-Z(WS-I) / 16)
+         CALL "ENTITY-CHUNK-RESTORE" USING L-DIM WS-RCX WS-RCZ
+     END-PERFORM
      MOVE CW-NEXT-ENTITY-ID TO WS-FIRST-NEW
      PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > GE-COUNT
 *>       the entity table must keep room (a full table is fatal), and an entity standing at the position before this list was applied was made by an earlier generation of the chunk (mobs
