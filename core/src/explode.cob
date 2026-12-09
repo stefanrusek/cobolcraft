@@ -495,6 +495,7 @@
  01 WS-TYPE                BINARY-LONG.
  01 WS-BLOCKS-SENT         BINARY-LONG.
  01 WS-IS-TNT              BINARY-LONG.
+ 01 WS-IS-CRYSTAL          BINARY-LONG.
  01 WS-EVENT-EXPLODE       PIC X(32) VALUE "explode".
  01 WS-NO-STATE            BINARY-LONG VALUE -1.
  COPY DROPCOLL.
@@ -517,6 +518,7 @@
 *> USING dim, x, y, z (FLOAT-LONG), power (FLOAT-LONG), destroy blocks (0/1), source tracker row (0 none): one explosion; the damage of an entity
 *> is ((s x s + s) / 2 x 7 x 2 power + 1) with s = (1 - distance / 2 power) x seen (a player in thousandths of a point, a mob in whole points),
 *> and a hit survival player's knockback is s x the direction from the centre to its eyes (the eye height of its pose; sent in the Explode packet and added to its server velocity).
+*> Every end crystal within the reach is destroyed (CRYSTAL-BLASTED, CC-0226).
  PROCEDURE DIVISION USING L-DIM L-X L-Y L-Z L-POWER L-DESTROY L-SOURCE L-FIRE.
 *>   The game event explode is emitted first (20 section 6.2), at the centre with the source entity.
      CALL "GAME-EVENT" USING L-DIM L-X L-Y L-Z WS-EVENT-EXPLODE L-SOURCE WS-NO-STATE
@@ -625,6 +627,22 @@
                              COMPUTE EN-VZ(WS-E) = EN-VZ(WS-E) + WS-DZ / WS-LEN * WS-S
                          END-IF
                      END-IF
+                 END-IF
+             END-IF
+         END-IF
+     END-PERFORM
+*>   End crystals (thrown rows of kind 16, not mobs; CC-0226): every one whose feet lie within the reach is hurt by the explosion (the damage is at least 1 whatever the exposure),
+*>   which removes it without a second explosion (21 section 6.3, CRYSTAL-BLASTED).
+     PERFORM VARYING WS-E FROM 1 BY 1 UNTIL WS-E > EN-COUNT
+         IF EN-USED(WS-E) = 1 AND EN-DIM(WS-E) = L-DIM AND WS-E NOT = L-SOURCE
+             CALL "CRYSTAL-ROW-IS" USING WS-E WS-IS-CRYSTAL
+             IF WS-IS-CRYSTAL = 1
+                 COMPUTE WS-DX = EN-X(WS-E) - L-X
+                 COMPUTE WS-DY = EN-Y(WS-E) - L-Y
+                 COMPUTE WS-DZ = EN-Z(WS-E) - L-Z
+                 COMPUTE WS-DIST = FUNCTION SQRT(WS-DX * WS-DX + WS-DY * WS-DY + WS-DZ * WS-DZ) / WS-REACH
+                 IF WS-DIST <= 1
+                     CALL "CRYSTAL-BLASTED" USING WS-E
                  END-IF
              END-IF
          END-IF

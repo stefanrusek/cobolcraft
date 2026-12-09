@@ -700,9 +700,12 @@
  01 WS-E                   BINARY-LONG.
  01 WS-POWER               FLOAT-LONG VALUE 6.0.
  01 WS-DESTROY             BINARY-LONG VALUE 0.
- 01 WS-EX                  FLOAT-LONG.
- 01 WS-EY                  FLOAT-LONG.
- 01 WS-EZ                  FLOAT-LONG.
+ 01 WS-PLACES.
+    05 WS-PLACE OCCURS 4 TIMES.
+       10 WS-PL-SET        BINARY-LONG.
+       10 WS-PL-X          FLOAT-LONG.
+       10 WS-PL-Y          FLOAT-LONG.
+       10 WS-PL-Z          FLOAT-LONG.
  LINKAGE SECTION.
  01 L-DIM                  BINARY-LONG.
  PROCEDURE DIVISION USING L-DIM.
@@ -746,16 +749,28 @@
              END-IF
              IF EF-TIME >= 100
                  CALL "FIGHT-SPIKES-RESET"
+*>               Each respawn crystal explodes where it stands: the places are taken first, because the first blast already removes the others (CC-0226),
+*>               and each of them still explodes (21 section 6.4.5 SUMMONING_DRAGON: every respawn crystal explodes and is discarded).
+                 INITIALIZE WS-PLACES
                  PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > FR-RC-N
                      PERFORM VARYING WS-E FROM 1 BY 1 UNTIL WS-E > EN-COUNT
                          IF EN-USED(WS-E) = 1 AND EN-ID(WS-E) = FR-RC(WS-D)
-                             MOVE EN-X(WS-E) TO WS-EX
-                             MOVE EN-Y(WS-E) TO WS-EY
-                             MOVE EN-Z(WS-E) TO WS-EZ
-                             CALL "PJ-DROP" USING WS-E
-                             CALL "EXPLODE-RUN" USING L-DIM WS-EX WS-EY WS-EZ WS-POWER WS-DESTROY WS-NONE WS-NO-FIRE
+                             MOVE 1 TO WS-PL-SET(WS-D)
+                             MOVE EN-X(WS-E) TO WS-PL-X(WS-D)
+                             MOVE EN-Y(WS-E) TO WS-PL-Y(WS-D)
+                             MOVE EN-Z(WS-E) TO WS-PL-Z(WS-D)
                          END-IF
                      END-PERFORM
+                 END-PERFORM
+                 PERFORM VARYING WS-D FROM 1 BY 1 UNTIL WS-D > FR-RC-N
+                     PERFORM VARYING WS-E FROM 1 BY 1 UNTIL WS-E > EN-COUNT
+                         IF EN-USED(WS-E) = 1 AND EN-ID(WS-E) = FR-RC(WS-D)
+                             CALL "PJ-DROP" USING WS-E
+                         END-IF
+                     END-PERFORM
+                     IF WS-PL-SET(WS-D) = 1
+                         CALL "EXPLODE-RUN" USING L-DIM WS-PL-X(WS-D) WS-PL-Y(WS-D) WS-PL-Z(WS-D) WS-POWER WS-DESTROY WS-NONE WS-NO-FIRE
+                     END-IF
                  END-PERFORM
                  MOVE 0 TO EF-STAGE EF-TIME FR-RC-N
                  MOVE 0 TO EF-KILLED
