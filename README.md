@@ -16,10 +16,13 @@ from which CobolCraft builds its data on your machine.
 |---|---|
 | ![A village farm with the sky reflected in its water channel](docs/about/images/farm-reflection.jpg) | ![The sun setting over snowy peaks](docs/about/images/mountain-sunset.jpg) |
 | ![Light shafts over a frozen lake in a snowy forest](docs/about/images/frozen-lake-light-shafts.jpg) | ![An autumn forest reflected in a lake, seen from a boat](docs/about/images/boat-autumn-lake.jpg) |
-| ![An activated End portal in a stronghold](docs/about/images/end-portal.jpg) | ![The Ender Dragon circling the End's towers, with a caged end crystal](docs/about/images/end-dragon-crystal.jpg) |
+| ![Sunlight through the trees onto lilacs in a forest clearing](docs/about/images/forest-clearing-lilacs.jpg) | ![An activated End portal in a stronghold](docs/about/images/end-portal.jpg) |
+
+![The Ender Dragon circling the End's towers, with a caged end crystal](docs/about/images/end-dragon-crystal.jpg)
 
 All screenshots are from the CobolCraft client, taken in play: the autumn lake on 2026-12-03 during play-testing,
-the others on 2026-12-07 with the v0.3.0 release build.
+the forest clearing on 2026-12-09 with a play-test build after v0.3.0, the others on 2026-12-07 with the v0.3.0
+release build.
 
 ## What is unusual about it
 
