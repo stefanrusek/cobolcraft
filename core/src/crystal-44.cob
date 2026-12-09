@@ -3,6 +3,10 @@
 *>   CRYSTAL-FIRE USING row, dragon fight level (0 or 1): in a dragon fight level a fire block is set in the crystal's cell when it holds air
 *>   CRYSTAL-HURT USING row, attacker is the dragon, damage is an explosion, attacker player row, done out: ignored when the dragon hits it or it is invulnerable; otherwise the crystal is removed and, unless
 *>     the damage already is an explosion, explodes with power 6.0 (blocks are destroyed)
+*>   CRYSTAL-BLASTED USING row (an end crystal row): the hurt by an explosion's damage (EXPLODE-RUN, CC-0226; 21 section 6.3 with 20 section 6.2): ignored when it is
+*>     permanently invulnerable, otherwise the crystal is removed without an explosion of its own (the damage already is one, so blasts do not chain), then the dragon's
+*>     crystal-destroyed hook with no destroyer (the nearest player; the explosion's attacker is not known here, attribution stays a gap). Its own program, not CRYSTAL-HURT:
+*>     CRYSTAL-HURT calls EXPLODE-RUN, and a program that is not RECURSIVE cannot be entered again.
 *>   CRYSTAL-PLACE USING player row, clicked x, y, z (BINARY-LONG), placed out: EndCrystalItem.useOn (11.1): obsidian or bedrock below, air above, the 2 high cell free of solid blocks; one item is used
 *>   CRYSTAL-DATA-BUILD USING entity id, show bottom, PB-BUFFER: Set Entity Data 0x65 with the one entry 9 (DATA_SHOW_BOTTOM, BOOLEAN; 21 Appendix A), sent to a viewer after Add Entity when
 *>     the flag is off (ENTITY-EXTRA-NEEDED / ENTITY-EXTRA-DATA, entity-extra.cob; CC-0196)
@@ -126,6 +130,34 @@
      CALL "DRAGON-CRYSTAL-DESTROYED" USING WS-ID WS-ATTACKER WS-X WS-Y WS-Z
      GOBACK.
  END PROGRAM CRYSTAL-HURT.
+
+ IDENTIFICATION DIVISION.
+ PROGRAM-ID. CRYSTAL-BLASTED.
+ DATA DIVISION.
+ WORKING-STORAGE SECTION.
+ COPY CORESTATE.
+ COPY PROJSTATE.
+ 01 WS-SLOT                BINARY-LONG.
+ 01 WS-X                   FLOAT-LONG.
+ 01 WS-Y                   FLOAT-LONG.
+ 01 WS-Z                   FLOAT-LONG.
+ 01 WS-ATTACKER            BINARY-LONG VALUE 0.
+ 01 WS-ID                  BINARY-LONG.
+ LINKAGE SECTION.
+ 01 L-ROW                  BINARY-LONG.
+ PROCEDURE DIVISION USING L-ROW.
+     CALL "PJ-FIND" USING EN-ID(L-ROW) WS-SLOT
+     IF PJ-I2(WS-SLOT) = 1
+         GOBACK
+     END-IF
+     MOVE EN-X(L-ROW) TO WS-X
+     MOVE EN-Y(L-ROW) TO WS-Y
+     MOVE EN-Z(L-ROW) TO WS-Z
+     MOVE EN-ID(L-ROW) TO WS-ID
+     CALL "PJ-DROP" USING L-ROW
+     CALL "DRAGON-CRYSTAL-DESTROYED" USING WS-ID WS-ATTACKER WS-X WS-Y WS-Z
+     GOBACK.
+ END PROGRAM CRYSTAL-BLASTED.
 
  IDENTIFICATION DIVISION.
  PROGRAM-ID. CRYSTAL-PLACE.

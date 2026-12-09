@@ -68,6 +68,7 @@ project: CobolCraft
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
 | [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
 | [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
+| [CC-0226](../CC-0226-an-explosion-destroys-end-crystals-in-its-reach.md) | An explosion destroys the end crystals in its reach | bug | stefanrusek |  | --- |
 
 ## Board
 
@@ -252,6 +253,7 @@ project: CobolCraft
 | [CC-0221](../CC-0221-an-arrow-destroys-an-end-crystal.md) | An arrow destroys an end crystal | bug | stefanrusek |  | --- |
 | [CC-0223](../CC-0223-an-end-crystal-destroyed-by-an-arrow-leaves-no-ghost.md) | An end crystal destroyed by an arrow leaves no ghost | bug | stefanrusek |  | --- |
 | [CC-0224](../CC-0224-the-end-keeps-one-dragon-across-reloads.md) | The End keeps one dragon across reloads | bug | stefanrusek |  | --- |
+| [CC-0226](../CC-0226-an-explosion-destroys-end-crystals-in-its-reach.md) | An explosion destroys the end crystals in its reach | bug | stefanrusek |  | --- |
 
 ## Recently Closed
 
