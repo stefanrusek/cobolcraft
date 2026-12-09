@@ -72,3 +72,6 @@ world comes back with two (or more) real crystals stacked at one place, and with
 
 Gaps left: the explosion's attacker is not passed to the crystal (the dragon hook takes the nearest player), and
 `EnderDragonFight.onCrystalDestroyed` (aborting a respawn when a respawn crystal is destroyed) is still not wired.
+
+Play test, 2026-12-09 (operator, build eb7c2476): "crystals broke normally". Arrows shot onto the top of a crystal's
+cage fell when the cage was broken, and the falling arrow destroyed the crystal. Bed explosions are CC-0229.

@@ -175,6 +175,9 @@ project: CobolCraft
 | [CC-0220](../CC-0220-the-game-keeps-running-when-it-cannot-add-an-entity.md) | The game keeps running when it cannot add an entity | bug | stefanrusek |  | --- |
 | [CC-0222](../CC-0222-villagers-do-not-summon-a-golem-while-one-is-near.md) | Villagers do not summon an iron golem while one is near | bug | stefanrusek |  | --- |
 | [CC-0225](../CC-0225-saved-entities-come-back-as-what-they-were.md) | Saved entities come back as what they were | bug | stefanrusek |  | --- |
+| [CC-0227](../CC-0227-tick-freeze-freezes-the-game.md) | /tick freeze freezes the game | bug | stefanrusek |  | --- |
+| [CC-0228](../CC-0228-one-teleport-moves-the-player-to-the-end-once.md) | One teleport into the End moves the player there once | bug | stefanrusek |  | --- |
+| [CC-0229](../CC-0229-beds-explode-outside-the-overworld-and-a-broken-bed-is-no-spawn.md) | Beds explode outside the overworld, and a broken bed is no longer a spawn point | bug | stefanrusek |  | --- |
 
 ### ready
 
